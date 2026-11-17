@@ -1,0 +1,4 @@
+slope w     = 7.979
+intercept b = 11.166
+Predicted score for 3 hours of study: 35.102
+loss (mean squared error) = 14.032

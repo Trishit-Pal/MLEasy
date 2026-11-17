@@ -1,0 +1,8 @@
+step    0   loss = 1322.733   w =  0.000   b =  0.000
+step    1   loss =   48.338   w = 11.596   b =  3.434
+step   10   loss =   23.244   w =  9.922   b =  4.282
+step  100   loss =   14.382   w =  8.358   b =  9.824
+step 1000   loss =   14.032   w =  7.979   b = 11.166
+step 2000   loss =   14.032   w =  7.979   b = 11.166
+The line: score = 7.979 * hours + 11.166
+Predicted score for 3 hours of study: 35.102

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import fixture from '../fixtures/linear-regression.json';
 import { HOURS_SCORE, generate } from '../../src/ml/datasets';
 import {
+  DIVERGE_FACTOR,
   dataProblem,
   fitExact,
   gradient,
@@ -71,6 +72,21 @@ describe('gradient descent', () => {
       expect(Number.isFinite(line.b)).toBe(true);
     }
     expect(run.losses.every(Number.isFinite)).toBe(true);
+  });
+});
+
+describe('stopping a run that is blowing up', () => {
+  test('stops soon after the loss climbs far above where it started, so no wild line is kept', () => {
+    const run = runGradientDescent(HOURS_SCORE, { learningRate: 0.15, steps: 500 });
+    expect(run.diverged).toBe(true);
+    const limit = DIVERGE_FACTOR * (run.losses[0] + 1);
+    expect(Math.max(...run.losses)).toBeLessThanOrEqual(limit);
+  });
+
+  test('a run that starts at the best line is not stopped', () => {
+    const run = runGradientDescent(HOURS_SCORE, { learningRate: 0.05, steps: 50, start: fixture.exact });
+    expect(run.diverged).toBe(false);
+    expect(run.history).toHaveLength(51);
   });
 });
 

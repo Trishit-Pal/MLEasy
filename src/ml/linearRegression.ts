@@ -5,8 +5,12 @@ export type Point = { x: number; y: number };
 export type Line = { w: number; b: number };
 export type DataProblem = 'empty' | 'one-point' | 'same-x' | null;
 
-/** Above this loss the model has clearly blown up and training stops. */
-export const DIVERGE_LOSS = 1e12;
+/**
+ * Training stops when the loss climbs above DIVERGE_FACTOR x (starting loss + 1).
+ * With a sensible learning rate the loss never rises above where it started,
+ * so a loss this far above the start means the model is blowing up.
+ */
+export const DIVERGE_FACTOR = 100;
 
 /** Says why a line cannot be fitted to these points, or null when it can. */
 export function dataProblem(points: Point[]): DataProblem {
@@ -63,8 +67,8 @@ export type GdRun = {
 /**
  * Gradient descent: start at a line, then step downhill `steps` times.
  * Stops early (diverged = true) when a step gives a number that is not finite
- * or a loss above DIVERGE_LOSS. The bad step is never stored, so everything
- * in the result is safe to draw.
+ * or a loss far above the starting loss (see DIVERGE_FACTOR). The bad step is
+ * never stored, so everything in the result is safe to draw.
  */
 export function runGradientDescent(
   points: Point[],
@@ -73,12 +77,14 @@ export function runGradientDescent(
   let line = opts.start ?? { w: 0, b: 0 };
   const history: Line[] = [line];
   const losses: number[] = [mse(points, line)];
+  const lossLimit = DIVERGE_FACTOR * (losses[0] + 1);
 
   for (let step = 0; step < opts.steps; step++) {
     const g = gradient(points, line);
     const next = { w: line.w - opts.learningRate * g.dw, b: line.b - opts.learningRate * g.db };
     const loss = mse(points, next);
-    if (!Number.isFinite(next.w) || !Number.isFinite(next.b) || !Number.isFinite(loss) || loss > DIVERGE_LOSS) {
+    // "!(loss <= limit)" is also true when the loss is NaN
+    if (!Number.isFinite(next.w) || !Number.isFinite(next.b) || !(loss <= lossLimit)) {
       return { history, losses, diverged: true };
     }
     line = next;

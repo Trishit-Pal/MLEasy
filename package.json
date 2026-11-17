@@ -23,7 +23,7 @@
     "@types/react-dom": "^19.3.0",
     "astro": "^7.4.12",
     "d3-scale": "^4.0.3",
-    "katex": "^0.19.1",
+    "katex": "^0.16.47",
     "plotly.js-gl3d-dist-min": "^4.3.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

@@ -70,13 +70,402 @@ libraries:
 ---
 
 import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { LinearRegressionPlayground } from '../../../playgrounds/LinearRegression';
+import scratchCode from '../../../../python/linear-regression/scratch.py?raw';
+import scratchOutput from '../../../../python/linear-regression/scratch.out.txt?raw';
+import libraryCode from '../../../../python/linear-regression/library.py?raw';
+import libraryOutput from '../../../../python/linear-regression/library.out.txt?raw';
 
 ## In one line
 
-A <Term id="model">model</Term> that draws a straight line through the dots. The full lesson is being written.
+Linear regression draws the straight line that is closest to all the dots. Then it uses that line to predict a number
+for a new input.
+
+**An everyday example.** You know how many hours 30 students studied. You also know the exam score of each student.
+A new student studied for 3 hours. What score can we expect? Linear regression answers this question.
+
+Three words we will use on this page:
+
+- The thing we know (hours studied) is the **input**. It is also called a <Term id="feature">feature</Term>.
+- The thing we want to know (exam score) is the **answer**. It is also called a <Term id="label">label</Term>.
+- The guess that the line gives is called a <Term id="prediction">prediction</Term>.
+
+## The idea
+
+Put every student on a graph as one dot. Hours go left to right. Scores go bottom to top. The dots rise from left
+to right: more hours, higher score. Now draw one straight line through the middle of the dots.
+
+<figure>
+  <svg viewBox="0 0 400 250" role="img" aria-label="Six dots with a straight line through them. Short vertical lines join three of the dots to the line. These are the errors." style="max-width: 30rem; width: 100%; height: auto;">
+    <line x1="30" y1="215" x2="385" y2="215" stroke="var(--border)" stroke-width="2" />
+    <line x1="30" y1="215" x2="30" y2="15" stroke="var(--border)" stroke-width="2" />
+    <text x="207" y="240" text-anchor="middle" font-size="13" fill="var(--muted)">hours studied →</text>
+    <text x="16" y="115" text-anchor="middle" font-size="13" fill="var(--muted)" transform="rotate(-90 16 115)">exam score →</text>
+    <line class="plot-error" x1="120" y1="125" x2="120" y2="160" />
+    <line class="plot-error" x1="240" y1="140" x2="240" y2="107" />
+    <line class="plot-error" x1="300" y1="50" x2="300" y2="80" />
+    <text x="112" y="147" text-anchor="end" font-size="13" fill="var(--c-warn)">error</text>
+    <text x="248" y="128" font-size="13" fill="var(--c-warn)">error</text>
+    <text x="292" y="70" text-anchor="end" font-size="13" fill="var(--c-warn)">error</text>
+    <line class="plot-line plot-line--model" x1="30" y1="200" x2="380" y2="45" />
+    <g class="plot-point">
+      <circle class="plot-mark" cx="60" cy="182" r="6" />
+      <circle class="plot-mark" cx="120" cy="125" r="6" />
+      <circle class="plot-mark" cx="180" cy="138" r="6" />
+      <circle class="plot-mark" cx="240" cy="140" r="6" />
+      <circle class="plot-mark" cx="300" cy="50" r="6" />
+      <circle class="plot-mark" cx="350" cy="62" r="6" />
+    </g>
+  </svg>
+  <figcaption>Each dot is one student. The blue line is the model. Each orange gap is one error.</figcaption>
+</figure>
+
+**A line is a simple rule.** The rule is:
+
+<div class="callout">
+
+predicted score = slope × hours + intercept
+
+</div>
+
+- The <Term id="slope">slope</Term> says how many points one more hour of study adds.
+- The <Term id="intercept">intercept</Term> is the predicted score for zero hours of study.
+
+A different slope or a different intercept gives a different line. So the question is: **which line is the best one?**
+
+**A good line is close to all the dots.** Look at one student. The line predicts a score. The student got a real
+score. The gap between the two is the <Term id="error">error</Term> for that student. In the picture, the errors are
+the orange gaps. They go straight up and down.
+
+We want all the errors to be small at the same time. So we join them into one number, called the
+<Term id="loss">loss</Term>. A big loss means the line is far from the dots. A small loss means the line is close.
+**The best line is the line with the smallest loss.**
+
+**How do we find it?** We do not try every possible line. We do this:
+
+1. Start with any line, even a bad one.
+2. Change the slope and the intercept a little, in the direction that makes the loss smaller.
+3. Do this again and again, until the loss stops getting smaller.
+
+This method is called <Term id="gradient-descent">gradient descent</Term>. Think of walking down a hill in thick
+fog. You cannot see the bottom. But you can feel which way the ground goes down. So you take a small step that way.
+Then you feel again, and step again. In the end you reach the bottom.
+
+<div class="callout">
+
+**Two kinds of numbers.** The slope and the intercept are <Term id="parameter">parameters</Term>. The computer
+learns them from the data. The size of each step and the number of steps are
+<Term id="hyperparameter">hyperparameters</Term>. You choose them before the learning starts.
+
+</div>
 
 ## Play with it
 
-import { LinearRegressionPlayground } from '../../../playgrounds/LinearRegression';
+The dots are the students. The solid blue line is the line of the <Term id="model">model</Term>. The dashed green
+line is the best possible line. When the graph opens, the blue line has already taken 200 steps, so it is almost on
+top of the green line.
 
 <LinearRegressionPlayground client:visible />
+
+### Try this
+
+1. **Watch the line learn.** Press **First**, then press **Play**. The line starts flat at the bottom. Then it
+   moves up to the dots. Watch the loss number get smaller.
+2. **Move a point.** Drag one dot far up. The line follows it.
+3. **One point far away.** In **Data**, pick "Made-up: one outlier". Tick **Show the errors**. One long orange
+   gap pulls the whole line towards it.
+4. **Steps that are too big.** Move the **Learning rate** slider slowly to the right. Near 0.1 the model blows
+   up. Press **Back** a few times. You will see the line swing further away at every step.
+5. **Too few steps.** Press **Reset**. Set **Number of steps** to 5. The line stops before it reaches the dots.
+6. **Scale the inputs.** Press **Reset**. Look at the 3D graph: it is a long, narrow valley. Now tick **Scale the
+   inputs**. The valley becomes a round bowl, and the path goes straight to the bottom.
+7. **A curve.** In **Data**, pick "Made-up: curved". A straight line cannot follow a curve, however long it
+   trains.
+8. **Your own data.** In **Data**, pick "Your own CSV file" and load a file with two columns of numbers.
+
+## How it works, step by step
+
+Here is what happens when you press **Play**. This is the <Term id="training">training</Term> of the model.
+
+1. **Start with a line.** We start with slope 0 and intercept 0. This is a flat line at the bottom of the graph. It
+   is a bad line. That is fine.
+2. **Measure how wrong the line is.** For every dot, find the error: the gap between the line and the dot. Join
+   all the errors into one number, the loss.
+3. **Find which way is downhill.** Ask two questions. If the slope grows a little, does the loss go up or down? If
+   the intercept grows a little, does the loss go up or down? The two answers together are called the
+   <Term id="gradient">gradient</Term>.
+4. **Take one small step.** Change the slope and the intercept a little, in the direction that makes the loss
+   smaller. The <Term id="learning-rate">learning rate</Term> says how big this change is. One change like this is
+   one <Term id="step">step</Term>.
+5. **Repeat.** Go back to number 2. After many steps the line almost stops moving. We say the training has
+   <Term id="converge">converged</Term>.
+
+**What the 3D graph shows.** Every spot on the floor of the 3D graph is one possible line. Left to right is the
+slope. Front to back is the intercept. The height above that spot is the loss of that line. So the surface is a
+map of "how wrong is every possible line". It has the shape of a bowl. The best line is at the lowest point of the
+bowl. The orange path shows the steps of gradient descent, walking down into the bowl.
+
+Use **Back** and **Next** to move one step at a time. Watch three things together: the line in the top graph, the
+loss number, and the orange path in the 3D graph.
+
+## The math, one step at a time
+
+We will use small numbers first. Then we will write the same thing with symbols.
+
+### 1. The line
+
+$$
+\hat{y} = w x + b
+$$
+
+<div class="in-words">
+
+**In words:** the prediction is the slope times the input, plus the intercept.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Say it as | Meaning |
+| --- | --- | --- |
+| $x$ | "x" | The input. Here: hours studied. |
+| $\hat{y}$ | "y hat" | The prediction of the line. Here: the predicted score. |
+| $y$ | "y" | The real answer. Here: the real score. |
+| $w$ | "w" | The slope. It is also called the weight. |
+| $b$ | "b" | The intercept. It is also called the bias. |
+
+</div>
+
+### 2. How wrong is a line? A small example
+
+Take three points: $(1, 3)$, $(2, 5)$ and $(3, 6)$. Try the line with $w = 1$ and $b = 1$. So the rule is
+$\hat{y} = 1 \times x + 1$.
+
+<div class="table-scroll">
+
+| $x$ | Real answer $y$ | Prediction $\hat{y} = 1 \times x + 1$ | Error $\hat{y} - y$ | Error squared |
+| --- | --- | --- | --- | --- |
+| 1 | 3 | 2 | $-1$ | 1 |
+| 2 | 5 | 3 | $-2$ | 4 |
+| 3 | 6 | 4 | $-2$ | 4 |
+
+</div>
+
+Add the squared errors: $1 + 4 + 4 = 9$. Divide by the number of points: $9 \div 3 = 3$.
+
+**The loss of this line is 3.**
+
+### 3. The loss, with symbols
+
+What we just did has a name: <Term id="mse">mean squared error</Term>. "Mean" is another word for average.
+
+$$
+L = \frac{1}{n} \sum_{i=1}^{n} (\hat{y}_i - y_i)^2
+$$
+
+<div class="in-words">
+
+**In words:** for every point, take the error and square it. Add all the squares. Divide by the number of points.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $L$ | The loss. One number that says how wrong the line is. |
+| $n$ | The number of points. In the example, $n = 3$. |
+| $i$ | A counter. It names the points: point 1, point 2, and so on. |
+| $\sum_{i=1}^{n}$ | "Add up for every point, from point 1 to point $n$." |
+| $\hat{y}_i - y_i$ | The error for point number $i$: prediction minus real answer. |
+
+</div>
+
+**Why do we square the errors?** There are two reasons.
+
+- Some errors are negative and some are positive. If we only add them, they cancel each other. A bad line could
+  get a total of zero. Squares are never negative, so nothing cancels.
+- Squaring makes big errors count much more. An error of 2 becomes 4. An error of 10 becomes 100. So the line
+  tries hard to avoid big misses.
+
+### 4. Which way is downhill? The gradient
+
+We need to know how the loss changes when $w$ changes a little, and when $b$ changes a little. These two numbers
+are the gradient. Calculus gives a formula for each one. The lesson on slopes and derivatives shows where the
+formulas come from. Here we only use them.
+
+$$
+\frac{\partial L}{\partial w} = \frac{2}{n} \sum_{i=1}^{n} (\hat{y}_i - y_i)\, x_i
+\qquad\qquad
+\frac{\partial L}{\partial b} = \frac{2}{n} \sum_{i=1}^{n} (\hat{y}_i - y_i)
+$$
+
+<div class="in-words">
+
+**In words:** for $w$: multiply each error by its input, add them all, then multiply by 2 and divide by $n$. For
+$b$: add all the errors, then multiply by 2 and divide by $n$.
+
+</div>
+
+Read $\frac{\partial L}{\partial w}$ as "how much the loss changes when $w$ grows a little". If this number is
+negative, a bigger $w$ makes the loss smaller. If it is positive, a bigger $w$ makes the loss bigger.
+
+**With the example** (errors $-1$, $-2$, $-2$ and inputs 1, 2, 3):
+
+$$
+\frac{\partial L}{\partial w} = \frac{2}{3}\,\big((-1)(1) + (-2)(2) + (-2)(3)\big) = \frac{2}{3} \times (-11) = -7.33
+$$
+
+$$
+\frac{\partial L}{\partial b} = \frac{2}{3}\,\big((-1) + (-2) + (-2)\big) = \frac{2}{3} \times (-5) = -3.33
+$$
+
+Both numbers are negative. So the loss gets smaller when $w$ grows and when $b$ grows. We should make both a
+little bigger.
+
+### 5. Take one step
+
+$$
+w_{\text{new}} = w - \alpha \, \frac{\partial L}{\partial w}
+\qquad\qquad
+b_{\text{new}} = b - \alpha \, \frac{\partial L}{\partial b}
+$$
+
+<div class="in-words">
+
+**In words:** the new value is the old value, minus the learning rate times the gradient. The minus sign makes us
+walk downhill, not uphill.
+
+</div>
+
+$\alpha$ is the Greek letter "alpha". It is the learning rate: how big each step is.
+
+**With the example**, using a learning rate of $\alpha = 0.1$:
+
+$$
+w_{\text{new}} = 1 - 0.1 \times (-7.33) = 1.733
+\qquad\qquad
+b_{\text{new}} = 1 - 0.1 \times (-3.33) = 1.333
+$$
+
+Did the line get better? Check the loss of the new line $\hat{y} = 1.733\,x + 1.333$:
+
+<div class="table-scroll">
+
+| $x$ | Real answer $y$ | New prediction | Error | Error squared |
+| --- | --- | --- | --- | --- |
+| 1 | 3 | 3.067 | 0.067 | 0.004 |
+| 2 | 5 | 4.800 | $-0.200$ | 0.040 |
+| 3 | 6 | 6.533 | 0.533 | 0.284 |
+
+</div>
+
+The new loss is $(0.004 + 0.040 + 0.284) \div 3 = 0.11$.
+
+**One step took the loss from 3 down to 0.11.** Repeat this many times and the line settles at $w = 1.5$ and
+$b = 1.667$. That is the best line for these three points. Its loss is 0.056, and no other line has a smaller one.
+
+### 6. A shortcut that only works here
+
+For linear regression, the best $w$ and $b$ can also be found directly, with one formula and no steps. Ready-made
+libraries use this shortcut. You will see it in the scikit-learn code below.
+
+So why learn gradient descent? Because most other models on this site have no shortcut. Gradient descent works
+for them too. Linear regression is the easiest place to see how it works.
+
+## Settings that matter
+
+Remember the two kinds of numbers. Parameters are learned by the computer. Hyperparameters are chosen by you.
+
+<div class="table-scroll">
+
+| Name | Kind | What it does | Too small | Too big |
+| --- | --- | --- | --- | --- |
+| Slope $w$ | Parameter (learned) | How steep the line is. | — | — |
+| Intercept $b$ | Parameter (learned) | How high the line sits. | — | — |
+| Learning rate | Hyperparameter (you choose) | The size of each step. [Try the slider](#lr-slider). | The line moves very slowly. It needs many more steps. | The steps jump past the best line. The loss grows and the model blows up. |
+| Number of steps | Hyperparameter (you choose) | How long the training runs. [Try the slider](#steps-slider). | Training stops before the line reaches the best place. | No harm, but the extra steps waste time. |
+
+</div>
+
+The two hyperparameters work together. A smaller learning rate needs more steps. A good way to choose: start with
+a small learning rate. Make it bigger until the loss stops going down smoothly. Then go back a little.
+
+## Code from scratch (NumPy)
+
+This code does exactly what the steps above say. It uses only NumPy. The data is the same 30 students as in the
+graph.
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="linear_regression_from_scratch.py" />
+
+**Reading the code**
+
+- **Part 1 makes the <Term id="dataset">dataset</Term>.** `hours` holds 30 inputs. `score` holds 30 answers. The scores
+  are made with the rule "10 plus 8 points per hour", plus a little random luck for each student.
+- **Part 2 is the start.** `w = 0.0` and `b = 0.0` give the flat starting line. `learning_rate` and `steps` are the
+  two hyperparameters.
+- **Part 3 is gradient descent.** The loop runs 2000 times. Each time it makes the predictions, finds the errors,
+  finds the two gradients `dw` and `db`, and moves `w` and `b` one small step.
+- `error * hours` multiplies each error by its own input. NumPy does this for all 30 students at once, so we do
+  not need a second loop.
+- **Part 4 uses the line.** To predict, put the new input into the rule: `w * 3 + b`.
+
+**Reading the output**
+
+- At step 0 the loss is 1322.733. The starting line is very wrong.
+- After only 1 step the loss is 48.338. The first steps help the most.
+- At step 1000 and at step 2000 the numbers are the same. The training has converged. More steps would not help.
+- The line found is about `score = 7.979 * hours + 11.166`. The data was made with 8 and 10. The small difference
+  comes from the random luck in the scores.
+
+## Code with a library (scikit-learn)
+
+In real work you do not write the loop yourself. The library scikit-learn does all of it in two lines.
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="linear_regression_with_sklearn.py" />
+
+**Reading the code**
+
+- `hours.reshape(-1, 1)` turns the list of 30 numbers into a table with 30 rows and 1 column. scikit-learn always
+  wants the inputs as a table, because most problems have more than one input.
+- `LinearRegression()` makes an empty model. `model.fit(X, score)` does the training.
+- After training, the slope is in `model.coef_` and the intercept is in `model.intercept_`.
+- `model.predict([[3]])` asks for the prediction for one student who studied 3 hours.
+
+**Compare the two answers**
+
+<div class="table-scroll">
+
+| | From scratch | scikit-learn |
+| --- | --- | --- |
+| Slope $w$ | 7.979 | 7.979 |
+| Intercept $b$ | 11.166 | 11.166 |
+| Loss | 14.032 | 14.032 |
+| Prediction for 3 hours | 35.102 | 35.102 |
+
+</div>
+
+The answers are the same. scikit-learn uses the shortcut formula, not gradient descent. Both ways arrive at the
+same best line.
+
+## Common mistakes and when it fails
+
+- **The learning rate is too big.** The loss grows instead of shrinking, and the numbers blow up. Make the
+  learning rate smaller.
+- **Too few steps.** The line stops before it reaches the best place. Print the loss while training. If it is
+  still falling at the end, train longer.
+- **One point far from the others.** An <Term id="outlier">outlier</Term> pulls the line towards it, because its
+  big error is squared. Look at your data in a graph first. Check if the far point is a real value or a typing
+  mistake.
+- **Inputs with very large numbers.** If the input is "salary in rupees", the numbers are in the thousands.
+  Gradient descent then needs a very, very small learning rate, or it blows up. The fix is
+  <Term id="scaling">scaling</Term>: change the inputs so that they have a similar, small size. Try the **Scale
+  the inputs** box in the graph above.
+- **The dots follow a curve.** A straight line cannot bend. The loss stays big however long you train. You need a
+  different model, such as polynomial regression.
+- **Predicting far outside the data.** Our students studied between 0.5 and 5 hours. The line will also give an
+  answer for 40 hours, but nobody studied that long, so the answer cannot be trusted. A line is only safe inside
+  the range of the data it has seen.
+- **Thinking "the line fits" means "one thing causes the other".** The line only shows that two things go up
+  together. It does not prove that more hours cause a higher score.

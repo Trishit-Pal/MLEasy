@@ -1,0 +1,145 @@
+// Reads a CSV file that a learner uploads. Everything happens on their device.
+// Rules (from the design): simple and safe. Bad rows are skipped and counted,
+// big files are cut to the first 2,000 rows, and every problem gets a plain message.
+
+import type { Point } from './linearRegression';
+
+export const MAX_ROWS = 2000;
+export const MAX_BYTES = 5 * 1024 * 1024;
+
+export type CsvColumn = { name: string; kind: 'number' | 'text' };
+export type CsvTable = {
+  columns: CsvColumn[];
+  /** Data rows (header removed), at most MAX_ROWS, each padded to one cell per column. */
+  rows: string[][];
+  /** How many data rows the file had before cutting. */
+  totalRows: number;
+  truncated: boolean;
+};
+export type CsvResult<T> = { ok: true; value: T } | { ok: false; message: string };
+
+const SEPARATORS = [',', ';', '\t'];
+const NUMBER_PATTERN = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+
+const fail = (message: string): { ok: false; message: string } => ({ ok: false, message });
+
+/** Strict number reading: "12", "-3.5", "1e3" are numbers; "1,234", "12kg" and "" are not. */
+export function toNumber(cell: string): number | null {
+  const text = cell.trim();
+  if (!NUMBER_PATTERN.test(text)) return null;
+  const value = Number(text);
+  return Number.isFinite(value) ? value : null;
+}
+
+/** The separator that appears most in the first line, ignoring anything inside quotes. */
+function findSeparator(text: string): string {
+  const counts = new Map(SEPARATORS.map((s) => [s, 0]));
+  let inQuotes = false;
+  for (const ch of text) {
+    if (ch === '"') inQuotes = !inQuotes;
+    else if (!inQuotes && (ch === '\n' || ch === '\r')) break;
+    else if (!inQuotes && counts.has(ch)) counts.set(ch, counts.get(ch)! + 1);
+  }
+  return SEPARATORS.reduce((best, s) => (counts.get(s)! > counts.get(best)! ? s : best));
+}
+
+/** Splits the text into records of cells. Handles quoted cells, "" inside quotes, and \r\n. */
+function splitRecords(text: string, separator: string): string[][] {
+  const records: string[][] = [];
+  let record: string[] = [];
+  let cell = '';
+  let inQuotes = false;
+
+  const endCell = () => {
+    record.push(cell);
+    cell = '';
+  };
+  const endRecord = () => {
+    endCell();
+    const isBlankLine = record.length === 1 && record[0].trim() === '';
+    if (!isBlankLine) records.push(record);
+    record = [];
+  };
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (inQuotes) {
+      if (ch === '"' && text[i + 1] === '"') {
+        cell += '"';
+        i++;
+      } else if (ch === '"') inQuotes = false;
+      else cell += ch;
+    } else if (ch === '"' && cell === '') inQuotes = true;
+    else if (ch === separator) endCell();
+    else if (ch === '\n') endRecord();
+    else if (ch === '\r') {
+      if (text[i + 1] === '\n') i++;
+      endRecord();
+    } else cell += ch;
+  }
+  endRecord(); // the last line may not end with a line break
+  return records;
+}
+
+function columnNames(header: string[] | null, width: number): string[] {
+  const seen = new Map<string, number>();
+  return Array.from({ length: width }, (_, i) => {
+    const base = header?.[i]?.trim() || `Column ${i + 1}`;
+    const count = (seen.get(base) ?? 0) + 1;
+    seen.set(base, count);
+    return count === 1 ? base : `${base} (${count})`; // two columns with one name must stay tell-apart-able
+  });
+}
+
+export function parseCsv(input: string): CsvResult<CsvTable> {
+  const text = input.replace(/^﻿/, '');
+  if (text.trim() === '') return fail('This file is empty.');
+
+  const records = splitRecords(text, findSeparator(text));
+  if (records.length === 0) return fail('This file is empty.');
+
+  const hasHeader = records[0].some((cell) => toNumber(cell) === null);
+  const dataRecords = hasHeader ? records.slice(1) : records;
+  if (dataRecords.length < 2) return fail('This file needs at least 2 rows of numbers.');
+
+  const width = records[0].length;
+  const names = columnNames(hasHeader ? records[0] : null, width);
+  const rows = dataRecords.slice(0, MAX_ROWS).map((r) => Array.from({ length: width }, (_, i) => r[i] ?? ''));
+
+  const columns: CsvColumn[] = names.map((name, i) => {
+    const filled = rows.map((r) => r[i]).filter((cell) => cell.trim() !== '');
+    const numeric = filled.filter((cell) => toNumber(cell) !== null).length;
+    return { name, kind: filled.length > 0 && numeric > filled.length / 2 ? 'number' : 'text' };
+  });
+
+  const numberColumns = columns.filter((c) => c.kind === 'number').length;
+  if (numberColumns === 0) return fail('This file has no columns with numbers. The graph needs numbers to draw.');
+  if (numberColumns === 1) {
+    return fail('This file has only one column with numbers. Linear regression needs two: one input and one answer.');
+  }
+
+  return { ok: true, value: { columns, rows, totalRows: dataRecords.length, truncated: dataRecords.length > MAX_ROWS } };
+}
+
+/** Builds graph points from two columns. Rows where either cell is not a number are skipped and counted. */
+export function extractXY(table: CsvTable, xName: string, yName: string): CsvResult<{ points: Point[]; skipped: number }> {
+  const xIndex = table.columns.findIndex((c) => c.name === xName);
+  const yIndex = table.columns.findIndex((c) => c.name === yName);
+  if (xIndex < 0) return fail(`The column "${xName}" is not in this file.`);
+  if (yIndex < 0) return fail(`The column "${yName}" is not in this file.`);
+
+  const points: Point[] = [];
+  for (const row of table.rows) {
+    const x = toNumber(row[xIndex]);
+    const y = toNumber(row[yIndex]);
+    if (x !== null && y !== null) points.push({ x, y });
+  }
+  if (points.length < 2) return fail('This file needs at least 2 rows of numbers.');
+
+  for (const [name, pick] of [[xName, (p: Point) => p.x], [yName, (p: Point) => p.y]] as const) {
+    if (points.every((p) => pick(p) === pick(points[0]))) {
+      return fail(`Every value in the column "${name}" is the same, so there is nothing to learn from it. Pick another column.`);
+    }
+  }
+  return { ok: true, value: { points, skipped: table.rows.length - points.length } };
+}

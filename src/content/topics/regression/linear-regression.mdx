@@ -1,0 +1,76 @@
+---
+title: Linear regression
+oneLine: Draw the straight line that best fits the dots, then use the line to predict new answers.
+readFirst:
+  - starter/slopes-derivatives-gradients
+  - optimization/gradient-descent
+summary:
+  useWhen:
+    - You want to predict a number, such as a price, a score or a weight.
+    - The dots roughly follow a straight line.
+    - You want a model that is easy to explain to other people.
+  strengths:
+    - Simple and fast, even with a lot of data.
+    - Easy to read. The slope tells how much the answer changes when the input grows by 1.
+    - A good first model to compare other models against.
+  weaknesses:
+    - It can only draw a straight line. It cannot follow a curve.
+    - One point that is far away (an outlier) can pull the line a lot.
+    - It gives bad answers far outside the data it has seen.
+  keySettings:
+    - name: Learning rate
+      note: How big each step is. Too small is slow. Too big blows up.
+    - name: Number of steps
+      note: How long to train. Too few stops before the best line.
+quiz:
+  - q: The model learned a slope of 8 for "hours studied" and "exam score". What does the 8 mean?
+    options:
+      - Every student scores 8.
+      - One more hour of study adds about 8 points to the predicted score.
+      - The line crosses the score axis at 8.
+      - The model is wrong by 8 points.
+    answer: 1
+    why: The slope tells how much the prediction changes when the input grows by 1.
+  - q: What does the loss (mean squared error) tell us?
+    options:
+      - How many points are in the data.
+      - How steep the line is.
+      - How wrong the line is, on average, over all the points.
+      - How many steps the training took.
+    answer: 2
+    why: The loss is one number for how far the line is from all the points. Smaller is better.
+  - q: You make the learning rate much too big. What happens?
+    options:
+      - Training becomes very slow but still works.
+      - The steps jump past the best line, further each time, and the numbers blow up.
+      - Nothing changes.
+      - The line becomes a curve.
+    answer: 1
+    why: Each step is so big that it lands further from the bottom than before. The loss grows instead of shrinking.
+  - q: Which of these is a hyperparameter (a setting you choose, not one the computer learns)?
+    options:
+      - The slope w
+      - The intercept b
+      - The learning rate
+      - The predicted score
+    answer: 2
+    why: You pick the learning rate before training. The slope and intercept are learned from the data.
+  - q: One student studied 1 hour but scored 100. All other students follow the line. What happens to the best line?
+    options:
+      - It ignores that student.
+      - It is pulled towards that student, so it fits the other students a little worse.
+      - It becomes a curve to reach that student.
+      - Training stops.
+    answer: 1
+    why: Errors are squared, so one big miss counts a lot. The line moves towards the outlier to make that miss smaller.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - scikit-learn 1.8.0
+---
+
+import Term from '../../../components/Term.astro';
+
+## In one line
+
+A <Term id="model">model</Term> that draws a straight line through the dots. The full lesson is being written.

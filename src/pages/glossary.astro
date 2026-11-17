@@ -1,0 +1,23 @@
+---
+import Base from '../layouts/Base.astro';
+import { GLOSSARY } from '../data/glossary';
+
+const entries = Object.entries(GLOSSARY).sort((a, b) => a[1].term.localeCompare(b[1].term));
+---
+
+<Base title="Glossary" description="Every machine learning word used on this site, explained in simple English.">
+  <div class="page">
+    <h1>Glossary</h1>
+    <p class="one-line">Every special word used on this site, explained in one or two short sentences.</p>
+    <dl class="glossary">
+      {
+        entries.map(([id, entry]) => (
+          <>
+            <dt id={id}>{entry.term}</dt>
+            <dd>{entry.meaning}</dd>
+          </>
+        ))
+      }
+    </dl>
+  </div>
+</Base>

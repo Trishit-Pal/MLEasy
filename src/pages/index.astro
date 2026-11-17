@@ -1,0 +1,49 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { SECTIONS } from '../data/sections';
+
+const built = new Set((await getCollection('topics')).map((entry) => entry.id));
+---
+
+<Base title="Learn machine learning">
+  <div class="page">
+    <h1>Machine learning, made easy</h1>
+    <p class="one-line">
+      Learn how machine learning algorithms work, one small step at a time. Simple English. Graphs you can play with. Code
+      you can read.
+    </p>
+    <p>
+      Every lesson has the same parts: the idea, a graph to play with, the math explained slowly, the code written from
+      scratch, the same code with a ready-made library, and a short quiz. Start at the top and go down, or jump to the
+      lesson you need.
+    </p>
+    <p>Lessons marked <span class="soon"><small>soon</small></span> are not written yet.</p>
+
+    <div class="section-grid">
+      {
+        SECTIONS.map((section, index) => (
+          <section class="section-card">
+            <h2>
+              {index}. {section.title}
+            </h2>
+            <ol>
+              {section.topics.map((topic) => (
+                <li>
+                  {built.has(topic.slug) ? (
+                    <a href={`/topics/${topic.slug}/`}>{topic.title}</a>
+                  ) : (
+                    <span class="soon">
+                      {topic.title}
+                      <small>soon</small>
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </section>
+        ))
+      }
+    </div>
+  </div>
+</Base>

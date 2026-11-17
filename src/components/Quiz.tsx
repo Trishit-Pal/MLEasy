@@ -1,0 +1,50 @@
+import { useState } from 'react';
+
+export type QuizQuestion = { q: string; options: string[]; answer: number; why: string };
+
+function Question({ question }: { question: QuizQuestion }) {
+  const [picked, setPicked] = useState<number | null>(null);
+  const isAnswered = picked !== null;
+  const isRight = picked === question.answer;
+
+  function stateOf(index: number): 'right' | 'wrong' | undefined {
+    if (!isAnswered) return undefined;
+    if (index === question.answer) return 'right';
+    if (index === picked) return 'wrong';
+    return undefined;
+  }
+
+  return (
+    <li>
+      <p className="quiz-q">{question.q}</p>
+      <div className="quiz-options">
+        {question.options.map((option, index) => (
+          <button key={index} type="button" disabled={isAnswered} data-state={stateOf(index)} onClick={() => setPicked(index)}>
+            {stateOf(index) === 'right' ? '✓ ' : stateOf(index) === 'wrong' ? '✗ ' : ''}
+            {option}
+          </button>
+        ))}
+      </div>
+      <p className="quiz-why" role="status">
+        {isAnswered && (
+          <>
+            <strong data-result={isRight ? 'right' : 'wrong'}>{isRight ? 'Correct.' : 'Not quite.'}</strong> {question.why}{' '}
+            <button type="button" onClick={() => setPicked(null)}>
+              Try again
+            </button>
+          </>
+        )}
+      </p>
+    </li>
+  );
+}
+
+export function Quiz({ questions }: { questions: QuizQuestion[] }) {
+  return (
+    <ol className="quiz">
+      {questions.map((question, index) => (
+        <Question key={index} question={question} />
+      ))}
+    </ol>
+  );
+}

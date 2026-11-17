@@ -1,0 +1,95 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { getCollection } from 'astro:content';
+import Base from './Base.astro';
+import SummaryCard from '../components/SummaryCard.astro';
+import { Quiz } from '../components/Quiz';
+import { allTopics } from '../data/sections';
+
+interface Props {
+  entry: CollectionEntry<'topics'>;
+  headings: { depth: number; slug: string; text: string }[];
+}
+
+const { entry, headings } = Astro.props;
+const { title, oneLine, readFirst, summary, quiz, libraries } = entry.data;
+
+const built = new Set((await getCollection('topics')).map((e) => e.id));
+const everyTopic = allTopics();
+const builtTopics = everyTopic.filter((t) => built.has(t.slug));
+const position = builtTopics.findIndex((t) => t.slug === entry.id);
+const previous = position > 0 ? builtTopics[position - 1] : undefined;
+const next = position >= 0 && position < builtTopics.length - 1 ? builtTopics[position + 1] : undefined;
+
+const readFirstTopics = readFirst.map((slug) => {
+  const topic = everyTopic.find((t) => t.slug === slug);
+  if (!topic) throw new Error(`"${entry.id}" lists an unknown topic in readFirst: "${slug}"`);
+  return { ...topic, isBuilt: built.has(slug) };
+});
+
+// The frame adds two sections after the lesson body; list them in "On this page" too.
+const allHeadings = [
+  ...headings,
+  { depth: 2, slug: 'summary', text: 'Summary' },
+  { depth: 2, slug: 'quiz', text: 'Quiz' },
+];
+const pageHeadings = allHeadings.filter((h) => h.depth === 2);
+---
+
+<Base title={title} description={oneLine} currentSlug={entry.id} headings={allHeadings}>
+  <article>
+    <h1>{title}</h1>
+    <p class="one-line">{oneLine}</p>
+
+    {
+      readFirstTopics.length > 0 && (
+        <div class="read-first">
+          <strong>Good to read first:</strong>
+          <ul>
+            {readFirstTopics.map((topic) => (
+              <li>
+                {topic.isBuilt ? (
+                  <a href={`/topics/${topic.slug}/`}>{topic.title}</a>
+                ) : (
+                  <span class="soon">
+                    {topic.title}
+                    <small>soon</small>
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )
+    }
+
+    <details class="toc-mobile">
+      <summary>On this page</summary>
+      <ul>
+        {
+          pageHeadings.map((h) => (
+            <li>
+              <a href={`#${h.slug}`}>{h.text}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </details>
+
+    <slot />
+
+    <h2 id="summary">Summary</h2>
+    <SummaryCard summary={summary} />
+
+    <h2 id="quiz">Quiz</h2>
+    <p>Five quick questions. Pick an answer to see if you are right, and why.</p>
+    <Quiz questions={quiz} client:visible />
+
+    {libraries.length > 0 && <p class="versions">The code on this page was run with: {libraries.join(', ')}.</p>}
+
+    <nav class="pager" aria-label="Previous and next topic">
+      {previous ? <a href={`/topics/${previous.slug}/`}>← {previous.title}</a> : <span />}
+      {next ? <a href={`/topics/${next.slug}/`}>{next.title} →</a> : <span />}
+    </nav>
+  </article>
+</Base>

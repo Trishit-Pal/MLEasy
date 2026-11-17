@@ -1,0 +1,46 @@
+---
+import { Code } from 'astro:components';
+
+interface Props {
+  code: string;
+  title: string;
+  lang?: 'python' | 'text';
+  output?: string;
+}
+
+const { code, title, lang = 'python', output } = Astro.props;
+---
+
+<div class="code-block">
+  <div class="code-head">
+    <span>{title}</span>
+    <button type="button" data-copy-code>Copy code</button>
+  </div>
+  <Code code={code.trimEnd()} lang={lang} themes={{ light: 'github-light-high-contrast', dark: 'github-dark' }} />
+  {
+    output !== undefined && (
+      <>
+        <div class="code-output-label">What it prints</div>
+        <pre class="code-output"><code>{output.trimEnd()}</code></pre>
+      </>
+    )
+  }
+</div>
+
+<script>
+  const RESET_AFTER_MS = 2000;
+
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy-code]')) {
+    button.addEventListener('click', async () => {
+      const code = button.closest('.code-block')?.querySelector('pre')?.textContent ?? '';
+      try {
+        await navigator.clipboard.writeText(code);
+        button.textContent = 'Copied';
+      } catch {
+        // Clipboard is blocked: tell the learner how to copy by hand.
+        button.textContent = 'Select the code and press Ctrl+C';
+      }
+      setTimeout(() => (button.textContent = 'Copy code'), RESET_AFTER_MS);
+    });
+  }
+</script>

@@ -1,0 +1,141 @@
+---
+import '../styles/global.css';
+import 'katex/dist/katex.min.css';
+import { getCollection } from 'astro:content';
+import { SECTIONS } from '../data/sections';
+
+interface Props {
+  title: string;
+  description?: string;
+  currentSlug?: string;
+  headings?: { depth: number; slug: string; text: string }[];
+}
+
+const { title, description = 'Machine learning explained in simple English, with graphs you can play with.', currentSlug, headings = [] } = Astro.props;
+const built = new Set((await getCollection('topics')).map((entry) => entry.id));
+const pageHeadings = headings.filter((h) => h.depth === 2);
+---
+
+<!doctype html>
+<html lang="en" data-theme="light" data-classroom="off">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} | MLEasy</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <script is:inline>
+      // Runs before the page paints, so there is no flash of the wrong theme.
+      (function () {
+        var root = document.documentElement;
+        var theme = null;
+        var classroom = null;
+        try {
+          theme = localStorage.getItem('mleasy-theme');
+          classroom = localStorage.getItem('mleasy-classroom');
+        } catch (e) {
+          /* storage is blocked: fall back to defaults */
+        }
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        }
+        root.dataset.theme = theme;
+        root.dataset.classroom = classroom === 'on' ? 'on' : 'off';
+      })();
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the lesson</a>
+    <header class="site-header">
+      <a class="brand" href="/">ML<span>Easy</span></a>
+      <nav class="header-links" aria-label="Site">
+        <a href="/glossary/">Glossary</a>
+        <a class="nav-jump" href="#site-nav">All topics</a>
+      </nav>
+      <div class="toggles">
+        <button type="button" id="classroom-toggle" aria-pressed="false" title="Bigger text and thicker lines, for showing on a projector">Classroom mode</button>
+        <button type="button" id="theme-toggle">Dark theme</button>
+      </div>
+    </header>
+
+    <div class="shell">
+      <main class="main" id="main">
+        <slot />
+      </main>
+
+      <nav class="sidebar" id="site-nav" aria-label="All topics">
+        <h2>Sections</h2>
+        {
+          SECTIONS.map((section) => (
+            <details open={section.topics.some((t) => t.slug === currentSlug)}>
+              <summary>{section.title}</summary>
+              <ul>
+                {section.topics.map((topic) => (
+                  <li>
+                    {built.has(topic.slug) ? (
+                      <a href={`/topics/${topic.slug}/`} aria-current={topic.slug === currentSlug ? 'page' : undefined}>
+                        {topic.title}
+                      </a>
+                    ) : (
+                      <span class="soon">
+                        {topic.title}
+                        <small>soon</small>
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ))
+        }
+        {
+          pageHeadings.length > 0 && (
+            <div class="toc">
+              <h2>On this page</h2>
+              <ul>
+                {pageHeadings.map((h) => (
+                  <li>
+                    <a href={`#${h.slug}`}>{h.text}</a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )
+        }
+      </nav>
+    </div>
+
+    <script>
+      const root = document.documentElement;
+      const themeButton = document.getElementById('theme-toggle');
+      const classroomButton = document.getElementById('classroom-toggle');
+
+      function save(key: string, value: string) {
+        try {
+          localStorage.setItem(key, value);
+        } catch {
+          // Storage is blocked (for example a private window). The switch still works for this visit.
+        }
+      }
+
+      function showState() {
+        if (themeButton) themeButton.textContent = root.dataset.theme === 'dark' ? 'Light theme' : 'Dark theme';
+        if (classroomButton) classroomButton.setAttribute('aria-pressed', String(root.dataset.classroom === 'on'));
+      }
+
+      themeButton?.addEventListener('click', () => {
+        root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+        save('mleasy-theme', root.dataset.theme);
+        showState();
+      });
+
+      classroomButton?.addEventListener('click', () => {
+        root.dataset.classroom = root.dataset.classroom === 'on' ? 'off' : 'on';
+        save('mleasy-classroom', root.dataset.classroom);
+        showState();
+      });
+
+      showState();
+    </script>
+  </body>
+</html>

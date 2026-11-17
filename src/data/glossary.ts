@@ -1,0 +1,87 @@
+// Every jargon word used on the site, explained in one or two short sentences.
+// <Term id="..."> looks words up here; an unknown id stops the build.
+
+export type GlossaryEntry = { term: string; meaning: string };
+
+export const GLOSSARY: Record<string, GlossaryEntry> = {
+  model: {
+    term: 'Model',
+    meaning: 'A rule that turns an input into a guess. The computer learns the rule from examples.',
+  },
+  feature: {
+    term: 'Feature',
+    meaning: 'One piece of information we give the model as input. Example: hours studied.',
+  },
+  label: {
+    term: 'Label',
+    meaning: 'The right answer for one example. Example: the real exam score.',
+  },
+  prediction: {
+    term: 'Prediction',
+    meaning: 'The answer the model gives for an input. It is a guess, so it can be wrong.',
+  },
+  parameter: {
+    term: 'Parameter',
+    meaning: 'A number inside the model that the computer learns from the data. Example: the slope of a line.',
+  },
+  hyperparameter: {
+    term: 'Hyperparameter',
+    meaning: 'A setting that you choose before training starts. The computer does not learn it. Example: the learning rate.',
+  },
+  slope: {
+    term: 'Slope',
+    meaning: 'How steep a line is. It tells how much y changes when x grows by 1.',
+  },
+  intercept: {
+    term: 'Intercept',
+    meaning: 'The value of y when x is 0. It is where the line crosses the up-down axis.',
+  },
+  error: {
+    term: 'Error',
+    meaning: 'The gap between the prediction and the right answer for one example.',
+  },
+  loss: {
+    term: 'Loss',
+    meaning: 'One number that says how wrong the model is on all the examples together. Smaller is better.',
+  },
+  mse: {
+    term: 'Mean squared error (MSE)',
+    meaning: 'A kind of loss. Square every error, then take the average.',
+  },
+  gradient: {
+    term: 'Gradient',
+    meaning: 'The numbers that tell which way is uphill on the loss, and how steep it is.',
+  },
+  'gradient-descent': {
+    term: 'Gradient descent',
+    meaning: 'A way to find good parameters. Take many small steps downhill on the loss.',
+  },
+  'learning-rate': {
+    term: 'Learning rate',
+    meaning: 'How big each step of gradient descent is.',
+  },
+  step: {
+    term: 'Step',
+    meaning: 'One small change to the parameters during training.',
+  },
+  converge: {
+    term: 'Converge',
+    meaning: 'To settle down. Training has converged when more steps almost do not change the answer.',
+  },
+  outlier: {
+    term: 'Outlier',
+    meaning: 'A point that is very far from the other points.',
+  },
+  training: {
+    term: 'Training',
+    meaning: 'The work of finding good parameters by looking at examples.',
+  },
+  scaling: {
+    term: 'Scaling',
+    meaning: 'Changing the numbers so that every input has a similar size. It makes training easier.',
+  },
+  dataset: {
+    term: 'Dataset',
+    meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',
+  },
+};

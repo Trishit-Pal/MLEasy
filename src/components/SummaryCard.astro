@@ -1,0 +1,39 @@
+---
+interface Props {
+  summary: {
+    useWhen: string[];
+    strengths: string[];
+    weaknesses: string[];
+    keySettings: { name: string; note: string }[];
+  };
+}
+
+const { summary } = Astro.props;
+---
+
+<div class="summary-card">
+  <section>
+    <h3>Use it when</h3>
+    <ul>{summary.useWhen.map((item) => <li>{item}</li>)}</ul>
+  </section>
+  <section>
+    <h3>Good at</h3>
+    <ul>{summary.strengths.map((item) => <li>{item}</li>)}</ul>
+  </section>
+  <section>
+    <h3>Weak at</h3>
+    <ul>{summary.weaknesses.map((item) => <li>{item}</li>)}</ul>
+  </section>
+  <section>
+    <h3>Settings that matter</h3>
+    <ul>
+      {
+        summary.keySettings.map((setting) => (
+          <li>
+            <strong>{setting.name}:</strong> {setting.note}
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</div>

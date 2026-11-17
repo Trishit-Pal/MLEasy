@@ -1,0 +1,42 @@
+// Small pure helpers for the 2D graph. No drawing here, so they are easy to test.
+
+import type { Line, Point } from '../../ml/linearRegression';
+
+export type Domain = [number, number];
+
+/** An axis range that covers the values, with some empty space on both sides. */
+export function paddedDomain(values: number[], padFraction = 0.1): Domain {
+  const finite = values.filter(Number.isFinite);
+  if (finite.length === 0) return [0, 1];
+  const min = Math.min(...finite);
+  const max = Math.max(...finite);
+  if (min === max) return [min - 1, max + 1];
+  const pad = (max - min) * padFraction;
+  return [min - pad, max + pad];
+}
+
+/** Keeps a value inside the range. Used so a dragged point can never leave the graph. */
+export function clamp(value: number, [low, high]: Domain): number {
+  if (Number.isNaN(value)) return low;
+  return Math.min(high, Math.max(low, value));
+}
+
+/** The two end points of the part of the line y = w*x + b that lies inside the box, or null if none does. */
+export function clipLineToBox(line: Line, [x0, x1]: Domain, [y0, y1]: Domain): [Point, Point] | null {
+  if (!Number.isFinite(line.w) || !Number.isFinite(line.b)) return null;
+
+  let low = x0;
+  let high = x1;
+  if (line.w === 0) {
+    if (line.b < y0 || line.b > y1) return null;
+  } else {
+    // the x values where the line crosses the bottom and the top of the box
+    const xAtBottom = (y0 - line.b) / line.w;
+    const xAtTop = (y1 - line.b) / line.w;
+    low = Math.max(x0, Math.min(xAtBottom, xAtTop));
+    high = Math.min(x1, Math.max(xAtBottom, xAtTop));
+    if (!(low < high)) return null;
+  }
+  const at = (x: number): Point => ({ x: x + 0, y: line.w * x + line.b + 0 }); // "+ 0" turns -0 into 0
+  return [at(low), at(high)];
+}

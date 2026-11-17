@@ -93,26 +93,26 @@ export function CsvUpload({ onData, onClear }: Props) {
 
       {table && (
         <div className="playground-row">
-          <label>
-            Input (x)
-            <select value={xName} onChange={(event) => pickX(event.target.value)}>
+          <span className="field">
+            <label htmlFor={`${id}-x`}>Input (x)</label>
+            <select id={`${id}-x`} value={xName} onChange={(event) => pickX(event.target.value)}>
               {numberColumns.map((name) => (
                 <option key={name} value={name}>
                   {name}
                 </option>
               ))}
             </select>
-          </label>
-          <label>
-            Answer (y)
-            <select value={yName} onChange={(event) => pickY(event.target.value)}>
+          </span>
+          <span className="field">
+            <label htmlFor={`${id}-y`}>Answer (y)</label>
+            <select id={`${id}-y`} value={yName} onChange={(event) => pickY(event.target.value)}>
               {numberColumns.map((name) => (
                 <option key={name} value={name}>
                   {name}
                 </option>
               ))}
             </select>
-          </label>
+          </span>
         </div>
       )}
 

@@ -1,4 +1,4 @@
-import { useMemo, useReducer, useState } from 'react';
+import { useId, useMemo, useReducer, useState } from 'react';
 import { CsvUpload, type CsvData } from '../components/plot/CsvUpload';
 import { Playback } from '../components/plot/Playback';
 import { Plot2D, type PlotLine } from '../components/plot/Plot2D';
@@ -24,6 +24,7 @@ function short(value: number): string {
 }
 
 export function LinearRegressionPlayground() {
+  const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const [isCsvOpen, setIsCsvOpen] = useState(false);
 
@@ -73,16 +74,16 @@ export function LinearRegressionPlayground() {
   return (
     <PlaygroundFrame title="Fit a line to the points" onReset={reset} message={shown.message}>
       <div className="playground-row">
-        <label>
-          Data
-          <select value={sourceValue} onChange={(event) => pickSource(event.target.value)}>
+        <span className="field">
+          <label htmlFor={`${id}-data`}>Data</label>
+          <select id={`${id}-data`} value={sourceValue} onChange={(event) => pickSource(event.target.value)}>
             {SOURCE_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
                 {option.label}
               </option>
             ))}
           </select>
-        </label>
+        </span>
         {isMadeUp && (
           <button type="button" onClick={() => dispatch({ type: 'newRandomData' })}>
             New random data

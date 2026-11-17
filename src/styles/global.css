@@ -335,6 +335,40 @@ th {
   display: none;
 }
 
+.toc-mobile {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.5rem 0.9rem;
+  margin-bottom: 1rem;
+}
+.toc-mobile ul {
+  margin: 0.5rem 0 0.25rem;
+  padding-left: 1.1rem;
+}
+
+/* Classroom mode: the lesson takes the full width of the projector; the topic list moves to the bottom. */
+:root[data-classroom='on'] .shell {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'main' 'nav';
+}
+:root[data-classroom='on'] .sidebar {
+  position: static;
+  max-height: none;
+  border-right: 0;
+  border-top: 1px solid var(--border);
+}
+:root[data-classroom='on'] .sidebar .toc {
+  display: none;
+}
+:root[data-classroom='on'] .toc-mobile {
+  display: block;
+}
+:root[data-classroom='on'] .nav-jump {
+  display: inline;
+}
+
+/* Narrow screens (phones): the same single-column layout. */
 @media (max-width: 56rem) {
   .shell {
     grid-template-columns: minmax(0, 1fr);
@@ -351,15 +385,6 @@ th {
   }
   .toc-mobile {
     display: block;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 0.5rem 0.9rem;
-    margin-bottom: 1rem;
-  }
-  .toc-mobile ul {
-    margin: 0.5rem 0 0.25rem;
-    padding-left: 1.1rem;
   }
   .nav-jump {
     display: inline;

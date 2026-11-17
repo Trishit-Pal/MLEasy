@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { clamp, clipLineToBox, paddedDomain } from '../../src/components/plot/geometry';
+import { clamp, clipLineToBox, nearestPointIndex, paddedDomain } from '../../src/components/plot/geometry';
 
 describe('axis range from data', () => {
   test('adds 10% of the range on each side', () => {
@@ -74,5 +74,26 @@ describe('the part of a line that is inside the graph', () => {
   test('a line with numbers that are not finite is not drawn', () => {
     expect(clipLineToBox({ w: NaN, b: 0 }, [0, 10], [0, 5])).toBeNull();
     expect(clipLineToBox({ w: 1, b: Infinity }, [0, 10], [0, 5])).toBeNull();
+  });
+});
+
+describe('which point a press grabs', () => {
+  const points = [{ x: 100, y: 100 }, { x: 110, y: 100 }, { x: 300, y: 300 }];
+
+  test('the nearest point wins when grab areas overlap', () => {
+    expect(nearestPointIndex(points, { x: 108, y: 101 }, 16)).toBe(1);
+    expect(nearestPointIndex(points, { x: 101, y: 99 }, 16)).toBe(0);
+  });
+
+  test('a press far from every point grabs nothing', () => {
+    expect(nearestPointIndex(points, { x: 200, y: 200 }, 16)).toBeNull();
+  });
+
+  test('a press exactly at the reach limit still grabs', () => {
+    expect(nearestPointIndex(points, { x: 316, y: 300 }, 16)).toBe(2);
+  });
+
+  test('no points means nothing to grab', () => {
+    expect(nearestPointIndex([], { x: 1, y: 1 }, 16)).toBeNull();
   });
 });

@@ -21,6 +21,24 @@ export function clamp(value: number, [low, high]: Domain): number {
   return Math.min(high, Math.max(low, value));
 }
 
+/**
+ * Which point a press at `target` grabs: the nearest one within `reach`, or null.
+ * Points and target are in screen pixels. Grab areas are big (for fingers) and can overlap,
+ * so the nearest point must win, not whichever was drawn last.
+ */
+export function nearestPointIndex(points: Point[], target: Point, reach: number): number | null {
+  let best: number | null = null;
+  let bestDistance = reach;
+  points.forEach((p, i) => {
+    const distance = Math.hypot(p.x - target.x, p.y - target.y);
+    if (distance <= bestDistance) {
+      best = i;
+      bestDistance = distance;
+    }
+  });
+  return best;
+}
+
 /** The two end points of the part of the line y = w*x + b that lies inside the box, or null if none does. */
 export function clipLineToBox(line: Line, [x0, x1]: Domain, [y0, y1]: Domain): [Point, Point] | null {
   if (!Number.isFinite(line.w) || !Number.isFinite(line.b)) return null;

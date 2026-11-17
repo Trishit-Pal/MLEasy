@@ -62,13 +62,30 @@
   margin: 0.6rem 0;
   font-size: 0.95rem;
 }
+.playground-row > * {
+  min-width: 0;
+  max-width: 100%;
+}
 .playground-row label {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
 }
-.playground-row select {
+/* a label with its dropdown; the dropdown shrinks instead of pushing the page sideways */
+.field {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.field label {
+  flex: none;
+  font-weight: 600;
+}
+.field select {
+  flex: 0 1 auto;
+  min-width: 0;
   max-width: 100%;
+  text-overflow: ellipsis;
 }
 .playground input[type='checkbox'] {
   width: 1.1rem;
@@ -177,7 +194,8 @@
 .plot2d-box {
   width: 100%;
   aspect-ratio: 8 / 5;
-  max-height: 34rem;
+  /* never taller than about 60% of the screen, so the graph and its playback buttons are seen together */
+  max-height: min(34rem, 60vh);
   min-height: 15rem;
 }
 .playground:fullscreen .plot2d-box {
@@ -245,7 +263,7 @@
   stroke-width: 1.5;
 }
 .plot-point--added .plot-mark,
-.plot-point--added.plot-mark {
+.plot-legend-added {
   fill: var(--c-warn);
 }
 .plot-point.is-movable {

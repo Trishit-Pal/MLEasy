@@ -1,7 +1,7 @@
 import { scaleLinear } from 'd3-scale';
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import type { Point } from '../../ml/linearRegression';
-import { clamp, clipLineToBox, type Domain } from './geometry';
+import { clamp, clipLineToBox, nearestPointIndex, type Domain } from './geometry';
 
 export type PlotPoint = { x: number; y: number; kind?: 'data' | 'added' };
 export type PlotLine = { id: string; w: number; b: number; style: 'model' | 'best' | 'ghost'; label: string };
@@ -82,9 +82,11 @@ export function Plot2D({ xDomain, yDomain, xLabel, yLabel, ariaLabel, points, li
   }
 
   function onPointerDown(event: PointerEvent<SVGSVGElement>) {
-    const pointElement = (event.target as Element).closest('[data-index]');
-    if (pointElement && canMove) {
-      const index = Number(pointElement.getAttribute('data-index'));
+    const rect = svgRef.current!.getBoundingClientRect();
+    const pressed = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    const onScreen = points.map((p) => ({ x: xScale(p.x), y: yScale(p.y) }));
+    const index = canMove ? nearestPointIndex(onScreen, pressed, HIT_RADIUS) : null;
+    if (index !== null) {
       drag.current = { index };
       setSelected(index);
       event.currentTarget.setPointerCapture(event.pointerId);
@@ -270,7 +272,7 @@ export function Plot2D({ xDomain, yDomain, xLabel, yLabel, ariaLabel, points, li
         {hasAdded && (
           <li>
             <svg width="14" height="14" aria-hidden="true">
-              <rect className="plot-point--added plot-mark" x="3" y="3" width="8" height="8" transform="rotate(45 7 7)" />
+              <rect className="plot-legend-added" x="3" y="3" width="8" height="8" transform="rotate(45 7 7)" />
             </svg>
             Points you added
           </li>

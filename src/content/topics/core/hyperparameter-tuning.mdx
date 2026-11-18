@@ -1,0 +1,310 @@
+---
+title: Hyperparameter tuning
+oneLine: Try different settings of a model in an organised way, and keep the ones that work best on data the model did not learn from.
+readFirst:
+  - core/train-test-split
+  - core/overfitting-underfitting
+summary:
+  useWhen:
+    - A model has settings that you must choose yourself, and you do not know good values.
+    - You want to get the best out of a model before you compare it with other models.
+    - Guessing settings by hand has become slow or confusing.
+  strengths:
+    - Organised and repeatable. Nothing depends on a lucky guess.
+    - Grid search is simple and tries exactly the values you list.
+    - Random search often finds better settings with the same number of tries.
+  weaknesses:
+    - Every try trains a model, so many tries take a long time.
+    - A grid grows very fast - 5 values for each of 4 settings is already 625 tries.
+    - The best validation loss is a little too good to be true, because it was chosen for being the best.
+  keySettings:
+    - name: Search area
+      note: The smallest and largest value to try for each hyperparameter. The best value should not be at the edge.
+    - name: Number of tries
+      note: More tries find better settings, and cost more time.
+quiz:
+  - q: What is the difference between a parameter and a hyperparameter?
+    options:
+      - There is no difference.
+      - A parameter is learned by the model from the data. A hyperparameter is chosen by you before training.
+      - A hyperparameter is a very large parameter.
+      - Parameters are for regression, hyperparameters for classification.
+    answer: 1
+    why: The weights of a curve are parameters. Its degree and its ridge strength are hyperparameters.
+  - q: Which data should be used to compare different hyperparameter values?
+    options:
+      - The training data
+      - The test data
+      - The validation data
+      - New data from the internet
+    answer: 2
+    why: The training data would favour the most flexible model. The test data must stay untouched for the final check. So a third group is used.
+  - q: A grid search tries 6 degrees and 4 ridge strengths. How many models does it train?
+    options:
+      - "10"
+      - "24"
+      - "6"
+      - "4"
+    answer: 1
+    why: Grid search tries every combination. 6 × 4 = 24.
+  - q: With 9 tries, a grid tests 3 different values of each setting. How many different values of each setting does random search test?
+    options:
+      - "3"
+      - Up to 9
+      - "1"
+      - "81"
+    answer: 1
+    why: Every random try picks a new value for every setting. This is why random search explores each setting more thoroughly with the same number of tries.
+  - q: The best settings have a validation loss of 9.1. The same model has a test loss of 15.7. Why is the test loss higher?
+    options:
+      - The test data is broken.
+      - The model was trained on the test data.
+      - The settings were chosen because they did best on the validation data, so that number is a little too good. The test data gives the honest number.
+      - The test loss is always exactly 1.7 times the validation loss.
+    answer: 2
+    why: Picking the winner out of many tries always includes some luck. Only data that played no part in the choice gives a fair result.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - scikit-learn 1.8.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { TuningPlayground } from '../../../playgrounds/TuningPlayground';
+import scratchCode from '../../../../python/hyperparameter-tuning/scratch.py?raw';
+import scratchOutput from '../../../../python/hyperparameter-tuning/scratch.out.txt?raw';
+import libraryCode from '../../../../python/hyperparameter-tuning/library.py?raw';
+import libraryOutput from '../../../../python/hyperparameter-tuning/library.out.txt?raw';
+
+## In one line
+
+Hyperparameter tuning means trying different settings of a <Term id="model">model</Term> in an organised way, and
+keeping the settings that give the best result on data the model did not learn from.
+
+**An everyday example.** You bake a cake and want it to be perfect. Two things are yours to choose: the oven
+temperature and the baking time. The cake cannot choose them. So you bake several small cakes with different
+temperatures and times, you taste each one, and you keep the best pair.
+
+## The idea
+
+A model has two kinds of numbers.
+
+- <Term id="parameter">Parameters</Term> are learned from the data during training. The weights of a curve are
+  parameters.
+- <Term id="hyperparameter">Hyperparameters</Term> are chosen by you **before** training. The model cannot
+  learn them. The <Term id="learning-rate">learning rate</Term> is one. The <Term id="degree">degree</Term> of a
+  curve is another.
+
+Finding good hyperparameters is called **tuning**. The method is simple: train the model with some settings,
+measure how good it is, and repeat with other settings.
+
+**On which data do we measure?**
+
+- Not on the <Term id="training-data">training data</Term>. The most flexible model always wins there, even if
+  it is overfitting.
+- Not on the <Term id="test-data">test data</Term>. If we choose the settings by looking at the test data, it is
+  no longer a fair final check.
+
+So we cut the data into **three** groups:
+
+<div class="table-scroll">
+
+| Group | Used for |
+| --- | --- |
+| Training data | The model learns its parameters from it. |
+| <Term id="validation-data">Validation data</Term> | We compare different hyperparameters on it. |
+| Test data | Used only once, at the very end, to judge the model we chose. |
+
+</div>
+
+**Which settings do we try?** Two methods are common.
+
+- <Term id="grid-search">Grid search</Term>. Choose a few values for each hyperparameter. Try **every
+  combination**. On a map, the tries form a regular grid.
+- <Term id="random-search">Random search</Term>. Decide how many tries you can afford. Pick that many
+  combinations **at random** inside the search area.
+
+**The model in this lesson** is a curve with two hyperparameters:
+
+1. its **degree**: how much the curve can bend, and
+2. its **ridge strength**: a <Term id="ridge">ridge penalty</Term> keeps the weights small, which makes the
+   curve smoother. A bigger ridge strength gives a smoother, simpler curve. (A later lesson explains ridge fully.)
+
+## Play with it
+
+The map shows the validation <Term id="loss">loss</Term> for every pair of settings. Dark is good. The squares are
+the tries of grid search. The triangles are the tries of random search. Both use the same number of tries.
+
+<TuningPlayground client:visible />
+
+### Try this
+
+1. **Read the map.** The dark area in the lower middle has the best settings: a degree around 5 to 7 with a weak
+   ridge. The top of the map (a very strong ridge) is bad everywhere: the curve is forced to be almost flat. The
+   lower right corner (a high degree with almost no ridge) is bad too: that is overfitting.
+2. **Nine tries each.** Grid search tests 3 degrees and 3 ridge strengths. Its best try has a validation loss of
+   10.8. Random search, with the same 9 tries, finds 9.29.
+3. **A very small budget.** Set **Values tried for each setting** to 2. Grid search now only tries the four
+   corners of the map, and they are all bad: its best loss is 56.1. Random search still finds a loss near 10.
+4. **Count the different values.** Look at the grid with 9 tries. It tests only 3 different degrees. The 9
+   random tries test up to 9 different degrees. Random search looks at each setting in more places.
+5. **Luck.** Press **New random tries** a few times. The result of random search changes a little each time. The
+   grid stays the same.
+6. **A bigger budget.** Set the slider to 4 (16 tries) and then to 6 (36 tries). Both searches now find a loss
+   close to 9.1, the best on the map.
+7. **Compare validation and test.** Look at the tiles. The test loss of the chosen model is about 15, higher
+   than its validation loss of about 9. The math section explains why.
+
+## How it works, step by step
+
+1. **Split** the data into training, validation and test data.
+2. **Choose the search area:** which hyperparameters to tune, and the smallest and largest value for each.
+3. **Pick the settings to try:** every combination of a few values (grid search), or random combinations (random
+   search).
+4. **For each try:** train a model with these settings on the training data. Measure its loss on the validation
+   data.
+5. **Keep** the settings with the smallest validation loss.
+6. **Final check:** measure the chosen model once on the test data. Report this number.
+
+## The math, one step at a time
+
+### 1. How many tries a grid needs
+
+$$
+\text{tries} = k_1 \times k_2 \times \dots \times k_h
+$$
+
+<div class="in-words">
+
+**In words:** multiply the number of values for each hyperparameter.
+
+</div>
+
+$h$ is the number of hyperparameters. $k_1$ is the number of values tried for the first one, $k_2$ for the
+second, and so on.
+
+- 2 hyperparameters with 3 values each: $3 \times 3 = 9$ tries.
+- 2 hyperparameters with 6 and 4 values: $6 \times 4 = 24$ tries.
+- 4 hyperparameters with 5 values each: $5 \times 5 \times 5 \times 5 = 625$ tries.
+
+Each try trains a whole model. The number of tries grows very fast when hyperparameters are added. This is the
+weak point of grid search.
+
+### 2. Why random search often does better
+
+Suppose only one of two hyperparameters really matters. A grid of 9 tries tests only 3 different values of it:
+each value is repeated 3 times with different values of the hyperparameter that does not matter. Two thirds of the
+tries teach nothing new.
+
+Random search with 9 tries tests 9 different values of the important hyperparameter. It has three times as many
+chances to land near the best value.
+
+In the playground, the ridge strength is like this for small degrees: look at the left part of the map, where the
+colour changes a lot from left to right.
+
+### 3. Searching on a log scale
+
+The ridge strength can sensibly be 0.0001 or 1,000. These are very far apart. If we tried evenly spaced values
+such as 0, 250, 500, 750 and 1,000, all of them except the first would be huge, and we would miss everything
+below 1.
+
+So we space the tries evenly by **powers of 10**:
+
+$$
+10^{-4},\ 10^{-3},\ 10^{-2},\ 10^{-1},\ 10^{0},\ 10^{1},\ 10^{2},\ 10^{3}
+$$
+
+<div class="in-words">
+
+**In words:** 0.0001, 0.001, 0.01, 0.1, 1, 10, 100, 1000. Each value is 10 times the one before.
+
+</div>
+
+This is called a log scale. The up-down axis of the map uses it: the number on the axis is the power of 10. Use a
+log scale for every hyperparameter whose sensible values cover several powers of 10. The learning rate is another
+example.
+
+### 4. Why the validation loss of the winner is too good
+
+Each validation loss has some luck in it, because the validation group is small. When we try many settings and
+keep the one with the smallest loss, we pick the settings that are good **and** were lucky.
+
+It is like rolling 24 dice and keeping the highest one. The highest of 24 dice is almost always a 6. That does
+not mean this die is better than the others.
+
+In the code below, the chosen model has a validation loss of 9.12 and a test loss of 15.68. The test data played
+no part in the choice. So 15.68 is the honest number, and it is the one to report.
+
+## Settings that matter
+
+<div class="table-scroll">
+
+| Choice | What it does | Too small | Too big |
+| --- | --- | --- | --- |
+| Search area | The range of values that can be tried. | The best settings may lie outside it. If the winner is at the edge of the area, make the area bigger. | Many tries are wasted on values that cannot work. |
+| Number of tries | How many models are trained. [Try the slider](#budget-slider). | Good settings are missed. | It takes a long time. |
+| Grid or random | How the tries are placed. | — | — |
+
+</div>
+
+A common way to work: begin with a wide random search. Look at where the good tries are. Then search again in a
+smaller area around them.
+
+## Code from scratch (NumPy)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="tuning_from_scratch.py" />
+
+**Reading the code**
+
+- **Part 1** cuts the data into three groups: 20 training points, 10 validation points and 10 test points.
+- **Part 2** is the model. `train(degree, ridge)` fits a curve to the training points and returns its weights.
+  You do not need every detail of it here.
+- **Part 3 is grid search.** It is two loops, one inside the other: for every degree, for every ridge strength,
+  train a model and measure it on the validation points. The best one so far is remembered in `best_grid`.
+- **Part 4 is random search.** It is one loop of 24 tries. Each try picks a random degree and a random ridge
+  strength. The line `10 ** pick.uniform(-4, 3)` picks the power of 10 at random. This is the log scale.
+- **Part 5** measures the model chosen by grid search on the test points.
+
+**Reading the output**
+
+- The table is the grid: one row for each degree, one column for each ridge strength.
+- Look at the row for degree 12. With a ridge of 0.0001 the loss is 104.11: the curve overfits. With a ridge of
+  0.01 it is 10.31. A little ridge tames a curve that is too flexible.
+- Look at the last column. With a ridge of 100 every degree is bad: the curve is forced to be almost flat. This
+  is underfitting.
+- Grid search finds 9.12 (degree 5, ridge 0.0001). Random search finds 9.47, with a degree of 6, which the grid
+  did not have.
+- The test loss of the chosen model is 15.68.
+
+## Code with a library (scikit-learn)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="tuning_with_sklearn.py" />
+
+**Reading the code**
+
+- The model is a `Pipeline` of three steps. A setting of a step is named with two underscores:
+  `powers__degree` is the `degree` of the step called `powers`.
+- `GridSearchCV` takes the model and the list of values for each hyperparameter. It tries every combination.
+- `RandomizedSearchCV` takes ranges instead of lists. `randint(1, 13)` means a whole number from 1 to 12.
+  `loguniform(1e-4, 1e3)` means a value between 0.0001 and 1,000 on a log scale. `n_iter=24` is the number of
+  tries.
+- `PredefinedSplit` tells both searches which rows are training data and which are validation data. Without it
+  they would use cross-validation, which is the more usual choice.
+
+**Compare.** Grid search gives exactly the same answer as our two loops: 9.12 with degree 5 and ridge 0.0001.
+Random search gives 9.38 here and 9.47 in our code. The random tries are different, so the results differ a
+little.
+
+## Common mistakes and when it fails
+
+- **Tuning on the test data.** The final number is then too good, and you will be disappointed on new data. Use
+  validation data, or cross-validation, for tuning.
+- **Reporting the validation loss of the winner.** It is too good, because the winner was chosen for it. Report
+  the test loss.
+- **A search area that is too narrow.** If the best try sits on the edge of the area, better settings may lie
+  outside. Widen the area and search again.
+- **Evenly spaced values for a setting that covers several powers of 10.** Use a log scale for such settings.
+- **A grid with too many hyperparameters.** The number of tries explodes. Use random search.
+- **Tuning before the basics are right.** Clean data and a sensible model matter more than perfect settings.
+  Tune last.

@@ -1,0 +1,10 @@
+validation loss        ridge =     0.0001      0.01         1       100
+degree  1                        56.14     56.16     58.95    129.30
+degree  3                        12.18     12.58     51.43    127.10
+degree  5                         9.12     11.69     43.65    125.93
+degree  7                        10.80     10.65     40.49    125.07
+degree  9                        20.25     10.35     40.06    124.33
+degree 12                       104.11     10.31     41.97    123.38
+grid search, 24 tries:   best validation loss 9.12 with degree 5 and ridge 0.0001
+random search, 24 tries: best validation loss 9.47 with degree 6 and ridge 0.0001
+test loss of the model chosen by grid search: 15.68

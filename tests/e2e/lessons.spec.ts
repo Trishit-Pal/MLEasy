@@ -12,6 +12,7 @@ const LESSONS = [
   '/topics/core/train-test-split/',
   '/topics/core/metrics/',
   '/topics/core/feature-scaling/',
+  '/topics/core/hyperparameter-tuning/',
 ];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
@@ -264,5 +265,34 @@ test.describe('feature scaling lesson', () => {
     await expect(playground.locator('.metric-tile').nth(2)).toContainText('Arrived.');
     await expect(playground).not.toContainText('NaN');
     await expect(playground).not.toContainText(/d[eE][-+]d/); // no number in "e" notation
+  });
+});
+
+test.describe('hyperparameter tuning lesson', () => {
+  const url = '/topics/core/hyperparameter-tuning/';
+
+  test('grid and random search use the same number of tries, and the budget slider changes it', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const tiles = playground.locator('.metric-tile');
+    await expect(tiles.nth(0)).toContainText('Grid search: best of 9 tries');
+    await expect(tiles.nth(0)).toContainText('validation loss 10.8');
+    await expect(tiles.nth(1)).toContainText('Random search: best of 9 tries');
+    await expect(tiles.nth(1)).toContainText('validation loss 9.29');
+    await expect(playground.locator('.plot2d-box .plot-point')).toHaveCount(18);
+
+    await playground.locator('#budget-slider-input').fill('2');
+    await expect(tiles.nth(0)).toContainText('best of 4 tries');
+    await expect(tiles.nth(0)).toContainText('validation loss 56.1');
+    await expect(playground.locator('.plot2d-box .plot-point')).toHaveCount(8);
+  });
+
+  test('"new random tries" changes the random result only', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const tiles = playground.locator('.metric-tile');
+    const gridBefore = await tiles.nth(0).innerText();
+    const randomBefore = await tiles.nth(1).innerText();
+    await playground.getByRole('button', { name: 'New random tries' }).click();
+    await expect(tiles.nth(1)).not.toHaveText(randomBefore);
+    expect(await tiles.nth(0).innerText()).toBe(gridBefore);
   });
 });

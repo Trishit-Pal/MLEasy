@@ -25,5 +25,5 @@ export function plainNumber(value: number): string {
   const size = Math.abs(value);
   if (size >= 0.01) return short(Number(value.toPrecision(2)));
   const decimals = Math.min(100, Math.ceil(-Math.log10(size)) + 1);
-  return value.toFixed(decimals);
+  return value.toFixed(decimals).replace(/0+$/, ''); // 0.00010 -> 0.0001
 }

@@ -1,0 +1,2 @@
+grid search, 24 tries:   best validation loss 9.12 with degree 5 and ridge 0.0001
+random search, 24 tries: best validation loss 9.38 with degree 7 and ridge 0.0002

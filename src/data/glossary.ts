@@ -232,6 +232,22 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Encoding',
     meaning: 'Turning information that is not a number, such as the name of a city, into numbers that a model can use.',
   },
+  'validation-data': {
+    term: 'Validation data',
+    meaning: 'Examples kept aside to compare different settings of a model. The test data is saved for the final check.',
+  },
+  'grid-search': {
+    term: 'Grid search',
+    meaning: 'A way to find good hyperparameters. Choose a few values for each one, and try every combination.',
+  },
+  'random-search': {
+    term: 'Random search',
+    meaning: 'A way to find good hyperparameters. Try a fixed number of combinations that are picked at random.',
+  },
+  ridge: {
+    term: 'Ridge penalty',
+    meaning: 'An extra cost for large weights. It keeps a flexible model smooth. A bigger ridge strength means a smoother, simpler curve.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

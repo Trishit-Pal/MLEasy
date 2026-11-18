@@ -128,6 +128,8 @@ describe('writing very small numbers in full', () => {
     expect(plainNumber(0.2756)).toBe('0.28');
     expect(plainNumber(3.8)).toBe('3.8');
     expect(plainNumber(0)).toBe('0');
+    expect(plainNumber(0.0001)).toBe('0.0001'); // no zeros left hanging at the end
+    expect(plainNumber(0.0003)).toBe('0.0003');
     expect(plainNumber(NaN)).toBe('—');
   });
 });

@@ -496,3 +496,15 @@ test.describe('what is machine learning lesson', () => {
     await expect(playground).not.toContainText('NaN');
   });
 });
+
+test('NumPy basics: on a phone the five number boxes of an array stay in one row', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/topics/starter/numpy-basics/');
+  const boxes = page.locator('.array-row').first().locator('input');
+  await boxes.first().scrollIntoViewIfNeeded();
+  const tops = await boxes.evaluateAll((inputs) => inputs.map((input) => Math.round(input.getBoundingClientRect().top)));
+  expect(new Set(tops).size).toBe(1);
+  const row = (await page.locator('.array-row').first().boundingBox())!;
+  const last = (await boxes.last().boundingBox())!;
+  expect(last.x + last.width).toBeLessThanOrEqual(row.x + row.width + 1);
+});

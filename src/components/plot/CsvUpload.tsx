@@ -1,47 +1,34 @@
-import { useId, useState, type ChangeEvent } from 'react';
-import { MAX_BYTES, MAX_ROWS, extractXY, parseCsv, type CsvTable } from '../../ml/csv';
+import { useId, useState, type ChangeEvent, type ReactNode } from 'react';
+import { MAX_BYTES, MAX_ROWS, defaultClassColumns, extractClasses, extractXY, parseCsv, type CsvTable } from '../../ml/csv';
 import type { Point } from '../../ml/linearRegression';
 
 export type CsvData = { points: Point[]; xName: string; yName: string; notice: string };
-
-type Props = {
-  onData(data: CsvData): void;
-  /** called when the file is removed or turns out to be unusable */
-  onClear(): void;
+export type CsvClassData = {
+  points: (Point & { label: number })[];
+  names: [string, string, string];
+  classNames: string[];
+  notice: string;
 };
 
 const count = (n: number) => n.toLocaleString('en-US');
 
-/** Lets a learner load their own CSV file and pick the input and answer columns. Nothing leaves the device. */
-export function CsvUpload({ onData, onClear }: Props) {
-  const id = useId();
+/** The notes shown after a file was read: rows that were cut off, and rows that were skipped. */
+function noticeFor(table: CsvTable, skipped: number, skippedWhy: string): string {
+  const notes: string[] = [];
+  if (table.truncated) notes.push(`Using the first ${count(MAX_ROWS)} of ${count(table.totalRows)} rows.`);
+  if (skipped > 0) notes.push(`Skipped ${count(skipped)} ${skipped === 1 ? 'row' : 'rows'} with ${skippedWhy}.`);
+  return notes.join(' ');
+}
+
+/** Reading the chosen file into a table. Shared by the two upload forms below. Nothing leaves the device. */
+function useCsvFile(onTable: (table: CsvTable) => void, onClear: () => void) {
   const [table, setTable] = useState<CsvTable | null>(null);
-  const [xName, setXName] = useState('');
-  const [yName, setYName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [inputKey, setInputKey] = useState(0); // changing the key empties the file input
-
-  const numberColumns = table?.columns.filter((c) => c.kind === 'number').map((c) => c.name) ?? [];
 
   function reject(message: string) {
     setError(message);
     onClear();
-  }
-
-  function use(nextTable: CsvTable, nextX: string, nextY: string) {
-    setXName(nextX);
-    setYName(nextY);
-    const result = extractXY(nextTable, nextX, nextY);
-    if (!result.ok) return reject(result.message);
-
-    const notes: string[] = [];
-    if (nextTable.truncated) notes.push(`Using the first ${count(MAX_ROWS)} of ${count(nextTable.totalRows)} rows.`);
-    if (result.value.skipped > 0) {
-      const rows = result.value.skipped === 1 ? 'row' : 'rows';
-      notes.push(`Skipped ${count(result.value.skipped)} ${rows} with empty or non-number cells.`);
-    }
-    setError(null);
-    onData({ points: result.value.points, xName: nextX, yName: nextY, notice: notes.join(' ') });
   }
 
   async function onFile(event: ChangeEvent<HTMLInputElement>) {
@@ -58,18 +45,8 @@ export function CsvUpload({ onData, onClear }: Props) {
     }
     const parsed = parseCsv(text);
     if (!parsed.ok) return reject(parsed.message);
-
-    const numbers = parsed.value.columns.filter((c) => c.kind === 'number').map((c) => c.name);
     setTable(parsed.value);
-    use(parsed.value, numbers[0], numbers[1]);
-  }
-
-  function pickX(name: string) {
-    if (table) use(table, name, name === yName ? xName : yName); // picking the other column's name swaps the two
-  }
-
-  function pickY(name: string) {
-    if (table) use(table, name === xName ? yName : xName, name);
+    onTable(parsed.value);
   }
 
   function remove() {
@@ -79,50 +56,126 @@ export function CsvUpload({ onData, onClear }: Props) {
     onClear();
   }
 
+  return { table, error, setError, reject, inputKey, onFile, remove };
+}
+
+function ColumnPicker(props: { id: string; label: string; value: string; names: string[]; onPick(name: string): void }) {
+  return (
+    <span className="field">
+      <label htmlFor={props.id}>{props.label}</label>
+      <select id={props.id} value={props.value} onChange={(event) => props.onPick(event.target.value)}>
+        {props.names.map((name) => (
+          <option key={name} value={name}>
+            {name}
+          </option>
+        ))}
+      </select>
+    </span>
+  );
+}
+
+function UploadFrame(props: { file: ReturnType<typeof useCsvFile>; note: string; children: ReactNode }) {
+  const id = useId();
+  const { file } = props;
   return (
     <div className="csv-upload">
       <div className="playground-row">
         <label htmlFor={`${id}-file`}>Choose a CSV file</label>
-        <input key={inputKey} id={`${id}-file`} type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" onChange={onFile} />
-        {(table || error) && (
-          <button type="button" onClick={remove}>
+        <input key={file.inputKey} id={`${id}-file`} type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" onChange={file.onFile} />
+        {(file.table || file.error) && (
+          <button type="button" onClick={file.remove}>
             Remove file
           </button>
         )}
       </div>
-
-      {table && (
-        <div className="playground-row">
-          <span className="field">
-            <label htmlFor={`${id}-x`}>Input (x)</label>
-            <select id={`${id}-x`} value={xName} onChange={(event) => pickX(event.target.value)}>
-              {numberColumns.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </span>
-          <span className="field">
-            <label htmlFor={`${id}-y`}>Answer (y)</label>
-            <select id={`${id}-y`} value={yName} onChange={(event) => pickY(event.target.value)}>
-              {numberColumns.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </span>
-        </div>
-      )}
-
-      <p className="csv-error" role="alert" hidden={!error}>
-        {error}
+      {file.table && <div className="playground-row">{props.children}</div>}
+      <p className="csv-error" role="alert" hidden={!file.error}>
+        {file.error}
       </p>
-      <p className="playground-note">
-        Your file stays on this device. It is not sent anywhere. The file needs a column of numbers for the input and a
-        column of numbers for the answer.
-      </p>
+      <p className="playground-note">Your file stays on this device. It is not sent anywhere. {props.note}</p>
     </div>
+  );
+}
+
+type Props = {
+  onData(data: CsvData): void;
+  /** called when the file is removed or turns out to be unusable */
+  onClear(): void;
+};
+
+/** Lets a learner load their own CSV file and pick the input and answer columns (for predicting a number). */
+export function CsvUpload({ onData, onClear }: Props) {
+  const id = useId();
+  const [xName, setXName] = useState('');
+  const [yName, setYName] = useState('');
+  const file = useCsvFile((table) => {
+    const numbers = table.columns.filter((c) => c.kind === 'number').map((c) => c.name);
+    use(table, numbers[0], numbers[1]);
+  }, onClear);
+  const numberColumns = file.table?.columns.filter((c) => c.kind === 'number').map((c) => c.name) ?? [];
+
+  function use(table: CsvTable, nextX: string, nextY: string) {
+    setXName(nextX);
+    setYName(nextY);
+    const result = extractXY(table, nextX, nextY);
+    if (!result.ok) return file.reject(result.message);
+    file.setError(null);
+    onData({ points: result.value.points, xName: nextX, yName: nextY, notice: noticeFor(table, result.value.skipped, 'empty or non-number cells') });
+  }
+
+  // picking the other column's name swaps the two
+  const pickX = (name: string) => file.table && use(file.table, name, name === yName ? xName : yName);
+  const pickY = (name: string) => file.table && use(file.table, name === xName ? yName : xName, name);
+
+  return (
+    <UploadFrame file={file} note="The file needs a column of numbers for the input and a column of numbers for the answer.">
+      <ColumnPicker id={`${id}-x`} label="Input (x)" value={xName} names={numberColumns} onPick={pickX} />
+      <ColumnPicker id={`${id}-y`} label="Answer (y)" value={yName} names={numberColumns} onPick={pickY} />
+    </UploadFrame>
+  );
+}
+
+type ClassProps = {
+  onData(data: CsvClassData): void;
+  onClear(): void;
+};
+
+/** Lets a learner load their own CSV file and pick two input columns and the column that names the group of each row. */
+export function CsvClassUpload({ onData, onClear }: ClassProps) {
+  const id = useId();
+  const [names, setNames] = useState<[string, string, string]>(['', '', '']);
+  const file = useCsvFile((table) => {
+    const guess = defaultClassColumns(table);
+    if (!guess.ok) return file.reject(guess.message);
+    use(table, guess.value);
+  }, onClear);
+  const allColumns = file.table?.columns.map((c) => c.name) ?? [];
+  const numberColumns = file.table?.columns.filter((c) => c.kind === 'number').map((c) => c.name) ?? [];
+
+  function use(table: CsvTable, next: [string, string, string]) {
+    setNames(next);
+    const result = extractClasses(table, ...next);
+    if (!result.ok) return file.reject(result.message);
+    file.setError(null);
+    const { points, classNames, skipped } = result.value;
+    onData({ points, names: next, classNames, notice: noticeFor(table, skipped, 'an empty cell or an input that is not a number') });
+  }
+
+  /** Puts `name` in one of the three slots. If another slot already had it, the two swap. */
+  function pick(slot: 0 | 1 | 2, name: string) {
+    if (!file.table) return;
+    const next = [...names] as [string, string, string];
+    const other = next.indexOf(name);
+    if (other >= 0) next[other] = next[slot];
+    next[slot] = name;
+    use(file.table, next);
+  }
+
+  return (
+    <UploadFrame file={file} note="The file needs two columns of numbers for the inputs, and one column that says which group each row belongs to (at most 4 groups).">
+      <ColumnPicker id={`${id}-x1`} label="First input" value={names[0]} names={numberColumns} onPick={(name) => pick(0, name)} />
+      <ColumnPicker id={`${id}-x2`} label="Second input" value={names[1]} names={numberColumns} onPick={(name) => pick(1, name)} />
+      <ColumnPicker id={`${id}-label`} label="Group" value={names[2]} names={allColumns} onPick={(name) => pick(2, name)} />
+    </UploadFrame>
   );
 }

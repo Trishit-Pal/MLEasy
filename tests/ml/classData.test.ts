@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { clipImplicitLine } from '../../src/components/plot/geometry';
 import { CLASS_DATASETS, classCount, regionGrid } from '../../src/ml/classData';
-import { extractClasses, parseCsv } from '../../src/ml/csv';
+import { defaultClassColumns, extractClasses, parseCsv } from '../../src/ml/csv';
 
 describe('built-in classification datasets', () => {
   test.each(Object.entries(CLASS_DATASETS))('%s has every class, a label, and points inside the graph', (_, dataset) => {
@@ -99,5 +99,31 @@ describe('extractClasses: two input columns and a label column from a CSV file',
 
   test('a column that is not in the file is refused', () => {
     expect(extractClasses(table('a,b,y\n1,2,cat\n3,4,dog\n'), 'a', 'nope', 'y').ok).toBe(false);
+  });
+});
+
+describe('defaultClassColumns: a first guess of the columns to use', () => {
+  const table = (text: string) => {
+    const parsed = parseCsv(text);
+    if (!parsed.ok) throw new Error(parsed.message);
+    return parsed.value;
+  };
+
+  test('the first two number columns are the inputs and the first text column is the label', () => {
+    expect(defaultClassColumns(table('name,h,w,kind\nx,1,2,cat\ny,3,4,dog\n'))).toEqual({ ok: true, value: ['h', 'w', 'name'] });
+    expect(defaultClassColumns(table('h,w,kind\n1,2,cat\n3,4,dog\n'))).toEqual({ ok: true, value: ['h', 'w', 'kind'] });
+  });
+
+  test('without a text column, a third number column is the label', () => {
+    expect(defaultClassColumns(table('h,w,y\n1,2,0\n3,4,1\n'))).toEqual({ ok: true, value: ['h', 'w', 'y'] });
+  });
+
+  test('a file with only two columns has nothing to use as the label', () => {
+    expect(defaultClassColumns(table('h,w\n1,2\n3,4\n'))).toEqual({ ok: false, message: expect.stringContaining('group') });
+  });
+
+  test('the message for a file with one number column does not name a lesson', () => {
+    const parsed = parseCsv('name,h\na,1\nb,2\n');
+    expect(parsed).toEqual({ ok: false, message: expect.not.stringContaining('Linear regression') });
   });
 });

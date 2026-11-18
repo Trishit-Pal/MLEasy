@@ -135,7 +135,7 @@ describe('files that cannot be used', () => {
 
   test('only one number column', () => {
     expect(messageOf(parseCsv('city,temp\nPune,30\nDelhi,35'))).toBe(
-      'This file has only one column with numbers. Linear regression needs two: one input and one answer.',
+      'This file has only one column with numbers. The graph needs two.',
     );
   });
 });

@@ -115,7 +115,7 @@ export function parseCsv(input: string): CsvResult<CsvTable> {
   const numberColumns = columns.filter((c) => c.kind === 'number').length;
   if (numberColumns === 0) return fail('This file has no columns with numbers. The graph needs numbers to draw.');
   if (numberColumns === 1) {
-    return fail('This file has only one column with numbers. Linear regression needs two: one input and one answer.');
+    return fail('This file has only one column with numbers. The graph needs two.');
   }
 
   return { ok: true, value: { columns, rows, totalRows: dataRecords.length, truncated: dataRecords.length > MAX_ROWS } };
@@ -176,4 +176,12 @@ export function extractClasses(
   }
   if (classNames.length < 2) return fail(`This file needs at least two different groups in the column "${labelName}".`);
   return { ok: true, value: { points, classNames, skipped: table.rows.length - points.length } };
+}
+
+/** A first guess of which columns to use: the first two number columns as inputs, and a text column (or else a third number column) as the label. */
+export function defaultClassColumns(table: CsvTable): CsvResult<[string, string, string]> {
+  const [x1, x2, third] = table.columns.filter((c) => c.kind === 'number').map((c) => c.name);
+  const label = table.columns.find((c) => c.kind === 'text')?.name ?? third;
+  if (!label) return fail('This file needs a third column that says which group each row belongs to.');
+  return { ok: true, value: [x1, x2, label] };
 }

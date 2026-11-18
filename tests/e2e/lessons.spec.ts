@@ -5,6 +5,7 @@ const LESSONS = [
   '/topics/optimization/gradient-descent/',
   '/topics/optimization/momentum/',
   '/topics/optimization/adagrad-rmsprop/',
+  '/topics/optimization/adam/',
 ];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */

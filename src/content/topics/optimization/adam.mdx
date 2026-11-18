@@ -1,0 +1,314 @@
+---
+title: Adam
+oneLine: Combine momentum and RMSProp in one optimizer that works well on most problems with little tuning.
+readFirst:
+  - optimization/momentum
+  - optimization/adagrad-rmsprop
+summary:
+  useWhen:
+    - You need an optimizer that works without much tuning. Adam is the usual first choice.
+    - You train a neural network.
+    - Gradients are very different in size between parameters, or they change a lot during training.
+  strengths:
+    - Has both good ideas - a memory for the direction (momentum) and a step size for each parameter (RMSProp).
+    - Works over a wide range of learning rates.
+    - The standard settings (0.9 and 0.999) rarely need to be changed.
+  weaknesses:
+    - Not always the fastest. On simple problems a well-tuned momentum can beat it.
+    - Three settings to understand, where gradient descent has one.
+    - Like every optimizer here, it can stop in a dip that is not the lowest one.
+  keySettings:
+    - name: Learning rate
+      note: The one setting you usually have to choose. A common start is 0.001 for neural networks.
+    - name: Beta 1
+      note: The memory for the direction. 0.9 is standard.
+    - name: Beta 2
+      note: The memory for the gradient size. 0.999 is standard.
+quiz:
+  - q: Adam combines two ideas from earlier lessons. Which two?
+    options:
+      - A bigger learning rate and more steps.
+      - Momentum (remember the direction) and RMSProp (a step size for each parameter).
+      - AdaGrad and plain gradient descent.
+      - Scaling and shuffling.
+    answer: 1
+    why: Adam keeps a running average of the gradients, like momentum, and a running average of their squares, like RMSProp.
+  - q: What does bias correction repair?
+    options:
+      - A learning rate that is too big.
+      - The two averages start at zero, so in the first steps they are too small.
+      - A gradient that points the wrong way.
+      - A loss that is negative.
+    answer: 1
+    why: An average that starts at zero needs time to fill up. Dividing by (1 − beta to the power of the step number) gives it the right size from the first step.
+  - q: A parameter's gradient is always 4. With the standard settings and a learning rate of 0.1, how big is Adam's first step?
+    options:
+      - "0.4"
+      - "4"
+      - "0.1"
+      - "0.316"
+    answer: 2
+    why: After bias correction the direction is 4 and the size is 4. So the step is 0.1 × 4 ÷ 4 = 0.1, the learning rate itself.
+  - q: Which setting of Adam do you most often need to change?
+    options:
+      - Beta 1
+      - Beta 2
+      - The learning rate
+      - The tiny number that stops a division by zero
+    answer: 2
+    why: The two betas work well at 0.9 and 0.999 for most problems. The learning rate still depends on the problem.
+  - q: Is Adam always the fastest optimizer?
+    options:
+      - Yes, always.
+      - No. On a simple surface, momentum with a good learning rate can be faster. Adam's strength is that it works well almost everywhere.
+      - No, it is always the slowest.
+      - Only when the learning rate is 0.001.
+    answer: 1
+    why: In the playground, momentum reaches the bottom of the valley sooner. But momentum blows up in the ravine with the same learning rate, and Adam does not.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - PyTorch 2.15.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { OptimizerPlayground } from '../../../playgrounds/OptimizerPlayground';
+import scratchCode from '../../../../python/adam/scratch.py?raw';
+import scratchOutput from '../../../../python/adam/scratch.out.txt?raw';
+import libraryCode from '../../../../python/adam/library.py?raw';
+import libraryOutput from '../../../../python/adam/library.out.txt?raw';
+
+## In one line
+
+Adam puts two ideas into one <Term id="optimizer">optimizer</Term>: the memory of
+<Term id="momentum">momentum</Term>, and the separate step sizes of RMSProp.
+
+**An everyday example.** Think of a good hiker. She keeps a steady direction and does not turn at every small
+bump. That is momentum. She also changes the length of her steps to fit the ground: short steps where it is steep,
+long steps where it is flat. That is RMSProp. Adam does both at the same time.
+
+The name Adam is short for "adaptive moment estimation". You do not need the long name. Everybody says Adam.
+
+## The idea
+
+The last two lessons each fixed one weakness of plain <Term id="gradient-descent">gradient descent</Term>.
+
+- **Momentum** remembers the direction of the past steps. It is fast on long slopes and it zig-zags less. But it
+  still has one <Term id="learning-rate">learning rate</Term> for all parameters.
+- **RMSProp** gives every parameter its own step size. But it has no memory for the direction.
+
+**Adam keeps two memories for every parameter.**
+
+1. **The direction.** A <Term id="running-average">running average</Term> of the gradients. This is the momentum
+   idea.
+2. **The size.** A running average of the squared gradients. This is the RMSProp idea.
+
+The step is then: **the direction, divided by the size**.
+
+**One small repair.** Both memories start at zero. So in the first steps they are too small, and the steps would
+come out wrong. Adam knows exactly how much too small they are, and it corrects for this. The repair is called
+<Term id="bias-correction">bias correction</Term>. (In the last lesson, RMSProp took a first step three times too
+big. This is the cure.)
+
+## Play with it
+
+Four walkers start at the square, all with a learning rate of 0.1.
+
+<OptimizerPlayground
+  optimizers={['gd', 'momentum', 'rmsprop', 'adam']}
+  surfaces={['valley', 'ravine', 'bumpy']}
+  controls={['learningRate', 'beta1', 'beta2', 'steps']}
+  defaults={{ learningRate: 0.1, steps: 100 }}
+  client:visible
+/>
+
+### Try this
+
+1. **Watch the race.** Press **First**, then **Play**. Look at the table. Plain gradient descent has "not
+   reached" the bottom. Momentum needs 14 steps, RMSProp 38 and Adam 45. So here Adam is **not** the fastest.
+2. **A harder surface.** In **Surface**, pick "Curved ravine". Now plain gradient descent and momentum both
+   <Term id="blow-up">blow up</Term>. RMSProp and Adam keep going. Look at "Loss at this step" at the end: Adam's
+   loss is much smaller than RMSProp's, because Adam settles down and RMSProp keeps wobbling.
+3. **A big learning rate.** Press **Reset** and set the **Learning rate** to 0.3. Gradient descent and momentum
+   blow up. RMSProp is quick but ends with a loss of about 0.34. Adam ends close to 0.
+4. **No memory for the direction.** Press **Reset** and set **Beta 1** to 0. Adam now has no momentum. It moves
+   much like RMSProp: at an angle, the same distance in both directions.
+5. **Too much memory for the direction.** Set **Beta 1** to 0.99. Adam now overshoots, like a ball that is too
+   heavy, and it has "not reached" the bottom after 100 steps.
+6. **Bumpy ground.** Press **Reset** and pick "Bumpy ground". All four walkers stop in a dip. Adam cannot know
+   that a lower dip exists somewhere else. No optimizer in this section can.
+
+**What to take from this.** Adam did not win every race. But it is the only one of the four that worked well in
+every one of these tests without changing its settings. That is why it is so popular.
+
+## How it works, step by step
+
+1. **Start.** Pick starting values for the parameters. Give every parameter two memories, both zero: one for the
+   direction and one for the size.
+2. **Find the gradient** at the place where you are now.
+3. **Update the direction memory.** Keep 90% of it, and mix in 10% of the new gradient.
+4. **Update the size memory.** Keep 99.9% of it, and mix in 0.1% of the new squared gradient.
+5. **Repair both memories** with the bias correction, because they started at zero.
+6. **Move.** Divide the direction by the square root of the size. Multiply by the learning rate. Subtract the
+   result from the parameter.
+7. **Repeat** numbers 2 to 6.
+
+## The math, one step at a time
+
+### 1. The two memories
+
+$$
+m_{\text{new}} = \beta_1 \, m + (1 - \beta_1)\, g
+\qquad\qquad
+v_{\text{new}} = \beta_2 \, v + (1 - \beta_2)\, g^2
+$$
+
+<div class="in-words">
+
+**In words:** $m$ is a running average of the gradients. $v$ is a running average of the squared gradients.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $g$ | The gradient of this one parameter, at the place where we are now. |
+| $m$ | The direction memory. It starts at 0. |
+| $v$ | The size memory. It starts at 0. |
+| $\beta_1$ | "Beta one". The share of the old direction memory that is kept. Usually 0.9. |
+| $\beta_2$ | "Beta two". The share of the old size memory that is kept. Usually 0.999. |
+
+</div>
+
+### 2. Why the memories need a repair
+
+Suppose the gradient of a parameter is always 4. Then the true average gradient is 4, and the true average of the
+squares is 16. Look at what the memories hold in the first steps:
+
+<div class="table-scroll">
+
+| Step | Direction memory $m$ | Size memory $v$ |
+| --- | --- | --- |
+| 1 | $0.1 \times 4 = 0.4$ | $0.001 \times 16 = 0.016$ |
+| 2 | $0.9 \times 0.4 + 0.4 = 0.76$ | $0.032$ |
+| 3 | $1.084$ | $0.048$ |
+| should be | 4 | 16 |
+
+</div>
+
+Both are far too small. They started at zero, and they fill up slowly.
+
+### 3. Bias correction
+
+$$
+\hat{m} = \frac{m}{1 - \beta_1^{\,t}}
+\qquad\qquad
+\hat{v} = \frac{v}{1 - \beta_2^{\,t}}
+$$
+
+<div class="in-words">
+
+**In words:** divide each memory by (1 minus its beta to the power of the step number).
+
+</div>
+
+$t$ is the step number: 1, 2, 3, and so on. $\beta_1^{\,t}$ means $\beta_1$ multiplied by itself $t$ times.
+$\hat{m}$ is read "m hat". It is the repaired memory.
+
+**With the numbers from the table**, at step 1:
+
+- $\hat{m} = 0.4 \div (1 - 0.9) = 0.4 \div 0.1 = 4$
+- $\hat{v} = 0.016 \div (1 - 0.999) = 0.016 \div 0.001 = 16$
+
+These are exactly the true values, 4 and 16. At step 2: $0.76 \div (1 - 0.81) = 4$ again. The repair works at
+every step. Later, $\beta^{\,t}$ becomes almost zero, so the division changes almost nothing. The repair switches
+itself off when it is no longer needed.
+
+### 4. The step
+
+$$
+w_{\text{new}} = w - \alpha \, \frac{\hat{m}}{\sqrt{\hat{v}}}
+$$
+
+<div class="in-words">
+
+**In words:** move by the learning rate, times the direction, divided by the square root of the size.
+
+</div>
+
+With the numbers above: $0.1 \times 4 \div \sqrt{16} = 0.1 \times 4 \div 4 = 0.1$.
+
+The step is the learning rate itself, from the very first step. Compare this with RMSProp in the last lesson,
+whose first step was 0.316.
+
+(As before, the real formula adds a tiny number to $\sqrt{\hat{v}}$ so that it can never divide by zero.)
+
+### 5. What the step size tells you
+
+Look at $\hat{m} \div \sqrt{\hat{v}}$ for one parameter.
+
+- If its gradients keep pointing the same way, the direction and the size are about equal. The result is close
+  to 1, so the step is about the learning rate. Adam walks at full speed.
+- If its gradients keep flipping between plus and minus, they cancel in the direction memory, but not in the size
+  memory. The result is close to 0. Adam slows down by itself.
+
+So Adam takes full steps where it is sure of the direction, and small steps where the gradients disagree.
+
+## Settings that matter
+
+<div class="table-scroll">
+
+| Name | Kind | What it does | Too small | Too big |
+| --- | --- | --- | --- | --- |
+| Learning rate | <Term id="hyperparameter">Hyperparameter</Term> (you choose) | About how far each parameter moves in one step. [Try the slider](#lr-slider). | The walk needs too many steps. | The walk jumps around the lowest point. |
+| Beta 1 | Hyperparameter. Usually left at 0.9 | The memory for the direction. [Try the slider](#beta1-slider). | At 0 there is no momentum. Adam behaves like RMSProp. | Near 1 it overshoots and takes long to settle. |
+| Beta 2 | Hyperparameter. Usually left at 0.999 | The memory for the gradient size. [Try the slider](#beta2-slider). | The step sizes change quickly and the walk is less steady. | Almost no harm. The memory just reacts slowly. |
+| Number of steps | Hyperparameter (you choose) | How long the walk goes on. [Try the slider](#steps-slider). | The walk stops too early. | No harm. |
+
+</div>
+
+In practice: leave both betas alone and try a few learning rates, for example 0.1, 0.01 and 0.001.
+
+## Code from scratch (NumPy)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="adam_from_scratch.py" />
+
+**Reading the code**
+
+- `m` and `v` are the two memories. Each holds one number for each parameter.
+- The line for `m` is the momentum idea. The line for `v` is the RMSProp idea.
+- `m_fixed` and `v_fixed` are the repaired memories ($\hat{m}$ and $\hat{v}$).
+- The last line of the loop is the step: direction divided by size.
+
+**Reading the output**
+
+- At step 1, both parameters moved by exactly 0.1: from $-4.5$ to $-4.4$, and from $1.5$ to $1.4$. This is the
+  learning rate, as the math said.
+- The loss falls steadily: 29.28, 26.15, 9.05, 0.21.
+- After 100 steps the loss is 0.0015. Notice that $w_1$ is now $+0.046$. It was negative before, so Adam went a
+  little past the bottom. This is a small overshoot from its momentum part.
+
+## Code with a library (PyTorch)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="adam_with_pytorch.py" />
+
+**Reading the code**
+
+- `torch.optim.Adam([w], lr=0.1)` makes the optimizer. We did not set the betas: 0.9 and 0.999 are the defaults.
+- Everything else is the same loop as for the other optimizers.
+
+The numbers are the same as in the from-scratch output, at every step.
+
+## Common mistakes and when it fails
+
+- **Changing the betas first.** They are rarely the problem. Try other learning rates first.
+- **A learning rate that is too big.** Adam does not blow up easily, but with a big learning rate it jumps around
+  the lowest point and the loss stays noisy. Make the learning rate smaller.
+- **Expecting Adam to always win.** On a simple, smooth problem, gradient descent with momentum and a good
+  learning rate can be faster.
+- **A dip that is not the lowest.** Adam stops in a local minimum like every other optimizer here. Try several
+  starting points.
+- **Forgetting the bias correction when writing Adam by hand.** Without it, the first steps are far too big,
+  because the size memory is almost zero.

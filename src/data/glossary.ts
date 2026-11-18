@@ -128,6 +128,10 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Running average',
     meaning: 'An average that is updated at every step. New values count the most, and old values slowly fade away.',
   },
+  'bias-correction': {
+    term: 'Bias correction',
+    meaning: 'A small repair in Adam. Its two averages start at zero, so at first they are too small. Dividing by a known number makes them the right size.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

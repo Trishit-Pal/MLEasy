@@ -20,6 +20,8 @@ type Props = {
   points?: { x: number; y: number; z: number }[];
   /** 'log' draws the height on a log scale, for surfaces whose heights span a huge range */
   zScale?: 'linear' | 'log';
+  /** where the viewer stands at first, when the usual corner view would hide the shape (for example, looking along it) */
+  eye?: { x: number; y: number; z: number };
   /** still picture shown when the device cannot draw 3D */
   fallbackSrc: string;
   fallbackAlt: string;
@@ -53,7 +55,7 @@ function cssColor(name: string): string {
  * because browsers only allow a few live 3D graphs at a time.
  */
 export function Surface3D(props: Props) {
-  const { x, y, z, xLabel, yLabel, zLabel, ariaLabel, path, marker, paths, points, zScale = 'linear' } = props;
+  const { x, y, z, xLabel, yLabel, zLabel, ariaLabel, path, marker, paths, points, eye, zScale = 'linear' } = props;
   const { fallbackSrc, fallbackAlt, height = DEFAULT_HEIGHT } = props;
   const boxRef = useRef<HTMLDivElement>(null);
   const plotRef = useRef<HTMLDivElement>(null);
@@ -190,6 +192,7 @@ export function Surface3D(props: Props) {
       aspectmode: 'cube',
     };
     if (camera.current) scene.camera = camera.current; // put back the angle the viewer chose before the graph was freed
+    else if (eye) scene.camera = { eye };
 
     plotly.current
       .react(

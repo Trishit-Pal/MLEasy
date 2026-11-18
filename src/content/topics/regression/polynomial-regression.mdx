@@ -1,0 +1,368 @@
+---
+title: Polynomial regression
+oneLine: Fit a curve instead of a straight line, by giving linear regression the powers of the input as extra inputs.
+readFirst:
+  - regression/linear-regression
+  - core/overfitting-underfitting
+summary:
+  useWhen:
+    - You want to predict a number, and the dots follow a curve, not a straight line.
+    - The curve is simple, with one or two bends.
+    - You want to keep the simple and fast maths of linear regression.
+  strengths:
+    - Can follow curved patterns that a straight line misses.
+    - It is still linear regression, so it is fast and has one exact answer.
+    - The degree is one clear setting for how flexible the model is.
+  weaknesses:
+    - A high degree overfits. The curve swings wildly between the points.
+    - Predictions outside the range of the data can be far off.
+    - With many inputs, the number of new columns grows very fast.
+  keySettings:
+    - name: Degree
+      note: The highest power of the input. Degree 1 is a straight line. Start low, with 2 or 3.
+    - name: Scaling
+      note: Scale the input first. High powers of big numbers become huge.
+quiz:
+  - q: Why is polynomial regression still called a "linear" model?
+    options:
+      - Because its graph is a straight line.
+      - Because each weight is only multiplied by a column and added up. The curve comes from the new columns, not from the weights.
+      - Because it only works for a degree of 1.
+      - Because it does not use a loss.
+    answer: 1
+    why: The model is a sum of weights times columns (x, x², ...). That is the same form as linear regression with several inputs.
+  - q: A model has degree 2 and one input x. Which columns does it use?
+    options:
+      - Only x
+      - x and x²
+      - x, x² and x³
+      - x² only
+    answer: 1
+    why: Degree 2 means powers up to 2. So the columns are x and x² (plus the intercept).
+  - q: You have 5 points with different x values. Which degree gives a curve that passes exactly through all of them?
+    options:
+      - "1"
+      - "2"
+      - "4"
+      - "10"
+    answer: 2
+    why: A curve of degree n − 1 can pass through n points. For 5 points this is degree 4. Its training loss is 0, but it is probably overfitted.
+  - q: Degree 10 has a lower training loss than degree 2. Is it the better model?
+    options:
+      - Yes. A lower training loss is always better.
+      - Not necessarily. A higher degree always fits the training points at least as well. You must check on data that was kept aside.
+      - No. The training loss must be high.
+      - Yes, if the data has more than 10 points.
+    answer: 1
+    why: The training loss can only go down when the degree goes up. It says nothing about new data. Use test data or cross-validation to choose the degree.
+  - q: Your data has speeds from 10 to 110 km/h. You ask the model about 200 km/h. What should you expect?
+    options:
+      - The answer is as trustworthy as inside the data.
+      - The model refuses to answer.
+      - The answer can be far off, because the model has never seen such a speed. A high degree makes this worse.
+      - The answer is always too small.
+    answer: 2
+    why: Outside the data, nothing holds the curve in place. Curves of different degrees that agree inside the data can disagree widely outside it.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - scikit-learn 1.8.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { PolynomialPlayground, FeatureSpacePlayground } from '../../../playgrounds/PolynomialPlayground';
+import scratchCode from '../../../../python/polynomial-regression/scratch.py?raw';
+import scratchOutput from '../../../../python/polynomial-regression/scratch.out.txt?raw';
+import libraryCode from '../../../../python/polynomial-regression/library.py?raw';
+import libraryOutput from '../../../../python/polynomial-regression/library.out.txt?raw';
+
+## In one line
+
+Polynomial regression fits a curve to the dots instead of a straight line. It does this with a simple trick: it
+gives linear regression some extra inputs, namely the input multiplied by itself.
+
+**An everyday example.** A car that drives twice as fast needs much more than twice the distance to stop. At 50
+km/h it needs about 28 metres. At 100 km/h it needs about 84 metres. A straight line cannot describe this. A
+curve can.
+
+## The idea
+
+Linear regression draws the best straight line. But many patterns are not straight. The stopping distance of a
+car grows faster and faster with the speed. A plant grows fast at first and then slows down.
+
+**The trick.** We do not need a new method. We keep linear regression, and we give it more inputs to work with.
+
+Until now the model had one input, $x$ (the speed). Now we make a second input from the first: $x^2$, the speed
+multiplied by itself. The model gets both. It can then learn a rule like this:
+
+<div class="callout">
+
+distance = 3 + 0.21 × speed + 0.006 × speed²
+
+</div>
+
+Drawn against the speed, this rule is a curve. The part with speed² makes it bend upwards.
+
+We can go on: $x^3$, $x^4$, and so on. The highest power is called the
+<Term id="degree">degree</Term>. A sum of powers like this is called a
+<Term id="polynomial">polynomial</Term>. That is where the name comes from.
+
+<div class="table-scroll">
+
+| Degree | The rule | Shape |
+| --- | --- | --- |
+| 1 | $b + w_1 x$ | A straight line |
+| 2 | $b + w_1 x + w_2 x^2$ | One bend |
+| 3 | $b + w_1 x + w_2 x^2 + w_3 x^3$ | Up to two bends |
+| 10 | ten powers | Up to nine bends |
+
+</div>
+
+**The price.** A higher degree can follow the dots more closely. But a curve that bends too easily starts to
+follow the random scatter of the dots as well. This is
+<Term id="overfitting">overfitting</Term>. So the degree must be chosen with care.
+
+## Play with it
+
+The dots are 24 cars: their speed, and the distance each one needed to stop.
+
+<PolynomialPlayground client:visible />
+
+### Try this
+
+1. **A curve fits better.** The graph starts with a curve of degree 2. Its loss is 11.8. The dotted grey line is
+   the best straight line. Its loss is 34. Look at where the line is wrong: it is too low at both ends and too high
+   in the middle.
+2. **The formula.** Read the formula under the graph: `y = 3 + 0.214·x + 0.0058·x²`. The model learned three
+   numbers.
+3. **Ask about a new speed.** The pink diamond shows the answer for the new input. At a speed of 70 the curve
+   predicts 46.6 metres.
+4. **A straight line.** Set **Degree of the curve** to 1. Now the model is ordinary linear regression. The
+   prediction at 70 changes to 51.3.
+5. **Outside the data.** Set the degree back to 2. Move **New input** to 130. No car in the data drove that
+   fast, and the page tells you so. Degree 2 predicts 130 metres. Now try degree 1 (105 metres) and degree 3 (124
+   metres). The three models are close to each other inside the data. Outside it they disagree.
+6. **Too flexible.** Set the degree to 10. The loss is the lowest so far: 8.77. But look at the right end of the
+   curve, and at the prediction for 130: about −3,300 metres. A stopping distance cannot be negative. The curve
+   has learned the scatter of the dots, not the pattern.
+7. **Another shape.** In **Data**, pick "A wave". A straight line has a loss of 39.5. Degree 2 is hardly better.
+   Degree 3 follows the wave, with a loss of 7.78.
+8. **Your own points.** In **Data**, pick "My own points". Click three times on the graph, at three different
+   places from left to right. Set the degree to 5. The page says that with 3 points the degree cannot be higher
+   than 2. The curve passes exactly through all three points, and the loss is 0.
+
+### The same model, seen in 3D
+
+This picture shows why the trick works. The floor now has two inputs: the speed, and the speed squared. The
+height is the stopping distance.
+
+<FeatureSpacePlayground client:visible />
+
+**Try this**
+
+1. **Turn the picture.** Drag it around. The dots do not lie on a straight line. But they do lie close to a flat
+   sheet. For linear regression with two inputs, a flat sheet is exactly what a model is.
+2. **The curve is on the sheet.** The orange line is the curve from the first graph. It runs along the sheet,
+   above the path where the second input is the square of the first.
+3. **Without the second input.** In **Model**, pick "Degree 1". The sheet can now tilt along the speed only. It
+   cannot follow the dots any more.
+
+## How it works, step by step
+
+1. **Choose a degree,** for example 2.
+2. **Make the new columns.** For every example, calculate $x^2$ (and $x^3$, … for a higher degree). The data
+   table now has more columns.
+3. **Run linear regression** on the wider table. It finds one <Term id="weight">weight</Term> for each column,
+   and the <Term id="intercept">intercept</Term>.
+4. **Predict.** For a new input, make the same columns, multiply each by its weight, and add everything up.
+5. **Check the degree.** Compare the loss on data that was kept aside for a few degrees, and keep the degree
+   that does best there.
+
+## The math, one step at a time
+
+### 1. The model
+
+$$
+\hat{y} = b + w_1 x + w_2 x^2 + \dots + w_d x^d
+$$
+
+<div class="in-words">
+
+**In words:** the prediction is the intercept, plus a weight times the input, plus a weight times the input
+squared, and so on up to the power $d$.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $x$ | The input (here: the speed). |
+| $\hat{y}$ | The prediction. Read it as "y hat". |
+| $b$ | The intercept: the prediction when $x$ is 0. |
+| $w_1, w_2, \dots, w_d$ | The weights, one for each power of $x$. They are also called <Term id="coefficient">coefficients</Term>. |
+| $d$ | The degree: the highest power that is used. You choose it. |
+
+</div>
+
+**With numbers.** The playground learned $b = 3$, $w_1 = 0.214$ and $w_2 = 0.0058$. For a speed of 70:
+
+$3 + 0.214 \times 70 + 0.0058 \times 70^2 = 3 + 14.98 + 28.42 = 46.4$
+
+(The playground shows 46.6, because it calculates with more digits than the three shown here.)
+
+### 2. It is linear regression with new columns
+
+Give the powers new names: $z_1 = x$ and $z_2 = x^2$. Then the degree 2 model is
+
+$$
+\hat{y} = b + w_1 z_1 + w_2 z_2
+$$
+
+This is exactly linear regression with two inputs. The model does not know, and does not need to know, that the
+second column was made from the first.
+
+<div class="table-scroll">
+
+| Speed $x$ | Column 1: $z_1 = x$ | Column 2: $z_2 = x^2$ | Distance $y$ |
+| --- | --- | --- | --- |
+| 20 | 20 | 400 | … |
+| 50 | 50 | 2,500 | … |
+| 100 | 100 | 10,000 | … |
+
+</div>
+
+This also explains the word "linear". The model is linear in its **weights**: each weight is only multiplied by
+a column and added. The curve comes from the columns.
+
+### 3. A small example by hand
+
+Three points: $(0, 1)$, $(1, 2)$ and $(2, 5)$. We look for a curve of degree 2, $\hat{y} = b + w_1 x + w_2 x^2$,
+that passes through all three.
+
+Each point gives one line of sums:
+
+- From $(0, 1)$: $b + w_1 \times 0 + w_2 \times 0 = 1$, so $b = 1$.
+- From $(1, 2)$: $1 + w_1 \times 1 + w_2 \times 1 = 2$, so $w_1 + w_2 = 1$.
+- From $(2, 5)$: $1 + w_1 \times 2 + w_2 \times 4 = 5$, so $2 w_1 + 4 w_2 = 4$.
+
+The last two lines together give $w_2 = 1$ and $w_1 = 0$. So the curve is
+
+$$
+\hat{y} = 1 + x^2
+$$
+
+**Check:** $1 + 0^2 = 1$, $1 + 1^2 = 2$, $1 + 2^2 = 5$. All three points are hit.
+
+With more points than weights, no curve hits them all. Then we look for the curve with the smallest loss, as in
+linear regression.
+
+### 4. The loss is the same as before
+
+$$
+L = \frac{1}{n} \sum_{i=1}^{n} \left( \hat{y}_i - y_i \right)^2
+$$
+
+<div class="in-words">
+
+**In words:** for every point, take the difference between the prediction and the right answer, and square it.
+The loss is the average of these squares.
+
+</div>
+
+$n$ is the number of points, $y_i$ is the right answer for point number $i$, and $\hat{y}_i$ is the prediction
+for it. This is the <Term id="mse">mean squared error</Term> from the lesson on linear regression.
+
+The best weights can be found by gradient descent, or in one step with the exact method called
+<Term id="least-squares">least squares</Term>. The code below uses the exact method.
+
+### 5. How many points does a degree need?
+
+A curve of degree $d$ has $d + 1$ numbers to learn: $d$ weights and the intercept.
+
+- With **fewer** than $d + 1$ points, many curves fit perfectly, and there is no single answer.
+- With **exactly** $d + 1$ points (and no two with the same $x$), one curve passes through all of them.
+- With **more** points, the curve cannot hit them all. It must find the pattern. This is what we want.
+
+So a model needs many more points than it has weights.
+
+### 6. Outside the data
+
+Inside the range of the data, the dots hold the curve in place. Outside, nothing does. Predicting outside the
+range of the data is called <Term id="extrapolation">extrapolation</Term>.
+
+A term like $w_{10} x^{10}$ is small for small $x$, and it grows extremely fast for large $x$. This is why a
+curve of a high degree shoots up or down right after the last dot.
+
+## Settings that matter
+
+Remember the two kinds of numbers. Parameters are learned by the computer. Hyperparameters are chosen by you.
+
+<div class="table-scroll">
+
+| Name | Kind | What it does | Too small | Too big |
+| --- | --- | --- | --- | --- |
+| Weights $w_1 \dots w_d$ and intercept $b$ | Parameters (learned) | The shape and the height of the curve. | — | — |
+| Degree $d$ | Hyperparameter (you choose) | How many bends the curve may have. [Try the slider](#degree-slider). | The curve cannot follow the pattern (underfitting). | The curve follows the scatter of the dots and swings wildly (overfitting). |
+
+</div>
+
+## Code from scratch (NumPy)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the code**
+
+- `make_features` builds the wider table. For degree 2 it has three columns: ones, the speed, and the speed
+  squared. The column of ones carries the intercept.
+- `np.linalg.lstsq` solves linear regression exactly. It returns one coefficient for each column. The first one
+  is the intercept.
+- `predict` makes the same columns for the new inputs and multiplies them by the coefficients. The `@` sign is
+  the dot product.
+- Nothing in `fit` knows about curves. It is plain linear regression on a wider table.
+
+**Reading the output**
+
+- The straight line (degree 1) has a loss of 34.02. The degree 2 curve has 11.85: about a third.
+- Degree 3 is only a little better, at 11.58. The extra bend is not needed.
+- The data was made with the rule 0.28 × speed + speed² ÷ 180, plus random scatter. One divided by 180 is 0.00556.
+  The degree 2 model found 0.21418 and 0.00584. That is close, but not exact, because of the scatter.
+- The middle part shows what the model really sees for the first three cars: three columns.
+- At 80 km/h, inside the data, the three models nearly agree: 60.3, 57.5 and 58.1 metres.
+- At 130 km/h, outside the data, they do not: 105.4, 129.6 and 123.9 metres.
+
+## Code with a library (scikit-learn)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the code**
+
+- `PolynomialFeatures(degree=2)` makes the new columns. `get_feature_names_out` shows their names: `speed` and
+  `speed^2`.
+- `include_bias=False` leaves out the column of ones. `LinearRegression` adds the intercept by itself.
+- `make_pipeline` joins the two steps into one model. `fit` first makes the columns and then fits the line.
+  `predict` makes the same columns for new data, so you cannot forget that step.
+- `speed.reshape(-1, 1)` turns the row of speeds into a table with one column, as scikit-learn wants.
+
+**Reading the output**
+
+The losses (34.02, 11.85, 11.58), the numbers of the degree 2 model (2.99621, 0.21418, 0.00584) and all the
+predictions are the same as in the from-scratch output.
+
+## Common mistakes and when it fails
+
+- **Choosing the degree by the training loss.** A higher degree always fits the training points at least as
+  well. Choose the degree with data that was kept aside, or with cross-validation.
+- **A degree that is too high.** The curve passes close to every dot and swings wildly in between. Start with
+  degree 2 or 3. A degree above 5 is rarely a good idea.
+- **Trusting predictions outside the data.** The curve is only held in place where there are dots. Do not use
+  the model far outside the range it has seen.
+- **Not scaling the input.** A speed of 110 to the power of 10 is a number with 21 digits. Such numbers make the
+  calculation inexact. Scale the input first, so that it stays near 0.
+- **Many inputs.** With two inputs and degree 2 there are already five columns: $x_1$, $x_2$, $x_1^2$,
+  $x_1 x_2$ and $x_2^2$. With 10 inputs and degree 3 there are 285. The model becomes slow and overfits easily.
+- **Forgetting that it is linear regression.** Everything from that lesson still holds: outliers pull the curve
+  towards them, and the loss is the mean squared error.
+- **Using it for the wrong shape.** A polynomial is a poor fit for a pattern that levels off, or that repeats.
+  Other models, such as trees, handle these better.

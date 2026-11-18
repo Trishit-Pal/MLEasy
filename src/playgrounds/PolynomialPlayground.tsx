@@ -8,6 +8,8 @@ import { Surface3D } from '../components/plot/Surface3D';
 import { DATA, INITIAL, MAX_DEGREE, featureSpace, reduce, view, type DataId } from './polynomialState';
 
 const PROBE_STEPS = 140;
+/** The data runs along the diagonal of the 3D box. The usual corner view looks straight down that diagonal, so we stand to the side. */
+const SIDE_VIEW = { x: 1.7, y: -1.5, z: 0.7 };
 
 /** Points, a curve of a chosen degree, and the curve's answer for a new input. */
 export function PolynomialPlayground() {
@@ -77,16 +79,6 @@ export function PolynomialPlayground() {
         onAddPoint={(p) => dispatch({ type: 'addPoint', p })}
         onMovePoint={(index, p) => dispatch({ type: 'movePoint', index, p })}
       />
-      <ul className="plot-legend">
-        <li className="series-1">
-          <svg width="14" height="14" aria-hidden="true">
-            <rect className="legend-mark" x="2" y="2" width="10" height="10" />
-          </svg>
-          the curve (degree {shown.usedDegree})
-        </li>
-        {shown.line && <li>thin grey line: a straight line through the same points, for comparison</li>}
-      </ul>
-
       <p className="playground-readout" role="status">
         {shown.loss === null ? (
           'No curve yet.'
@@ -148,7 +140,7 @@ export function FeatureSpacePlayground() {
         </span>
       </div>
       <p className="playground-note">
-        Every dot is one car. The floor has two inputs: the speed, and the speed multiplied by itself. The height is the distance to stop. The
+        Every dot is one car. The floor has two inputs: the speed, and the speed multiplied by itself (divided by 100, to keep the numbers small). The height is the distance to stop. The
         coloured sheet is the model. The orange line is the curve from the graph above. Drag to turn the picture.
       </p>
       <Surface3D
@@ -156,10 +148,11 @@ export function FeatureSpacePlayground() {
         y={space.y}
         z={space.z}
         xLabel="speed"
-        yLabel="speed²"
+        yLabel="speed² ÷ 100"
         zLabel="distance"
         ariaLabel="The stopping-distance data drawn with speed and speed squared as two inputs, and the model as a flat plane"
         points={space.points}
+        eye={SIDE_VIEW}
         path={degree === 2 ? space.curve : undefined}
         fallbackSrc="/fallback/polynomial-plane.png"
         fallbackAlt="Dots that rise along a curved path on the floor, with a flat tilted plane passing through them"

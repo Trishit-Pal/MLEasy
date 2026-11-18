@@ -18,6 +18,7 @@ const LESSONS = [
   '/topics/starter/probability-basics/',
   '/topics/starter/numpy-basics/',
   '/topics/starter/what-is-ml/',
+  '/topics/regression/polynomial-regression/',
 ];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
@@ -541,4 +542,42 @@ test('NumPy basics: a negative number can be typed into a box, key by key', asyn
   await first.blur();
   await expect(first).toHaveValue('0');
   await expect(playground).not.toContainText('NaN');
+});
+
+test.describe('polynomial regression lesson', () => {
+  const url = '/topics/regression/polynomial-regression/';
+
+  test('the degree changes the curve, its formula and its loss', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const readout = playground.locator('.playground-readout');
+    await expect(readout).toContainText('y = 3 + 0.214·x + 0.0058·x²');
+    await expect(readout).toContainText('Loss of the curve: 11.8 · loss of a straight line: 34');
+    await expect(readout).toContainText('For the new input 70, the curve predicts 46.6.');
+
+    await playground.locator('#degree-slider-input').fill('1');
+    await expect(readout).toContainText('y = −11.9 + 0.903·x');
+    await expect(readout).toContainText('the curve predicts 51.3.');
+  });
+
+  test('a very flexible curve gives a wild answer outside the data, and the page says the input is outside', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const readout = playground.locator('.playground-readout');
+    await playground.locator('#input-slider-input').fill('130');
+    await expect(readout).toContainText('the curve predicts 130. This input lies outside the data');
+    await playground.locator('#degree-slider-input').fill('10');
+    await expect(readout).toContainText('the curve predicts -3300.');
+    await expect(playground).not.toContainText('NaN');
+    await expect(playground).not.toContainText('e+');
+  });
+
+  test('my own points: three clicks and degree 5 give a degree 2 curve, and the page says why', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    await playground.getByLabel('Data', { exact: true }).selectOption('own');
+    await expect(playground.locator('.playground-message')).toContainText('Click on the graph to add points');
+    await playground.locator('#degree-slider-input').fill('5');
+    const frame = (await playground.locator('.plot-frame').first().boundingBox())!;
+    for (const [fx, fy] of [[0.2, 0.7], [0.5, 0.3], [0.8, 0.6]]) await page.mouse.click(frame.x + frame.width * fx, frame.y + frame.height * fy);
+    await expect(playground.locator('.playground-message')).toHaveText('With 3 points the degree cannot be higher than 2, so degree 2 is used.');
+    await expect(playground.locator('.plot2d-box .plot-point')).toHaveCount(3 + 1);
+  });
 });

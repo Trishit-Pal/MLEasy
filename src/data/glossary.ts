@@ -360,6 +360,22 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'ROC curve',
     meaning: 'A graph that shows, for every possible threshold, how many of the real "yes" cases a model finds against how many false alarms it gives.',
   },
+  polynomial: {
+    term: 'Polynomial',
+    meaning: 'A sum of powers of x, each multiplied by its own number, such as 3 + 2x + 5x². Its graph is a smooth curve.',
+  },
+  coefficient: {
+    term: 'Coefficient',
+    meaning: 'A number that something is multiplied by. In 5x², the coefficient is 5. The weights of a model are coefficients.',
+  },
+  'least-squares': {
+    term: 'Least squares',
+    meaning: 'The exact method that finds the weights with the smallest sum of squared errors in one calculation, without taking many small steps.',
+  },
+  extrapolation: {
+    term: 'Extrapolation',
+    meaning: 'Predicting for an input that lies outside the range of the data the model learned from. Such predictions are much less reliable.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

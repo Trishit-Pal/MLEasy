@@ -174,6 +174,8 @@ export function view(state: State): View {
 }
 
 const SPACE_GRID = 13;
+/** The second input is drawn as x² ÷ 100, so that its axis labels are numbers of the same size as on the other two axes (0 to 144, not 0 to 14,400). */
+export const SQUARE_UNIT = 100;
 const SPACE_MAX_SPEED = 120;
 
 /**
@@ -187,13 +189,13 @@ export function featureSpace(degree: 1 | 2 = 2) {
   const [a0, a1, a2 = 0] = plainCoefficients(model);
   const steps = Array.from({ length: SPACE_GRID }, (_, i) => i / (SPACE_GRID - 1));
   const x = steps.map((t) => t * SPACE_MAX_SPEED);
-  const y = steps.map((t) => t * SPACE_MAX_SPEED ** 2);
+  const y = steps.map((t) => (t * SPACE_MAX_SPEED ** 2) / SQUARE_UNIT);
   const curveX = Array.from({ length: 61 }, (_, i) => (i / 60) * SPACE_MAX_SPEED);
   return {
     x,
     y,
-    z: y.map((second) => x.map((first) => a0 + a1 * first + a2 * second)),
-    points: braking.map((p) => ({ x: p.x, y: p.x ** 2, z: p.y })),
-    curve: { x: curveX, y: curveX.map((value) => value ** 2), z: curveX.map((value) => polyPredict(model, value)) },
+    z: y.map((second) => x.map((first) => a0 + a1 * first + a2 * SQUARE_UNIT * second)),
+    points: braking.map((p) => ({ x: p.x, y: p.x ** 2 / SQUARE_UNIT, z: p.y })),
+    curve: { x: curveX, y: curveX.map((value) => value ** 2 / SQUARE_UNIT), z: curveX.map((value) => polyPredict(model, value)) },
   };
 }

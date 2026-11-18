@@ -17,6 +17,7 @@ const SHOTS = [
   { url: '/topics/optimization/gradient-descent/', surface: 'bumpy', out: 'surface-bumpy.png' },
   { url: '/topics/optimization/momentum/', surface: 'ravine', out: 'surface-ravine.png' },
   { url: '/topics/optimization/stochastic-gradient-descent/', out: 'surface-sgd.png' },
+  { url: '/topics/regression/polynomial-regression/', playground: 1, out: 'polynomial-plane.png' }, // the second playground on the page
 ];
 
 mkdirSync(OUT, { recursive: true });
@@ -31,9 +32,9 @@ for (const shot of SHOTS) {
       console.log(`skipped ${shot.out}: ${shot.url} is not built yet`);
       continue;
     }
-    const playground = page.locator('.playground').first();
+    const playground = page.locator('.playground').nth(shot.playground ?? 0);
     await playground.scrollIntoViewIfNeeded();
-    await page.waitForSelector('.playground >> xpath=ancestor::astro-island[not(@ssr)]');
+    await playground.locator('xpath=ancestor::astro-island[not(@ssr)]').waitFor();
     if (shot.surface) await playground.locator('select').first().selectOption(shot.surface);
 
     const graph = playground.locator('.surface3d-plot').first();

@@ -392,6 +392,18 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Elastic net',
     meaning: 'Linear regression with a mix of the ridge penalty and the lasso penalty.',
   },
+  sigmoid: {
+    term: 'Sigmoid',
+    meaning: 'A function that squeezes any number into the range 0 to 1. Its graph has the shape of an S. Very negative numbers become almost 0, and large numbers almost 1.',
+  },
+  'log-loss': {
+    term: 'Log loss',
+    meaning: 'The loss for models that predict a chance. It is small when the right answers get a high chance, and very large when the model is sure and wrong.',
+  },
+  'decision-boundary': {
+    term: 'Decision boundary',
+    meaning: 'The border between the areas where a model chooses one group and where it chooses another.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

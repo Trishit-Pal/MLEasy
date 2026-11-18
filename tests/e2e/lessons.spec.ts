@@ -20,6 +20,7 @@ const LESSONS = [
   '/topics/starter/what-is-ml/',
   '/topics/regression/polynomial-regression/',
   '/topics/regression/ridge-lasso/',
+  '/topics/classification/logistic-regression/',
 ];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
@@ -642,5 +643,82 @@ test.describe('ridge, lasso and elastic net lesson', () => {
     await expect(readout).toContainText('w₁ = 1, w₂ = 0. One weight is exactly 0.');
     await playground.getByLabel('Penalty', { exact: true }).selectOption('ridge');
     await expect(readout).toContainText('w₁ = 1, w₂ = 0.3. Neither weight is 0.');
+  });
+});
+
+/** Opens a lesson and returns one of its playgrounds (0 is the first), once its scripts have loaded. */
+async function openNthPlayground(page: Page, url: string, index: number): Promise<Locator> {
+  await page.goto(url);
+  const playground = page.locator('.playground').nth(index);
+  await playground.scrollIntoViewIfNeeded();
+  await playground.locator('xpath=ancestor::astro-island[not(@ssr)]').waitFor();
+  await playground.locator('.plot2d-box').first().evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  return playground;
+}
+
+test.describe('logistic regression lesson', () => {
+  const url = '/topics/classification/logistic-regression/';
+
+  test('the S-curve: the best values give the smallest loss, and the threshold changes who is called "pass"', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const readout = playground.locator('.playground-readout');
+    await expect(readout).toContainText('Loss: 0.351 (the best possible: 0.122)');
+    await expect(readout).toContainText('Right for 20 of 24 students');
+
+    await playground.getByRole('button', { name: 'Use the best values' }).click();
+    await expect(readout).toContainText('Loss: 0.122 (the best possible: 0.122)');
+    await expect(readout).toContainText('Right for 23 of 24 students');
+
+    await playground.locator('#threshold-slider-input').fill('0.95');
+    await expect(readout).toContainText('Called "pass": 11 students (11 right, 0 wrong) · called "fail": 13 students (10 right, 3 wrong)');
+  });
+
+  test('two inputs: training can be played back, and the model gives a chance for the new point', async ({ page }) => {
+    const playground = await openNthPlayground(page, url, 1);
+    const label = playground.locator('.playback-label');
+    await expect(label).toHaveText('Step 100 of 100 · loss = 0.142 · right for 95% of the points');
+    await expect(playground.locator('canvas.plot-heat')).toBeVisible();
+    await expect(playground.locator('.playground-readout')).toContainText('chance of group B (orange squares) = 56%');
+
+    await playground.getByRole('button', { name: 'First', exact: true }).click();
+    await expect(label).toHaveText('Step 0 of 100 · loss = 0.693 · right for 50% of the points');
+    await expect(playground.locator('canvas.plot-heat')).toHaveCount(0); // no regions before the first step
+  });
+
+  test('the data row: another dataset, a clicked point of the chosen group, and the explanation for separable groups', async ({ page }) => {
+    const playground = await openNthPlayground(page, url, 1);
+    await playground.getByLabel('Data', { exact: true }).selectOption('blobs');
+    await expect(playground.locator('.playground-message')).toContainText('A straight line separates the two groups perfectly');
+    await expect(playground.locator('.playback-label')).toContainText('right for 100% of the points');
+
+    const dots = playground.locator('.plot2d-box').first().locator('.plot-point');
+    const before = await dots.count();
+    await playground.getByLabel('A click adds a point to', { exact: true }).selectOption('1');
+    await clickInGraph(page, playground, 0.08, 0.92); // bottom left: deep inside the area of group A
+    await expect(dots).toHaveCount(before + 1);
+    await expect(playground.locator('.playground-message[role="status"]')).toBeHidden(); // the groups are no longer separable
+    await expect(playground).not.toContainText('NaN');
+  });
+
+  test('my own file: two input columns and a group column; three groups get an explanation; a file with one group is refused', async ({ page }) => {
+    const playground = await openNthPlayground(page, url, 1);
+    await playground.getByLabel('Data', { exact: true }).selectOption('csv');
+    const file = playground.locator('input[type="file"]');
+
+    const pets = 'weight,height,kind\n4,25,cat\n5,28,cat\n30,60,dog\n28,55,dog\n35,65,dog\n1,10,bird\n2,12,bird\n6,30,cat\n';
+    await file.setInputFiles({ name: 'pets.csv', mimeType: 'text/csv', buffer: Buffer.from(pets) });
+    await expect(playground.getByLabel('First input', { exact: true })).toHaveValue('weight');
+    await expect(playground.getByLabel('Second input', { exact: true })).toHaveValue('height');
+    await expect(playground.getByLabel('Group', { exact: true })).toHaveValue('kind');
+    await expect(playground.locator('.playground-message')).toContainText('This file has 3 groups');
+    await expect(playground.locator('.playground-message')).toContainText('"dog"');
+    await expect(playground.locator('.plot2d-box').first().locator('.plot-point')).toHaveCount(8 + 1);
+    await expect(playground.getByLabel('A click adds a point to', { exact: true }).locator('option')).toHaveCount(3);
+
+    const oneGroup = 'a,b,kind\n1,2,cat\n3,4,cat\n5,6,cat\n';
+    await file.setInputFiles({ name: 'one.csv', mimeType: 'text/csv', buffer: Buffer.from(oneGroup) });
+    await expect(playground.locator('.csv-error')).toContainText('at least two different groups');
+    await expect(playground.locator('.plot2d-box').first().locator('.plot-point')).toHaveCount(60 + 1); // back to the built-in data
+    await expect(playground).not.toContainText('NaN');
   });
 });

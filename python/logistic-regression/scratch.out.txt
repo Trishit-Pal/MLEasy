@@ -1,0 +1,15 @@
+ step      w       b     loss
+    0   0.000   0.000  0.6931
+    1   0.416   0.083  0.5353
+   10   1.948   0.425  0.2445
+  100   4.541   1.263  0.1346
+ 1000   6.724   1.895  0.1220
+ 5000   6.833   1.922  0.1220
+
+For hours:  w = 2.561   b = -11.405
+The chance is 0.5 at 4.45 hours.
+2 hours:  chance to pass = 0.002  ->  fail
+4 hours:  chance to pass = 0.238  ->  fail
+6 hours:  chance to pass = 0.981  ->  pass
+
+Right for 23 of 24 students (accuracy 0.958)

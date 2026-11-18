@@ -1,0 +1,9 @@
+w = 2.560   b = -11.399
+classes   : [0 0 1]
+chances   : [0.002 0.238 0.981]
+accuracy  : 0.958
+
+w1 = 2.39   w2 = 1.76   b = -20.44
+accuracy  : 0.95
+chance of group 1 at the point (5, 5): 0.577
+with the default penalty:  w1 = 1.54   w2 = 1.18

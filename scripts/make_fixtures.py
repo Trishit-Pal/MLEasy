@@ -293,7 +293,7 @@ def classification():
         points = classes[name]["points"]
         return np.array([[p["x"], p["y"]] for p in points]), np.array([p["label"] for p in points])
 
-    exact = {"penalty": None, "tol": 1e-12, "max_iter": 100_000}
+    exact = {"C": np.inf, "tol": 1e-12, "max_iter": 100_000}   # C = infinity: no penalty
 
     X, y = table("overlap")
     two_inputs = LogisticRegression(**exact).fit(X, y)

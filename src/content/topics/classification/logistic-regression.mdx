@@ -1,0 +1,397 @@
+---
+title: Logistic regression
+oneLine: Predict the chance that something belongs to a group, and draw a straight border between two groups.
+readFirst:
+  - regression/linear-regression
+  - optimization/gradient-descent
+  - starter/probability-basics
+  - core/metrics
+summary:
+  useWhen:
+    - The answer is one of two groups - yes or no, spam or not spam, pass or fail.
+    - You want a chance, not only a yes or no.
+    - A straight border between the two groups is good enough.
+  strengths:
+    - Gives a chance between 0 and 1, so you can see how sure the model is.
+    - Simple, fast, and easy to explain - each weight tells how much one input matters.
+    - A good first model to try for any task with two groups.
+  weaknesses:
+    - The border is always a straight line. It cannot follow a ring or a curve.
+    - When the two groups can be separated perfectly, the weights grow without limit unless a penalty holds them back.
+    - It handles two groups only. More groups need softmax regression, the next lesson.
+  keySettings:
+    - name: Threshold
+      note: The chance that is needed to say "yes". 0.5 is the usual choice, but not always the best.
+    - name: C (in scikit-learn)
+      note: How weak the penalty on big weights is. The default, 1, is a medium penalty.
+quiz:
+  - q: What does logistic regression give as its direct output?
+    options:
+      - A number of any size, such as a price.
+      - A chance between 0 and 1 that the example belongs to the second group.
+      - The distance to the nearest point.
+      - A group of similar examples.
+    answer: 1
+    why: The model calculates a score and squeezes it into the range 0 to 1 with the sigmoid. This number is read as a chance.
+  - q: The score z of a point is exactly 0. What is the chance?
+    options:
+      - "0"
+      - "0.5"
+      - "1"
+      - It cannot be worked out.
+    answer: 1
+    why: The sigmoid of 0 is 1 ÷ (1 + 1) = 0.5. All points with a score of 0 lie on the border between the two groups.
+  - q: A student passed the exam. Model A gave a chance of 0.9 to pass, and model B gave 0.1. What does the log loss say?
+    options:
+      - Both get the same cost, because both gave a chance.
+      - Model A gets a small cost (0.105). Model B gets a large cost (2.303), because it was sure and wrong.
+      - Model B gets the smaller cost.
+      - The cost is 0 for both.
+    answer: 1
+    why: The cost is −ln of the chance given to the right answer. −ln(0.9) = 0.105 and −ln(0.1) = 2.303.
+  - q: Which shape can the border of a logistic regression model have (with the two inputs as they are)?
+    options:
+      - Any curve.
+      - A circle.
+      - Only a straight line.
+      - A zig-zag.
+    answer: 2
+    why: The border is where the score w₁x₁ + w₂x₂ + b is 0. This is the formula of a straight line.
+  - q: Two groups can be separated perfectly by a line. What happens to the weights during training without a penalty?
+    options:
+      - They stop changing after a few steps.
+      - They become 0.
+      - They keep growing, because bigger weights make the model a little more sure at every step.
+      - They jump between two values.
+    answer: 2
+    why: With no wrong points, the loss can always be made a bit smaller by making the curve steeper. A penalty on big weights stops this.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - scikit-learn 1.8.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { SCurvePlayground, LogisticPlayground } from '../../../playgrounds/LogisticPlayground';
+import scratchCode from '../../../../python/logistic-regression/scratch.py?raw';
+import scratchOutput from '../../../../python/logistic-regression/scratch.out.txt?raw';
+import libraryCode from '../../../../python/logistic-regression/library.py?raw';
+import libraryOutput from '../../../../python/logistic-regression/library.out.txt?raw';
+
+## In one line
+
+Logistic regression predicts the chance that an example belongs to a group. It is the basic method for tasks with
+two possible answers, such as yes or no.
+
+**An everyday example.** Will a student pass the exam? A student who studied 1 hour will probably fail. A student
+who studied 9 hours will probably pass. For a student who studied 4 or 5 hours we are not sure. Logistic
+regression turns "hours studied" into a chance to pass, such as 24% or 98%.
+
+<div class="callout">
+
+Do not let the name confuse you. Logistic regression is a method for <Term id="classification">classification</Term>:
+its answer is a group, not a number like a price.
+
+</div>
+
+## The idea
+
+**Why not use a straight line?** Give "failed" the value 0 and "passed" the value 1, and fit a line through the
+dots, as in linear regression. The line gives answers such as 1.4 or −0.3. These make no sense as a chance. A
+chance must stay between 0 and 1.
+
+**The fix: bend the line into an S.** Logistic regression works in two steps.
+
+1. It calculates a **score**, exactly like linear regression: a weight times the input, plus an intercept. The
+   score can be any number.
+2. It squeezes the score into the range 0 to 1 with a function called the
+   <Term id="sigmoid">sigmoid</Term>. A very negative score becomes almost 0. A score of 0 becomes 0.5. A large
+   score becomes almost 1.
+
+The result is an S-shaped curve. We read its height as the chance of "yes".
+
+**From a chance to an answer.** To give a yes or no, we pick a
+<Term id="threshold">threshold</Term>, usually 0.5. A chance of 0.5 or more means "yes".
+
+**With two inputs** the same idea draws a border on the graph. On one side the chance is above 0.5, and on the
+other side it is below. This border is called the
+<Term id="decision-boundary">decision boundary</Term>. For logistic regression it is always a straight line.
+
+## Play with it
+
+### Part 1: one input
+
+Each of the 24 students is a dot: at the bottom if the student failed, at the top if the student passed. Shape
+the pink curve so that it is low where the failed students are and high where the passed students are.
+
+<SCurvePlayground client:visible />
+
+#### Try this
+
+1. **A poor start.** The curve crosses 50% at 3 hours. Four students who failed are to the right of the line, so
+   they are called "pass". The loss is 0.351.
+2. **Move the middle.** Set **Middle** to 4.45. The 50% line now stands between the two groups. Only one student
+   is on the wrong side.
+3. **Make it steeper.** Raise **Steepness** slowly. The curve turns from a gentle slope into a sharp step, and the
+   loss falls. Near 2.55 the loss is lowest: 0.122.
+4. **Too sure.** Set the steepness to 5. The loss goes **up** again, to 0.152. The model is now almost 100% sure
+   everywhere, also about the one student it gets wrong. Being sure and wrong costs a lot.
+5. **The best values.** Press **Use the best values**. The steepness is 2.56 and the middle is 4.45. This is what
+   training finds.
+6. **A wrong middle.** Set the middle to 2. The loss jumps to about 0.9, and only 17 of 24 students are right.
+7. **A stricter threshold.** Press **Use the best values** again. Then set **Threshold** to 0.80. The line moves to
+   the right. Now two students who passed are called "fail". At 0.95 no student who failed is called "pass" any
+   more, but three who passed are called "fail". The threshold decides which kind of mistake you make.
+
+### Part 2: two inputs
+
+Now every example has two inputs. The model learns by gradient descent. The pale colours show the group that
+the model would choose at each place, and the line is the border between them.
+
+<LogisticPlayground client:visible />
+
+#### Try this
+
+1. **The result.** The graph shows the model after 100 steps. The loss is 0.142, and 95% of the points are on
+   the right side of the border.
+2. **Watch the training.** Press **First**. At step 0 all weights are 0, the chance is 50% everywhere, and the
+   loss is 0.693. Press **Play** and watch the border swing into place.
+3. **Ask about a new point.** Drag the pink diamond. Deep inside a coloured area, the chance is near 0% or near
+   100%. On the border it is 50%.
+4. **Too slow.** Move **Learning rate** to the left end, 0.01. After 100 steps the loss is still 0.51.
+5. **To the end.** Set the learning rate to about 5 and **Number of steps** to 500. The loss is 0.136 and the
+   score is close to $2.39 \times x_1 + 1.76 \times x_2 - 20.4$. scikit-learn finds the same numbers.
+6. **Groups that do not touch.** In **Data**, pick "Two separate groups". Every point is right, and the page
+   explains what happens next: the weights never stop growing. Set the learning rate to 10 and compare the score
+   after 100 and after 500 steps.
+7. **What a straight border cannot do.** Press **Reset**. Then pick "A ring around a centre". The model is right for only 50% of the
+   points. That is as good as guessing. Try "Two half moons" (88%) and "Four corners" (58%) too.
+8. **Change the data.** Pick a group in **A click adds a point to**, and click on the graph. Or drag a point to
+   the other side. The border moves.
+9. **The surface.** Look at the 3D graph below the loss. The chance is a sheet in the shape of an S. The border
+   on the flat graph is the line where this sheet is at height 0.5.
+
+## How it works, step by step
+
+1. **Start** with all weights at 0. Every example gets a chance of 0.5.
+2. **Calculate the score** of every example: each input times its weight, plus the intercept.
+3. **Turn each score into a chance** with the sigmoid.
+4. **Measure the loss.** It is small when the right answers get a high chance, and large when the model is sure
+   and wrong.
+5. **Find the gradient** and move the weights a small step downhill, as in linear regression.
+6. **Repeat** steps 2 to 5 many times.
+7. **Predict:** calculate the chance for a new example, and compare it with the threshold.
+
+## The math, one step at a time
+
+### 1. The score
+
+$$
+z = w_1 x_1 + w_2 x_2 + b
+$$
+
+<div class="in-words">
+
+**In words:** multiply each input by its weight, add them up, and add the intercept.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $x_1, x_2$ | The two inputs of an example. |
+| $w_1, w_2$ | The weights. The model learns them. |
+| $b$ | The intercept. The model learns it too. |
+| $z$ | The score. It can be any number, positive or negative. |
+
+</div>
+
+With one input this is just $z = w x + b$.
+
+### 2. The sigmoid turns the score into a chance
+
+$$
+p = \sigma(z) = \frac{1}{1 + e^{-z}}
+$$
+
+<div class="in-words">
+
+**In words:** the chance $p$ is 1 divided by (1 plus $e$ to the power of minus the score).
+
+</div>
+
+$\sigma$ is the Greek letter sigma, the name of the sigmoid function. $e$ is a fixed number, about 2.718.
+
+<div class="table-scroll">
+
+| Score $z$ | −4 | −2 | 0 | 2 | 4 |
+| --- | --- | --- | --- | --- | --- |
+| Chance $p$ | 0.018 | 0.119 | 0.5 | 0.881 | 0.982 |
+
+</div>
+
+**With numbers.** For $z = 2$: $e^{-2} = 0.135$, so $p = 1 \div 1.135 = 0.881$.
+
+### 3. From the chance to a group
+
+The model says "second group" when $p \ge 0.5$. The table shows that this is the same as $z \ge 0$. So the
+border between the two groups is the place where
+
+$$
+w_1 x_1 + w_2 x_2 + b = 0
+$$
+
+This is the formula of a straight line. That is why logistic regression can only draw a straight border.
+
+**With one input,** the border is a single value: $x = -b \div w$. In the code below, $w = 2.561$ and
+$b = -11.405$, so the border is at $11.405 \div 2.561 = 4.45$ hours.
+
+### 4. The loss
+
+For one example with the right answer $y$ (0 or 1) and the predicted chance $p$, the cost is
+
+- $-\ln(p)$ if $y = 1$,
+- $-\ln(1 - p)$ if $y = 0$.
+
+$\ln$ is the natural logarithm. In both cases the cost is "minus the logarithm of the chance that the model gave
+to the right answer".
+
+<div class="table-scroll">
+
+| Chance given to the right answer | 0.99 | 0.9 | 0.5 | 0.1 | 0.01 |
+| --- | --- | --- | --- | --- | --- |
+| Cost | 0.010 | 0.105 | 0.693 | 2.303 | 4.605 |
+
+</div>
+
+A model that is right and sure pays almost nothing. A model that is sure and wrong pays a lot. The loss of the
+whole model is the average cost. It is called the <Term id="log-loss">log loss</Term>:
+
+$$
+L = -\frac{1}{n} \sum_{i=1}^{n} \Big( y_i \ln(p_i) + (1 - y_i) \ln(1 - p_i) \Big)
+$$
+
+<div class="in-words">
+
+**In words:** for every example, take the logarithm of the chance that was given to its right answer. Average
+them, and change the sign.
+
+</div>
+
+$n$ is the number of examples, $y_i$ the right answer of example number $i$, and $p_i$ its predicted chance. The
+formula looks long, but for each example only one of the two parts counts: the other is multiplied by 0.
+
+A model that knows nothing gives 0.5 to everything. Its loss is 0.693. This is the starting loss in the
+playground.
+
+### 5. The gradient
+
+$$
+\frac{\partial L}{\partial w_1} = \frac{1}{n} \sum_{i=1}^{n} (p_i - y_i)\, x_{1,i}
+\qquad\qquad
+\frac{\partial L}{\partial b} = \frac{1}{n} \sum_{i=1}^{n} (p_i - y_i)
+$$
+
+<div class="in-words">
+
+**In words:** the error of an example is its predicted chance minus its right answer. The slope for a weight is
+the average of "error times that input". The slope for the intercept is the average error.
+
+</div>
+
+$x_{1,i}$ is the first input of example number $i$. The slope for $w_2$ has the same form, with the second input.
+
+These are the same formulas as in linear regression. Only the prediction is different: there it was the score
+itself, and here it is the sigmoid of the score.
+
+### 6. One step by hand
+
+One student, with a scaled input $x = 1$, passed: $y = 1$. Start with $w = 0$ and $b = 0$, and use a learning
+rate of 1.
+
+- Score: $z = 0 \times 1 + 0 = 0$. Chance: $p = 0.5$.
+- Error: $p - y = 0.5 - 1 = -0.5$.
+- New weight: $w = 0 - 1 \times (-0.5 \times 1) = 0.5$. New intercept: $b = 0 - 1 \times (-0.5) = 0.5$.
+- New score: $z = 0.5 \times 1 + 0.5 = 1$. New chance: $p = 0.731$.
+
+The chance for the right answer went up from 0.5 to 0.731. Each step does this, a little, for all the examples
+together.
+
+## Settings that matter
+
+Remember the two kinds of numbers. Parameters are learned by the computer. Hyperparameters are chosen by you.
+
+<div class="table-scroll">
+
+| Name | Kind | What it does | Too small | Too big |
+| --- | --- | --- | --- | --- |
+| Weights $w$ | Parameters (learned) | How steep the S-curve is, and which way the border faces. | — | — |
+| Intercept $b$ | Parameter (learned) | Where the border lies. | — | — |
+| Learning rate | Hyperparameter (you choose) | The size of each step. [Try the slider](#lr-slider). | Training is very slow. | The loss jumps up and down. |
+| Number of steps | Hyperparameter (you choose) | How long the training runs. [Try the slider](#steps-slider). | Training stops before the border is in place. | No harm here. With separable groups the weights grow more and more. |
+| Threshold | Hyperparameter (you choose) | The chance needed to say "yes". [Try the slider](#threshold-slider). | Too many examples are called "yes". | Too many are called "no". |
+| `C` in scikit-learn | Hyperparameter (you choose) | How weak the penalty on big weights is. | A strong penalty: the weights stay small and the model is unsure. | Almost no penalty. |
+
+</div>
+
+## Code from scratch (NumPy)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the code**
+
+- Part 1 makes the pass / fail data and scales the hours. On the scaled input, gradient descent arrives much
+  faster.
+- `sigmoid` is the formula from the math part. `log_loss` is the average cost.
+- In the loop, `error = p - passed` is the predicted chance minus the right answer. The two lines that follow
+  are gradient descent. They are the same lines as in linear regression.
+- Part 3 turns the weights back into "per hour" numbers, so that we can put in real hours.
+- Part 4 uses the model. `-b_hours / w_hours` is the place where the chance is exactly 0.5.
+
+**Reading the output**
+
+- The loss starts at 0.6931, the value of "knowing nothing". It falls at every step and settles at 0.1220.
+- The model for hours is $w = 2.561$ and $b = -11.405$. The chance is 0.5 at 4.45 hours. These are the "best
+  values" of the first playground.
+- A student with 2 hours has a chance of 0.002 to pass. With 4 hours it is 0.238, and with 6 hours 0.981.
+- The model is right for 23 of the 24 students.
+
+## Code with a library (scikit-learn)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the code**
+
+- `LogisticRegression(C=1e6)` makes the model. `C` sets how **weak** the penalty on big weights is. `1e6` is one
+  million: almost no penalty. So this is the plain method that we wrote ourselves.
+- `predict` gives the group, 0 or 1. `predict_proba` gives the chances. It has one column for each group, and
+  column 1 is the chance of group 1.
+- `score` is the accuracy: the share of right answers.
+- Part 2 uses two inputs. The data is the "Two groups that overlap" set of the second playground.
+- The last lines fit the model again with the default setting, `C = 1`.
+
+**Reading the output**
+
+- With one input, scikit-learn finds $w = 2.560$ and $b = -11.399$. Our own code found 2.561 and −11.405. The
+  chances and the accuracy are the same.
+- With two inputs it finds $w_1 = 2.39$, $w_2 = 1.76$ and $b = -20.44$: the numbers of step 5 in the second
+  playground.
+- With the default penalty the weights are smaller: 1.54 and 1.18. The model is a little less sure. Remember
+  this default when you compare your own code with scikit-learn.
+
+## Common mistakes and when it fails
+
+- **Thinking it predicts a number.** In spite of its name, logistic regression is for classification.
+- **Expecting a curved border.** The border is a straight line. If the groups are arranged as a ring, or as in
+  "Four corners", the model fails. Other models in this section can draw curved borders.
+- **Groups that can be separated perfectly.** The weights grow without limit and the chances all become 0 or 1.
+  Use a penalty, such as the default one of scikit-learn.
+- **Not scaling the inputs.** Training is slow when the inputs have very different sizes. And a penalty treats
+  unscaled inputs unfairly.
+- **Always using a threshold of 0.5.** If one kind of mistake is much worse than the other, another threshold is
+  better. The lesson on metrics shows how to choose it.
+- **Trusting accuracy when one group is rare.** If only 1 of 100 emails is spam, a model that always says "not
+  spam" is right 99% of the time, and it is useless.
+- **Using it for more than two groups.** For three or more groups, use softmax regression, the next lesson.

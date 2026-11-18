@@ -18,6 +18,7 @@ const SHOTS = [
   { url: '/topics/optimization/momentum/', surface: 'ravine', out: 'surface-ravine.png' },
   { url: '/topics/optimization/stochastic-gradient-descent/', out: 'surface-sgd.png' },
   { url: '/topics/regression/polynomial-regression/', playground: 1, out: 'polynomial-plane.png' }, // the second playground on the page
+  { url: '/topics/classification/logistic-regression/', playground: 1, out: 'logistic-surface.png' },
 ];
 
 mkdirSync(OUT, { recursive: true });

@@ -22,7 +22,7 @@ function squeeze(x: number, xMin: number, xMax: number): number {
  * Uses Householder reflections (QR), which stays accurate where the textbook
  * "normal equations" lose most of their digits.
  */
-function leastSquares(matrix: number[][], rhs: number[]): number[] {
+export function leastSquares(matrix: number[][], rhs: number[]): number[] {
   const rows = matrix.length;
   const cols = matrix[0].length;
   const a = matrix.map((row) => row.slice());

@@ -1,0 +1,10 @@
+One split
+  training loss =  11.18
+  test loss     =  22.40
+Five folds
+  fold 1: test loss =  14.17
+  fold 2: test loss =  15.90
+  fold 3: test loss =  18.00
+  fold 4: test loss =  23.23
+  fold 5: test loss =   3.28
+  average test loss =  14.91

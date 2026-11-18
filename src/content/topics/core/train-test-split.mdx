@@ -1,0 +1,307 @@
+---
+title: Train/test split and cross-validation
+oneLine: Keep some data aside, so you can check the model on examples it has never seen.
+readFirst:
+  - regression/linear-regression
+summary:
+  useWhen:
+    - Always. Every model must be checked on data that it did not learn from.
+    - You want to know how good the model will be on new data.
+    - You have little data. Then use cross-validation, so that every point is tested once.
+  strengths:
+    - Gives an honest picture of how the model does on new data.
+    - A single split is very simple and fast.
+    - Cross-validation uses all the data for testing and gives a steadier number.
+  weaknesses:
+    - Data kept for testing cannot be used for training.
+    - With little data, one split depends a lot on luck - on which points landed in the test group.
+    - Cross-validation trains the model k times, so it takes k times as long.
+  keySettings:
+    - name: Share kept for testing
+      note: Usually 20% to 30%. Too little gives a shaky test result. Too much leaves too little to learn from.
+    - name: Number of folds (k)
+      note: Usually 5 or 10. More folds mean more training runs.
+quiz:
+  - q: Why do we keep some data away from the model while it learns?
+    options:
+      - To make training faster.
+      - To check the model on examples it has never seen, as it will be used later.
+      - Because the model cannot handle too much data.
+      - To make the training loss smaller.
+    answer: 1
+    why: A model can look perfect on the data it learned from and still be wrong on new data. Only unseen data shows the truth.
+  - q: You have 30 points and keep 30% for testing. How many points are used for training?
+    options:
+      - "9"
+      - "30"
+      - "21"
+      - "3"
+    answer: 2
+    why: 30% of 30 is 9 test points. The other 21 points are for training.
+  - q: You shuffle and split again, and the test loss changes from 18.7 to 10.6. What does this tell you?
+    options:
+      - The model changed its mind.
+      - With little data, the result of one split depends a lot on which points landed in the test group.
+      - The first split was wrong.
+      - The learning rate was too big.
+    answer: 1
+    why: A test group of 9 points is small. A few easy or hard points change its loss a lot. This is the reason for cross-validation.
+  - q: In 5-fold cross-validation, how many times is each point used for testing?
+    options:
+      - Never
+      - Exactly once
+      - Five times
+      - Four times
+    answer: 1
+    why: The data is cut into 5 folds. Each fold is the test group once. So each point is tested once, and it is used for training the other four times.
+  - q: What is the result of 5-fold cross-validation?
+    options:
+      - The loss of the best fold.
+      - The loss of the worst fold.
+      - The average of the five test losses.
+      - The training loss.
+    answer: 2
+    why: Each fold gives one test loss. Their average is a steadier number than the loss of any single split.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - scikit-learn 1.8.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { SplitPlayground } from '../../../playgrounds/SplitPlayground';
+import scratchCode from '../../../../python/train-test-split/scratch.py?raw';
+import scratchOutput from '../../../../python/train-test-split/scratch.out.txt?raw';
+import libraryCode from '../../../../python/train-test-split/library.py?raw';
+import libraryOutput from '../../../../python/train-test-split/library.out.txt?raw';
+
+## In one line
+
+Keep some of the data aside before training. After training, use it to check the
+<Term id="model">model</Term> on examples it has never seen.
+
+**An everyday example.** A teacher gives the class 30 practice questions. If the exam uses the same 30 questions,
+a student who learned the answers by heart gets full marks, and the teacher learns nothing about what the student
+understands. So a good teacher keeps some questions back. They are used only in the exam.
+
+## The idea
+
+We train a model because we want it to work on **new** data: tomorrow's customers, the next patient, a photo it
+has not seen. So the important question is: how good is the model on data it did not learn from?
+
+The <Term id="loss">loss</Term> on the data it learned from cannot answer this. A model can simply remember that
+data. (The lesson on overfitting shows how badly this can go.)
+
+**The fix: split the data in two before training.**
+
+- The <Term id="training-data">training data</Term>. The model learns from it.
+- The <Term id="test-data">test data</Term>. It is locked away during training. Afterwards we use it once, to
+  measure the model.
+
+The test loss tells us what to expect on new data.
+
+**A problem with one split.** Which points go into the test group is decided by a random shuffle. With little
+data, this matters a lot. If the test group gets a few easy points, the model looks good. If it gets a few hard
+points, the same model looks bad. The result depends on luck.
+
+**The fix: let every point take a turn.** This is <Term id="cross-validation">cross-validation</Term>.
+
+1. Cut the data into $k$ groups of equal size. Each group is called a <Term id="fold">fold</Term>.
+2. Take the first fold as test data. Train on all the other folds. Write down the test loss.
+3. Do the same with the second fold as test data, then the third, and so on.
+4. Take the average of the $k$ test losses.
+
+Every point is tested exactly once. The average depends much less on luck than a single split.
+
+## Play with it
+
+The round dots are training points. The line is fitted to them only. The orange triangles are test points.
+
+<SplitPlayground client:visible />
+
+### Try this
+
+1. **One split.** 9 of the 30 students are kept for testing. The line is fitted to the other 21. The training
+   loss is 12.6 and the test loss is 18.7.
+2. **Luck.** Press **Shuffle again** several times and watch the test loss. It jumps: 19.6, 16.6, 20.5, 10.6. The
+   data and the method are the same. Only the split changed.
+3. **A very small test group.** Move **Share kept for testing** to 10%. Only 3 students are tested. Shuffle a
+   few times. The test loss now jumps even more.
+4. **Cross-validation.** Press **Reset**. In **Method**, pick "K folds". The data is cut into 5 folds of 6
+   students. Click on each fold button: the triangles move, and the line changes a little each time.
+5. **Folds differ a lot.** Look at the five test losses: 3.1, 13.0, 20.7, 16.4 and 21.5. One fold alone would be
+   a poor guide. Their average is 14.9.
+6. **The average is steady.** Press **Shuffle again** several times and watch the average. It stays between
+   about 15 and 16.5. Compare this with the jumps in number 2.
+7. **More folds.** Set **Number of folds** to 10. Each fold now has only 3 students, so single folds jump from
+   2.4 to 33.3. The average is still about 15.
+
+## How it works, step by step
+
+**One split**
+
+1. **Shuffle** the data into a random order.
+2. **Cut** it in two: for example 70% for training and 30% for testing.
+3. **Train** the model on the training part only.
+4. **Measure** the loss on the test part. This is the number to report.
+
+**Cross-validation with $k$ folds**
+
+1. **Shuffle** the data.
+2. **Cut** it into $k$ folds of equal size.
+3. **For each fold:** train a new model on the other $k - 1$ folds, and measure the loss on this fold.
+4. **Average** the $k$ losses.
+
+## The math, one step at a time
+
+### 1. The size of the two groups
+
+Let $n$ be the number of points and $s$ the share that is kept for testing.
+
+$$
+n_{\text{test}} = s \times n
+\qquad\qquad
+n_{\text{train}} = n - n_{\text{test}}
+$$
+
+<div class="in-words">
+
+**In words:** the test group gets the chosen share of the points. The training group gets the rest.
+
+</div>
+
+With $n = 30$ and $s = 0.3$: $n_{\text{test}} = 0.3 \times 30 = 9$ and $n_{\text{train}} = 30 - 9 = 21$.
+
+### 2. The two losses
+
+The model is fitted to the training points. Then the same model is measured twice.
+
+$$
+L_{\text{train}} = \frac{1}{n_{\text{train}}} \sum_{\text{training points}} (\hat{y}_i - y_i)^2
+\qquad\qquad
+L_{\text{test}} = \frac{1}{n_{\text{test}}} \sum_{\text{test points}} (\hat{y}_i - y_i)^2
+$$
+
+<div class="in-words">
+
+**In words:** the average squared error on the training points, and the average squared error on the test
+points.
+
+</div>
+
+The test loss is usually a little higher than the training loss. That is normal: the line was chosen to be as
+close as possible to the training points, not to the test points.
+
+### 3. Why a small test group is shaky
+
+The test loss is an average. An average of a few numbers can be pulled far by one unusual number.
+
+Suppose the test group has 3 students, and their squared errors are 2, 4 and 60. The test loss is
+$(2 + 4 + 60) \div 3 = 22$. If the third student had landed in the training group, and a student with a squared
+error of 6 had taken the place, the test loss would be $(2 + 4 + 6) \div 3 = 4$.
+
+One student changed the result from 22 to 4. With 30 test students, one unusual student could change the average
+only a little.
+
+### 4. Cross-validation
+
+$$
+L_{\text{cv}} = \frac{1}{k} \left( L_1 + L_2 + \dots + L_k \right)
+$$
+
+<div class="in-words">
+
+**In words:** the cross-validation loss is the average of the test losses of all the folds.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $k$ | The number of folds. |
+| $L_1$ | The test loss when fold 1 is the test group and the model is trained on all the other folds. |
+| $L_{\text{cv}}$ | The cross-validation loss. "cv" is short for cross-validation. |
+
+</div>
+
+**With the numbers from the playground** ($k = 5$):
+
+$$
+L_{\text{cv}} = \frac{3.1 + 13.0 + 20.7 + 16.4 + 21.5}{5} = \frac{74.7}{5} = 14.9
+$$
+
+Each fold is a small test group of 6 students, so the single losses are shaky: from 3.1 to 21.5. But together the
+five folds contain all 30 students. So the average is like one test on 30 students, and that is steady.
+
+### 5. The price
+
+With one split, the model is trained once. With $k$ folds, it is trained $k$ times. For a line this takes no
+time. For a large model that trains for hours, 5 folds mean 5 times as many hours.
+
+## Settings that matter
+
+<div class="table-scroll">
+
+| Name | Kind | What it does | Too small | Too big |
+| --- | --- | --- | --- | --- |
+| Share kept for testing | You choose | How much data is used to check the model. [Try the slider](#share-slider). | The test loss is shaky, because it comes from very few points. | Too little data is left for training, so the model is worse. |
+| Number of folds $k$ | You choose | How many turns the cross-validation takes. [Try the slider](#k-slider). | With $k = 2$ each model learns from only half the data. | Many training runs. Each fold is tiny, so single folds are very shaky (the average is still fine). |
+
+</div>
+
+Common choices: keep 20% to 30% for testing, or use 5 or 10 folds. With a lot of data (millions of examples), one
+split is enough. With little data, use cross-validation.
+
+## Code from scratch (NumPy)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="split_from_scratch.py" />
+
+**Reading the code**
+
+- `permutation(n)` gives the numbers 0 to 29 in a random order. Using these numbers to pick students is the
+  shuffle.
+- `order[:9]` is the first 9 numbers of that order: the test students. `order[9:]` is the rest: the training
+  students.
+- `fit_line(hours[train], score[train])` fits the line. Only the training students go in.
+- `np.array_split(order, 5)` cuts the random order into 5 folds.
+- In the loop, each fold is the test group once. The other four folds are joined to make the training group.
+
+**Reading the output**
+
+- With one split, the training loss is 14.06 and the test loss is 15.30.
+- The five folds give very different test losses: from 3.28 to 23.23.
+- Their average is 14.91.
+
+## Code with a library (scikit-learn)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="split_with_sklearn.py" />
+
+**Reading the code**
+
+- `train_test_split(X, score, test_size=0.3, random_state=42)` shuffles and splits in one line. `random_state`
+  fixes the shuffle, so that the result is the same on every run.
+- `cross_val_score` does the whole cross-validation: it splits, trains 5 models, and returns 5 scores.
+- scikit-learn always wants "bigger is better". So it returns the loss with a minus sign, and we turn the sign
+  around.
+
+**Compare the two outputs.**
+
+- The five fold losses are exactly the same, because both versions use the same folds.
+- The one split is different: 15.30 from scratch, and 22.40 with scikit-learn. Both keep 9 students for testing,
+  but `train_test_split` shuffles in its own way, so other students landed in the test group. This is the luck of
+  a single split, seen in real code.
+
+## Common mistakes and when it fails
+
+- **Testing on the training data.** The result looks great and means nothing.
+- **Looking at the test data too early.** If you change the model again and again until the test loss is good,
+  the test data has become part of the training. Keep a last test set that you use only once, at the very end.
+- **Preparing the data before splitting.** Steps like scaling must learn their numbers from the training data
+  only. If they see the test data, information leaks into the training.
+- **Not shuffling.** If the data is sorted, for example by date or by score, the test group is not a fair sample.
+  Shuffle first. (Data that follows time is an exception: there the test data must come after the training
+  data.)
+- **Trusting one split of a small dataset.** Use cross-validation.
+- **Reporting the best fold.** The result of cross-validation is the average of all folds, not the best one.

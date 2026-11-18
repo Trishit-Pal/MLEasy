@@ -9,6 +9,7 @@ const LESSONS = [
   '/topics/optimization/learning-rate-schedules/',
   '/topics/optimization/stochastic-gradient-descent/',
   '/topics/core/overfitting-underfitting/',
+  '/topics/core/train-test-split/',
 ];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
@@ -169,5 +170,39 @@ test.describe('overfitting and underfitting lesson', () => {
     );
     await expect(playground.locator('.playground-readout')).toContainText('Degree 4 · training loss = 0.000');
     await expect(playground).not.toContainText('NaN');
+  });
+});
+
+test.describe('train/test split lesson', () => {
+  const url = '/topics/core/train-test-split/';
+
+  test('one split shows the two losses, and shuffling changes the test loss', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const readout = playground.locator('.playground-readout');
+    await expect(readout).toContainText('21 points for training, 9 for testing · training loss = 12.6 · test loss = 18.7');
+    await playground.getByRole('button', { name: 'Shuffle again' }).click();
+    await expect(readout).toContainText('test loss = 19.6');
+  });
+
+  test('the smallest share still leaves test points and a fitted line (Review Focus 4)', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    await playground.locator('#share-slider-input').fill('0.1');
+    await expect(playground.locator('.playground-readout')).toContainText('27 points for training, 3 for testing');
+    await expect(playground.locator('.plot-line--model').first()).toBeVisible();
+    await expect(playground).not.toContainText('NaN');
+  });
+
+  test('k folds shows every fold and their average, and a fold can be picked', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    await playground.getByLabel('Method', { exact: true }).selectOption('kfold');
+    const readout = playground.locator('.playground-readout');
+    await expect(playground.locator('.fold-strip button')).toHaveCount(5);
+    await expect(readout).toContainText('Average test loss of all 5 folds = 14.9');
+    await expect(readout).toContainText('Fold 1 of 5 is the test fold');
+
+    await playground.locator('.fold-strip button').nth(2).click();
+    await expect(readout).toContainText('Fold 3 of 5 is the test fold');
+    await expect(readout).toContainText('test loss = 20.7');
+    await expect(readout).toContainText('Average test loss of all 5 folds = 14.9');
   });
 });

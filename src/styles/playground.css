@@ -497,3 +497,30 @@
 .plot-legend-test {
   fill: var(--s1);
 }
+
+/* ---------- Fold picker (cross-validation) ---------- */
+.fold-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.6rem 0;
+}
+.fold-strip button {
+  flex: 1 1 5.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0.35rem 0.4rem;
+}
+.fold-strip button span {
+  font-family: var(--mono);
+  font-weight: 400;
+  font-size: 0.78rem;
+}
+.fold-strip button[aria-pressed='true'] {
+  background: var(--bad-soft);
+  border-color: var(--s1);
+  border-width: 2px;
+}

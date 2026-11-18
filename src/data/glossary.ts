@@ -176,6 +176,14 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Degree',
     meaning: 'The highest power of x in a curve. Degree 1 is a straight line. Degree 2 has one bend. A higher degree can bend more often.',
   },
+  'cross-validation': {
+    term: 'Cross-validation',
+    meaning: 'A way to test a model several times. The data is cut into groups. Each group takes one turn as the test data, while the model learns from the others.',
+  },
+  fold: {
+    term: 'Fold',
+    meaning: 'One of the groups that the data is cut into for cross-validation.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

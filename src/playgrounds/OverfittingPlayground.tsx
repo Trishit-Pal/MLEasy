@@ -3,6 +3,7 @@ import { short } from '../components/plot/format';
 import { Plot2D, type PlotPath, type PlotPoint } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
+import { TrainTestLegend } from '../components/plot/TrainTestLegend';
 import { INITIAL, LOSS_CHART_MAX, MAX_DEGREE, X_DOMAIN, Y_DOMAIN, reduce, view, type Verdict } from './overfittingState';
 
 const VERDICT_TEXT: Record<Verdict, string> = {
@@ -46,20 +47,10 @@ export function OverfittingPlayground() {
         points={points}
         paths={curves}
       />
-      <ul className="plot-legend">
-        <li>
-          <svg width="14" height="14" aria-hidden="true">
-            <circle className="plot-mark plot-legend-train" cx="7" cy="7" r="5" />
-          </svg>
-          Training points (the curve is fitted to these)
-        </li>
-        <li className="series-1">
-          <svg width="14" height="14" aria-hidden="true">
-            <polygon className="plot-legend-test" points="7,1 1,12 13,12" />
-          </svg>
-          Test points (the curve has never seen these)
-        </li>
-      </ul>
+      <TrainTestLegend
+        trainText="Training points (the curve is fitted to these)"
+        testText="Test points (the curve has never seen these)"
+      />
 
       <p className="playground-readout" role="status">
         Degree {shown.usedDegree} · training loss = {short(shown.trainLoss)} · test loss = {short(shown.testLoss)}

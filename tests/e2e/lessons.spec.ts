@@ -1,7 +1,10 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 
 // One entry per finished lesson (besides Linear regression, which has its own spec file).
-const LESSONS = ['/topics/optimization/gradient-descent/'];
+const LESSONS = [
+  '/topics/optimization/gradient-descent/',
+  '/topics/optimization/momentum/',
+];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
 async function openPlayground(page: Page, url: string): Promise<Locator> {

@@ -112,6 +112,14 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Derivative',
     meaning: 'The slope of a curve at one point. It tells how fast the value changes when the input grows a little.',
   },
+  momentum: {
+    term: 'Momentum',
+    meaning: 'A way to make gradient descent faster. Each step keeps part of the speed of the steps before it, like a rolling ball.',
+  },
+  overshoot: {
+    term: 'Overshoot',
+    meaning: 'To go past the place you wanted to reach. A walk that overshoots runs through the lowest point and up the other side.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

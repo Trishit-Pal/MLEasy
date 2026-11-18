@@ -1,0 +1,3 @@
+loss after 100 steps, plain:      1.3565
+loss after 100 steps, momentum:   0.0003
+loss after 100 steps, nesterov:   0.0000

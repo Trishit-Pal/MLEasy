@@ -1,0 +1,327 @@
+---
+title: Momentum and Nesterov
+oneLine: Let the steps build up speed, like a ball rolling downhill, so the walk is faster and zig-zags less.
+readFirst:
+  - optimization/gradient-descent
+summary:
+  useWhen:
+    - Plain gradient descent is too slow, or it zig-zags in a narrow valley.
+    - The loss has long, gently sloping parts where the steps of plain gradient descent become tiny.
+    - You train a neural network. Momentum is almost always switched on there.
+  strengths:
+    - Much faster than plain gradient descent on long valleys.
+    - Zig-zag movements cancel out, so the path is smoother.
+    - Only one extra setting, and 0.9 works well for most problems.
+  weaknesses:
+    - Can overshoot. It runs past the lowest point and has to come back.
+    - With too much momentum it swings back and forth for a long time.
+    - Still uses one learning rate for all parameters.
+  keySettings:
+    - name: Momentum
+      note: How much of the old speed is kept at each step. 0 is plain gradient descent. 0.9 is the usual choice.
+    - name: Learning rate
+      note: Momentum makes steps bigger, so a smaller learning rate is often needed.
+quiz:
+  - q: What does momentum add to plain gradient descent?
+    options:
+      - A second learning rate.
+      - A memory of the steps before. Each step keeps part of the old speed.
+      - A random jump at every step.
+      - A different loss.
+    answer: 1
+    why: Plain gradient descent looks only at the slope where it stands. Momentum also remembers the direction it was already moving in.
+  - q: In a narrow valley, why does momentum zig-zag less?
+    options:
+      - It makes the valley wider.
+      - It ignores the steep direction.
+      - The slopes across the valley point left, then right, then left. In the speed they cancel each other.
+      - It uses smaller steps.
+    answer: 2
+    why: Slopes that keep changing sign add up to almost nothing. Slopes that keep the same sign, along the valley, add up to a big speed.
+  - q: You set the momentum to 0. What do you get?
+    options:
+      - Plain gradient descent.
+      - No movement at all.
+      - Nesterov momentum.
+      - A walk that blows up.
+    answer: 0
+    why: With momentum 0 nothing of the old speed is kept. The speed is just the newest gradient, which is plain gradient descent.
+  - q: With momentum 0.9 and a slope that never changes, how much bigger can the steps become than in plain gradient descent?
+    options:
+      - 2 times
+      - About 10 times
+      - 0.9 times
+      - 100 times
+    answer: 1
+    why: The speed grows towards slope ÷ (1 − 0.9), which is 10 times the slope.
+  - q: The walk with momentum runs past the lowest point and comes back. What is this called, and what helps?
+    options:
+      - Underfitting. Use more data.
+      - Overshoot. Use less momentum, a smaller learning rate, or Nesterov momentum.
+      - A local minimum. Start somewhere else.
+      - Scaling. Scale the inputs.
+    answer: 1
+    why: A fast ball cannot stop at once. Less speed, or the earlier braking of Nesterov momentum, makes the overshoot smaller.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - PyTorch 2.15.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { OptimizerPlayground } from '../../../playgrounds/OptimizerPlayground';
+import scratchCode from '../../../../python/momentum/scratch.py?raw';
+import scratchOutput from '../../../../python/momentum/scratch.out.txt?raw';
+import libraryCode from '../../../../python/momentum/library.py?raw';
+import libraryOutput from '../../../../python/momentum/library.out.txt?raw';
+
+## In one line
+
+<Term id="momentum">Momentum</Term> lets the steps of <Term id="gradient-descent">gradient descent</Term> build
+up speed. The walk becomes faster, and it zig-zags less.
+
+**An everyday example.** Roll a heavy ball down a hill. The ball does not stop and think at every bump. It keeps
+most of the speed it already has. A small bump to the left or right hardly changes its path. And on a long gentle
+slope it gets faster and faster.
+
+## The idea
+
+Plain gradient descent has no memory. At every step it looks at the slope under its feet and forgets everything
+else. This causes two problems.
+
+- **On a gentle slope it crawls.** A small slope gives a small step, again and again.
+- **In a narrow valley it zig-zags.** The steep side walls throw it from one side to the other.
+
+Momentum fixes both with one idea: **remember the direction you were already moving in.**
+
+Each step is now made of two parts:
+
+1. most of the step before it (for example 90% of it), and
+2. the newest slope, as in plain gradient descent.
+
+We call this mix the **speed**.
+
+**Why this helps on a gentle slope.** The slope points the same way at every step. So the speed keeps growing,
+and the steps get longer and longer.
+
+**Why this helps in a narrow valley.** Across the valley the slope points left, then right, then left. In the
+speed, these cancel each other. Along the valley the slope always points the same way, so that part adds up. The
+walk moves along the valley and not across it.
+
+**The price.** A fast ball cannot stop at once. It can roll through the lowest point and up the other side. This
+is called <Term id="overshoot">overshoot</Term>.
+
+**Nesterov momentum** is a small improvement, named after the mathematician Yurii Nesterov. It gives the newest
+slope a little more say. When the ball starts to climb the other side, it brakes sooner, so it overshoots less.
+
+## Play with it
+
+Three walkers start at the square. The solid blue line is plain gradient descent. The other two use momentum. The
+learning rate is small, so plain gradient descent is slow.
+
+<OptimizerPlayground
+  optimizers={['gd', 'momentum', 'nesterov']}
+  surfaces={['valley', 'ravine']}
+  controls={['learningRate', 'momentum', 'steps']}
+  defaults={{ learningRate: 0.01, momentum: 0.9, steps: 100 }}
+  client:visible
+/>
+
+### Try this
+
+1. **Watch the race.** Press **First**, then **Play**. Plain gradient descent crawls. The two walkers with
+   momentum pick up speed. Look at the table: plain gradient descent has "not reached" the bottom after 100 steps.
+   Momentum needs 23 steps, and Nesterov needs 19.
+2. **No momentum.** Move the **Momentum** slider to 0. All three paths become the same. Momentum 0 is plain
+   gradient descent.
+3. **Too much momentum.** Set the momentum to 0.99. The ball is now very heavy. It runs far past the lowest
+   point and swings back and forth for a long time.
+4. **Nesterov brakes sooner.** Press **Reset**. Set the **Learning rate** to 0.04. Momentum now needs 24 steps,
+   because it swings around the bottom. Nesterov needs only 7.
+5. **Steps that are too big.** Set the learning rate to 0.2. All three walkers
+   <Term id="blow-up">blow up</Term>. Momentum does not protect against a learning rate that is too big.
+6. **A curved ravine.** Press **Reset** and pick "Curved ravine" in **Surface**. Plain gradient descent gets
+   into the ravine, but then it hardly moves. The walkers with momentum follow the ravine to the lowest point.
+
+## How it works, step by step
+
+1. **Start.** Pick starting values for the parameters. The speed starts at zero: the ball stands still.
+2. **Find the gradient** at the place where you are now.
+3. **Update the speed.** Keep a part of the old speed (for example 90%). Add the new gradient.
+4. **Move.** Change the parameters by the learning rate times the speed.
+5. **Repeat** numbers 2 to 4.
+
+The only new thing compared with plain gradient descent is number 3.
+
+## The math, one step at a time
+
+### 1. The rule
+
+$$
+v_{\text{new}} = \beta \, v + g
+\qquad\qquad
+w_{\text{new}} = w - \alpha \, v_{\text{new}}
+$$
+
+<div class="in-words">
+
+**In words:** the new speed is a part of the old speed, plus the newest gradient. Then move by the learning rate
+times the speed.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $w$ | The parameter we are changing. |
+| $g$ | The gradient (the slope) at the place where we are now. |
+| $v$ | The speed. It starts at 0. The letter comes from the word "velocity". |
+| $\beta$ | The Greek letter "beta". It is the momentum: the share of the old speed that is kept. It is between 0 and 1. |
+| $\alpha$ | The learning rate. |
+
+</div>
+
+With $\beta = 0$ the speed is just $g$, and the rule is plain gradient descent again.
+
+### 2. A small example
+
+Use the loss $L = w^2$ again. Its slope is $2w$. Start at $w = 4$ with a small learning rate, $\alpha = 0.02$,
+and momentum $\beta = 0.9$.
+
+<div class="table-scroll">
+
+| Step | $w$ now | Slope $g = 2w$ | New speed $0.9 \times v + g$ | Step size $0.02 \times$ speed | New $w$ |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 4 | 8 | $0 + 8 = 8$ | 0.16 | 3.84 |
+| 2 | 3.84 | 7.68 | $7.2 + 7.68 = 14.88$ | 0.30 | 3.54 |
+| 3 | 3.54 | 7.08 | $13.39 + 7.08 = 20.48$ | 0.41 | 3.13 |
+| 4 | 3.13 | 6.27 | $18.43 + 6.27 = 24.69$ | 0.49 | 2.64 |
+
+</div>
+
+Look at the step sizes: 0.16, then 0.30, then 0.41, then 0.49. **The steps grow**, although the slope is getting
+smaller. That is the speed building up.
+
+Plain gradient descent with the same learning rate takes steps of 0.16, 0.15, 0.15 and 0.14. After four steps it
+is at $w = 3.40$. Momentum is already at $w = 2.64$.
+
+### 3. How fast can it get?
+
+Suppose the slope $g$ stays the same for a long time. Then the speed grows like this: $g$, then $1.9\,g$, then
+$2.71\,g$, and so on. It never grows without end. It comes closer and closer to
+
+$$
+\frac{g}{1 - \beta}
+$$
+
+<div class="in-words">
+
+**In words:** the top speed is the slope divided by (1 minus the momentum).
+
+</div>
+
+With $\beta = 0.9$ this is $g \div 0.1 = 10\,g$. So momentum 0.9 can make the steps up to **10 times** bigger.
+With $\beta = 0.99$ it is up to 100 times. This is why a learning rate that works for plain gradient descent can
+be too big when momentum is switched on.
+
+### 4. Overshoot
+
+Take the same example with a bigger learning rate, $\alpha = 0.1$.
+
+<div class="table-scroll">
+
+| Step | New $w$ | Loss $w^2$ |
+| --- | --- | --- |
+| 1 | 3.2 | 10.24 |
+| 2 | 1.84 | 3.39 |
+| 3 | 0.25 | 0.06 |
+| 4 | $-1.23$ | 1.52 |
+| 5 | $-2.32$ | 5.39 |
+
+</div>
+
+After 3 steps the walk is almost at the bottom ($w = 0.25$). But it still has a lot of speed. It rolls through
+the bottom and up the other side, and the loss goes **up** again. Later it turns around and comes back. This is
+overshoot.
+
+### 5. Nesterov momentum
+
+$$
+v_{\text{new}} = \beta \, v + g
+\qquad\qquad
+w_{\text{new}} = w - \alpha \, (g + \beta \, v_{\text{new}})
+$$
+
+<div class="in-words">
+
+**In words:** the speed is worked out in the same way. But the move uses the newest gradient one extra time.
+
+</div>
+
+Why does this help? When the ball has passed the bottom, the newest gradient points backwards. Nesterov gives
+this gradient more weight, so the ball brakes earlier.
+
+Many books explain Nesterov momentum in another way: "first look where the speed will carry you, and measure the
+slope there". That is the same method, only written differently. The form above is the one PyTorch uses.
+
+## Settings that matter
+
+<div class="table-scroll">
+
+| Name | Kind | What it does | Too small | Too big |
+| --- | --- | --- | --- | --- |
+| Momentum $\beta$ | <Term id="hyperparameter">Hyperparameter</Term> (you choose) | The share of the old speed that is kept. [Try the slider](#momentum-slider). | Near 0 it is plain gradient descent again: slow, and it zig-zags. | Near 1 the ball is too heavy. It overshoots and swings for a long time. |
+| Learning rate | Hyperparameter (you choose) | The size of each step. [Try the slider](#lr-slider). | Slow, but momentum makes up for a part of it. | The walk blows up. With momentum this happens sooner. |
+| Number of steps | Hyperparameter (you choose) | How long the walk goes on. [Try the slider](#steps-slider). | The walk stops too early. | No harm. |
+
+</div>
+
+A good start for most problems: momentum 0.9. Then choose the learning rate by trying.
+
+## Code from scratch (NumPy)
+
+The code runs three walks on the long narrow valley and prints the loss of each.
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="momentum_from_scratch.py" />
+
+**Reading the code**
+
+- The function `walk` holds all three methods. They differ only in the two lines that change `speed` and `w`.
+- `speed = momentum * speed + g` is the new idea: keep 90% of the old speed and add the new slope.
+- For Nesterov, the move is `g + momentum * speed`: the speed, plus the newest slope one more time.
+
+**Reading the output**
+
+- At step 5, momentum is **behind** plain gradient descent (15.27 against 11.57). A ball needs a few steps to
+  get going.
+- At step 10, momentum is far ahead, and it stays ahead.
+- After 100 steps the loss of plain gradient descent is 1.3565. With momentum it is 0.0003.
+- Nesterov is ahead of momentum at almost every step.
+
+## Code with a library (PyTorch)
+
+In PyTorch, momentum is a setting of the same optimizer we used for plain gradient descent.
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="momentum_with_pytorch.py" />
+
+**Reading the code**
+
+- `torch.optim.SGD([w], lr=0.01)` is plain gradient descent.
+- Adding `momentum=0.9` switches momentum on.
+- Adding `nesterov=True` as well gives Nesterov momentum.
+
+The three losses are the same as in the last line of the from-scratch output.
+
+## Common mistakes and when it fails
+
+- **Keeping the old learning rate.** Momentum makes the steps up to 10 times bigger. A learning rate that was
+  fine before can now blow up. Make it smaller when you switch momentum on.
+- **Too much momentum.** With 0.99 the walk swings around the lowest point for a long time. Go back to 0.9.
+- **Judging too early.** In the first few steps momentum can be slower than plain gradient descent. Compare
+  after more steps.
+- **The loss goes up and down.** A small rise now and then is normal with momentum: it is overshoot. A loss that
+  only goes up means the learning rate is too big.
+- **Expecting it to fix everything.** Momentum still uses one learning rate for all parameters. If some
+  parameters need big steps and others need small steps, the next lesson (AdaGrad and RMSProp) helps more.

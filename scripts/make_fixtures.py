@@ -49,8 +49,98 @@ def linear_regression():
     }
 
 
+def optimizers():
+    """Each optimizer on the 'valley' surface f = 0.5 x^2 + 10 y^2, in NumPy, checked against PyTorch."""
+    import torch
+
+    start = np.array([-4.5, 1.5])
+    lr, momentum, decay, beta1, beta2 = 0.04, 0.9, 0.9, 0.9, 0.999
+    report_at = (1, 2, 50)
+
+    def grad(p):
+        return np.array([p[0], 20 * p[1]])
+
+    def run_numpy(name):
+        p = start.copy()
+        v = np.zeros(2)       # momentum memory
+        g2 = np.zeros(2)      # memory of squared gradients
+        m = np.zeros(2)       # Adam's average gradient
+        out = {}
+        for t in range(1, max(report_at) + 1):
+            g = grad(p)
+            if name == "gd":
+                p = p - lr * g
+            elif name == "momentum":
+                v = momentum * v + g
+                p = p - lr * v
+            elif name == "nesterov":
+                v = momentum * v + g
+                p = p - lr * (g + momentum * v)
+            elif name == "adagrad":
+                g2 = g2 + g ** 2
+                p = p - lr * g / (np.sqrt(g2) + 1e-10)
+            elif name == "rmsprop":
+                g2 = decay * g2 + (1 - decay) * g ** 2
+                p = p - lr * g / (np.sqrt(g2) + 1e-8)
+            elif name == "adam":
+                m = beta1 * m + (1 - beta1) * g
+                g2 = beta2 * g2 + (1 - beta2) * g ** 2
+                m_hat = m / (1 - beta1 ** t)
+                g2_hat = g2 / (1 - beta2 ** t)
+                p = p - lr * m_hat / (np.sqrt(g2_hat) + 1e-8)
+            if t in report_at:
+                out[str(t)] = {"x": float(p[0]), "y": float(p[1])}
+        return out
+
+    def run_torch(name):
+        p = torch.tensor(start, dtype=torch.float64, requires_grad=True)
+        make = {
+            "gd": lambda: torch.optim.SGD([p], lr=lr),
+            "momentum": lambda: torch.optim.SGD([p], lr=lr, momentum=momentum),
+            "nesterov": lambda: torch.optim.SGD([p], lr=lr, momentum=momentum, nesterov=True),
+            "adagrad": lambda: torch.optim.Adagrad([p], lr=lr, eps=1e-10),
+            "rmsprop": lambda: torch.optim.RMSprop([p], lr=lr, alpha=decay, eps=1e-8),
+            "adam": lambda: torch.optim.Adam([p], lr=lr, betas=(beta1, beta2), eps=1e-8),
+        }
+        opt = make[name]()
+        for _ in range(max(report_at)):
+            opt.zero_grad()
+            loss = 0.5 * p[0] ** 2 + 10 * p[1] ** 2
+            loss.backward()
+            opt.step()
+        return p.detach().numpy()
+
+    runs = {}
+    for name in ("gd", "momentum", "nesterov", "adagrad", "rmsprop", "adam"):
+        runs[name] = run_numpy(name)
+        ours = np.array([runs[name]["50"]["x"], runs[name]["50"]["y"]])
+        assert np.allclose(ours, run_torch(name), atol=1e-9), f"{name}: NumPy and PyTorch disagree"
+
+    total, base = 100, 0.1
+    schedules = {}
+    for step in (0, 10, 50, 99):
+        schedules[str(step)] = {
+            "constant": base,
+            "step": base * 0.5 ** (step // (total // 4)),
+            "exponential": base * 0.01 ** (step / total),
+            "cosine": base * 0.5 * (1 + np.cos(np.pi * step / total)),
+        }
+
+    return {
+        "start": {"x": float(start[0]), "y": float(start[1])},
+        "hyper": {"learningRate": lr, "momentum": momentum, "decay": decay, "beta1": beta1, "beta2": beta2},
+        "runs": runs,
+        "schedule": {"base": base, "totalSteps": total, "at": schedules},
+    }
+
+
+def write(name: str, data: dict) -> None:
+    path = FIXTURES / name
+    path.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+    print(f"wrote {path}")
+
+
 if __name__ == "__main__":
     FIXTURES.mkdir(parents=True, exist_ok=True)
-    path = FIXTURES / "linear-regression.json"
-    path.write_text(json.dumps(linear_regression(), indent=1) + "\n", encoding="utf-8")
-    print(f"wrote {path}")
+    write("linear-regression.json", linear_regression())
+    write("optimizers.json", optimizers())

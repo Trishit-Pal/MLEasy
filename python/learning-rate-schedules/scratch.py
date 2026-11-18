@@ -5,7 +5,7 @@ def constant(base, step, total):
     return base                                               # never changes
 
 def step_decay(base, step, total):
-    return base * 0.5 ** (step // (total // 4))               # cut in half after each quarter of the run
+    return base * 0.5 ** min(3, 4 * step // total)            # cut in half after each quarter of the run
 
 def exponential(base, step, total):
     return base * 0.01 ** (step / total)                      # shrinks smoothly, down to 1% at the end

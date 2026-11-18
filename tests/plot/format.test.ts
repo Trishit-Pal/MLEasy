@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { short } from '../../src/components/plot/format';
+import { plainNumber, short } from '../../src/components/plot/format';
 
 describe('short numbers for readouts', () => {
   test.each([
@@ -33,5 +33,27 @@ describe('short numbers for readouts', () => {
   test('something that is not a number is shown as a dash', () => {
     expect(short(NaN)).toBe('—');
     expect(short(Infinity)).toBe('—');
+  });
+});
+
+describe('plainNumber with a value too small to write out', () => {
+  test('never ends in a bare decimal point', () => {
+    expect(plainNumber(1e-150)).toBe('0');
+    expect(plainNumber(-1e-150)).toBe('0');
+    expect(plainNumber(1.2e-9)).toBe('0.0000000012');
+  });
+});
+
+describe('plainNumber with a chosen number of digits', () => {
+  test('three digits keep a small rise exact enough for "rise ÷ run" to add up', () => {
+    expect(plainNumber(0.000301, 3)).toBe('0.000301');
+    expect(plainNumber(0.0001, 3)).toBe('0.0001');
+    expect(plainNumber(-0.000299, 3)).toBe('-0.000299');
+    expect(plainNumber(0.0201, 3)).toBe('0.0201');
+    expect(plainNumber(3, 3)).toBe('3');
+  });
+
+  test('two digits stay the default', () => {
+    expect(plainNumber(0.000301)).toBe('0.0003');
   });
 });

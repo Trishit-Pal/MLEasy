@@ -48,7 +48,8 @@ export function learningRateAt(schedule: ScheduleId, base: number, step: number,
     case 'constant':
       return base;
     case 'step':
-      return base * 0.5 ** Math.floor(step / Math.max(1, Math.floor(total / 4)));
+      // cut in half each time another quarter of the run is finished: 3 times in all, whatever the number of steps
+      return base * 0.5 ** Math.min(3, Math.floor((4 * step) / total));
     case 'exponential':
       return base * 0.01 ** (step / total);
     case 'cosine':

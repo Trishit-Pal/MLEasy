@@ -15,7 +15,7 @@ summary:
     - RMSProp keeps a steady step size, even in a long training run.
   weaknesses:
     - AdaGrad's steps only ever get smaller. In a long run it can stop before it arrives.
-    - RMSProp keeps wobbling a little around the lowest point, because its steps never shrink to zero.
+    - RMSProp can keep wobbling a little around the lowest point, because its steps do not shrink by themselves.
     - Neither has momentum. Adam, the next lesson, adds it.
   keySettings:
     - name: Learning rate
@@ -268,7 +268,8 @@ $\alpha = 0.1$.
 </div>
 
 The memory climbs towards 16 and then stays there. So the step settles at $0.1 \times 4 \div 4 = 0.1$, which is
-the learning rate. It does **not** shrink towards zero as in AdaGrad.
+the learning rate. It does **not** shrink towards zero as in AdaGrad. (This is for a slope that stays the same.
+When the slope itself gets smaller, the step gets smaller too.)
 
 Notice the first step: 0.316, three times the learning rate. The memory starts at zero, so at the beginning it is
 too small, and dividing by a small number gives a big step. Adam, in the next lesson, corrects this.
@@ -312,8 +313,8 @@ A good start: RMSProp with decay 0.9. Then choose the learning rate by trying.
   loss is still 4.3970.
 - RMSProp's first step is 0.3162, as in the table above. Its loss falls much faster, and after 100 steps it is
   0.0000.
-- At step 100, RMSProp's step is also almost zero. But for a different reason: it has arrived, so the gradient
-  itself is almost zero.
+- At step 100, RMSProp's step is also almost zero. But for a different reason: it has arrived. The newest
+  gradient is almost zero, and much smaller than the gradients that the memory still remembers.
 
 ## Code with a library (PyTorch)
 
@@ -333,7 +334,8 @@ The losses are the same as in the last line of the from-scratch output.
   itself. A value that was right for plain gradient descent is often too small here.
 - **AdaGrad in a long run.** Its steps shrink for ever. If the loss stops falling long before the bottom, use
   RMSProp or Adam.
-- **A loss that will not settle.** RMSProp keeps taking steps of about the learning rate, even at the bottom. If
+- **A loss that will not settle.** RMSProp's steps do not shrink by themselves. On steep ground it can keep jumping
+  from side to side near the bottom. If
   the loss wobbles at the end, make the learning rate smaller, or lower it during training (see the lesson on
   learning rate schedules).
 - **A decay very close to 1.** The memory then fills up slowly, and the first steps are much too big.

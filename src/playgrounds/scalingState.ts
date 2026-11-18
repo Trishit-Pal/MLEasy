@@ -80,10 +80,10 @@ export type View = {
   w2Domain: Domain;
 };
 
-/** A range that holds 0 (the start) and the best weight, with some room on both sides. */
-function weightRange(best: number): Domain {
-  const low = Math.min(0, best);
-  const high = Math.max(0, best);
+/** A range that holds 0 (the start), the best weight and every weight the walk visits, with some room on both sides. */
+function weightRange(best: number, visited: number[]): Domain {
+  const low = Math.min(0, best, ...visited);
+  const high = Math.max(0, best, ...visited);
   const pad = (high - low) * 0.3 || 1;
   return [low - pad, high + pad];
 }
@@ -101,8 +101,9 @@ export function view(state: State): View {
   const lossNow = run.values[stepIndex];
   const startLoss = run.values[0];
 
-  const wDomain = weightRange(problem.best.x);
-  const w2Domain = weightRange(problem.best.y);
+  // the whole run decides the axes (not only the steps shown so far), so the map does not jump during playback
+  const wDomain = weightRange(problem.best.x, run.path.map((p) => p.x));
+  const w2Domain = weightRange(problem.best.y, run.path.map((p) => p.y));
   const values = Array.from({ length: MAP_ROWS }, (_, row) =>
     Array.from({ length: MAP_COLUMNS }, (_, column) =>
       problem.f({

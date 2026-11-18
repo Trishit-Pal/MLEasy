@@ -162,7 +162,8 @@ position $i$ of `b`.
 
 $a_i$ is the number at position $i$ of the array `a`. The same rule holds for `-`, `*`, `/` and `**` (power).
 
-**With numbers.** `[1, 4, 2] + [2, 1, 5]` gives `[1+2, 4+1, 2+5]`, which is `[3, 5, 7]`.
+**With numbers.** Let `a = np.array([1, 4, 2])` and `b = np.array([2, 1, 5])`. Then `a + b` is 1+2, 4+1 and 2+5,
+which NumPy prints as `[3 5 7]`.
 
 ### 2. A single number is used for every position
 
@@ -177,7 +178,7 @@ $$
 </div>
 
 NumPy "stretches" the single number so that it fits the array. This is called broadcasting.
-`[1, 4, 2] * 2` gives `[2, 8, 4]`. In the same way, `scores + 5` adds 5 to every score.
+With the same `a`, `a * 2` gives `[2 8 4]`. In the same way, `scores + 5` adds 5 to every score.
 
 ### 3. The dot product gives one number
 
@@ -191,9 +192,10 @@ $$
 
 </div>
 
-Notice that the positions run from 0 to $n - 1$, because counting starts at 0.
+$n$ is how many numbers each array has. Notice that the positions run from 0 to $n - 1$, because counting
+starts at 0.
 
-**With numbers.** `[1, 4, 2] @ [2, 1, 5]` is $1 \times 2 + 4 \times 1 + 2 \times 5 = 2 + 4 + 10 = 16$.
+**With numbers.** With the same `a` and `b`, `a @ b` is $1 \times 2 + 4 \times 1 + 2 \times 5 = 2 + 4 + 10 = 16$.
 
 The lesson on vectors and matrices explains why this operation is so important.
 

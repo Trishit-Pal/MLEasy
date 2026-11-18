@@ -1,4 +1,4 @@
-import { useId, useMemo, useReducer } from 'react';
+import { useId, useMemo, useReducer, useState } from 'react';
 import { paddedDomain } from '../components/plot/geometry';
 import { Plot2D, type PlotBar } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
@@ -7,23 +7,37 @@ import { ARRAY_LENGTH, INITIAL, OPERATIONS, reduce, view, type OperationId } fro
 const BAR_WIDTH = 0.24;
 const SERIES = { a: 0, b: 1, result: 2 };
 
+/**
+ * One whole number from -9 to 9. While the box has the focus it shows exactly what was typed, so that a minus sign
+ * can be typed before its digit; the number that is really used appears when the box is left.
+ */
+function NumberBox(props: { id: string; label: string; value: number; onChange(value: number): void }) {
+  const [typed, setTyped] = useState<string | null>(null);
+  return (
+    <input
+      id={props.id}
+      type="number"
+      min={-9}
+      max={9}
+      step={1}
+      value={typed ?? String(props.value)}
+      aria-label={props.label}
+      onChange={(event) => {
+        setTyped(event.target.value); // the browser reports "" for an empty box and for a lone minus sign
+        props.onChange(Number.isFinite(event.target.valueAsNumber) ? event.target.valueAsNumber : 0);
+      }}
+      onBlur={() => setTyped(null)}
+    />
+  );
+}
+
 function NumberRow(props: { name: 'a' | 'b'; values: number[]; isUsed: boolean; onChange(index: number, value: number): void }) {
   const id = useId();
   return (
     <div className={`array-row series-${SERIES[props.name]}${props.isUsed ? '' : ' is-unused'}`} role="group" aria-label={`The numbers of array ${props.name}`}>
       <span className="array-name">{props.name} =</span>
       {props.values.map((value, index) => (
-        <input
-          key={index}
-          id={`${id}-${index}`}
-          type="number"
-          min={-9}
-          max={9}
-          step={1}
-          value={value}
-          aria-label={`${props.name}, position ${index}`}
-          onChange={(event) => props.onChange(index, event.target.valueAsNumber)}
-        />
+        <NumberBox key={index} id={`${id}-${index}`} label={`${props.name}, position ${index}`} value={value} onChange={(next) => props.onChange(index, next)} />
       ))}
     </div>
   );

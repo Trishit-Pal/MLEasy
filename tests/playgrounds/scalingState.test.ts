@@ -133,3 +133,21 @@ describe('writing very small numbers in full', () => {
     expect(plainNumber(NaN)).toBe('—');
   });
 });
+
+describe('the weight map shows the whole walk', () => {
+  test.each(MODES.flatMap((mode) => [100, 500].map((steps) => [mode, steps] as const)))('%s scaling, %i steps: every point of the path is inside the axes', (mode, steps) => {
+    const v = view(after({ type: 'setMode', mode }, { type: 'setSteps', steps }));
+    expect(v.path.length).toBeGreaterThan(1);
+    for (const p of v.path) {
+      expect(p.x >= v.wDomain[0] && p.x <= v.wDomain[1], `age weight ${p.x}`).toBe(true);
+      expect(p.y >= v.w2Domain[0] && p.y <= v.w2Domain[1], `salary weight ${p.y}`).toBe(true);
+    }
+    expect(v.best.x > v.wDomain[0] && v.best.x < v.wDomain[1]).toBe(true);
+    expect(v.best.y > v.w2Domain[0] && v.best.y < v.w2Domain[1]).toBe(true);
+  });
+
+  test('the axes do not move while the playback runs', () => {
+    const state = after({ type: 'setMode', mode: 'none' });
+    expect(view(reduce(state, { type: 'setStepIndex', i: 0 })).w2Domain).toEqual(view(state).w2Domain);
+  });
+});

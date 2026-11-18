@@ -148,6 +148,14 @@ export type Row = {
   diverged: boolean;
 };
 
+/** The text for "almost at the bottom after ...": correct for 0 steps, 1 step and many steps. */
+export function reachedLabel(reachedAt: number | null, diverged: boolean): string {
+  if (diverged) return 'blew up';
+  if (reachedAt === null) return 'not reached';
+  if (reachedAt === 0) return 'at the start';
+  return reachedAt === 1 ? '1 step' : `${reachedAt} steps`;
+}
+
 export type View = {
   stepIndex: number;
   lastStep: number;

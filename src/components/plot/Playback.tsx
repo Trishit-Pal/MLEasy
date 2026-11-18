@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { playbackTickMs } from './playbackTiming';
 
 type Props = {
   /** number of frames; index runs from 0 to length - 1 */
@@ -8,7 +9,6 @@ type Props = {
   stepLabel?(index: number): string;
 };
 
-const TICK_MS = 50; // about 20 frames per second
 const MAX_PLAY_TICKS = 200; // a full replay never takes longer than about 10 seconds
 
 /** Play, pause and step through training. It never starts playing by itself. */
@@ -28,7 +28,7 @@ export function Playback({ length, index, onIndex, stepLabel }: Props) {
         return;
       }
       move(Math.min(end, now + jump));
-    }, TICK_MS);
+    }, playbackTickMs(latest.current.last));
     return () => clearInterval(timer);
   }, [isPlaying]);
 

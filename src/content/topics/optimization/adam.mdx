@@ -48,7 +48,7 @@ quiz:
       - "0.1"
       - "0.316"
     answer: 2
-    why: After bias correction the direction is 4 and the size is 4. So the step is 0.1 × 4 ÷ 4 = 0.1, the learning rate itself.
+    why: After bias correction the direction is 4 and the square root of the size is 4. So the step is 0.1 × 4 ÷ 4 = 0.1, the learning rate itself.
   - q: Which setting of Adam do you most often need to change?
     options:
       - Beta 1
@@ -136,8 +136,10 @@ Four walkers start at the square, all with a learning rate of 0.1.
    much like RMSProp: at an angle, the same distance in both directions.
 5. **Too much memory for the direction.** Set **Beta 1** to 0.99. Adam now overshoots, like a ball that is too
    heavy, and it has "not reached" the bottom after 100 steps.
-6. **Bumpy ground.** Press **Reset** and pick "Bumpy ground". All four walkers stop in a dip. Adam cannot know
-   that a lower dip exists somewhere else. No optimizer in this section can.
+6. **Bumpy ground.** Press **Reset** and pick "Bumpy ground". From this start all four walkers find the
+   lowest dip. Now drag the square to the bottom left corner of the map. No walker reaches the lowest dip any
+   more. Three of them stop in a dip at a height of about 5.2, and Adam stops in another dip at a height of 3.
+   Adam cannot know that a lower dip exists somewhere else. No optimizer in this section can.
 
 **What to take from this.** Adam did not win every race. But it is the only one of the four that worked well in
 every one of these tests without changing its settings. That is why it is so popular.
@@ -238,6 +240,8 @@ $$
 
 </div>
 
+$w$ is the parameter and $\alpha$ ("alpha") is the learning rate, as in the earlier lessons.
+
 With the numbers above: $0.1 \times 4 \div \sqrt{16} = 0.1 \times 4 \div 4 = 0.1$.
 
 The step is the learning rate itself, from the very first step. Compare this with RMSProp in the last lesson,
@@ -249,7 +253,7 @@ whose first step was 0.316.
 
 Look at $\hat{m} \div \sqrt{\hat{v}}$ for one parameter.
 
-- If its gradients keep pointing the same way, the direction and the size are about equal. The result is close
+- If its gradients keep pointing the same way, the direction and the square root of the size are about equal. The result is close
   to 1, so the step is about the learning rate. Adam walks at full speed.
 - If its gradients keep flipping between plus and minus, they cancel in the direction memory, but not in the size
   memory. The result is close to 0. Adam slows down by itself.

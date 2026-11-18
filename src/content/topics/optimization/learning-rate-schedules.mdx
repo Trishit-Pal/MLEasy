@@ -39,7 +39,7 @@ quiz:
       - After the first cut in half, the jumps die out and the walk settles.
       - It stops moving at once.
     answer: 2
-    why: At 0.1 each jump lands exactly as high as the one before. At 0.05 each jump lands lower, so the jumping stops.
+    why: At 0.1 each jump across the valley lands exactly as high up the other side as the one before. At 0.05 each jump lands lower, so the jumping stops.
   - q: A step decay schedule halves the learning rate after every quarter of the run. It starts at 0.1. What is the learning rate in the last quarter?
     options:
       - "0.05"
@@ -128,7 +128,7 @@ rate is 0.1, which is just too big here. The second graph shows the learning rat
 ### Try this
 
 1. **The problem.** Look at the path with the constant schedule. The walker jumps from one side of the valley to
-   the other, 100 times, and never gets lower. The table says "not reached".
+   the other, 100 times, and its loss never gets below 22.5. The table says "not reached".
 2. **Step decay.** In **Schedule**, pick "Step decay". Look at the second graph: the learning rate goes down like
    stairs. After the first stair, the jumping dies out. The walker arrives after 26 steps.
 3. **Cosine.** Pick "Cosine". The learning rate falls along a smooth curve. The walker arrives after 24 steps.

@@ -148,3 +148,45 @@ describe('gradient of a surface', () => {
     expect(reduceGradient(gradientAfter({ type: 'step' }, { type: 'setStepSize', stepSize: 0.2 }), { type: 'reset' })).toEqual(GRADIENT_INITIAL);
   });
 });
+
+describe('nothing that a "Try this" step points at is drawn outside the graph', () => {
+  test('both gradient arrows always end inside the map, also in the narrow valley', () => {
+    for (const surface of ['bowl', 'valley'] as const) {
+      const { xDomain, yDomain } = SURFACES[surface];
+      let state = reduceGradient(GRADIENT_INITIAL, { type: 'setSurface', surface });
+      for (let step = 0; step < 12; step++) {
+        const v = gradientView(state);
+        for (const arrow of [v.uphill, v.downhill]) {
+          expect(arrow.to.x >= xDomain[0] && arrow.to.x <= xDomain[1], `${surface} step ${step} x ${arrow.to.x}`).toBe(true);
+          expect(arrow.to.y >= yDomain[0] && arrow.to.y <= yDomain[1], `${surface} step ${step} y ${arrow.to.y}`).toBe(true);
+        }
+        state = reduceGradient(state, { type: 'step' });
+      }
+    }
+  });
+
+  test('a shortened arrow still points along the gradient and still has a visible length', () => {
+    const state = reduceGradient(GRADIENT_INITIAL, { type: 'setSurface', surface: 'valley' });
+    const v = gradientView(state);
+    const reach = { x: v.uphill.to.x - state.p.x, y: v.uphill.to.y - state.p.y };
+    expect(reach.x * v.gradient.y - reach.y * v.gradient.x).toBeCloseTo(0, 9); // same direction: no turn between the two
+    expect(reach.x * v.gradient.x + reach.y * v.gradient.y).toBeGreaterThan(0);
+    expect(Math.hypot(reach.x, reach.y)).toBeGreaterThan(0.5);
+  });
+
+  test('the whole curve and the chosen point fit on the slope graph, for every curve', () => {
+    for (const curve of Object.keys(CURVES) as (keyof typeof CURVES)[]) {
+      for (const x of [X_RANGE[0], 0, X_RANGE[1]]) {
+        const v = slopeView({ curve, x, gap: 1 });
+        expect(v.curve.every((p) => p.y >= v.yDomain[0] && p.y <= v.yDomain[1]), curve).toBe(true);
+        expect(v.point.y >= v.yDomain[0] && v.point.y <= v.yDomain[1], curve).toBe(true);
+      }
+    }
+  });
+
+  test('a second point that falls outside the graph is not drawn', () => {
+    expect(slopeView(SLOPE_INITIAL).isSecondVisible).toBe(true);
+    expect(slopeView({ curve: 'square', x: 3, gap: 1 }).isSecondVisible).toBe(false); // it would be at (4, 16)
+    expect(slopeView({ curve: 'cubic', x: 2.5, gap: 1 }).isSecondVisible).toBe(false);
+  });
+});

@@ -16,14 +16,15 @@ export function short(value: number): string {
 }
 
 /**
- * A number with two meaningful digits, written out in full however small it is:
+ * A number with two meaningful digits (or `digits` of them), written out in full however small it is:
  * 0.0000000012, 0.28, 3.8. For values where "how tiny" is the point.
  */
-export function plainNumber(value: number): string {
+export function plainNumber(value: number, digits = 2): string {
   if (!Number.isFinite(value)) return NO_VALUE;
   if (value === 0) return '0';
   const size = Math.abs(value);
-  if (size >= 0.01) return short(Number(value.toPrecision(2)));
-  const decimals = Math.min(100, Math.ceil(-Math.log10(size)) + 1);
-  return value.toFixed(decimals).replace(/0+$/, ''); // 0.00010 -> 0.0001
+  if (size >= 0.01) return short(Number(value.toPrecision(digits)));
+  const decimals = Math.min(100, Math.ceil(-Math.log10(size)) + digits - 1);
+  const text = value.toFixed(decimals).replace(/0+$/, ''); // 0.00010 -> 0.0001
+  return text.endsWith('.') ? '0' : text; // too small to write out even with 100 decimals
 }

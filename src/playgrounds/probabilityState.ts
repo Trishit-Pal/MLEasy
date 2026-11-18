@@ -71,7 +71,8 @@ export function chanceView(state: ChanceState): ChanceView {
 
 // ---------- Part 2: the bell curve ----------
 
-export const BELL_X: Domain = [-8, 8];
+// wide enough for 3 spreads on both sides of the mean at the largest slider values (3 + 3 × 3 = 12)
+export const BELL_X: Domain = [-12, 12];
 export const MEAN_RANGE: Domain = [-3, 3];
 export const SD_RANGE: Domain = [0.3, 3];
 const CURVE_POINTS = 241;

@@ -129,8 +129,11 @@ export function reduce(state: State, action: Action): State {
   }
 }
 
-function asText(result: Result): string {
-  if (typeof result === 'number') return String(Number(result.toPrecision(6)));
+function asText(result: Result, isDecimal: boolean): string {
+  if (typeof result === 'number') {
+    const text = String(Number(result.toPrecision(6)));
+    return isDecimal && Number.isInteger(result) ? `${text}.0` : text; // NumPy prints a whole decimal number as 3.0
+  }
   // NumPy lines the entries up: each one is padded on the left to the width of the widest
   const entries = result.map((v) => (typeof v === 'boolean' ? (v ? 'True' : 'False') : String(v)));
   const width = Math.max(0, ...entries.map((entry) => entry.length));
@@ -156,7 +159,7 @@ export function view(state: State): View {
     code: operation.code,
     explain: operation.explain,
     usesB: operation.usesB,
-    resultText: asText(result),
+    resultText: asText(result, state.op === 'mean'), // a mean is a decimal number even when the inputs are whole
     resultBars: hasOnePerPosition ? (result as (number | boolean)[]).map((v) => Number(v)) : null,
   };
 }

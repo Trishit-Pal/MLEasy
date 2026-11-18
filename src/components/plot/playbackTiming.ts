@@ -1,0 +1,12 @@
+// How fast the Play button moves through the frames of a playback.
+
+const FAST_TICK_MS = 50; // about 20 frames per second, for runs with many steps
+const SLOW_TICK_MS = 800; // the longest one frame is held
+const SHORT_RUN_MS = 4000; // a run with few steps is spread over about this long, so each step can be watched
+
+/** The time one frame stays on the screen when a run has `lastIndex` steps to play. */
+export function playbackTickMs(lastIndex: number): number {
+  if (!Number.isFinite(lastIndex)) return FAST_TICK_MS;
+  if (lastIndex <= 0) return SLOW_TICK_MS;
+  return Math.round(Math.min(SLOW_TICK_MS, Math.max(FAST_TICK_MS, SHORT_RUN_MS / lastIndex)));
+}

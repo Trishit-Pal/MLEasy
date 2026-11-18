@@ -1,5 +1,5 @@
 import { useId, useMemo, useReducer } from 'react';
-import { short } from '../components/plot/format';
+import { plainNumber, short } from '../components/plot/format';
 import { Plot2D, type PlotArrow, type PlotLine, type PlotPath, type PlotPoint } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
@@ -13,7 +13,6 @@ import {
   SLOPE_INITIAL,
   STEP_SIZE_RANGE,
   X_RANGE,
-  Y_RANGE,
   gradientView,
   reduceGradient,
   reduceSlope,
@@ -39,7 +38,8 @@ export function SlopePlayground() {
     { id: 'tangent', ...shown.tangentLine, style: 'best', label: 'Line that touches the curve at the point (its slope is the derivative)' },
     { id: 'secant', ...shown.secantLine, style: 'model', label: 'Line through the two points' },
   ];
-  const points: PlotPoint[] = [shown.point, { ...shown.second, series: 1, shape: 'diamond' }];
+  const points: PlotPoint[] = [shown.point];
+  if (shown.isSecondVisible) points.push({ ...shown.second, series: 1, shape: 'diamond' });
   const rise = shown.second.y - shown.point.y;
 
   return (
@@ -59,7 +59,7 @@ export function SlopePlayground() {
 
       <Plot2D
         xDomain={X_RANGE}
-        yDomain={Y_RANGE}
+        yDomain={shown.yDomain}
         xLabel="x"
         yLabel="y"
         ariaLabel="A curve with a chosen point, a second point, the line through both, and the line that touches the curve at the chosen point"
@@ -72,7 +72,8 @@ export function SlopePlayground() {
       />
 
       <p className="playground-readout" role="status">
-        Slope between the two points = rise ÷ run = {short(rise)} ÷ {short(state.gap)} = {short(shown.secantSlope)}
+        Slope between the two points = rise ÷ run = {plainNumber(rise, 3)} ÷ {short(state.gap)} = {short(shown.secantSlope)}
+        {!shown.isSecondVisible && ' (The second point is outside the graph.)'}
         <br />
         Slope of the curve at the point (the derivative) = {short(shown.trueSlope)}
         <br />

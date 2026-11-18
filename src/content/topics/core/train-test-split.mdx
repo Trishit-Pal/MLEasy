@@ -107,7 +107,7 @@ points, the same model looks bad. The result depends on luck.
 
 **The fix: let every point take a turn.** This is <Term id="cross-validation">cross-validation</Term>.
 
-1. Cut the data into $k$ groups of equal size. Each group is called a <Term id="fold">fold</Term>.
+1. Cut the data into $k$ groups of equal size (or almost equal, when the data cannot be shared out evenly). Each group is called a <Term id="fold">fold</Term>.
 2. Take the first fold as test data. Train on all the other folds. Write down the test loss.
 3. Do the same with the second fold as test data, then the third, and so on.
 4. Take the average of the $k$ test losses.
@@ -130,11 +130,11 @@ The round dots are training points. The line is fitted to them only. The orange 
    few times. The test loss now jumps even more.
 4. **Cross-validation.** Press **Reset**. In **Method**, pick "K folds". The data is cut into 5 folds of 6
    students. Click on each fold button: the triangles move, and the line changes a little each time.
-5. **Folds differ a lot.** Look at the five test losses: 3.1, 13.0, 20.7, 16.4 and 21.5. One fold alone would be
+5. **Folds differ a lot.** Look at the five test losses: 3.05, 13, 20.7, 16.4 and 21.5. One fold alone would be
    a poor guide. Their average is 14.9.
 6. **The average is steady.** Press **Shuffle again** several times and watch the average. It stays between
    about 15 and 16.5. Compare this with the jumps in number 2.
-7. **More folds.** Set **Number of folds** to 10. Each fold now has only 3 students, so single folds jump from
+7. **More folds.** Press **Reset** and pick "K folds" again. Then set **Number of folds** to 10. Each fold now has only 3 students, so single folds jump from
    2.4 to 33.3. The average is still about 15.
 
 ## How it works, step by step
@@ -167,7 +167,8 @@ $$
 
 <div class="in-words">
 
-**In words:** the test group gets the chosen share of the points. The training group gets the rest.
+**In words:** the test group gets the chosen share of the points, rounded to a whole number. The training group
+gets the rest.
 
 </div>
 

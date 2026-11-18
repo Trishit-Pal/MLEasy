@@ -344,6 +344,22 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Clustering',
     meaning: 'A task where the model finds groups of similar examples by itself, without being told which groups exist.',
   },
+  weight: {
+    term: 'Weight',
+    meaning: 'A number that a model multiplies an input by. A big weight means that this input matters a lot for the prediction. The weights are learned from the data.',
+  },
+  'neural-network': {
+    term: 'Neural network',
+    meaning: 'A model built from many small units that each do a simple calculation. Together they can learn very complicated patterns. A later section of this site explains them.',
+  },
+  'decision-tree': {
+    term: 'Decision tree',
+    meaning: 'A model that asks a chain of yes-or-no questions about the inputs, such as "is the age above 30?", and gives its answer at the end of the chain.',
+  },
+  'roc-curve': {
+    term: 'ROC curve',
+    meaning: 'A graph that shows, for every possible threshold, how many of the real "yes" cases a model finds against how many false alarms it gives.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

@@ -202,8 +202,8 @@ $$
 The numbers $w$ and $b$ can be changed. Different values give a different line. Numbers like these are called
 <Term id="parameter">parameters</Term>.
 
-**With numbers.** In the playground, the model learned $w = 0.77$ and $b = 0.82$. For the input $x = 5$ it
-predicts $0.77 \times 5 + 0.82 = 4.67$.
+**With numbers.** In the playground, the model learned $w = 0.771$ and $b = 0.822$. For the input $x = 5$ it
+predicts $0.771 \times 5 + 0.822 = 4.68$.
 
 ### 2. Learning means making the mistakes small
 
@@ -226,7 +226,8 @@ predicts 2, 4 and 5. Its loss is $(0 + 0 + 1) \div 3 = 0.33$. The second model i
 The model in "Choose a group" is very simple. It remembers the centre of each group: the average place of the
 group's examples. A new point gets the group whose centre is closest.
 
-The distance between two points is
+Call the two points $(x_1, y_1)$ and $(x_2, y_2)$. Here $x$ and $y$ are the two positions of a point on the graph: left to
+right, and bottom to top. The distance between the two points is
 
 $$
 d = \sqrt{(x_1 - x_2)^2 + (y_1 - y_2)^2}
@@ -276,7 +277,7 @@ Look at how similar the three parts are. Almost every model in scikit-learn is u
 
 1. **Make the model:** `LinearRegression()`, `NearestCentroid()`, `KMeans(...)`.
 2. **Train it:** `fit(inputs, answers)`. For clustering there are no answers, so it is `fit(inputs)`.
-3. **Use it:** `predict(new inputs)`.
+3. **Use it:** `predict(new inputs)`. For clustering, the groups that were found are read from `labels_`.
 
 Some details:
 

@@ -100,7 +100,9 @@ rules are exactly the same; we just cannot draw it.
 **The most important operation: the dot product.** Multiply the matching numbers of two vectors, and add the
 results. You get one number.
 
-Why is it so important? Look at the rule of a linear model with three inputs:
+Why is it so important? Look at the rule that linear regression uses when there are three inputs. Each input is
+multiplied by its own number, called a <Term id="weight">weight</Term>. Then a fixed number, the
+<Term id="intercept">intercept</Term> $b$, is added:
 
 <div class="callout">
 
@@ -244,7 +246,8 @@ X = \begin{pmatrix} 1 & 2 \\ 3 & 4 \\ 5 & 6 \end{pmatrix}
 $$
 
 This matrix has 3 rows and 2 columns. We say its <Term id="shape">shape</Term> is $(3, 2)$: rows first, then
-columns. The number in row 2 and column 1 is 3.
+columns. The number in row 2 and column 1 is 3. (Math counts rows and columns from 1. NumPy counts them from 0, so
+in code the same number is at row 1, column 0.)
 
 ### 5. A matrix times a vector
 

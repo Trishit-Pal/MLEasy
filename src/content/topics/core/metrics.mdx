@@ -186,7 +186,7 @@ threshold line is called "yes".
    examples are called "yes" too. Precision falls to 0.606.
 3. **Raise the threshold to 0.70.** Now there are no false alarms at all: precision is 1. But only 8 of the 20
    real "yes" examples are found. Recall is 0.4.
-4. **Watch the diamond.** Move the threshold slowly from 0 to 1 and watch the diamond travel along the ROC curve,
+4. **Watch the diamond.** Move the threshold slowly from 0 to 1 and watch the diamond travel along the <Term id="roc-curve">ROC curve</Term>,
    from the top right corner to the bottom left corner.
 5. **The far end.** Set the threshold to 1.00. Nothing is called "yes" any more. Precision shows "—": it cannot
    be worked out, because it would divide by zero.
@@ -354,8 +354,8 @@ $$
 
 $2 \times 0.882 \times 0.75 \div (0.882 + 0.75) = 1.323 \div 1.632 = 0.811$.
 
-Why not the normal average? A model with precision 1 and recall 0 would get a normal average of 0.5, which
-sounds acceptable. Its F1 is 0, which is the truth: it finds nothing.
+Why not the normal average? A model with precision 1 and recall 0.02 would get a normal average of 0.51,
+which sounds acceptable. Its F1 is 0.04, which is closer to the truth: it finds almost nothing.
 
 ### Part 3: why accuracy can lie
 
@@ -374,7 +374,8 @@ Every threshold gives one confusion matrix. From it we take two numbers:
 - **recall**: the share of the real "yes" examples that are called "yes", and
 - **false positive rate**: the share of the real "no" examples that are called "yes".
 
-The ROC curve draws one point for every possible threshold: false positive rate from left to right, recall from
+ROC is short for "receiver operating characteristic", an old name from radar engineering. Only the short name is
+used today. The ROC curve draws one point for every possible threshold: false positive rate from left to right, recall from
 bottom to top.
 
 - A perfect model reaches the top left corner: it finds every "yes" and raises no false alarm.
@@ -439,5 +440,5 @@ The numbers are the same as in the from-scratch output. The last line adds the a
   expensive.
 - **Comparing MSE between different problems.** MSE depends on the units. An MSE of 100 is tiny for house prices
   and huge for exam scores. R squared has no units, so it can be compared.
-- **Forgetting what outliers do.** A few very large errors can dominate MSE and RMSE. If such errors are not
+- **Forgetting what <Term id="outlier">outliers</Term> do.** A few very large errors can dominate MSE and RMSE. If such errors are not
   important for you, MAE is the fairer number.

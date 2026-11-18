@@ -237,7 +237,7 @@ degree 2. In general:
 
 <div class="callout">
 
-$n$ points can always be hit exactly by a curve of degree $n - 1$.
+$n$ points can always be hit exactly by a curve of degree $n - 1$, if no two points have the same $x$.
 
 </div>
 
@@ -277,8 +277,8 @@ large one means the model has memorised.
 
 </div>
 
-Every kind of model has its own flexibility setting. For a decision tree it is the depth of the tree. For a
-neural network it is the number of units. The idea in this lesson is the same for all of them.
+Every kind of model has its own flexibility setting. For a <Term id="decision-tree">decision tree</Term> it is the depth of
+the tree. For a <Term id="neural-network">neural network</Term> it is the number of its small calculating units. The idea in this lesson is the same for all of them.
 
 ## Code from scratch (NumPy)
 
@@ -328,5 +328,5 @@ The numbers are the same as in the from-scratch output.
 - **Thinking a more flexible model is always better.** It is only better while the test loss still falls.
 - **Too little data.** With a handful of points, almost every model overfits. Collect more data, or use a
   simpler model.
-- **Blaming the model when the data is noisy.** No model can predict noise. The test loss cannot go below the
-  size of the noise in the data.
+- **Blaming the model when the data is noisy.** No model can predict noise. On average, the test loss cannot go
+  below the size of the noise in the data.

@@ -43,3 +43,17 @@ describe('plainNumber with a value too small to write out', () => {
     expect(plainNumber(1.2e-9)).toBe('0.0000000012');
   });
 });
+
+describe('plainNumber with a chosen number of digits', () => {
+  test('three digits keep a small rise exact enough for "rise ÷ run" to add up', () => {
+    expect(plainNumber(0.000301, 3)).toBe('0.000301');
+    expect(plainNumber(0.0001, 3)).toBe('0.0001');
+    expect(plainNumber(-0.000299, 3)).toBe('-0.000299');
+    expect(plainNumber(0.0201, 3)).toBe('0.0201');
+    expect(plainNumber(3, 3)).toBe('3');
+  });
+
+  test('two digits stay the default', () => {
+    expect(plainNumber(0.000301)).toBe('0.0003');
+  });
+});

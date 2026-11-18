@@ -15,7 +15,8 @@ export const CURVES: Record<CurveId, { label: string; f(x: number): number; slop
 };
 
 export const X_RANGE: Domain = [-3, 3];
-export const Y_RANGE: Domain = [-10, 10];
+/** The up-and-down range of the graph for each curve: the whole curve between x = -3 and 3 must fit. */
+export const Y_RANGES: Record<CurveId, Domain> = { square: [-10, 10], cubic: [-20, 20], wave: [-10, 10] };
 export const GAP_RANGE: Domain = [0.01, 2];
 const CURVE_POINTS = 121;
 const FLAT_BELOW = 1e-9;
@@ -48,6 +49,9 @@ export type SlopeView = {
   point: Point;
   /** a second point on the curve, `gap` further to the right */
   second: Point;
+  /** false when the second point lies outside the graph (it is then not drawn; the line through both points still is) */
+  isSecondVisible: boolean;
+  yDomain: Domain;
   /** rise over run between the two points */
   secantSlope: number;
   /** the slope of the curve exactly at the chosen point (the derivative) */
@@ -67,6 +71,7 @@ export function slopeView(state: SlopeState): SlopeView {
   const second = { x: state.x + state.gap, y: f(state.x + state.gap) };
   const secantSlope = (second.y - point.y) / state.gap;
   const trueSlope = slope(state.x);
+  const yDomain = Y_RANGES[state.curve];
 
   return {
     curve: Array.from({ length: CURVE_POINTS }, (_, i) => {
@@ -75,6 +80,8 @@ export function slopeView(state: SlopeState): SlopeView {
     }),
     point,
     second,
+    isSecondVisible: second.x <= X_RANGE[1] && second.y >= yDomain[0] && second.y <= yDomain[1],
+    yDomain,
     secantSlope,
     trueSlope,
     secantLine: lineThrough(point, secantSlope),
@@ -140,18 +147,29 @@ export type GradientView = {
   path: Vec2[];
 };
 
+/** The share (0 to 1 or more) of a move `delta` from `from` that fits before the edge of the range is reached. */
+function roomAlong(from: number, delta: number, [low, high]: Domain): number {
+  if (delta === 0) return Infinity;
+  return (delta > 0 ? high - from : from - low) / Math.abs(delta);
+}
+
 export function gradientView(state: GradientState): GradientView {
   const surface = SURFACES[state.surface];
   const gradient = surface.grad(state.p);
   const size = Math.hypot(gradient.x, gradient.y);
   const scale = size === 0 ? 0 : Math.min(ARROW_SCALE, MAX_ARROW / size);
   const reach = { x: gradient.x * scale, y: gradient.y * scale };
+  // an arrow is made shorter (never turned) when its tip would leave the map
+  const tip = (sign: 1 | -1): Vec2 => {
+    const fit = Math.min(1, roomAlong(state.p.x, sign * reach.x, surface.xDomain), roomAlong(state.p.y, sign * reach.y, surface.yDomain));
+    return { x: state.p.x + sign * reach.x * fit, y: state.p.y + sign * reach.y * fit };
+  };
 
   return {
     gradient,
     height: surface.f(state.p),
-    uphill: { from: state.p, to: { x: state.p.x + reach.x, y: state.p.y + reach.y } },
-    downhill: { from: state.p, to: { x: state.p.x - reach.x, y: state.p.y - reach.y } },
+    uphill: { from: state.p, to: tip(1) },
+    downhill: { from: state.p, to: tip(-1) },
     isFlat: size < FLAT_GRADIENT,
     path: [...state.trail, state.p],
   };

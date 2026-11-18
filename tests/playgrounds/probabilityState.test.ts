@@ -176,3 +176,17 @@ describe('the bell curve playground', () => {
     expect(reduceBell(bellAfter({ type: 'setMean', mean: 1 }, { type: 'setSamples', samples: 500 }), { type: 'reset' })).toEqual(BELL_INITIAL);
   });
 });
+
+describe('the "spreads" buttons of the bell curve', () => {
+  test.each([
+    [0, 3],
+    [3, 3],
+    [-3, 2],
+    [3, 0.3],
+  ])('mean %f, spread %f: 2 spreads cover 0.954 and 3 spreads 0.997, not less because of the edge of the graph', (mean, sd) => {
+    const around = (count: number) =>
+      bellView(bellAfter({ type: 'setMean', mean }, { type: 'setSd', sd }, { type: 'setA', a: mean - count * sd }, { type: 'setB', b: mean + count * sd })).probability;
+    expect(around(2)).toBeCloseTo(0.9545, 3);
+    expect(around(3)).toBeCloseTo(0.9973, 3);
+  });
+});

@@ -76,7 +76,7 @@ describe('the array calculator', () => {
       { type: 'setOperation', op: 'filter' },
     );
     expect(view(allSmall).resultText).toBe('[]');
-    expect(view(reduce(allSmall, { type: 'setOperation', op: 'mean' })).resultText).toBe('1');
+    expect(view(reduce(allSmall, { type: 'setOperation', op: 'mean' })).resultText).toBe('1.0'); // NumPy prints the mean of whole numbers as a decimal
   });
 
   test('"new numbers" gives other whole numbers in range, and the same button press always gives the same ones', () => {
@@ -88,5 +88,21 @@ describe('the array calculator', () => {
 
   test('reset brings back the first state', () => {
     expect(reduce(after({ type: 'shuffle' }, { type: 'setOperation', op: 'dot' }), { type: 'reset' })).toEqual(INITIAL);
+  });
+});
+
+describe('the mean is printed the way NumPy prints it', () => {
+  const meanOf = (values: number[]) => view({ ...INITIAL, a: values, op: 'mean' }).resultText;
+
+  test('a mean is always a decimal number: 3.2, and 3.0 (not 3) when it happens to be whole', () => {
+    expect(meanOf([1, 4, 2, 6, 3])).toBe('3.2');
+    expect(meanOf([3, 3, 3, 3, 3])).toBe('3.0');
+    expect(meanOf([-1, -1, -1, -1, -1])).toBe('-1.0');
+  });
+
+  test('a sum, a largest value and a dot product stay whole numbers', () => {
+    expect(view({ ...INITIAL, op: 'sum' }).resultText).toBe('16');
+    expect(view({ ...INITIAL, op: 'max' }).resultText).toBe('6');
+    expect(view({ ...INITIAL, op: 'dot' }).resultText).toBe('40');
   });
 });

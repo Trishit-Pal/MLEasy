@@ -1,0 +1,2 @@
+SGDRegressor:      w = 11.359   b = 34.358
+exact answer:      w = 11.375   b = 34.341

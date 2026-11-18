@@ -7,6 +7,7 @@ const LESSONS = [
   '/topics/optimization/adagrad-rmsprop/',
   '/topics/optimization/adam/',
   '/topics/optimization/learning-rate-schedules/',
+  '/topics/optimization/stochastic-gradient-descent/',
 ];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
@@ -108,5 +109,34 @@ test.describe('learning rate schedules lesson', () => {
     await playground.getByLabel('Schedule', { exact: true }).selectOption('cosine');
     await expect(result).toHaveText('24 steps');
     await expect(playground.locator('.plot-small .plot-path-line')).toHaveCount(1);
+  });
+});
+
+test.describe('stochastic gradient descent lesson', () => {
+  const url = '/topics/optimization/stochastic-gradient-descent/';
+
+  test('the table counts the points each walker has looked at', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const seen = playground.locator('.optimizer-table tbody tr td:last-child');
+    await expect(seen).toHaveText(['3,000', '500', '100']);
+
+    await playground.locator('#batch-slider-input').fill('20');
+    await expect(seen).toHaveText(['3,000', '2,000', '100']);
+    await expect(playground.locator('.optimizer-table tbody tr').nth(1)).toContainText('Mini-batch of 20 points');
+  });
+
+  test('"shuffle again" changes the shaky paths', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const onePointPath = playground.locator('.plot2d-box').first().locator('.plot-path.series-2 .plot-path-line');
+    const before = await onePointPath.getAttribute('points');
+    await playground.getByRole('button', { name: 'Shuffle again' }).click();
+    expect(await onePointPath.getAttribute('points')).not.toBe(before);
+  });
+
+  test('a learning rate that is too big gives the warning', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    await playground.locator('#lr-slider-input').fill('1.1');
+    await expect(playground.locator('.playground-message')).toContainText('blew up. Try a smaller learning rate.');
+    await expect(playground).not.toContainText('NaN');
   });
 });

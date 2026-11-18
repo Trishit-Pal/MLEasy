@@ -16,6 +16,7 @@ const SHOTS = [
   { url: '/topics/optimization/gradient-descent/', surface: 'valley', out: 'surface-valley.png' },
   { url: '/topics/optimization/gradient-descent/', surface: 'bumpy', out: 'surface-bumpy.png' },
   { url: '/topics/optimization/momentum/', surface: 'ravine', out: 'surface-ravine.png' },
+  { url: '/topics/optimization/stochastic-gradient-descent/', out: 'surface-sgd.png' },
 ];
 
 mkdirSync(OUT, { recursive: true });

@@ -136,6 +136,18 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Learning rate schedule',
     meaning: 'A plan that changes the learning rate during training. Most schedules start with a big learning rate and make it smaller over time.',
   },
+  stochastic: {
+    term: 'Stochastic',
+    meaning: 'A word that means "with randomness in it". Stochastic gradient descent picks its examples at random.',
+  },
+  batch: {
+    term: 'Batch',
+    meaning: 'The group of examples that is used to work out one gradient. A small group is called a mini-batch.',
+  },
+  epoch: {
+    term: 'Epoch',
+    meaning: 'One full pass over all the training examples.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

@@ -1,0 +1,330 @@
+---
+title: Stochastic and mini-batch gradient descent
+oneLine: Take each step after looking at only a few random examples, so training stays fast when there is a lot of data.
+readFirst:
+  - optimization/gradient-descent
+  - regression/linear-regression
+summary:
+  useWhen:
+    - You have a lot of data, so working out the gradient from all of it for every step is too slow.
+    - The data does not fit into the computer's memory at once.
+    - You train a neural network. Mini-batches are the standard way.
+  strengths:
+    - Each step is cheap, because it uses only a few examples.
+    - Makes progress long before it has seen all the data once.
+    - The small random shaking can help the walk leave a shallow dip.
+  weaknesses:
+    - The path is shaky. The loss goes up and down from step to step.
+    - With a constant learning rate it never fully settles. It keeps moving around the lowest point.
+    - One more setting to choose - the batch size.
+  keySettings:
+    - name: Batch size
+      note: How many examples are used for one step. 1 is the shakiest. Common choices are 32 to 256.
+    - name: Learning rate
+      note: Often smaller than for plain gradient descent, or lowered during training.
+    - name: Number of epochs
+      note: How many times the training goes through all the data.
+quiz:
+  - q: What is different in stochastic gradient descent, compared with plain gradient descent?
+    options:
+      - It uses a different loss.
+      - Each step uses the gradient from only a few randomly chosen examples, not from all of them.
+      - It takes steps uphill.
+      - It does not need a learning rate.
+    answer: 1
+    why: The update rule is the same. Only the amount of data that goes into each gradient changes.
+  - q: You have 1,000 examples and a batch size of 50. How many updates are in one epoch?
+    options:
+      - "1,000"
+      - "50"
+      - "20"
+      - "1"
+    answer: 2
+    why: One epoch is one pass over all the data. 1,000 examples ÷ 50 per batch = 20 batches, and each batch gives one update.
+  - q: Why is the path of the one-point walker so shaky?
+    options:
+      - Its learning rate changes at every step.
+      - One example gives only a rough guess of the true gradient, and every example gives a different guess.
+      - It forgets where it was.
+      - It uses momentum.
+    answer: 1
+    why: A gradient from one example points roughly, but not exactly, downhill. The next example points in a slightly different direction.
+  - q: The gradient from one random example is "right on average". What does that mean?
+    options:
+      - It is always exactly right.
+      - It is always wrong by the same amount.
+      - If you average the one-example gradients of all the examples, you get exactly the gradient of the whole dataset.
+      - It is right only for the first example.
+    answer: 2
+    why: Each single gradient is off in some direction, but the errors cancel out over many steps. So the walk still goes downhill overall.
+  - q: The loss of a mini-batch run keeps jumping up and down near the end and will not settle. What helps?
+    options:
+      - A bigger learning rate.
+      - A smaller batch.
+      - A smaller learning rate, a learning rate schedule, or a bigger batch.
+      - Fewer epochs.
+    answer: 2
+    why: The shaking is the size of the steps times the noise of the gradient. Smaller steps or a less noisy gradient both make it smaller.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - scikit-learn 1.8.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { SgdPlayground } from '../../../playgrounds/SgdPlayground';
+import scratchCode from '../../../../python/stochastic-gradient-descent/scratch.py?raw';
+import scratchOutput from '../../../../python/stochastic-gradient-descent/scratch.out.txt?raw';
+import libraryCode from '../../../../python/stochastic-gradient-descent/library.py?raw';
+import libraryOutput from '../../../../python/stochastic-gradient-descent/library.out.txt?raw';
+
+## In one line
+
+<Term id="stochastic">Stochastic</Term> gradient descent takes each step after looking at only a few random
+examples. Plain <Term id="gradient-descent">gradient descent</Term> looks at all of them before every step.
+
+**An everyday example.** You want to know if a big pot of soup needs more salt. You do not drink the whole pot.
+You taste one spoon. One spoon is not perfectly exact, but it is fast, and it is right enough to decide what to do
+next. Then you stir and taste again.
+
+## The idea
+
+**The problem.** To work out the <Term id="gradient">gradient</Term>, plain gradient descent uses every example
+in the data. With 30 students this is quick. With 10 million examples it is very slow, and the method needs
+thousands of steps.
+
+**The fix.** Do not use all the examples for every step. Pick a few at random and work out the gradient from
+those. This gradient is only a rough guess of the true one. But it is cheap, and it is good enough to take a step.
+For the next step, pick a few other examples.
+
+The group of examples used for one step is called a <Term id="batch">batch</Term>. There are three choices:
+
+<div class="table-scroll">
+
+| Name | Examples used for one step | The path |
+| --- | --- | --- |
+| **Batch gradient descent** | All of them | Smooth, but every step is slow |
+| **Mini-batch gradient descent** | A small group, for example 32 | A little shaky, and every step is fast |
+| **Stochastic gradient descent (SGD)** | Just 1 | Very shaky, and every step is very fast |
+
+</div>
+
+In practice almost everybody uses mini-batches. People often say "SGD" when they mean mini-batch gradient descent
+too.
+
+**One more word.** One full pass over all the examples is called an <Term id="epoch">epoch</Term>. Before each
+epoch the examples are shuffled, like a pack of cards. Then they are used batch by batch. So in one epoch every
+example is used exactly once.
+
+**Why does it still work?** Each rough gradient is a little wrong. But it is wrong in a different direction each
+time, and these mistakes cancel each other over many steps. On average the steps point downhill.
+
+## Play with it
+
+Three walkers fit a line to the same 30 students. The solid blue walker uses all 30 students for every step. The
+other two use fewer.
+
+<SgdPlayground client:visible />
+
+### Try this
+
+1. **Watch the three paths.** Press **First**, then **Play**. The walker with all the points goes straight to the
+   lowest point. The mini-batch walker wobbles a little. The one-point walker wobbles a lot. All three end up in
+   the same area.
+2. **Count the work.** Look at the last column of the table. After 100 updates, the first walker has looked at
+   3,000 points. The mini-batch walker has looked at 500. The one-point walker has looked at only 100, and its
+   loss is almost as good.
+3. **The loss is not smooth.** Look at the graph "The loss after every update". The blue curve only goes down.
+   The other two also go up now and then. That is normal for stochastic gradient descent.
+4. **Change the batch size.** Move **Mini-batch size** to 20. The mini-batch path becomes almost as smooth as the
+   blue one. Move it to 2. It becomes almost as shaky as the one-point path.
+5. **Shuffle again.** Press **Shuffle again** a few times. The two shaky paths are different every time. They
+   still end in the same area.
+6. **Bigger steps, more shaking.** Set the **Learning rate** to 0.3. The one-point walker reaches the bottom
+   area quickly, but then it keeps jumping around and does not settle. Now set it to 0.01. The shaking is small,
+   but the walk is slow.
+7. **Too big.** Set the learning rate to 1.1. The walkers <Term id="blow-up">blow up</Term>.
+
+## How it works, step by step
+
+1. **Start** with any values for the parameters.
+2. **Shuffle** the examples into a random order.
+3. **Take the next batch** of examples from that order.
+4. **Work out the gradient** using only the examples in this batch.
+5. **Take one step** against that gradient, as in plain gradient descent.
+6. **Repeat** numbers 3 to 5 until all the examples have been used. That is one epoch.
+7. **Start the next epoch** at number 2. Stop after the number of epochs you chose.
+
+## The math, one step at a time
+
+### 1. The gradient of the whole dataset
+
+For linear regression, the gradient for the slope $w$ is
+
+$$
+\frac{\partial L}{\partial w} = \frac{2}{n} \sum_{i=1}^{n} (\hat{y}_i - y_i)\, x_i
+$$
+
+<div class="in-words">
+
+**In words:** for every example, multiply its error by its input. Add them all. Multiply by 2 and divide by the
+number of examples.
+
+</div>
+
+Another way to say the same thing: every example has its own small gradient, $2\,(\hat{y}_i - y_i)\,x_i$. The
+gradient of the whole dataset is **the average** of these.
+
+### 2. The gradient of a batch
+
+$$
+\frac{\partial L}{\partial w} \approx \frac{2}{B} \sum_{i \,\in\, \text{batch}} (\hat{y}_i - y_i)\, x_i
+$$
+
+<div class="in-words">
+
+**In words:** the same formula, but the sum runs only over the examples in the batch, and we divide by the batch
+size.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $n$ | The number of examples in the whole dataset. |
+| $B$ | The batch size: the number of examples in one batch. |
+| $i \in \text{batch}$ | "Only the examples that are in this batch." |
+| $\approx$ | "Is about equal to." The batch gives a rough guess, not the exact value. |
+
+</div>
+
+### 3. A small example
+
+Take four students: $(1, 3)$, $(2, 3)$, $(3, 7)$ and $(4, 7)$. Try the line $\hat{y} = 1 \times x + 0$.
+
+<div class="table-scroll">
+
+| Student | $x$ | $y$ | Prediction $\hat{y}$ | Error $\hat{y} - y$ | Own gradient $2 \times \text{error} \times x$ |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 1 | 3 | 1 | $-2$ | $-4$ |
+| 2 | 2 | 3 | 2 | $-1$ | $-4$ |
+| 3 | 3 | 7 | 3 | $-4$ | $-24$ |
+| 4 | 4 | 7 | 4 | $-3$ | $-24$ |
+
+</div>
+
+**All four students.** The average of the last column is $(-4 - 4 - 24 - 24) \div 4 = -14$. This is the true
+gradient.
+
+**One student at a time.** If we pick student 1, the gradient is $-4$. If we pick student 3, it is $-24$. Neither
+is $-14$. But both are negative, so both say the same thing as the true gradient: "make $w$ bigger". They only
+disagree about how much.
+
+**A batch of two.** Students 1 and 2 give $(-4 - 4) \div 2 = -4$. Students 3 and 4 give $-24$. Students 2 and 3
+give $(-4 - 24) \div 2 = -14$. A bigger batch averages more students, so its guess is usually closer to the true
+gradient.
+
+### 4. Right on average
+
+Pick one student at random, many times. A quarter of the time you get student 1, a quarter student 2, and so on.
+The average of all these picks is $(-4 - 4 - 24 - 24) \div 4 = -14$. That is exactly the true gradient.
+
+So a single-student gradient is noisy, but it is **right on average**. This is the reason stochastic gradient
+descent works.
+
+### 5. Counting the work
+
+Suppose there are $n = 1{,}000{,}000$ examples.
+
+<div class="table-scroll">
+
+| Method | Examples looked at for one update | Updates in one epoch |
+| --- | --- | --- |
+| Batch gradient descent | 1,000,000 | 1 |
+| Mini-batch, $B = 100$ | 100 | $1{,}000{,}000 \div 100 = 10{,}000$ |
+| Stochastic, $B = 1$ | 1 | 1,000,000 |
+
+</div>
+
+After one pass over the data, batch gradient descent has taken a single step. Mini-batch gradient descent has
+taken ten thousand steps. This is why it is so much faster on large data.
+
+### 6. Why it does not settle
+
+Near the lowest point the true gradient is almost zero. But the gradient of a small batch is not zero: it still
+has its random error. So the walker keeps taking small random steps around the lowest point. The size of this
+shaking grows with the <Term id="learning-rate">learning rate</Term> and shrinks with a bigger batch.
+
+The usual cure is to lower the learning rate during training. The lesson on learning rate schedules shows how.
+
+## Settings that matter
+
+<div class="table-scroll">
+
+| Name | Kind | What it does | Too small | Too big |
+| --- | --- | --- | --- | --- |
+| Batch size | <Term id="hyperparameter">Hyperparameter</Term> (you choose) | How many examples go into one gradient. [Try the slider](#batch-slider). | Very shaky path. The loss jumps a lot. | Smooth, but every update is slow. With all the data it is plain gradient descent again. |
+| Learning rate | Hyperparameter (you choose) | The size of each step. [Try the slider](#lr-slider). | Slow. | Strong shaking around the lowest point, or the walk blows up. |
+| Number of epochs | Hyperparameter (you choose) | How many passes over the data. | Training stops too early. | No harm, only more time. |
+
+</div>
+
+A common start: a batch size of 32 or 64. Then choose the learning rate by trying.
+
+## Code from scratch (NumPy)
+
+The code fits the line for the 30 students with mini-batches of 5.
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="minibatch_sgd_from_scratch.py" />
+
+**Reading the code**
+
+- **Part 1** makes the data. The input is scaled first. The lesson on feature scaling explains why this helps.
+- `shuffle.permutation(n)` gives the numbers 0 to 29 in a random order. This is the shuffling.
+- `for start in range(0, n, batch_size)` walks through that order in jumps of 5. So `batch` holds the numbers of
+  5 students.
+- The gradient lines are the same as in the linear regression lesson. The only difference: they use `xb` and
+  `yb`, the 5 students of the batch, not all 30.
+- The loss that is printed is worked out on all 30 students, so that we can see the real progress.
+
+**Reading the output**
+
+- After 1 epoch (only 6 updates) the loss has fallen from 1322.733 to 375.445.
+- After 5 epochs it is 16.321, close to the best possible value of 14.032.
+- After that, $w$ and $b$ keep changing a little: 11.233, then 11.413, then 11.344. They do not settle on one
+  value. This is the shaking around the lowest point.
+
+## Code with a library (scikit-learn)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="sgd_with_sklearn.py" />
+
+**Reading the code**
+
+- `StandardScaler` scales the input. It does the same as the line with `hours.mean()` and `hours.std()` in the
+  from-scratch code.
+- `SGDRegressor` is linear regression trained with stochastic gradient descent. It uses one example for every
+  update.
+- `eta0=0.01` is the learning rate. `max_iter=200` is the number of epochs. `random_state=0` makes the shuffling
+  the same on every run.
+- `LinearRegression` gives the exact answer, so that we can compare.
+
+**Compare.** SGD gives $w = 11.359$ and $b = 34.358$. The exact answer is $w = 11.375$ and $b = 34.341$. The
+from-scratch code ended at $w = 11.344$ and $b = 34.400$. All three are close, and none is exactly the same. With
+random batches you get a very good answer, not the perfect one.
+
+## Common mistakes and when it fails
+
+- **Not shuffling.** If the examples are always used in the same order, the steps follow a pattern and the walk
+  can go wrong. Shuffle before every epoch.
+- **Judging the loss from one batch.** The loss of a single batch jumps up and down. Look at the loss on all the
+  data, or at the average over many batches.
+- **A learning rate that is too big.** With noisy gradients, a big learning rate gives strong shaking. Use a
+  smaller learning rate than for plain gradient descent, or lower it during training.
+- **Inputs that are not scaled.** One learning rate then has to serve steep and flat directions, and the noise
+  makes this even harder. Scale the inputs first.
+- **A batch size of 1 on a modern computer.** Computers can work on many examples at once. A batch of 32 often
+  takes almost the same time as a batch of 1, and it gives a much better gradient.
+- **Expecting the same result twice.** The batches are random. Two runs give slightly different answers, unless
+  you fix the random seed.

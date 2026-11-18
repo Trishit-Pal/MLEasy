@@ -1,0 +1,8 @@
+epoch  0   loss =  1322.733
+epoch  1   loss =   375.445   w =  5.341   b = 16.313
+epoch  2   loss =   112.937   w =  8.202   b = 24.916
+epoch  5   loss =    16.321   w = 10.922   b = 32.897
+epoch 10   loss =    14.052   w = 11.233   b = 34.352
+epoch 20   loss =    14.044   w = 11.413   b = 34.236
+epoch 40   loss =    14.036   w = 11.344   b = 34.400
+240 updates in total, and each one looked at only 5 students

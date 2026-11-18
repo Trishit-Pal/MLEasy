@@ -282,6 +282,38 @@ def regularized():
     }
 
 
+def classification():
+    """Reference answers for the classification lessons, on the small datasets of classes.json and pass-fail.json."""
+    from sklearn.linear_model import LogisticRegression
+
+    classes = json.loads((DATASETS / "classes.json").read_text(encoding="utf-8"))
+    pass_fail = json.loads((DATASETS / "pass-fail.json").read_text(encoding="utf-8"))
+
+    def table(name):
+        points = classes[name]["points"]
+        return np.array([[p["x"], p["y"]] for p in points]), np.array([p["label"] for p in points])
+
+    exact = {"penalty": None, "tol": 1e-12, "max_iter": 100_000}
+
+    X, y = table("overlap")
+    two_inputs = LogisticRegression(**exact).fit(X, y)
+    probabilities = two_inputs.predict_proba(X)[:, 1]
+    log_loss = float(-np.mean(y * np.log(probabilities) + (1 - y) * np.log(1 - probabilities)))
+
+    hours = np.array([[p["x"]] for p in pass_fail])
+    passed = np.array([p["label"] for p in pass_fail])
+    one_input = LogisticRegression(**exact).fit(hours, passed)
+
+    return {
+        "logistic": {
+            "overlap": {"w": [float(v) for v in two_inputs.coef_[0]], "b": float(two_inputs.intercept_[0]), "loss": log_loss,
+                        "at_5_5": float(two_inputs.predict_proba([[5.0, 5.0]])[0, 1])},
+            "passFail": {"w": float(one_input.coef_[0, 0]), "b": float(one_input.intercept_[0]),
+                         "at_6": float(one_input.predict_proba([[6.0]])[0, 1])},
+        },
+    }
+
+
 def write(name: str, data: dict) -> None:
     path = FIXTURES / name
     path.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
@@ -297,3 +329,4 @@ if __name__ == "__main__":
     write("probability.json", probability())
     write("regression.json", regression())
     write("regularized.json", regularized())
+    write("classification.json", classification())

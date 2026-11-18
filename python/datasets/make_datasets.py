@@ -54,6 +54,15 @@ def braking():
     return [{"x": float(s), "y": float(d)} for s, d in zip(speed, distance)]
 
 
+def pass_fail():
+    """Hours studied by 24 students, and whether each one passed the exam (1) or failed (0)."""
+    rng = np.random.default_rng(7)
+    hours = np.round(rng.uniform(0.5, 9.5, size=24), 1)
+    chance = 1 / (1 + np.exp(-1.2 * (hours - 5)))          # the more hours, the higher the chance to pass
+    passed = (rng.uniform(size=24) < chance).astype(int)
+    return [{"x": float(h), "label": int(p)} for h, p in zip(hours, passed)]
+
+
 def _rescale(X, low=1.0, high=9.0):
     """Moves and stretches both inputs so that they run from low to high: every graph can use the axes 0 to 10."""
     span = X.max(axis=0) - X.min(axis=0)
@@ -101,3 +110,4 @@ if __name__ == "__main__":
     write("age-salary.json", age_salary())
     write("classes.json", classes())
     write("braking.json", braking())
+    write("pass-fail.json", pass_fail())

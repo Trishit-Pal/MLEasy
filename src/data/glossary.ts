@@ -80,6 +80,14 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Scaling',
     meaning: 'Changing the numbers so that every input has a similar size. It makes training easier.',
   },
+  'blow-up': {
+    term: 'Blow up',
+    meaning: 'The numbers grow bigger and bigger at every step, until they are useless. It happens when the steps are too big.',
+  },
+  csv: {
+    term: 'CSV file',
+    meaning: 'A simple text file that holds a table. Each line is one row, and commas separate the columns. Spreadsheet programs can save one.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

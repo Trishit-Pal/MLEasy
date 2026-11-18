@@ -173,16 +173,20 @@ top of the green line.
 1. **Watch the line learn.** Press **First**, then press **Play**. The line starts flat at the bottom. Then it
    moves up to the dots. Watch the loss number get smaller.
 2. **Move a point.** Drag one dot far up. The line follows it.
-3. **One point far away.** In **Data**, pick "Made-up: one outlier". Tick **Show the errors**. One long orange
-   gap pulls the whole line towards it.
-4. **Steps that are too big.** Move the **Learning rate** slider slowly to the right. Near 0.1 the model blows
-   up. Press **Back** a few times. You will see the line swing further away at every step.
-5. **Too few steps.** Press **Reset**. Set **Number of steps** to 5. The line stops before it reaches the dots.
+3. **One point far away.** In **Data**, pick "Made-up: one outlier". An <Term id="outlier">outlier</Term> is a
+   point that is far from all the others. Tick **Show the errors**. One long orange gap pulls the whole line
+   towards it.
+4. **Steps that are too big.** Move the **Learning rate** slider slowly to the right. Near 0.09 the model
+   <Term id="blow-up">blows up</Term>: the numbers grow bigger and bigger. Move the slider to 0.1 and press
+   **Back** a few times. You will see the line swing further away at every step.
+5. **Too few steps.** Press **Reset**. Set **Number of steps** to 5. The blue line is already near the dots,
+   but it is too steep and it starts too low. It has not reached the green line yet. It needs more steps.
 6. **Scale the inputs.** Press **Reset**. Look at the 3D graph: it is a long, narrow valley. Now tick **Scale the
    inputs**. The valley becomes a round bowl, and the path goes straight to the bottom.
 7. **A curve.** In **Data**, pick "Made-up: curved". A straight line cannot follow a curve, however long it
    trains.
-8. **Your own data.** In **Data**, pick "Your own CSV file" and load a file with two columns of numbers.
+8. **Your own data.** In **Data**, pick "Your own CSV file". Load a <Term id="csv">CSV file</Term> that has two
+   columns of numbers.
 
 ## How it works, step by step
 
@@ -292,7 +296,7 @@ $$
 ### 4. Which way is downhill? The gradient
 
 We need to know how the loss changes when $w$ changes a little, and when $b$ changes a little. These two numbers
-are the gradient. Calculus gives a formula for each one. The lesson on slopes and derivatives shows where the
+are the gradient. A part of mathematics called calculus gives a formula for each one. The lesson on slopes and derivatives shows where the
 formulas come from. Here we only use them.
 
 $$
@@ -451,15 +455,15 @@ same best line.
 
 ## Common mistakes and when it fails
 
-- **The learning rate is too big.** The loss grows instead of shrinking, and the numbers blow up. Make the
-  learning rate smaller.
+- **The learning rate is too big.** The loss grows instead of shrinking, and the numbers grow without end. Make
+  the learning rate smaller.
 - **Too few steps.** The line stops before it reaches the best place. Print the loss while training. If it is
   still falling at the end, train longer.
 - **One point far from the others.** An <Term id="outlier">outlier</Term> pulls the line towards it, because its
   big error is squared. Look at your data in a graph first. Check if the far point is a real value or a typing
   mistake.
 - **Inputs with very large numbers.** If the input is "salary in rupees", the numbers are in the thousands.
-  Gradient descent then needs a very, very small learning rate, or it blows up. The fix is
+  Gradient descent then needs a very, very small learning rate, or the numbers grow without end. The fix is
   <Term id="scaling">scaling</Term>: change the inputs so that they have a similar, small size. Try the **Scale
   the inputs** box in the graph above.
 - **The dots follow a curve.** A straight line cannot bend. The loss stays big however long you train. You need a

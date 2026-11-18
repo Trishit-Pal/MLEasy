@@ -65,6 +65,13 @@ describe('stochastic and mini-batch gradient descent', () => {
     expect(run.losses.every(Number.isFinite)).toBe(true);
   });
 
+  test('a run that ends worse than it started is flagged, even below the hard limit', () => {
+    const run = runSgd(points, { learningRate: 1.05, updates: 20, batchSize: n, seed: 2 });
+    expect(run.history).toHaveLength(21); // not cut short
+    expect(run.losses[20]).toBeGreaterThan(run.losses[0]);
+    expect(run.diverged).toBe(true);
+  });
+
   test('no points gives just the start', () => {
     const run = runSgd([], { learningRate: 0.05, updates: 10, batchSize: 1, seed: 2 });
     expect(run.history).toEqual([{ w: 0, b: 0 }]);

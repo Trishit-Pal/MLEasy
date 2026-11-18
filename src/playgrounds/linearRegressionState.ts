@@ -15,7 +15,7 @@ import {
   type Line,
   type Point,
 } from '../ml/linearRegression';
-import { standardize, type Scaler } from '../ml/scaling';
+import { standardizeX, type Scaler } from '../ml/scaling';
 
 export type Source =
   | { kind: 'hours-score' }
@@ -69,7 +69,22 @@ const MESSAGES: Record<Exclude<DataProblem, null>, string> = {
 };
 const BLOW_UP = 'The steps got too big and the model blew up. Try a smaller learning rate.';
 const GRAPH_FULL = 'The graph is full, so no more points can be added. Press Reset to start again.';
-const SCALED_NOTE = 'The 3D graph and the loss number use the scaled data.';
+const SCALED_NOTE =
+  'The 3D graph uses the scaled input, so its slope and intercept are not the same numbers as in the top graph. The loss is the same.';
+
+/**
+ * The range of the answer axis. 0 is included when it is near the data, so the starting
+ * line (slope 0, intercept 0) can be seen. Data far from 0 is not squeezed to make room for it.
+ */
+function answerAxis(ys: number[]): Domain {
+  const finite = ys.filter(Number.isFinite);
+  if (finite.length === 0) return paddedDomain([0]);
+  const low = Math.min(...finite);
+  const high = Math.max(...finite);
+  const span = high - low || 1;
+  const gapToZero = low > 0 ? low : high < 0 ? -high : 0;
+  return paddedDomain(gapToZero <= span ? [...finite, 0] : finite);
+}
 
 function labelsFor(source: Source): { xLabel: string; yLabel: string } {
   if (source.kind === 'hours-score') return { xLabel: 'Hours studied', yLabel: 'Exam score' };
@@ -87,8 +102,7 @@ function withData(state: State, source: Source, basePoints: Point[]): State {
     addedPoints: [],
     addRefused: false,
     xDomain: paddedDomain(basePoints.map((p) => p.x)),
-    // 0 is always on the answer axis, so the starting line (w = 0, b = 0) can be seen
-    yDomain: paddedDomain([...basePoints.map((p) => p.y), 0]),
+    yDomain: answerAxis(basePoints.map((p) => p.y)),
     stepIndex: state.steps,
   };
 }
@@ -129,7 +143,10 @@ export function reduce(state: State, action: Action): State {
 
     case 'pickSource': {
       const { source } = action;
-      const next = { ...state, scaleInputs: source.kind === 'csv' }; // uploaded numbers are often large: scale by default
+      // Uploaded numbers are often large, so scaling starts switched on for a file.
+      // Picking another dataset of the same kind (or other columns of the file) keeps the learner's choice.
+      const isSameKind = source.kind === state.source.kind;
+      const next = { ...state, scaleInputs: isSameKind ? state.scaleInputs : source.kind === 'csv' };
       if (source.kind === 'hours-score') return withData(next, source, HOURS_SCORE);
       if (source.kind === 'csv') return withData(next, source, action.csvPoints ?? []);
       return regenerate({ ...next, source });
@@ -202,7 +219,7 @@ export function computeFit(state: State): Fit {
   const problem = dataProblem(raw);
   if (problem) return { points, problem, scaler: null, run: null, bestInFitUnits: null, grid: null, stepsOnSurface: 0 };
 
-  const scaler = state.scaleInputs ? standardize(raw) : null; // null also when the data has no spread to scale
+  const scaler = state.scaleInputs ? standardizeX(raw) : null; // null also when the input has no spread to scale
   const fitPoints = scaler ? scaler.points : raw;
   const run = runGradientDescent(fitPoints, { learningRate: state.learningRate, steps: state.steps });
   const best = fitExact(fitPoints)!;

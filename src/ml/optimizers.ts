@@ -1,7 +1,7 @@
 // The optimizers taught on the site, for a problem with two parameters.
 // The update rules are the same as PyTorch's, step for step (see scripts/make_fixtures.py).
 
-import { DIVERGE_FACTOR } from './linearRegression';
+import { DIVERGE_FACTOR, endedWorse } from './linearRegression';
 import type { Vec2 } from './surfaces';
 
 export type OptimizerId = 'gd' | 'momentum' | 'nesterov' | 'adagrad' | 'rmsprop' | 'adam';
@@ -61,7 +61,7 @@ export type OptRun = {
   path: Vec2[];
   /** values[i] is the height of the surface at path[i] */
   values: number[];
-  /** true when the run was stopped because the numbers blew up */
+  /** true when the steps were too big: the run was stopped, or it ended higher than it started */
   diverged: boolean;
 };
 
@@ -142,5 +142,5 @@ export function runOptimizer(
     path.push(p);
     values.push(value);
   }
-  return { path, values, diverged: false };
+  return { path, values, diverged: endedWorse(values) };
 }

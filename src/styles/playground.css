@@ -201,6 +201,11 @@
 .playground:fullscreen .plot2d-box {
   max-height: 62vh;
 }
+/* The graph fills its box even before the page scripts have measured it (or when scripts are off). */
+.plot2d-box svg {
+  width: 100%;
+  height: 100%;
+}
 .plot2d svg {
   display: block;
   user-select: none;

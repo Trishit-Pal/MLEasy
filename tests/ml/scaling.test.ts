@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import fixture from '../fixtures/linear-regression.json';
 import { HOURS_SCORE } from '../../src/ml/datasets';
-import { fitExact } from '../../src/ml/linearRegression';
-import { standardize } from '../../src/ml/scaling';
+import { fitExact, mse } from '../../src/ml/linearRegression';
+import { standardize, standardizeX } from '../../src/ml/scaling';
 
 function meanAndSd(values: number[]): { mean: number; sd: number } {
   const mean = values.reduce((sum, v) => sum + v, 0) / values.length;
@@ -43,5 +43,41 @@ describe('scaling the data', () => {
 
   test('no points cannot be scaled', () => {
     expect(standardize([])).toBeNull();
+  });
+});
+
+describe('scaling only the input', () => {
+  test('scaled x has mean 0 and spread 1, and y is left alone', () => {
+    const scaler = standardizeX(HOURS_SCORE)!;
+    const { mean, sd } = meanAndSd(scaler.points.map((p) => p.x));
+    expect(mean).toBeCloseTo(0, 9);
+    expect(sd).toBeCloseTo(1, 9);
+    expect(scaler.points.map((p) => p.y)).toEqual(HOURS_SCORE.map((p) => p.y));
+  });
+
+  test('a line found on the scaled input converts back to the line for the real data', () => {
+    const scaler = standardizeX(HOURS_SCORE)!;
+    const back = scaler.toOriginal(fitExact(scaler.points)!);
+    expect(back.w).toBeCloseTo(fixture.exact.w, 9);
+    expect(back.b).toBeCloseTo(fixture.exact.b, 9);
+  });
+
+  test('the starting line (slope 0, intercept 0) is the same line before and after scaling', () => {
+    expect(standardizeX(HOURS_SCORE)!.toOriginal({ w: 0, b: 0 })).toEqual({ w: 0, b: 0 });
+  });
+
+  test('the loss of a line is the same number in scaled and real units', () => {
+    const scaler = standardizeX(HOURS_SCORE)!;
+    const scaledLine = { w: 5, b: 30 };
+    expect(mse(scaler.points, scaledLine)).toBeCloseTo(mse(HOURS_SCORE, scaler.toOriginal(scaledLine)), 9);
+  });
+
+  test('data with no spread in x, or no data, cannot be scaled', () => {
+    expect(standardizeX([{ x: 2, y: 1 }, { x: 2, y: 5 }])).toBeNull();
+    expect(standardizeX([])).toBeNull();
+  });
+
+  test('data with no spread in y can still be scaled', () => {
+    expect(standardizeX([{ x: 1, y: 4 }, { x: 2, y: 4 }])).not.toBeNull();
   });
 });

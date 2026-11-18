@@ -242,3 +242,26 @@ test('a glossary word shows its meaning when focused', async ({ page }) => {
   await expect(term.locator('.term-tip')).toBeVisible();
   await expect(term.locator('.term-tip')).toContainText('One piece of information we give the model as input.');
 });
+
+// ---- Added after the Milestone 1 review ----
+
+test('a learning rate just past the safe limit shows the warning too', async ({ page }) => {
+  const playground = await openPlayground(page);
+  await playground.locator('#lr-slider-input').fill('0.089');
+  await expect(playground.locator('.playground-message')).toHaveText(BLOW_UP);
+});
+
+test.describe('before the page scripts have run', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+
+  test('on a phone the graph does not push the page sideways', async ({ page }) => {
+    await page.goto(TOPIC);
+    const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(sideways).toBeLessThanOrEqual(0);
+
+    const box = await page.locator('.plot2d-box').boundingBox();
+    const svg = await page.locator('.plot2d-box svg').boundingBox();
+    expect(svg!.width).toBeLessThanOrEqual(box!.width + 1);
+    expect(svg!.height).toBeLessThanOrEqual(box!.height + 1);
+  });
+});

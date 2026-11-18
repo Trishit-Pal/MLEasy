@@ -83,6 +83,21 @@ describe('stopping a run that is blowing up', () => {
     expect(Math.max(...run.losses)).toBeLessThanOrEqual(limit);
   });
 
+  // Review finding: these rates are unstable, but the loss had not yet passed the hard limit, so nothing was flagged.
+  test.each([
+    [0.089, 200],
+    [0.1, 8],
+    [0.15, 2],
+  ])('learning rate %d for %d steps ends worse than it started, so it is flagged', (learningRate, steps) => {
+    const run = runGradientDescent(HOURS_SCORE, { learningRate, steps });
+    expect(run.losses[run.losses.length - 1]).toBeGreaterThan(run.losses[0]);
+    expect(run.diverged).toBe(true);
+  });
+
+  test('a slow but steady run is not flagged', () => {
+    expect(runGradientDescent(HOURS_SCORE, { learningRate: 0.001, steps: 3 }).diverged).toBe(false);
+  });
+
   test('a run that starts at the best line is not stopped', () => {
     const run = runGradientDescent(HOURS_SCORE, { learningRate: 0.05, steps: 50, start: fixture.exact });
     expect(run.diverged).toBe(false);

@@ -50,6 +50,13 @@ describe('a run', () => {
     expect(run.values.every(Number.isFinite)).toBe(true);
   });
 
+  test('a run that ends higher than it started is flagged, even below the hard limit', () => {
+    const run = runOptimizer('gd', valley.grad, valley.f, valley.start, { ...DEFAULT_HYPER, learningRate: 0.11 }, 10);
+    expect(run.path).toHaveLength(11); // not cut short
+    expect(run.values[10]).toBeGreaterThan(run.values[0]);
+    expect(run.diverged).toBe(true);
+  });
+
   test('starting exactly at the bottom stays there (Review Focus 2)', () => {
     const bowl = SURFACES.bowl;
     for (const id of OPTIMIZERS) {

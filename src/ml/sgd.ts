@@ -1,7 +1,7 @@
 // Stochastic and mini-batch gradient descent for the line  prediction = w * x + b.
 // Each update looks at only a few points (a "batch") instead of all of them.
 
-import { DIVERGE_FACTOR, gradient, mse, type GdRun, type Line, type Point } from './linearRegression';
+import { DIVERGE_FACTOR, endedWorse, gradient, mse, type GdRun, type Line, type Point } from './linearRegression';
 import { shuffledIndexes } from './split';
 
 /**
@@ -50,5 +50,5 @@ export function runSgd(
     history.push(line);
     losses.push(loss);
   }
-  return { history, losses, diverged: false };
+  return { history, losses, diverged: endedWorse(losses) };
 }

@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import fixture from '../fixtures/linear-regression.json';
-import { fitExact, type Point } from '../../src/ml/linearRegression';
+import { HOURS_SCORE } from '../../src/ml/datasets';
+import { fitExact, mse, type Point } from '../../src/ml/linearRegression';
 import { INITIAL, MAX_POINTS, reduce, view, type Action, type State } from '../../src/playgrounds/linearRegressionState';
 
 function after(...actions: Action[]): State {
@@ -8,6 +9,8 @@ function after(...actions: Action[]): State {
 }
 
 const BLOW_UP = 'The steps got too big and the model blew up. Try a smaller learning rate.';
+const SCALED_NOTE =
+  'The 3D graph uses the scaled input, so its slope and intercept are not the same numbers as in the top graph. The loss is the same.';
 
 /** x between 1000 and 5000, like prices or salaries in an uploaded file */
 const BIG_X: Point[] = Array.from({ length: 11 }, (_, i) => {
@@ -207,7 +210,52 @@ describe('uploaded data with very large numbers (Review Focus 1)', () => {
     expect(Math.abs(v.current!.w - exact.w)).toBeLessThan(1e-2);
     expect(Math.abs(v.current!.b - exact.b)).toBeLessThan(1e-2);
     expect(v.best!.w).toBeCloseTo(exact.w, 6);
-    expect(v.spaceNote).toBe('The 3D graph and the loss number use the scaled data.');
+    expect(v.spaceNote).toBe(SCALED_NOTE);
+  });
+
+  // Review finding: scaling also scaled y, so the loss number dropped and no longer meant the same thing.
+  test('with scaling, the loss shown is still the loss of the drawn line on the real data', () => {
+    const v = view(after({ type: 'toggle', key: 'scaleInputs' }, { type: 'setStepIndex', i: 7 }));
+    expect(v.loss!).toBeCloseTo(mse(HOURS_SCORE, v.current!), 9);
+  });
+
+  test('with scaling, training still starts from slope 0 and intercept 0', () => {
+    const v = view(after({ type: 'toggle', key: 'scaleInputs' }, { type: 'setStepIndex', i: 0 }));
+    expect(v.current).toEqual({ w: 0, b: 0 });
+  });
+
+  // Review finding: the answer axis was always stretched down to 0, squeezing data that is far from 0.
+  test('the answer axis is not stretched to 0 when the data is far from 0', () => {
+    const farFromZero: Action = {
+      type: 'pickSource',
+      source: { kind: 'csv', xName: 'day', yName: 'level', notice: '' },
+      csvPoints: Array.from({ length: 11 }, (_, i) => ({ x: i, y: 1000 + i })),
+    };
+    const state = after(farFromZero);
+    expect(state.yDomain[0]).toBeGreaterThan(900);
+    expect(state.yDomain[1]).toBeLessThan(1100);
+  });
+
+  // Review finding: changing the column of a loaded file ticked "scale the inputs" again.
+  test('choosing other columns of the same file keeps the learner\'s scaling choice', () => {
+    const otherColumns: Action = { ...pickCsv, source: { kind: 'csv', xName: 'size', yName: 'sales', notice: '' } };
+    const state = after(pickCsv, { type: 'toggle', key: 'scaleInputs' }, otherColumns);
+    expect(state.scaleInputs).toBe(false);
+  });
+
+  test('switching between made-up datasets keeps the scaling choice', () => {
+    const state = after(
+      { type: 'pickSource', source: { kind: 'generated', id: 'line' } },
+      { type: 'toggle', key: 'scaleInputs' },
+      { type: 'pickSource', source: { kind: 'generated', id: 'curve' } },
+    );
+    expect(state.scaleInputs).toBe(true);
+  });
+
+  // Review finding: a learning rate that is only a little too big drew a wild line with no warning.
+  test('a learning rate just past the safe limit gives the warning', () => {
+    const v = view(after({ type: 'setLearningRate', v: 0.089 }));
+    expect(v.message).toEqual({ tone: 'warning', text: BLOW_UP });
   });
 
   test('there is no note about scaled data when scaling is off', () => {
@@ -220,7 +268,7 @@ describe('uploaded data with very large numbers (Review Focus 1)', () => {
     expect(state.yLabel).toBe('sales');
   });
 
-  test('scaling data that has no spread falls back to no scaling instead of failing', () => {
+  test('data where every answer is the same can still be scaled and fitted', () => {
     const flat: Action = {
       type: 'pickSource',
       source: { kind: 'csv', xName: 'a', yName: 'b', notice: '' },
@@ -228,7 +276,7 @@ describe('uploaded data with very large numbers (Review Focus 1)', () => {
     };
     const v = view(after(flat));
     expect(v.best!.w).toBeCloseTo(0, 9); // the best line through flat data is flat
-    expect(Number.isFinite(v.current!.w)).toBe(true);
-    expect(v.spaceNote).toBeNull();
+    expect(v.current!.b).toBeCloseTo(4, 3);
+    expect(v.message).toBeNull();
   });
 });

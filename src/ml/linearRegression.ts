@@ -12,6 +12,17 @@ export type DataProblem = 'empty' | 'one-point' | 'same-x' | null;
  */
 export const DIVERGE_FACTOR = 100;
 
+/**
+ * True when a run ended with a bigger loss than it started with.
+ * Downhill steps of a sensible size never do that, so it means the steps are too big,
+ * even if the loss has not yet passed the hard limit above.
+ */
+export function endedWorse(losses: number[]): boolean {
+  const start = losses[0];
+  const end = losses[losses.length - 1];
+  return end > start * (1 + 1e-9) + 1e-12; // the small slack ignores rounding noise
+}
+
 /** Says why a line cannot be fitted to these points, or null when it can. */
 export function dataProblem(points: Point[]): DataProblem {
   if (points.length === 0) return 'empty';
@@ -60,7 +71,7 @@ export type GdRun = {
   history: Line[];
   /** losses[i] is the loss of history[i]. */
   losses: number[];
-  /** true when training was stopped because the numbers blew up. */
+  /** true when the steps were too big: training was stopped, or it ended worse than it started. */
   diverged: boolean;
 };
 
@@ -91,7 +102,7 @@ export function runGradientDescent(
     history.push(line);
     losses.push(loss);
   }
-  return { history, losses, diverged: false };
+  return { history, losses, diverged: endedWorse(losses) };
 }
 
 /** Loss at every (w, b) pair on a grid: z[i][j] is the loss at b = bValues[i], w = wValues[j]. */

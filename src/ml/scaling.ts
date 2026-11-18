@@ -14,7 +14,28 @@ function meanAndSpread(values: number[]): { mean: number; sd: number } {
 }
 
 /**
- * Standard scaling: subtract the mean, divide by the spread (standard deviation).
+ * Scales only the input x (mean 0, spread 1) and leaves the answer y alone.
+ * This is what "scale the inputs" means. The loss of a line is the same number
+ * before and after, so runs with and without scaling can be compared.
+ * Returns null when x has no spread.
+ */
+export function standardizeX(points: Point[]): Scaler | null {
+  if (points.length === 0) return null;
+  const x = meanAndSpread(points.map((p) => p.x));
+  if (!(x.sd > 0) || !Number.isFinite(x.sd)) return null;
+
+  return {
+    points: points.map((p) => ({ x: (p.x - x.mean) / x.sd, y: p.y })),
+    // scaled line:  y = w * (x - mx)/sx + b   =>   y = (w/sx) * x + (b - (w/sx)*mx)
+    toOriginal(line) {
+      const w = line.w / x.sd;
+      return { w, b: line.b - w * x.mean };
+    },
+  };
+}
+
+/**
+ * Standard scaling of both x and y: subtract the mean, divide by the spread (standard deviation).
  * Returns null when x or y has no spread, because dividing by 0 is not possible.
  */
 export function standardize(points: Point[]): Scaler | null {

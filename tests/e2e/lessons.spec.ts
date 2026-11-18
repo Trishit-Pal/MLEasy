@@ -6,6 +6,7 @@ const LESSONS = [
   '/topics/optimization/momentum/',
   '/topics/optimization/adagrad-rmsprop/',
   '/topics/optimization/adam/',
+  '/topics/optimization/learning-rate-schedules/',
 ];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
@@ -90,5 +91,22 @@ test.describe('optimizer playground (Gradient descent lesson)', () => {
     await playground.getByRole('button', { name: 'First', exact: true }).click();
     await expect(playground.locator('.playback-label').first()).toHaveText('Step 0 of 50');
     await expect(playground.locator('.optimizer-table tbody td').first()).toHaveText('25'); // the height at the start of the bowl
+  });
+});
+
+test.describe('learning rate schedules lesson', () => {
+  const url = '/topics/optimization/learning-rate-schedules/';
+
+  test('picking a schedule changes the result and draws the learning rate graph', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const result = playground.locator('.optimizer-table tbody td').nth(1);
+    await expect(result).toHaveText('not reached'); // constant 0.1 jumps across the valley for ever
+
+    await playground.getByLabel('Schedule', { exact: true }).selectOption('step');
+    await expect(result).toHaveText('26 steps');
+
+    await playground.getByLabel('Schedule', { exact: true }).selectOption('cosine');
+    await expect(result).toHaveText('24 steps');
+    await expect(playground.locator('.plot-small .plot-path-line')).toHaveCount(1);
   });
 });

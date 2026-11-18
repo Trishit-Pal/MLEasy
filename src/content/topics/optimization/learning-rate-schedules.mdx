@@ -1,0 +1,329 @@
+---
+title: Learning rate schedules
+oneLine: Start with big steps to move fast, then make the steps smaller to settle at the lowest point.
+readFirst:
+  - optimization/gradient-descent
+summary:
+  useWhen:
+    - The loss falls quickly at first, but then it jumps around and will not settle.
+    - A big learning rate is fast but unsteady, and a small one is steady but slow. You want both.
+    - You train a neural network for a long time. Almost all long training runs use a schedule.
+  strengths:
+    - Fast at the start and careful at the end.
+    - Makes the result depend less on finding the one perfect learning rate.
+    - Works together with every optimizer, including momentum and Adam.
+  weaknesses:
+    - One more thing to choose - the shape of the schedule and how fast it falls.
+    - If the learning rate falls too fast, the walk stops before it arrives.
+    - If the starting learning rate is far too big, the walk blows up before the schedule can help.
+  keySettings:
+    - name: Starting learning rate
+      note: The biggest learning rate, used at the first step.
+    - name: Schedule
+      note: The shape of the fall - in steps, smoothly, or as a cosine curve.
+    - name: Number of steps
+      note: The schedule is stretched over the whole run, so more steps means a slower fall.
+quiz:
+  - q: What is the idea of a learning rate schedule?
+    options:
+      - Use a different loss at every step.
+      - Change the learning rate during training, usually from big to small.
+      - Train several models and keep the best one.
+      - Give every parameter its own learning rate.
+    answer: 1
+    why: Big steps are good far from the lowest point. Small steps are good near it. A schedule gives both, one after the other.
+  - q: With a constant learning rate of 0.1, the walk in the valley jumps from side to side for ever. What happens with step decay?
+    options:
+      - It blows up.
+      - Nothing changes.
+      - After the first cut in half, the jumps die out and the walk settles.
+      - It stops moving at once.
+    answer: 2
+    why: At 0.1 each jump lands exactly as high as the one before. At 0.05 each jump lands lower, so the jumping stops.
+  - q: A step decay schedule halves the learning rate after every quarter of the run. It starts at 0.1. What is the learning rate in the last quarter?
+    options:
+      - "0.05"
+      - "0.025"
+      - "0.0125"
+      - "0.1"
+    answer: 2
+    why: It is halved three times - 0.1, then 0.05, then 0.025, then 0.0125.
+  - q: The learning rate was already good (0.05), and you add an exponential decay. The walk no longer reaches the bottom. Why?
+    options:
+      - The learning rate became too big.
+      - The learning rate fell too fast, so the later steps were too small to finish the walk.
+      - Exponential decay only works with Adam.
+      - The surface changed.
+    answer: 1
+    why: A schedule only helps when the starting rate is on the big side. Shrinking a rate that was already right makes the walk too slow.
+  - q: Which of these is true?
+    options:
+      - A schedule replaces the optimizer.
+      - A schedule can only be used with plain gradient descent.
+      - A schedule works on top of any optimizer. It only decides the learning rate that the optimizer uses at each step.
+      - A schedule changes the starting point.
+    answer: 2
+    why: The schedule and the optimizer do different jobs. The schedule sets the learning rate. The optimizer uses it.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - PyTorch 2.15.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { OptimizerPlayground } from '../../../playgrounds/OptimizerPlayground';
+import scratchCode from '../../../../python/learning-rate-schedules/scratch.py?raw';
+import scratchOutput from '../../../../python/learning-rate-schedules/scratch.out.txt?raw';
+import libraryCode from '../../../../python/learning-rate-schedules/library.py?raw';
+import libraryOutput from '../../../../python/learning-rate-schedules/library.out.txt?raw';
+
+## In one line
+
+A <Term id="schedule">learning rate schedule</Term> changes the <Term id="learning-rate">learning rate</Term>
+during training. It starts with big steps to move fast, and ends with small steps to settle.
+
+**An everyday example.** You park a car. From far away you drive towards the parking space at a normal speed.
+When you are close, you slow down. For the last half metre you move very slowly. One speed for the whole way would
+be wrong: too slow on the road, or too fast in the parking space.
+
+## The idea
+
+So far the learning rate stayed the same from the first step to the last. That forces a hard choice.
+
+- A **big** learning rate moves fast. But near the lowest point it keeps jumping over it and cannot settle.
+- A **small** learning rate settles well. But it needs a very long time to get there.
+
+A schedule does not choose. It uses both, one after the other: **big steps first, small steps later**.
+
+There are many shapes of schedule. This lesson shows four.
+
+<div class="table-scroll">
+
+| Schedule | How the learning rate changes |
+| --- | --- |
+| **Constant** | It never changes. This is what all earlier lessons used. |
+| **Step decay** | It stays the same for a while, then it is cut in half. This happens several times. The graph looks like stairs going down. |
+| **Exponential decay** | It shrinks a little at every step, always by the same share. It falls fast at first and slowly later. |
+| **Cosine** | It follows a smooth curve: it falls slowly at first, faster in the middle, and slowly again at the end, down to zero. |
+
+</div>
+
+A schedule is not an <Term id="optimizer">optimizer</Term>. It works **together** with an optimizer. The schedule
+decides the learning rate for each step. The optimizer then takes the step.
+
+## Play with it
+
+The walker is plain <Term id="gradient-descent">gradient descent</Term> in the long narrow valley. The learning
+rate is 0.1, which is just too big here. The second graph shows the learning rate at every step.
+
+<OptimizerPlayground
+  optimizers={['gd']}
+  surfaces={['valley', 'bumpy']}
+  controls={['learningRate', 'steps', 'schedule']}
+  defaults={{ learningRate: 0.1, steps: 100 }}
+  client:visible
+/>
+
+### Try this
+
+1. **The problem.** Look at the path with the constant schedule. The walker jumps from one side of the valley to
+   the other, 100 times, and never gets lower. The table says "not reached".
+2. **Step decay.** In **Schedule**, pick "Step decay". Look at the second graph: the learning rate goes down like
+   stairs. After the first stair, the jumping dies out. The walker arrives after 26 steps.
+3. **Cosine.** Pick "Cosine". The learning rate falls along a smooth curve. The walker arrives after 24 steps.
+4. **Exponential decay.** Pick "Exponential decay". It also stops the jumping. But its learning rate becomes
+   small very early, so the walk along the valley is slow. Compare "Loss at this step" at the end with the other
+   schedules.
+5. **Watch them together.** Press **First** and then **Play**. Watch the dot on the second graph move down the
+   schedule while the walker moves on the map.
+6. **When a schedule does not help.** Set the **Learning rate** to 0.05 and pick "Constant". The walker arrives
+   after 34 steps: this learning rate was already good. Now pick "Exponential decay". The walker no longer
+   arrives. Making a good learning rate smaller only slows the walk down.
+7. **A learning rate that is too big.** Set the learning rate to 0.12. With "Constant" the walk
+   <Term id="blow-up">blows up</Term>. With "Exponential decay" it works, because the learning rate drops to a
+   safe size after a few steps.
+
+## How it works, step by step
+
+1. **Choose** a starting learning rate, a schedule, and the number of steps.
+2. **Ask the schedule** which learning rate to use at this step.
+3. **Take one step** of the optimizer with that learning rate.
+4. **Repeat** numbers 2 and 3 until the steps are used up.
+
+The optimizer does not change at all. Only the learning rate that it is given changes.
+
+## The math, one step at a time
+
+In all formulas, $\alpha_0$ is the starting learning rate, $t$ is the step number (the first step is $t = 0$),
+$T$ is the total number of steps, and $\alpha_t$ is the learning rate used at step $t$.
+
+The examples use $\alpha_0 = 0.1$ and $T = 100$.
+
+### 1. Constant
+
+$$
+\alpha_t = \alpha_0
+$$
+
+<div class="in-words">
+
+**In words:** the learning rate is always the starting learning rate.
+
+</div>
+
+### 2. Step decay
+
+$$
+\alpha_t = \alpha_0 \times 0.5^{\,k}
+$$
+
+<div class="in-words">
+
+**In words:** the starting learning rate, cut in half $k$ times. $k$ is the number of quarters of the run that
+are already finished.
+
+</div>
+
+<div class="table-scroll">
+
+| Steps | Quarters finished $k$ | Learning rate |
+| --- | --- | --- |
+| 0 to 24 | 0 | $0.1$ |
+| 25 to 49 | 1 | $0.1 \times 0.5 = 0.05$ |
+| 50 to 74 | 2 | $0.05 \times 0.5 = 0.025$ |
+| 75 to 99 | 3 | $0.025 \times 0.5 = 0.0125$ |
+
+</div>
+
+### 3. Exponential decay
+
+$$
+\alpha_t = \alpha_0 \times 0.01^{\,t / T}
+$$
+
+<div class="in-words">
+
+**In words:** the learning rate shrinks by the same share at every step. At the end of the run it is 1% of the
+starting learning rate.
+
+</div>
+
+**With numbers.** Halfway through the run, $t / T = 0.5$. So the learning rate is
+$0.1 \times 0.01^{0.5} = 0.1 \times 0.1 = 0.01$. (A power of 0.5 is a square root, and the square root of 0.01 is
+0.1.) At the end, $t / T$ is almost 1, so the learning rate is almost $0.1 \times 0.01 = 0.001$.
+
+Notice how early it falls: after only a quarter of the run it is already 0.032, a third of where it started.
+
+### 4. Cosine
+
+$$
+\alpha_t = \alpha_0 \times \frac{1}{2} \left( 1 + \cos\!\left( \pi \, \frac{t}{T} \right) \right)
+$$
+
+<div class="in-words">
+
+**In words:** the learning rate follows half of a cosine wave, from the starting learning rate down to zero.
+
+</div>
+
+$\cos$ is the cosine function from school. $\pi$ is the number 3.14159... You do not need to work this out by
+hand. Three points are enough to see the shape:
+
+<div class="table-scroll">
+
+| Step $t$ | $\cos(\pi \, t / T)$ | Learning rate |
+| --- | --- | --- |
+| 0 (start) | $\cos(0) = 1$ | $0.1 \times \frac{1}{2}(1 + 1) = 0.1$ |
+| 50 (middle) | $\cos(\pi / 2) = 0$ | $0.1 \times \frac{1}{2}(1 + 0) = 0.05$ |
+| 100 (end) | $\cos(\pi) = -1$ | $0.1 \times \frac{1}{2}(1 - 1) = 0$ |
+
+</div>
+
+### 5. Why the smaller rate stops the jumping
+
+In the valley, the steep direction is $w_2$, with slope $20\,w_2$. One step of gradient descent gives
+
+$$
+w_{2,\text{new}} = w_2 - \alpha \times 20\,w_2 = (1 - 20\,\alpha)\, w_2
+$$
+
+<div class="in-words">
+
+**In words:** every step multiplies $w_2$ by the number $(1 - 20\,\alpha)$.
+
+</div>
+
+- With $\alpha = 0.1$ this number is $1 - 2 = -1$. So $w_2$ goes $1.5$, $-1.5$, $1.5$, $-1.5$, for ever. The
+  walker jumps across the valley and never gets closer.
+- With $\alpha = 0.05$ this number is $1 - 1 = 0$. One step puts $w_2$ exactly at the bottom.
+- With $\alpha = 0.025$ this number is $0.5$. Each step halves the distance.
+
+So as soon as the schedule lowers the learning rate, the jumping ends.
+
+## Settings that matter
+
+<div class="table-scroll">
+
+| Name | Kind | What it does | Too small | Too big |
+| --- | --- | --- | --- | --- |
+| Starting learning rate | <Term id="hyperparameter">Hyperparameter</Term> (you choose) | The learning rate at the first step. [Try the slider](#lr-slider). | The schedule makes a slow walk even slower. | The walk blows up in the first steps, before the schedule lowers the rate. |
+| Schedule | Hyperparameter (you choose) | The shape of the fall. | — | — |
+| Number of steps | Hyperparameter (you choose) | The schedule is stretched over all the steps. [Try the slider](#steps-slider). | The learning rate falls before the walk has gone far. | No harm, only more time. |
+
+</div>
+
+**Which one to pick?** Step decay and cosine are the two most used. Cosine has nothing to tune, which makes it a
+good first choice.
+
+## Code from scratch (NumPy)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="schedules_from_scratch.py" />
+
+**Reading the code**
+
+- **Part 1** has the four schedules. Each is a small function that gives the learning rate for one step.
+- In `step_decay`, `step // (total // 4)` counts how many quarters are finished. The sign `//` divides and throws
+  away the remainder.
+- **Part 2** is gradient descent as you know it. The only new line asks the schedule for the learning rate before
+  each step.
+
+**Reading the output**
+
+- The middle columns show each schedule at five moments. Compare them with the tables in the math section.
+- **Constant** ends with a loss of 22.5. It never left the two sides of the valley.
+- **Step** and **cosine** end with a loss near zero.
+- **Exponential** ends at 0.1104. It stopped the jumping, but then its learning rate was too small to finish the
+  walk along the valley.
+
+## Code with a library (PyTorch)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="schedules_with_pytorch.py" />
+
+**Reading the code**
+
+- A scheduler is made from the optimizer: `lr_scheduler.StepLR(optimizer, step_size=25, gamma=0.5)` means "every
+  25 steps, multiply the learning rate by 0.5".
+- `ExponentialLR` multiplies the learning rate by `gamma` at every step. We choose `gamma` so that after 100
+  steps the rate is 1% of the start.
+- `CosineAnnealingLR(optimizer, T_max=100)` is the cosine schedule over 100 steps.
+- In the loop there is one new line: `scheduler.step()`, after `optimizer.step()`.
+
+The three losses are the same as in the from-scratch output.
+
+## Common mistakes and when it fails
+
+- **Lowering the learning rate too fast.** The loss stops falling long before the lowest point. Use a slower
+  schedule or more steps.
+- **Adding a schedule to a learning rate that is already small.** It only makes the walk slower. A schedule
+  helps when the starting rate is on the big side.
+- **A starting rate that is far too big.** The walk blows up in the first few steps. The schedule cannot repair
+  that.
+- **Forgetting that the schedule depends on the number of steps.** The same schedule over 100 steps and over
+  1000 steps gives very different learning rates at step 50.
+- **Calling the scheduler in the wrong place.** In PyTorch, `scheduler.step()` comes after `optimizer.step()`.
+
+**Good to know.** Real training often uses small random groups of the data at each step (see the lesson on
+stochastic gradient descent). The gradients are then a little noisy, and with a constant learning rate the model
+keeps shaking around the lowest point. A schedule that ends with small steps lets it settle. Many training runs
+also begin with a few steps of a very small learning rate that grows quickly. This is called a "warm-up".

@@ -132,6 +132,10 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Bias correction',
     meaning: 'A small repair in Adam. Its two averages start at zero, so at first they are too small. Dividing by a known number makes them the right size.',
   },
+  schedule: {
+    term: 'Learning rate schedule',
+    meaning: 'A plan that changes the learning rate during training. Most schedules start with a big learning rate and make it smaller over time.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

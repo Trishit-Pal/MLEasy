@@ -1,0 +1,3 @@
+step         loss after 100 steps: 0.0006
+exponential  loss after 100 steps: 0.1104
+cosine       loss after 100 steps: 0.0003

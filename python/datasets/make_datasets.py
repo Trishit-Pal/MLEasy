@@ -46,6 +46,14 @@ def age_salary():
     return [{"age": float(a), "salary": float(s), "spend": float(t)} for a, s, t in zip(age, salary, spend)]
 
 
+def braking():
+    """How far a car travels before it stops (metres) at different speeds (km/h). The pattern is a curve."""
+    rng = np.random.default_rng(6)
+    speed = np.round(rng.uniform(10, 110, size=24), 1)
+    distance = np.round(np.maximum(0.28 * speed + speed ** 2 / 180 + rng.normal(0, 4, size=24), 1.0), 1)
+    return [{"x": float(s), "y": float(d)} for s, d in zip(speed, distance)]
+
+
 def _rescale(X, low=1.0, high=9.0):
     """Moves and stretches both inputs so that they run from low to high: every graph can use the axes 0 to 10."""
     span = X.max(axis=0) - X.min(axis=0)
@@ -92,3 +100,4 @@ if __name__ == "__main__":
     write("scores.json", scores())
     write("age-salary.json", age_salary())
     write("classes.json", classes())
+    write("braking.json", braking())

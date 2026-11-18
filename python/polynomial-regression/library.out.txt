@@ -1,0 +1,10 @@
+names of the new columns: ['speed' 'speed^2']
+first row: [  63.8  4070.44]
+degree 1:  loss =  34.02
+degree 2:  loss =  11.85
+degree 3:  loss =  11.58
+
+degree 2:  intercept = 2.99621   coefficients = 0.21418, 0.00584
+degree 1:  at 80 km/h = 60.3 m   at 130 km/h = 105.4 m
+degree 2:  at 80 km/h = 57.5 m   at 130 km/h = 129.6 m
+degree 3:  at 80 km/h = 58.1 m   at 130 km/h = 123.9 m

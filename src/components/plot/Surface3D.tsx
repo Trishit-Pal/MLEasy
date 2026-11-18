@@ -16,6 +16,8 @@ type Props = {
   marker?: { x: number; y: number; z: number };
   /** several coloured paths (for example one per optimizer); each gets a dot at its last point */
   paths?: { x: number[]; y: number[]; z: number[]; series: number; name: string }[];
+  /** loose dots in the space, for example the data points that a surface was fitted to */
+  points?: { x: number; y: number; z: number }[];
   /** 'log' draws the height on a log scale, for surfaces whose heights span a huge range */
   zScale?: 'linear' | 'log';
   /** still picture shown when the device cannot draw 3D */
@@ -51,7 +53,7 @@ function cssColor(name: string): string {
  * because browsers only allow a few live 3D graphs at a time.
  */
 export function Surface3D(props: Props) {
-  const { x, y, z, xLabel, yLabel, zLabel, ariaLabel, path, marker, paths, zScale = 'linear' } = props;
+  const { x, y, z, xLabel, yLabel, zLabel, ariaLabel, path, marker, paths, points, zScale = 'linear' } = props;
   const { fallbackSrc, fallbackAlt, height = DEFAULT_HEIGHT } = props;
   const boxRef = useRef<HTMLDivElement>(null);
   const plotRef = useRef<HTMLDivElement>(null);
@@ -152,6 +154,17 @@ export function Surface3D(props: Props) {
         hovertemplate: hover,
       });
     }
+    if (points && points.length > 0) {
+      traces.push({
+        type: 'scatter3d',
+        mode: 'markers',
+        x: points.map((p) => p.x),
+        y: points.map((p) => p.y),
+        z: points.map((p) => p.z),
+        marker: { color: cssColor('--s0'), size: 4, line: { color: text, width: 1 } },
+        hovertemplate: hover,
+      });
+    }
     for (const item of paths ?? []) {
       if (item.x.length === 0) continue;
       const color = cssColor(`--s${item.series}`);
@@ -207,7 +220,7 @@ export function Surface3D(props: Props) {
         });
       })
       .catch(() => setStatus('still'));
-  }, [status, theme, x, y, z, path, marker, paths, zScale, xLabel, yLabel, zLabel]);
+  }, [status, theme, x, y, z, path, marker, paths, points, zScale, xLabel, yLabel, zLabel]);
 
   // Free the 3D graph when the component goes away.
   useEffect(() => {

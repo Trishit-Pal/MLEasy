@@ -1,0 +1,12 @@
+degree 1:  loss =  34.02   coefficients = -11.92035, 0.90252
+degree 2:  loss =  11.85   coefficients = 2.99621, 0.21418, 0.00584
+degree 3:  loss =  11.58   coefficients = 5.89086, -0.01230, 0.01030, -0.00002
+
+speed, and the three columns the degree 2 model really sees:
+   63.8  ->  1, 63.8, 4070.44
+   44.3  ->  1, 44.3, 1962.49
+   46.9  ->  1, 46.9, 2199.61
+
+at 80 km/h:  line = 60.3 m   degree 2 = 57.5 m   degree 3 = 58.1 m
+
+at 130 km/h:  line = 105.4 m   degree 2 = 129.6 m   degree 3 = 123.9 m

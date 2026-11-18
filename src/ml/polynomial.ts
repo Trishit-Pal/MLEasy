@@ -110,3 +110,29 @@ export function polyLoss(model: PolyModel, points: Point[]): number {
   for (const p of points) total += (polyPredict(model, p.x) - p.y) ** 2;
   return total / points.length;
 }
+
+/**
+ * The same curve written for the real x:  y = a0 + a1*x + a2*x^2 + ...  (a0 first).
+ * The model itself works with the squeezed input t = scale*x + shift, so every power of t is multiplied out.
+ * Good for showing the formula of a low degree; for a high degree these numbers get huge and lose accuracy.
+ */
+export function plainCoefficients(model: PolyModel): number[] {
+  const width = model.xMax - model.xMin;
+  if (width === 0) return [model.coefficients[0]];
+  const scale = 2 / width;
+  const shift = -(model.xMax + model.xMin) / width;
+
+  const plain = new Array<number>(model.coefficients.length).fill(0);
+  let power = [1]; // the coefficients of t^k, written for x; starts with t^0 = 1
+  model.coefficients.forEach((c, k) => {
+    power.forEach((value, i) => (plain[i] += c * value));
+    if (k === model.coefficients.length - 1) return;
+    const next = new Array<number>(power.length + 1).fill(0);
+    power.forEach((value, i) => {
+      next[i] += value * shift;
+      next[i + 1] += value * scale;
+    });
+    power = next;
+  });
+  return plain;
+}

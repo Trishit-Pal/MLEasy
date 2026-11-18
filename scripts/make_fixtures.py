@@ -244,6 +244,21 @@ def probability():
     return {"points": points, "between": between}
 
 
+def regression():
+    """Polynomial fits of the stopping-distance data, with coefficients for plain x (lowest power first)."""
+    from numpy.polynomial import polynomial as P
+
+    data = json.loads((DATASETS / "braking.json").read_text(encoding="utf-8"))
+    x = np.array([p["x"] for p in data])
+    y = np.array([p["y"] for p in data])
+    fits = {}
+    for degree in (1, 2, 3):
+        coefficients = P.polyfit(x, y, degree)
+        loss = float(np.mean((P.polyval(x, coefficients) - y) ** 2))
+        fits[str(degree)] = {"coefficients": [float(c) for c in coefficients], "loss": loss, "at130": float(P.polyval(130.0, coefficients))}
+    return {"braking": fits}
+
+
 def write(name: str, data: dict) -> None:
     path = FIXTURES / name
     path.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
@@ -257,3 +272,4 @@ if __name__ == "__main__":
     write("core.json", core())
     write("scaling.json", scaling())
     write("probability.json", probability())
+    write("regression.json", regression())

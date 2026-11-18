@@ -1,0 +1,341 @@
+---
+title: AdaGrad and RMSProp
+oneLine: Give every parameter its own step size, so steep directions take small steps and flat directions take big ones.
+readFirst:
+  - optimization/gradient-descent
+  - optimization/momentum
+summary:
+  useWhen:
+    - Some parameters have much bigger gradients than others, so one learning rate cannot suit them all.
+    - The inputs of the model have very different sizes and you cannot scale them.
+    - You want a method that is less sensitive to the exact learning rate.
+  strengths:
+    - Every parameter gets its own step size, found automatically.
+    - Works over a much wider range of learning rates than plain gradient descent.
+    - RMSProp keeps a steady step size, even in a long training run.
+  weaknesses:
+    - AdaGrad's steps only ever get smaller. In a long run it can stop before it arrives.
+    - RMSProp keeps wobbling a little around the lowest point, because its steps never shrink to zero.
+    - Neither has momentum. Adam, the next lesson, adds it.
+  keySettings:
+    - name: Learning rate
+      note: About the distance each parameter moves in one step. Often bigger than for plain gradient descent.
+    - name: Decay (RMSProp only)
+      note: How long old gradients are remembered. 0.9 is the usual choice.
+quiz:
+  - q: What is the main idea of AdaGrad and RMSProp?
+    options:
+      - Each step keeps part of the speed of the step before.
+      - Each parameter gets its own step size, based on how big its own gradients have been.
+      - The learning rate is chosen at random.
+      - Only one parameter is changed at each step.
+    answer: 1
+    why: A parameter that has had big gradients takes smaller steps. A parameter that has had small gradients takes bigger steps.
+  - q: At the first step of AdaGrad, one parameter has gradient 30 and another has gradient −4.5. The learning rate is 0.1. How far does each one move?
+    options:
+      - 3 and 0.45
+      - Both move by 0.1.
+      - 30 and 4.5
+      - Neither moves.
+    answer: 1
+    why: Each gradient is divided by its own size, which leaves only its sign. So each parameter moves by exactly the learning rate.
+  - q: Why can AdaGrad stop too early in a long training run?
+    options:
+      - Its memory of squared gradients only grows, so its steps only shrink.
+      - It forgets the old gradients.
+      - It has too much momentum.
+      - It uses a random learning rate.
+    answer: 0
+    why: AdaGrad adds up every squared gradient for ever. The sum gets bigger and bigger, so the steps get smaller and smaller.
+  - q: How does RMSProp fix this problem?
+    options:
+      - It adds momentum.
+      - It makes the learning rate bigger at every step.
+      - It uses a running average that slowly forgets old gradients, so the memory does not grow for ever.
+      - It restarts the training.
+    answer: 2
+    why: With a running average the memory stays about as big as the recent gradients. The step size stays useful.
+  - q: With plain gradient descent, a learning rate of 0.3 blows up in the narrow valley. What happens with RMSProp at 0.3?
+    options:
+      - It blows up faster.
+      - It does not move.
+      - It works, because each parameter moves by about the learning rate, however steep the ground is.
+      - It turns into plain gradient descent.
+    answer: 2
+    why: The division by the gradient's own size removes the steepness from the step. A steep direction can no longer cause a giant jump.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - PyTorch 2.15.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { OptimizerPlayground } from '../../../playgrounds/OptimizerPlayground';
+import scratchCode from '../../../../python/adagrad-rmsprop/scratch.py?raw';
+import scratchOutput from '../../../../python/adagrad-rmsprop/scratch.out.txt?raw';
+import libraryCode from '../../../../python/adagrad-rmsprop/library.py?raw';
+import libraryOutput from '../../../../python/adagrad-rmsprop/library.out.txt?raw';
+
+## In one line
+
+AdaGrad and RMSProp give every <Term id="parameter">parameter</Term> its own step size. A parameter with big
+gradients takes small steps. A parameter with small gradients takes big steps.
+
+**An everyday example.** You walk down a mountain path. Some parts are steep and rocky. There you take short,
+careful steps. Other parts are almost flat. There you take long steps. You change the length of your steps to fit
+the ground. Plain <Term id="gradient-descent">gradient descent</Term> cannot do this. It uses the same
+<Term id="learning-rate">learning rate</Term> everywhere.
+
+## The idea
+
+**The problem.** Look at the long narrow valley. Across the valley the ground is very steep. Along the valley it
+is almost flat. Plain gradient descent has only one learning rate for both directions.
+
+- If the learning rate is small enough for the steep direction, the walk along the flat direction is very slow.
+- If the learning rate is big enough for the flat direction, the walk jumps wildly in the steep direction.
+
+No single learning rate is good for both.
+
+**The fix.** Let each parameter have its own step size. This is called an
+<Term id="adaptive">adaptive learning rate</Term>. The rule is simple:
+
+<div class="callout">
+
+Divide each parameter's gradient by the usual size of that parameter's own gradients.
+
+</div>
+
+A parameter in a steep direction has big gradients. It is divided by a big number, so its step becomes smaller. A
+parameter in a flat direction has small gradients. It is divided by a small number, so its step becomes bigger.
+After the division, all parameters move by about the same amount.
+
+**Two ways to measure "the usual size".**
+
+- **AdaGrad** adds up all the squared gradients it has ever seen. This sum only grows. So the steps only get
+  smaller. This is fine for a short run. In a long run the steps can become so small that the walk stops before it
+  arrives.
+- **RMSProp** uses a <Term id="running-average">running average</Term> of the squared gradients. Old gradients
+  slowly fade away. So the measure follows the recent gradients, and the steps stay a useful size.
+
+The names: AdaGrad is short for "adaptive gradient". RMSProp is short for "root mean square propagation". "Root
+mean square" describes the measure it uses: the square **root** of the **mean** (average) of the **squares**.
+
+## Play with it
+
+Three walkers start at the square. The learning rate is 0.1 for all of them. For plain gradient descent this is
+just too big in this valley.
+
+<OptimizerPlayground
+  optimizers={['gd', 'adagrad', 'rmsprop']}
+  surfaces={['valley', 'ravine']}
+  controls={['learningRate', 'decay', 'steps']}
+  defaults={{ learningRate: 0.1, decay: 0.9, steps: 100 }}
+  client:visible
+/>
+
+### Try this
+
+1. **Three different walks.** Press **First**, then **Play**. Plain gradient descent jumps from one side of the
+   valley to the other and never settles. AdaGrad and RMSProp do not jump: they move at an angle, the same
+   distance in both directions.
+2. **AdaGrad gets tired.** Watch the AdaGrad path. Its steps get shorter and shorter. After 100 steps it has
+   still "not reached" the bottom. RMSProp arrives after 38 steps.
+3. **A big learning rate.** Set the **Learning rate** to 0.3. Plain gradient descent
+   <Term id="blow-up">blows up</Term>. AdaGrad and RMSProp still work. AdaGrad now arrives, after 87 steps.
+4. **A small learning rate.** Set the learning rate to 0.02. Now plain gradient descent is the only one that
+   arrives. The other two move by about 0.02 per step, and that is too little for 100 steps.
+5. **Short memory.** Press **Reset**. Set **Decay** to 0.5. RMSProp now remembers only the last few gradients.
+   It still arrives, but look at "Loss at this step": it does not go all the way to 0.000. It keeps wobbling around
+   the bottom.
+6. **A curved ravine.** Press **Reset** and pick "Curved ravine". Plain gradient descent blows up at once.
+   RMSProp follows the ravine and gets close to the lowest point. It keeps wobbling there, because its steps do
+   not shrink.
+
+## How it works, step by step
+
+1. **Start.** Pick starting values for the parameters. Give every parameter a memory, which starts at zero.
+2. **Find the gradient** at the place where you are now.
+3. **Update the memory** of each parameter with the square of its gradient.
+   - AdaGrad: add the square to the memory.
+   - RMSProp: mix the square into the memory. Keep most of the old memory (for example 90%) and take a little of
+     the new square (10%).
+4. **Move.** For each parameter: divide its gradient by the square root of its memory. Multiply by the learning
+   rate. Subtract the result from the parameter.
+5. **Repeat** numbers 2 to 4.
+
+## The math, one step at a time
+
+### 1. Why one learning rate is not enough
+
+The long narrow valley is $L = 0.5\,w_1^2 + 10\,w_2^2$. Its slopes are $w_1$ and $20\,w_2$.
+
+At the start, $w_1 = -4.5$ and $w_2 = 1.5$. So the gradient is $(-4.5,\ 30)$.
+
+Plain gradient descent with a learning rate of $0.1$ moves $w_1$ by $0.45$ and $w_2$ by $3$. But $w_2$ is only
+$1.5$ away from the bottom of the valley. A step of 3 jumps right over the bottom, to $w_2 = -1.5$ on the other
+side. The next step jumps back. Meanwhile $w_1$, which is far from its goal, moves only a little.
+
+### 2. AdaGrad
+
+Each parameter has its own memory $G$. It starts at 0.
+
+$$
+G_{\text{new}} = G + g^2
+\qquad\qquad
+w_{\text{new}} = w - \alpha \, \frac{g}{\sqrt{G_{\text{new}}}}
+$$
+
+<div class="in-words">
+
+**In words:** add the squared gradient to the memory. Then move by the learning rate times the gradient, divided
+by the square root of the memory.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $g$ | The gradient of this one parameter, at the place where we are now. |
+| $G$ | The memory of this parameter: the sum of all its squared gradients so far. |
+| $\sqrt{G}$ | The square root of the memory. It is about "how big this parameter's gradients have been". |
+| $\alpha$ | The learning rate. |
+
+</div>
+
+(The real formula adds a tiny number to $\sqrt{G}$, so that it can never divide by zero. You will see it in the
+code as `1e-10`.)
+
+**The first step, with numbers.** The gradient is $(-4.5,\ 30)$ and $\alpha = 0.1$.
+
+<div class="table-scroll">
+
+| | $w_1$ | $w_2$ |
+| --- | --- | --- |
+| Gradient $g$ | $-4.5$ | $30$ |
+| Memory $G = g^2$ | $20.25$ | $900$ |
+| $\sqrt{G}$ | $4.5$ | $30$ |
+| $g \div \sqrt{G}$ | $-1$ | $1$ |
+| Step $0.1 \times g \div \sqrt{G}$ | $-0.1$ | $0.1$ |
+| New value | $-4.5 + 0.1 = -4.4$ | $1.5 - 0.1 = 1.4$ |
+
+</div>
+
+**Both parameters moved by exactly 0.1**, although one gradient was almost 7 times bigger than the other. The
+division removed the size of the gradient and kept only its direction.
+
+**The second step.** The new gradient is $(-4.4,\ 28)$. The memories become $20.25 + 19.36 = 39.61$ and
+$900 + 784 = 1684$. Their square roots are $6.29$ and $41.04$. So the steps are
+$0.1 \times 4.4 \div 6.29 = 0.070$ and $0.1 \times 28 \div 41.04 = 0.068$.
+
+The steps are already smaller: 0.1, then 0.07. If the gradient stayed the same for ever, the steps would be 0.1,
+0.071, 0.058, 0.05, and after 100 steps only 0.01. **AdaGrad's steps shrink and never grow back.**
+
+### 3. RMSProp
+
+RMSProp changes one thing: the memory is a running average, not a sum.
+
+$$
+G_{\text{new}} = \rho \, G + (1 - \rho)\, g^2
+\qquad\qquad
+w_{\text{new}} = w - \alpha \, \frac{g}{\sqrt{G_{\text{new}}}}
+$$
+
+<div class="in-words">
+
+**In words:** keep most of the old memory and mix in a little of the new squared gradient. The move is the same
+as in AdaGrad.
+
+</div>
+
+$\rho$ is the Greek letter "rho". It is the decay: the share of the old memory that is kept. With $\rho = 0.9$,
+the memory is 90% old and 10% new.
+
+**With numbers.** Suppose the gradient of a parameter is always 4, so $g^2 = 16$. Use $\rho = 0.9$ and
+$\alpha = 0.1$.
+
+<div class="table-scroll">
+
+| Step | Memory $0.9 \times G + 0.1 \times 16$ | $\sqrt{G}$ | Step $0.1 \times 4 \div \sqrt{G}$ |
+| --- | --- | --- | --- |
+| 1 | 1.6 | 1.26 | 0.316 |
+| 2 | 3.04 | 1.74 | 0.229 |
+| 3 | 4.34 | 2.08 | 0.192 |
+| 4 | 5.50 | 2.35 | 0.171 |
+| 5 | 6.55 | 2.56 | 0.156 |
+
+</div>
+
+The memory climbs towards 16 and then stays there. So the step settles at $0.1 \times 4 \div 4 = 0.1$, which is
+the learning rate. It does **not** shrink towards zero as in AdaGrad.
+
+Notice the first step: 0.316, three times the learning rate. The memory starts at zero, so at the beginning it is
+too small, and dividing by a small number gives a big step. Adam, in the next lesson, corrects this.
+
+### 4. What the learning rate means now
+
+For plain gradient descent, the step is the learning rate **times the slope**. A steep slope gives a big step.
+
+For AdaGrad and RMSProp, the slope is divided away. The step is about **the learning rate itself**, in every
+direction. So a learning rate of 0.1 means "move each parameter by about 0.1". This is why these methods do not
+blow up in a steep valley, and why they often need a bigger learning rate than plain gradient descent.
+
+## Settings that matter
+
+<div class="table-scroll">
+
+| Name | Kind | What it does | Too small | Too big |
+| --- | --- | --- | --- | --- |
+| Learning rate | <Term id="hyperparameter">Hyperparameter</Term> (you choose) | About how far each parameter moves in one step. [Try the slider](#lr-slider). | The walk needs too many steps. | The walk jumps around the lowest point and cannot settle. |
+| Decay $\rho$ (RMSProp only) | Hyperparameter (you choose) | The share of the old memory that is kept. [Try the slider](#decay-slider). | A short memory. The step size changes quickly and the walk wobbles at the end. | A long memory. The first steps are much too big, because the memory fills up slowly. |
+| Number of steps | Hyperparameter (you choose) | How long the walk goes on. [Try the slider](#steps-slider). | The walk stops too early. | No harm for RMSProp. For AdaGrad, later steps are tiny. |
+
+</div>
+
+A good start: RMSProp with decay 0.9. Then choose the learning rate by trying.
+
+## Code from scratch (NumPy)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="adagrad_rmsprop_from_scratch.py" />
+
+**Reading the code**
+
+- `memory` holds one number for each parameter. NumPy updates both numbers in one line.
+- The two methods differ in **one line**: how `memory` is updated. AdaGrad adds. RMSProp mixes.
+- `g / (np.sqrt(memory) + ...)` is the division that gives each parameter its own step size.
+- The tiny numbers `1e-10` and `1e-8` only stop a division by zero.
+
+**Reading the output**
+
+- AdaGrad's step for $w_1$ goes 0.1000, 0.0699, 0.0302, 0.0125, 0.0082. It keeps shrinking. After 100 steps the
+  loss is still 4.3970.
+- RMSProp's first step is 0.3162, as in the table above. Its loss falls much faster, and after 100 steps it is
+  0.0000.
+- At step 100, RMSProp's step is also almost zero. But for a different reason: it has arrived, so the gradient
+  itself is almost zero.
+
+## Code with a library (PyTorch)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="adagrad_rmsprop_with_pytorch.py" />
+
+**Reading the code**
+
+- `torch.optim.Adagrad(params, lr=0.1)` and `torch.optim.RMSprop(params, lr=0.1, alpha=0.9)` make the two
+  optimizers. PyTorch calls the decay `alpha`.
+- The training loop is the same as for gradient descent. Only the line that makes the optimizer changes.
+
+The losses are the same as in the last line of the from-scratch output.
+
+## Common mistakes and when it fails
+
+- **Using the learning rate of plain gradient descent.** These methods take steps of about the learning rate
+  itself. A value that was right for plain gradient descent is often too small here.
+- **AdaGrad in a long run.** Its steps shrink for ever. If the loss stops falling long before the bottom, use
+  RMSProp or Adam.
+- **A loss that will not settle.** RMSProp keeps taking steps of about the learning rate, even at the bottom. If
+  the loss wobbles at the end, make the learning rate smaller, or lower it during training (see the lesson on
+  learning rate schedules).
+- **A decay very close to 1.** The memory then fills up slowly, and the first steps are much too big.
+- **Thinking scaling is no longer needed.** These methods help when inputs have different sizes. Scaling the
+  inputs first is still simpler, and it helps every optimizer.

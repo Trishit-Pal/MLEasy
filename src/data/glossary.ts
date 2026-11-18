@@ -120,6 +120,14 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Overshoot',
     meaning: 'To go past the place you wanted to reach. A walk that overshoots runs through the lowest point and up the other side.',
   },
+  adaptive: {
+    term: 'Adaptive learning rate',
+    meaning: 'A learning rate that the optimizer changes by itself, separately for each parameter, while it trains.',
+  },
+  'running-average': {
+    term: 'Running average',
+    meaning: 'An average that is updated at every step. New values count the most, and old values slowly fade away.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

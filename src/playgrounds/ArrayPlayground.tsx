@@ -1,0 +1,111 @@
+import { useId, useMemo, useReducer } from 'react';
+import { paddedDomain } from '../components/plot/geometry';
+import { Plot2D, type PlotBar } from '../components/plot/Plot2D';
+import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
+import { ARRAY_LENGTH, INITIAL, OPERATIONS, reduce, view, type OperationId } from './arrayState';
+
+const BAR_WIDTH = 0.24;
+const SERIES = { a: 0, b: 1, result: 2 };
+
+function NumberRow(props: { name: 'a' | 'b'; values: number[]; isUsed: boolean; onChange(index: number, value: number): void }) {
+  const id = useId();
+  return (
+    <div className={`array-row series-${SERIES[props.name]}${props.isUsed ? '' : ' is-unused'}`} role="group" aria-label={`The numbers of array ${props.name}`}>
+      <span className="array-name">{props.name} =</span>
+      {props.values.map((value, index) => (
+        <input
+          key={index}
+          id={`${id}-${index}`}
+          type="number"
+          min={-9}
+          max={9}
+          step={1}
+          value={value}
+          aria-label={`${props.name}, position ${index}`}
+          onChange={(event) => props.onChange(index, event.target.valueAsNumber)}
+        />
+      ))}
+    </div>
+  );
+}
+
+/** Two small arrays, one operation, and the NumPy code that does it. */
+export function ArrayPlayground() {
+  const id = useId();
+  const [state, dispatch] = useReducer(reduce, INITIAL);
+  const shown = useMemo(() => view(state), [state]);
+
+  const bars: PlotBar[] = [];
+  for (let i = 0; i < ARRAY_LENGTH; i++) {
+    bars.push({ x: i - BAR_WIDTH, width: BAR_WIDTH, height: state.a[i], series: SERIES.a });
+    if (shown.usesB) bars.push({ x: i, width: BAR_WIDTH, height: state.b[i], series: SERIES.b });
+    if (shown.resultBars) bars.push({ x: i + BAR_WIDTH, width: BAR_WIDTH, height: shown.resultBars[i], series: SERIES.result });
+  }
+  const heights = bars.map((bar) => bar.height);
+
+  return (
+    <PlaygroundFrame title="Try NumPy operations" onReset={() => dispatch({ type: 'reset' })}>
+      <div className="playground-row">
+        <span className="field">
+          <label htmlFor={`${id}-op`}>Operation</label>
+          <select id={`${id}-op`} value={state.op} onChange={(event) => dispatch({ type: 'setOperation', op: event.target.value as OperationId })}>
+            {Object.entries(OPERATIONS).map(([key, operation]) => (
+              <option key={key} value={key}>
+                {operation.label}
+              </option>
+            ))}
+          </select>
+        </span>
+        <button type="button" onClick={() => dispatch({ type: 'shuffle' })}>
+          New numbers
+        </button>
+      </div>
+
+      <NumberRow name="a" values={state.a} isUsed onChange={(index, value) => dispatch({ type: 'setValue', array: 'a', index, value })} />
+      <NumberRow name="b" values={state.b} isUsed={shown.usesB} onChange={(index, value) => dispatch({ type: 'setValue', array: 'b', index, value })} />
+
+      <p className="playground-readout" role="status">
+        NumPy code: <strong>{shown.code}</strong>
+        <br />
+        Result: <strong style={{ whiteSpace: 'pre' }}>{shown.resultText}</strong>
+        <br />
+        {shown.explain}
+      </p>
+
+      <div className="plot-medium">
+        <Plot2D
+          xDomain={[-0.6, ARRAY_LENGTH - 0.4]}
+          yDomain={paddedDomain([...heights, 0])}
+          xLabel="position in the array (counting starts at 0)"
+          yLabel="value"
+          ariaLabel="The numbers of the arrays drawn as bars, one group of bars for each position"
+          bars={bars}
+        />
+      </div>
+      <ul className="plot-legend">
+        <li className={`series-${SERIES.a}`}>
+          <svg width="14" height="14" aria-hidden="true">
+            <rect className="legend-mark" x="2" y="2" width="10" height="10" />
+          </svg>
+          a
+        </li>
+        {shown.usesB && (
+          <li className={`series-${SERIES.b}`}>
+            <svg width="14" height="14" aria-hidden="true">
+              <rect className="legend-mark" x="2" y="2" width="10" height="10" />
+            </svg>
+            b
+          </li>
+        )}
+        {shown.resultBars && (
+          <li className={`series-${SERIES.result}`}>
+            <svg width="14" height="14" aria-hidden="true">
+              <rect className="legend-mark" x="2" y="2" width="10" height="10" />
+            </svg>
+            the result
+          </li>
+        )}
+      </ul>
+    </PlaygroundFrame>
+  );
+}

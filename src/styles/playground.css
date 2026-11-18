@@ -601,3 +601,31 @@
   stroke: var(--series);
   stroke-width: 1;
 }
+
+/* ---------- Array calculator (NumPy basics) ---------- */
+.array-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0.4rem 0;
+}
+.array-name {
+  font-family: var(--mono);
+  font-weight: 700;
+  min-width: 2.2rem;
+  color: var(--series);
+}
+.array-row input {
+  width: 3.4rem;
+  padding: 0.3rem 0.35rem;
+  font-family: var(--mono);
+  font-size: 1rem;
+  text-align: center;
+  background: var(--bg);
+  border: 2px solid var(--series);
+  border-radius: 0.375rem;
+}
+.array-row.is-unused {
+  opacity: 0.45;
+}

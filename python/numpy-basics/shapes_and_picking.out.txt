@@ -1,0 +1,13 @@
+first       = 10
+last        = 50
+a[1:4]      = [20 30 40]
+first three = [10 20 30]
+shape       = (3, 2)
+row 0       = [1 2]
+column 1    = [2 4 6]
+one number  = 5
+mean of each column = [3. 4.]
+mean of each row    = [1.5 3.5 5.5]
+flat        = [0 1 2 3 4 5]
+as 2 rows   = [[0, 1, 2], [3, 4, 5]]
+as 1 column = [[0], [1], [2], [3], [4], [5]]

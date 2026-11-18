@@ -308,6 +308,22 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Independent',
     meaning: 'Two things are independent when one of them tells nothing about the other. Two throws of a coin are independent.',
   },
+  array: {
+    term: 'Array',
+    meaning: 'A row or a table of numbers that NumPy stores together, so that it can calculate with all of them at once.',
+  },
+  'element-wise': {
+    term: 'Element-wise',
+    meaning: 'An operation done separately at every position: the first number with the first, the second with the second, and so on.',
+  },
+  axis: {
+    term: 'Axis',
+    meaning: 'A direction of a table. Axis 0 runs down the rows. Axis 1 runs along the columns.',
+  },
+  seed: {
+    term: 'Seed',
+    meaning: 'A starting number for a random number maker. The same seed always gives the same "random" numbers, so results can be repeated.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

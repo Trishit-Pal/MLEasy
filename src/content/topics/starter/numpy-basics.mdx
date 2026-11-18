@@ -1,0 +1,304 @@
+---
+title: NumPy basics
+oneLine: NumPy is the Python library for calculating with many numbers at once. All the code on this site uses it.
+readFirst: []
+summary:
+  useWhen:
+    - You calculate with many numbers in Python - which is always the case in machine learning.
+    - You want short code without loops.
+    - You want code that is fast enough for real data.
+  strengths:
+    - One line does a calculation on a whole array.
+    - Much faster than Python loops, often a hundred times or more.
+    - Every machine learning library in Python is built on it or works with it.
+  weaknesses:
+    - The shapes of the arrays must fit, and shape errors are common at first.
+    - Counting starts at 0, and the end of a range is not included. This takes some getting used to.
+    - All the numbers in an array have the same type. An array of whole numbers cannot hold 2.5.
+  keySettings:
+    - name: Shape
+      note: The number of rows and columns of an array. Check it with .shape when something fails.
+    - name: Axis
+      note: The direction of a summary. axis=0 gives one result for each column, axis=1 one for each row.
+quiz:
+  - q: a = np.array([1, 4, 2]) and b = np.array([2, 1, 5]). What is a + b?
+    options:
+      - "[1 4 2 2 1 5]"
+      - "[3 5 7]"
+      - "15"
+      - An error
+    answer: 1
+    why: NumPy adds the matching numbers - 1+2, 4+1 and 2+5. (Adding two Python lists would join them end to end instead.)
+  - q: a = np.array([10, 20, 30, 40, 50]). What is a[1]?
+    options:
+      - "10"
+      - "20"
+      - "30"
+      - "[10 20]"
+    answer: 1
+    why: Counting starts at 0. So a[0] is 10 and a[1] is 20.
+  - q: A table X has 3 rows and 2 columns. What is X.shape?
+    options:
+      - "(2, 3)"
+      - "(3, 2)"
+      - "6"
+      - "(6,)"
+    answer: 1
+    why: The shape lists the rows first and then the columns.
+  - q: a = np.array([1, 4, 2, 6, 3]). What is a[a > 3]?
+    options:
+      - "[False True False True False]"
+      - "[4 6]"
+      - "2"
+      - "[1 2 3]"
+    answer: 1
+    why: a > 3 marks the positions with a number above 3. Using these marks inside the square brackets keeps only those numbers.
+  - q: Why does the code on this site give the random number maker a seed, as in default_rng(0)?
+    options:
+      - It makes the numbers more random.
+      - It makes the code faster.
+      - It gives the same "random" numbers on every run, so the results can be repeated and checked.
+      - It is needed to import NumPy.
+    answer: 2
+    why: With a fixed seed, you get exactly the numbers shown on the page when you run the code yourself.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { ArrayPlayground } from '../../../playgrounds/ArrayPlayground';
+import makingCode from '../../../../python/numpy-basics/making_arrays.py?raw';
+import makingOutput from '../../../../python/numpy-basics/making_arrays.out.txt?raw';
+import mathsCode from '../../../../python/numpy-basics/array_maths.py?raw';
+import mathsOutput from '../../../../python/numpy-basics/array_maths.out.txt?raw';
+import pickingCode from '../../../../python/numpy-basics/shapes_and_picking.py?raw';
+import pickingOutput from '../../../../python/numpy-basics/shapes_and_picking.out.txt?raw';
+import randomCode from '../../../../python/numpy-basics/random_values.py?raw';
+import randomOutput from '../../../../python/numpy-basics/random_values.out.txt?raw';
+
+## In one line
+
+NumPy is a Python library for calculating with many numbers at once. It is pronounced "num-pie", and the name is
+short for "numerical Python".
+
+**An everyday example.** A teacher wants to add 5 bonus points to the scores of 200 students. She can take a
+calculator and add 5 to each score, one after the other: 200 small jobs. Or she can put all the scores into a
+spreadsheet column and write one formula for the whole column. NumPy is the second way.
+
+## The idea
+
+Machine learning works with large amounts of numbers: thousands of examples, each with many inputs. Plain Python
+can hold them in a list, but calculating with a list needs a loop that handles one number at a time. This is slow,
+and the code is long.
+
+NumPy gives Python a new kind of container: the <Term id="array">array</Term>. An array holds many numbers of
+the same kind, and NumPy can calculate with all of them in one step.
+
+**Three things to remember about arrays:**
+
+1. **One operation works on every number.** `a + b` adds two whole arrays. `a * 2` doubles every number. No loop
+   is needed. Doing something separately at every position is called
+   <Term id="element-wise">element-wise</Term>.
+2. **An array has a shape.** A row of 5 numbers has the shape `(5,)`. A table with 3 rows and 2 columns has the
+   shape `(3, 2)`. Most errors in NumPy code come from shapes that do not fit together.
+3. **Counting starts at 0.** The first number of an array is at position 0, the second at position 1.
+
+**Why is it faster?** NumPy does not run a Python loop. It hands the whole array to fast code that was written in
+another programming language and built for exactly this job.
+
+You only need a small part of NumPy to follow this site. This lesson shows that part.
+
+## Play with it
+
+Two arrays, `a` and `b`, with five numbers each. Pick an operation and see the NumPy code, the result, and a
+picture of the numbers.
+
+<ArrayPlayground client:visible />
+
+### Try this
+
+1. **Add.** The operation is `a + b`. Look at position 0: `a` has 1, `b` has 2, and the result is 3. The same
+   happens at every position.
+2. **Change a number.** Type 9 into the first box of `a`. Only the first number of the result changes.
+3. **Multiply.** Pick "Multiply two arrays". `a * b` multiplies the matching numbers. The result is again five
+   numbers.
+4. **Dot product.** Pick "Dot product". `a @ b` multiplies the matching numbers and then adds everything up. The
+   result is one number, 40. Compare it with the result of number 3: it is the sum of those five numbers.
+5. **One number for all.** Pick "Multiply an array by one number". `a * 2` doubles every number. The array `b`
+   is not used, so it is shown pale.
+6. **Ask a question.** Pick "Ask a question about every number". `a > 3` gives True or False for each position.
+7. **Keep only some.** Pick "Keep only some of the numbers". `a[a > 3]` keeps the numbers where the answer was
+   True. The result has only two numbers.
+
+## How it works, step by step
+
+1. **Import NumPy.** Every program starts with `import numpy as np`. After this, `np` is the short name for
+   NumPy.
+2. **Make an array.** Usually from a Python list: `np.array([1, 4, 2])`.
+3. **Calculate with whole arrays.** Write the formula as if `a` and `b` were single numbers. NumPy applies it at
+   every position.
+4. **Summarise.** Functions such as `sum`, `mean` and `max` turn many numbers into one.
+5. **Pick out parts.** Square brackets pick single numbers, ranges, rows, columns, or all the numbers that pass
+   a test.
+
+## The rules, one at a time
+
+### 1. Operations between two arrays work position by position
+
+For two arrays of the same shape:
+
+$$
+(a + b)_i = a_i + b_i
+$$
+
+<div class="in-words">
+
+**In words:** the number at position $i$ of the result is the number at position $i$ of `a` plus the number at
+position $i$ of `b`.
+
+</div>
+
+$a_i$ is the number at position $i$ of the array `a`. The same rule holds for `-`, `*`, `/` and `**` (power).
+
+**With numbers.** `[1, 4, 2] + [2, 1, 5]` gives `[1+2, 4+1, 2+5]`, which is `[3, 5, 7]`.
+
+### 2. A single number is used for every position
+
+$$
+(a \times 2)_i = a_i \times 2
+$$
+
+<div class="in-words">
+
+**In words:** every number of the array is multiplied by 2.
+
+</div>
+
+NumPy "stretches" the single number so that it fits the array. This is called broadcasting.
+`[1, 4, 2] * 2` gives `[2, 8, 4]`. In the same way, `scores + 5` adds 5 to every score.
+
+### 3. The dot product gives one number
+
+$$
+a \mathbin{@} b = a_0 b_0 + a_1 b_1 + \dots + a_{n-1} b_{n-1}
+$$
+
+<div class="in-words">
+
+**In words:** multiply the matching numbers, then add all the results.
+
+</div>
+
+Notice that the positions run from 0 to $n - 1$, because counting starts at 0.
+
+**With numbers.** `[1, 4, 2] @ [2, 1, 5]` is $1 \times 2 + 4 \times 1 + 2 \times 5 = 2 + 4 + 10 = 16$.
+
+The lesson on vectors and matrices explains why this operation is so important.
+
+### 4. A table has two directions
+
+A table of numbers has rows and columns. A summary such as `mean` can be taken in three ways. Each direction is
+called an <Term id="axis">axis</Term>.
+
+<div class="table-scroll">
+
+| Code | What it does | Result for the table with rows `[1, 2]`, `[3, 4]`, `[5, 6]` |
+| --- | --- | --- |
+| `X.mean()` | The mean of all the numbers | `3.5` |
+| `X.mean(axis=0)` | Go **down** the rows: one mean for each column | `[3. 4.]` |
+| `X.mean(axis=1)` | Go **along** the columns: one mean for each row | `[1.5 3.5 5.5]` |
+
+</div>
+
+A way to remember it: the axis you name is the one that **disappears**. The table has 3 rows and 2 columns. With
+`axis=0` the 3 rows are squeezed together, and 2 numbers remain.
+
+### 5. Picking with True and False
+
+A test on an array gives an array of True and False. Used inside square brackets, it keeps the numbers where the
+test was True.
+
+<div class="table-scroll">
+
+| Step | Code | Result |
+| --- | --- | --- |
+| The array | `a` | `[1 4 2 6 3]` |
+| The test | `a > 3` | `[False  True False  True False]` |
+| Keep where True | `a[a > 3]` | `[4 6]` |
+| Count where True | `(a > 3).sum()` | `2` |
+
+</div>
+
+The last line works because True counts as 1 and False counts as 0.
+
+## Code: making arrays
+
+<CodeBlock code={makingCode} output={makingOutput} title="making_arrays.py" />
+
+**Reading the code**
+
+- `np.array([...])` turns a Python list into an array.
+- `np.zeros(4)` and `np.ones(3)` make arrays filled with 0 or 1. The dot in `0.` and `1.` shows that these are
+  decimal numbers.
+- `np.arange(0, 10, 2)` counts from 0 in steps of 2 and stops **before** 10.
+- `np.linspace(0, 1, 5)` gives 5 numbers, evenly spread from 0 to 1, with both ends included.
+- A list of lists becomes a table. `table.shape` is `(2, 3)`: 2 rows and 3 columns.
+
+## Code: maths on arrays
+
+<CodeBlock code={mathsCode} output={mathsOutput} title="array_maths.py" />
+
+**Reading the code**
+
+- The first part adds two arrays with a loop, the plain Python way. It needs four lines.
+- `a + b` does the same in three characters. The results are the same: `[3 5 7 8 7]`.
+- `a ** 2` squares every number. Two stars mean "to the power of".
+- `a.argmax()` gives the **position** of the largest number: 6 is at position 3.
+- `a > 3` asks the question for every number. `a[a > 3]` keeps the numbers that passed.
+
+## Code: picking parts and changing shapes
+
+<CodeBlock code={pickingCode} output={pickingOutput} title="shapes_and_picking.py" />
+
+**Reading the code**
+
+- `a[0]` is the first number. `a[-1]` is the last: a minus sign counts from the end.
+- `a[1:4]` is a range. It starts at position 1 and stops **before** position 4. So it gives positions 1, 2 and
+  3.
+- For a table, the square brackets take two things: the row, then the column. `X[2, 0]` is row 2, column 0.
+- A colon alone means "all". `X[:, 1]` is "all rows, column 1": the whole second column.
+- `reshape` changes the shape without changing the numbers. `reshape(-1, 1)` makes a table with one column.
+  You will see it often: scikit-learn wants its inputs as a table, even when there is only one input.
+
+## Code: random numbers
+
+<CodeBlock code={randomCode} output={randomOutput} title="random_values.py" />
+
+**Reading the code**
+
+- `np.random.default_rng(0)` makes a random number maker. The number 0 is its
+  <Term id="seed">seed</Term>.
+- `rng.random(3)` gives 3 numbers between 0 and 1. `rng.integers(1, 7, size=5)` gives 5 whole numbers from 1
+  to 6. The upper end, 7, is not included.
+- `rng.normal(165, 7, size=4)` gives numbers from a bell curve with a mean of 165 and a spread of 7.
+- `rng.permutation(6)` gives the numbers 0 to 5 in a random order. This is used for shuffling data.
+- The last two lines show the point of a seed: a new random number maker with the same seed gives the same
+  numbers again. This is why you get exactly the results shown on this site when you run the code yourself.
+
+## Common mistakes and when it fails
+
+- **Using a Python list where an array is needed.** `[1, 2] + [3, 4]` joins two lists into `[1, 2, 3, 4]`. Only
+  with arrays does `+` add the numbers.
+- **Shapes that do not fit.** `np.array([1, 2, 3]) + np.array([1, 2])` gives an error. Print `.shape` of both
+  arrays to find the problem.
+- **Forgetting that counting starts at 0.** In an array of 5 numbers, the positions are 0 to 4. `a[5]` gives an
+  error.
+- **Forgetting that the end of a range is left out.** `a[1:4]` gives three numbers, not four. `np.arange(0, 10)`
+  stops at 9.
+- **Mixing up `*` and `@`.** `a * b` multiplies position by position and gives an array. `a @ b` is the dot
+  product and gives one number.
+- **Mixing up the two axes.** If a result has the wrong length, the other axis was probably meant.
+- **Whole numbers that stay whole.** An array made from whole numbers can only hold whole numbers. Writing 2.5
+  into it stores 2. Make the array with decimal numbers, such as `np.array([1.0, 4.0])`, when you need decimals.

@@ -16,6 +16,7 @@ const LESSONS = [
   '/topics/starter/slopes-derivatives-gradients/',
   '/topics/starter/vectors-and-matrices/',
   '/topics/starter/probability-basics/',
+  '/topics/starter/numpy-basics/',
 ];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
@@ -418,6 +419,43 @@ test.describe('probability basics lesson', () => {
     await playground.locator('#samples-slider-input').fill('1000');
     await expect(readout).toContainText('of the 1000 random values');
     await expect(playground.locator('.plot-bar').first()).toBeVisible();
+    await expect(playground).not.toContainText('NaN');
+  });
+});
+
+test.describe('NumPy basics lesson', () => {
+  const url = '/topics/starter/numpy-basics/';
+
+  /** The array calculator has no 2D graph at its top, so it is opened without the usual scroll-to-graph. */
+  async function openCalculator(page: Page): Promise<Locator> {
+    await page.goto(url);
+    const playground = page.locator('.playground').first();
+    await playground.scrollIntoViewIfNeeded();
+    await page.waitForSelector('.playground >> xpath=ancestor::astro-island[not(@ssr)]');
+    return playground;
+  }
+
+  test('shows the NumPy code and the result of the chosen operation', async ({ page }) => {
+    const playground = await openCalculator(page);
+    const readout = playground.locator('.playground-readout');
+    await expect(readout).toContainText('NumPy code: a + b');
+    await expect(readout).toContainText('Result: [3 5 7 8 7]');
+
+    await playground.getByLabel('Operation', { exact: true }).selectOption('dot');
+    await expect(readout).toContainText('NumPy code: a @ b');
+    await expect(readout).toContainText('Result: 40');
+
+    await playground.getByLabel('Operation', { exact: true }).selectOption('filter');
+    await expect(readout).toContainText('Result: [4 6]');
+  });
+
+  test('typing a number changes the result; an emptied box counts as 0 and never shows NaN', async ({ page }) => {
+    const playground = await openCalculator(page);
+    const first = playground.getByLabel('a, position 0');
+    await first.fill('9');
+    await expect(playground.locator('.playground-readout')).toContainText('[11  5  7  8  7]');
+    await first.fill('');
+    await expect(playground.locator('.playground-readout')).toContainText('[2 5 7 8 7]');
     await expect(playground).not.toContainText('NaN');
   });
 });

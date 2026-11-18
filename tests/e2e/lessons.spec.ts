@@ -13,6 +13,7 @@ const LESSONS = [
   '/topics/core/metrics/',
   '/topics/core/feature-scaling/',
   '/topics/core/hyperparameter-tuning/',
+  '/topics/starter/slopes-derivatives-gradients/',
 ];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
@@ -295,4 +296,62 @@ test.describe('hyperparameter tuning lesson', () => {
     await expect(tiles.nth(1)).not.toHaveText(randomBefore);
     expect(await tiles.nth(0).innerText()).toBe(gridBefore);
   });
+});
+
+test.describe('slopes, derivatives and gradients lesson', () => {
+  const url = '/topics/starter/slopes-derivatives-gradients/';
+
+  test('moving the second point closer brings the slope to the true slope', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const readout = playground.locator('.playground-readout');
+    await expect(readout).toContainText('rise ÷ run = 3 ÷ 1 = 3');
+    await expect(readout).toContainText('Slope of the curve at the point (the derivative) = 2');
+
+    await playground.locator('#gap-slider-input').fill('0.1');
+    await expect(readout).toContainText('= 2.1');
+    await playground.locator('#x-slider-input').fill('0');
+    await expect(readout).toContainText('The slope is zero: the curve is flat here.');
+  });
+
+  test('stepping downhill on the gradient map lowers the height until the ground is flat', async ({ page }) => {
+    await page.goto(url);
+    const playground = page.locator('.playground').nth(1);
+    await playground.scrollIntoViewIfNeeded();
+    await page.waitForSelector('astro-island[component-export="GradientPlayground"]:not([ssr])');
+    const readout = playground.locator('.playground-readout');
+    await expect(readout).toContainText('height = 25');
+    await expect(readout).toContainText('Gradient = (-8, 6)');
+    await expect(playground.locator('.plot-arrow')).toHaveCount(2);
+
+    const step = playground.getByRole('button', { name: 'Take one step downhill' });
+    await step.click();
+    await expect(readout).toContainText('height = 16');
+    for (let i = 0; i < 60; i++) await step.click();
+    await expect(readout).toContainText('The ground is flat here');
+    await expect(playground.locator('.plot-arrow')).toHaveCount(0);
+    await expect(playground).not.toContainText('NaN');
+  });
+});
+
+test.describe('before the page scripts have run, on a phone', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+
+  for (const url of LESSONS) {
+    test(`${url} does not scroll sideways and no graph layer sticks out of its box`, async ({ page }) => {
+      await page.goto(url);
+      const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(sideways).toBeLessThanOrEqual(0);
+
+      const sticksOut = await page.locator('.plot2d-box').evaluateAll((boxes) =>
+        boxes.some((box) => {
+          const outer = box.getBoundingClientRect();
+          return [...box.querySelectorAll('svg, canvas')].some((layer) => {
+            const inner = layer.getBoundingClientRect();
+            return inner.right > outer.right + 1 || inner.bottom > outer.bottom + 1;
+          });
+        }),
+      );
+      expect(sticksOut).toBe(false);
+    });
+  }
 });

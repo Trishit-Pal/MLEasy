@@ -1,0 +1,390 @@
+---
+title: Slopes, derivatives and gradients
+oneLine: A slope says how fast something changes. This one idea is how a model finds out in which direction to improve.
+readFirst: []
+summary:
+  useWhen:
+    - You want to understand how a model learns. Gradient descent is built on this lesson.
+    - You see a formula with d/dx or with the curly ∂ sign and want to know what it means.
+    - You need to know which way to change a number to make another number smaller.
+  strengths:
+    - One simple idea - rise divided by run - explains all of it.
+    - Works for any smooth function, with one input or with millions.
+    - Computers can work out slopes automatically, so you rarely do it by hand.
+  weaknesses:
+    - A slope only describes a small area around one point. Far away, the curve may behave differently.
+    - Where a curve has a sharp corner or a jump, there is no single slope.
+    - A slope of zero does not tell if the point is the lowest, the highest, or just a flat spot.
+  keySettings:
+    - name: The point
+      note: A slope always belongs to one point. Move the point and the slope changes.
+    - name: The size of the small step
+      note: The smaller the step used to measure, the closer the result is to the true slope.
+quiz:
+  - q: A line goes up by 6 when you move 2 to the right. What is its slope?
+    options:
+      - "12"
+      - "3"
+      - "8"
+      - "0.33"
+    answer: 1
+    why: Slope is rise divided by run - 6 ÷ 2 = 3.
+  - q: What is a derivative?
+    options:
+      - The highest point of a curve.
+      - The slope of a curve at one point.
+      - The area under a curve.
+      - The average of all the y values.
+    answer: 1
+    why: A curve has a different slope at every point. The derivative gives that slope.
+  - q: The curve is y = x². What is its slope at x = 3?
+    options:
+      - "9"
+      - "3"
+      - "6"
+      - "2"
+    answer: 2
+    why: The rule for x² is slope = 2x. At x = 3 that is 2 × 3 = 6.
+  - q: At some point, the slope of a loss curve is negative. Which way should you move to make the loss smaller?
+    options:
+      - To the right (make the input bigger).
+      - To the left (make the input smaller).
+      - It does not matter.
+      - You should not move.
+    answer: 0
+    why: A negative slope means the curve goes down as the input grows. So moving right makes the loss smaller.
+  - q: What is the gradient of a function with two inputs?
+    options:
+      - The sum of the two inputs.
+      - A pair of slopes, one for each input. Together they point in the direction where the function rises fastest.
+      - The lowest point of the function.
+      - The distance between two points.
+    answer: 1
+    why: Each input has its own slope, called a partial derivative. The list of all of them is the gradient, and it points uphill.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - PyTorch 2.15.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { SlopePlayground, GradientPlayground } from '../../../playgrounds/CalculusPlaygrounds';
+import scratchCode from '../../../../python/slopes-derivatives-gradients/scratch.py?raw';
+import scratchOutput from '../../../../python/slopes-derivatives-gradients/scratch.out.txt?raw';
+import libraryCode from '../../../../python/slopes-derivatives-gradients/library.py?raw';
+import libraryOutput from '../../../../python/slopes-derivatives-gradients/library.out.txt?raw';
+
+## In one line
+
+A <Term id="slope">slope</Term> says how fast one thing changes when another thing changes. A
+<Term id="derivative">derivative</Term> is the slope of a curve at one point. A
+<Term id="gradient">gradient</Term> is a list of slopes, one for each input.
+
+**An everyday example.** You ride a bicycle on a road. On a flat part you roll easily. On a steep part you have
+to push hard. The steepness of the road under your wheels is its slope. It is different in different places. At
+the top of a hill, for a moment, the road is flat: the slope is zero.
+
+## The idea
+
+**Why this matters for machine learning.** A model learns by making its <Term id="loss">loss</Term> smaller. To
+do that, it must know: "if I change this number a little, does the loss go up or down, and how fast?" A slope is
+exactly the answer to this question.
+
+**The slope of a straight line.** Pick two points on the line. See how far the line goes up between them: this is
+the **rise**. See how far you moved to the right: this is the **run**.
+
+<div class="callout">
+
+slope = rise ÷ run
+
+</div>
+
+- A slope of 2 means: for every 1 step to the right, the line goes up by 2.
+- A slope of −1 means: for every 1 step to the right, the line goes **down** by 1.
+- A slope of 0 means the line is flat.
+
+A straight line has the same slope everywhere.
+
+**The slope of a curve.** A curve is steep in some places and flat in others. So we cannot talk about "the slope
+of the curve". We can only talk about its slope **at one point**.
+
+How do we measure it? Take the point, and a second point on the curve a little further along. Draw a straight
+line through both and work out its slope. Now move the second point closer. And closer. The line turns a little
+each time, and its slope settles on one value. That value is the slope of the curve at the point. It is called
+the **derivative**.
+
+The line that you get in the end only touches the curve at the point. It is called the
+<Term id="tangent">tangent line</Term>.
+
+**More than one input.** A loss usually depends on many numbers, not one. Then every input has its own slope:
+"how fast does the loss change if I change only this input, and keep all the others still?" Such a slope is
+called a <Term id="partial-derivative">partial derivative</Term>.
+
+The list of all these slopes is the **gradient**. It has a very useful meaning: it points in the direction in
+which the value **rises fastest**. So the opposite direction is the fastest way down. This is all that
+<Term id="gradient-descent">gradient descent</Term> needs.
+
+## Play with it
+
+### Part 1: the slope of a curve
+
+The round point is on the curve. The diamond is a second point on the curve. The solid blue line goes through
+both. The dashed green line is the tangent line.
+
+<SlopePlayground client:visible />
+
+**Try this**
+
+1. **Rise over run.** The point is at $x = 1$ and the second point is 1 further. Between them the curve rises by
+   3. So the slope of the blue line is $3 \div 1 = 3$. The true slope of the curve at the point is 2.
+2. **Move the second point closer.** Pull **Distance to the second point** down to 0.5, then 0.1, then 0.01. The
+   slope between the points goes 2.5, then 2.1, then 2.01. It gets closer and closer to 2, and the blue line turns
+   onto the green line.
+3. **Slide along the curve.** Drag the round point to the right. The curve gets steeper and the slope grows.
+4. **The bottom.** Move the point to $x = 0$. The tangent line is flat. The slope is zero. This is the lowest
+   point of the curve.
+5. **The left side.** Move the point to $x = -2$. The curve goes down there, and the slope is negative: −4.
+6. **A hill and a valley.** In **Curve**, pick "y = x³ − 3x". Find the two places where the slope is zero. One
+   is the top of a hill, at $x = -1$. The other is the bottom of a valley, at $x = 1$.
+
+### Part 2: the gradient of a surface
+
+Now the function has two inputs, $w_1$ and $w_2$. The map shows it from above, like a map of a landscape. Dark is
+low. The orange arrow is the gradient. It points uphill. The green arrow points the opposite way.
+
+<GradientPlayground client:visible />
+
+**Try this**
+
+1. **Read the gradient.** The point is at $w_1 = -4$ and $w_2 = 3$. The gradient is $(-8,\ 6)$. The orange arrow
+   points away from the centre, where the ground is higher.
+2. **Move the point.** Drag it around the map. The orange arrow always points straight up the slope. Near the
+   centre the arrows get shorter, because the ground gets flatter.
+3. **Step downhill.** Press **Take one step downhill** several times. The point moves along the green arrow and
+   leaves a trail. Each step is shorter than the one before.
+4. **The lowest point.** Keep stepping. At the centre the gradient is $(0,\ 0)$. The arrows disappear. There is
+   no uphill direction at the bottom of a bowl.
+5. **A narrow valley.** In **Surface**, pick "Long narrow valley". The orange arrow now points mostly across the
+   valley, towards the steep side wall, and not along the valley. Step downhill a few times and watch the point
+   jump from side to side.
+
+Number 5 is the reason plain gradient descent is slow in narrow valleys. The optimization lessons come back to
+this.
+
+## How it works, step by step
+
+**The slope of a curve at a point**
+
+1. **Pick the point** $x$ where you want the slope.
+2. **Take a second point** a small step away, at $x + h$.
+3. **Work out rise ÷ run** between the two points.
+4. **Make the step smaller** and do it again. The number that the results come closer and closer to is the
+   derivative.
+
+**The gradient of a function with several inputs**
+
+1. **Pick the point.**
+2. **For the first input:** change only this input by a tiny step, keep the others still, and work out rise ÷
+   run. This is the first partial derivative.
+3. **Do the same for every other input.**
+4. **Put the slopes in a list.** This list is the gradient.
+
+## The math, one step at a time
+
+### 1. The slope of a line
+
+$$
+\text{slope} = \frac{\text{rise}}{\text{run}} = \frac{y_2 - y_1}{x_2 - x_1}
+$$
+
+<div class="in-words">
+
+**In words:** the change in $y$ divided by the change in $x$, between any two points on the line.
+
+</div>
+
+**With numbers.** A line passes through $(1, 3)$ and $(4, 9)$. The rise is $9 - 3 = 6$. The run is $4 - 1 = 3$.
+The slope is $6 \div 3 = 2$.
+
+### 2. The slope of a curve: a small example
+
+Take the curve $y = x^2$. We want its slope at $x = 1$, where $y = 1$.
+
+A <Term id="function">function</Term> is a rule that turns an input into an output. Here the rule is "square the
+input". We write it as $f(x) = x^2$.
+
+<div class="table-scroll">
+
+| Step $h$ | Second point $x = 1 + h$ | Its $y = (1 + h)^2$ | Rise $y - 1$ | Slope = rise ÷ $h$ |
+| --- | --- | --- | --- | --- |
+| 1 | 2 | 4 | 3 | 3 |
+| 0.5 | 1.5 | 2.25 | 1.25 | 2.5 |
+| 0.1 | 1.1 | 1.21 | 0.21 | 2.1 |
+| 0.01 | 1.01 | 1.0201 | 0.0201 | 2.01 |
+
+</div>
+
+Read the last column from top to bottom: 3, 2.5, 2.1, 2.01. The numbers come closer and closer to **2**. So the
+slope of the curve at $x = 1$ is 2.
+
+### 3. The derivative, with symbols
+
+$$
+\frac{dy}{dx} = \frac{f(x + h) - f(x)}{h} \quad \text{when } h \text{ becomes very, very small}
+$$
+
+<div class="in-words">
+
+**In words:** rise divided by run, between the point and a second point that is almost on top of it.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $f(x)$ | The value of the function at $x$. Read it as "f of x". |
+| $h$ | The small step from the point to the second point. |
+| $f(x + h) - f(x)$ | The rise between the two points. |
+| $\frac{dy}{dx}$ | The derivative. Read it as "d y, d x". It means "how fast $y$ changes when $x$ changes". |
+
+</div>
+
+### 4. Rules, so we do not need the table every time
+
+People worked out the slope for common functions long ago. A few rules cover most of what this site needs.
+
+<div class="table-scroll">
+
+| Function | Its derivative | Example |
+| --- | --- | --- |
+| A fixed number, like $5$ | $0$ | A flat line has no slope. |
+| $x$ | $1$ | |
+| $x^2$ | $2x$ | At $x = 3$ the slope is 6. |
+| $x^3$ | $3x^2$ | At $x = 2$ the slope is 12. |
+| A number times a function, like $5x^2$ | The number times the derivative: $10x$ | |
+| A sum, like $x^2 + x$ | The sum of the derivatives: $2x + 1$ | |
+
+</div>
+
+Check the rule for $x^2$ against the table above: at $x = 1$ it gives $2 \times 1 = 2$. That is the value the
+table came closer and closer to.
+
+### 5. What the sign of the slope tells us
+
+<div class="table-scroll">
+
+| Slope at the point | The curve there | To make $y$ smaller, move $x$ |
+| --- | --- | --- |
+| Positive | Goes up to the right | To the left (make $x$ smaller) |
+| Negative | Goes down to the right | To the right (make $x$ bigger) |
+| Zero | Is flat | You may be at the lowest point, or at the highest point |
+
+</div>
+
+In both of the first two rows, the rule is the same: **move against the slope**. This single rule is the heart of
+gradient descent.
+
+### 6. Partial derivatives and the gradient
+
+Take a function with two inputs:
+
+$$
+f(w_1, w_2) = w_1^2 + 3\,w_2^2
+$$
+
+To get the slope for $w_1$, treat $w_2$ as a fixed number. Then $3\,w_2^2$ is a fixed number too, and its
+derivative is 0. What is left is $w_1^2$, with the derivative $2\,w_1$. For $w_2$ we do the same the other way
+round.
+
+$$
+\frac{\partial f}{\partial w_1} = 2\,w_1
+\qquad\qquad
+\frac{\partial f}{\partial w_2} = 6\,w_2
+$$
+
+<div class="in-words">
+
+**In words:** the slope for $w_1$ is 2 times $w_1$. The slope for $w_2$ is 6 times $w_2$.
+
+</div>
+
+The curly $\partial$ is read "partial". It only reminds us that the other inputs are kept still.
+
+The gradient is the list of both slopes. It is written with the sign $\nabla$, read "nabla" or "grad":
+
+$$
+\nabla f = \left( \frac{\partial f}{\partial w_1},\ \frac{\partial f}{\partial w_2} \right) = (2\,w_1,\ 6\,w_2)
+$$
+
+**With numbers.** At the point $(1, 2)$ the gradient is $(2 \times 1,\ 6 \times 2) = (2,\ 12)$.
+
+- The value there is $1^2 + 3 \times 2^2 = 13$.
+- The gradient says: the function rises fastest if we increase both inputs, and $w_2$ matters six times as much
+  as $w_1$.
+- So to go down, we decrease both. Take a small step against the gradient, with a step size of 0.1:
+  $(1 - 0.1 \times 2,\ 2 - 0.1 \times 12) = (0.8,\ 0.8)$.
+- The value there is $0.8^2 + 3 \times 0.8^2 = 0.64 + 1.92 = 2.56$.
+
+One step against the gradient took the value from 13 down to 2.56.
+
+## Settings that matter
+
+<div class="table-scroll">
+
+| Name | What it does | Too small | Too big |
+| --- | --- | --- | --- |
+| The small step $h$ used to measure a slope | Sets how close the second point is. [Try the slider](#gap-slider). | On a computer, an extremely tiny step gives rounding mistakes. | The result is the slope of a line between two far points, not the slope at the point. |
+| Step size when walking downhill | How far to move against the gradient. [Try the slider](#step-slider). | Very slow progress. | The step jumps over the lowest point. |
+
+</div>
+
+## Code from scratch (NumPy)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="slopes_from_scratch.py" />
+
+**Reading the code**
+
+- **Part 1** measures the slope of $y = x^2$ at $x = 3$ with a second point that moves closer: a gap of 1, 0.1,
+  0.01 and 0.001.
+- `derivative(function, x)` works for any curve. It uses one point a little to the left and one a little to the
+  right, which is more exact than using one side only.
+- **Part 2.** `gradient(function, w)` does the same for a function with several inputs. The loop changes one
+  input at a time, by a tiny step, and keeps the others still.
+
+**Reading the output**
+
+- The slopes are 7, 6.1, 6.01, 6.001. They come closer and closer to 6, which is what the rule $2x$ gives.
+- The gradient from tiny steps is $(2, 12)$, the same as from the rules.
+- One step downhill takes the height from 13.00 to 2.56, as in the math section.
+
+## Code with a library (PyTorch)
+
+Working out slopes with tiny steps is slow when a model has millions of numbers. Libraries such as PyTorch find
+the exact slopes automatically.
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="slopes_with_pytorch.py" />
+
+**Reading the code**
+
+- `requires_grad=True` tells PyTorch to keep track of everything that is done with this number.
+- `y.backward()` works out the slope of `y` for every tracked number.
+- The slope is then stored in `x.grad`.
+- We did not write any rule for the derivative. PyTorch knows the rules and applies them by itself. This is
+  called automatic differentiation.
+
+The results are the same as from scratch: 6 and $(2, 12)$.
+
+## Common mistakes and when it fails
+
+- **Talking about "the slope of a curve".** A curve has a different slope at every point. Always say at which
+  point.
+- **Thinking a slope of zero means the lowest point.** It can also be the highest point, or just a flat spot on
+  the way.
+- **Mixing up the gradient's direction.** The gradient points **uphill**. To make a loss smaller, move the
+  opposite way.
+- **Trusting a slope far from its point.** A slope describes the curve only very near the point. A big step in
+  that direction can land somewhere completely different.
+- **Sharp corners and jumps.** At a corner the slope is different on the left and on the right, so there is no
+  single slope there.

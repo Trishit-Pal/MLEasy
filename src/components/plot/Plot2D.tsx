@@ -283,7 +283,13 @@ export function Plot2D(props: Props) {
             ref={canvasRef}
             className="plot-heat"
             aria-hidden="true"
-            style={{ left: margin.left, top: margin.top, width: plotWidth, height: plotHeight }}
+            // sized from the box, not in fixed pixels, so it is right even before the box has been measured
+            style={{
+              left: margin.left,
+              top: margin.top,
+              width: `calc(100% - ${margin.left + margin.right}px)`,
+              height: `calc(100% - ${margin.top + margin.bottom}px)`,
+            }}
           />
         )}
         <svg

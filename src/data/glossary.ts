@@ -248,6 +248,18 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Ridge penalty',
     meaning: 'An extra cost for large weights. It keeps a flexible model smooth. A bigger ridge strength means a smoother, simpler curve.',
   },
+  function: {
+    term: 'Function',
+    meaning: 'A rule that turns an input number into an output number. Example: "square the input". A function with one input can be drawn as a curve.',
+  },
+  tangent: {
+    term: 'Tangent line',
+    meaning: 'A straight line that touches a curve at one point and has the same slope as the curve there.',
+  },
+  'partial-derivative': {
+    term: 'Partial derivative',
+    meaning: 'The slope for one input of a function that has several inputs, while all the other inputs stay still.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

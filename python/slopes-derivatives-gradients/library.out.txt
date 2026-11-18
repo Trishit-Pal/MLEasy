@@ -1,0 +1,2 @@
+Slope of y = x^2 at x = 3: 6.0000
+Gradient at (1, 2): (2.0000, 12.0000)

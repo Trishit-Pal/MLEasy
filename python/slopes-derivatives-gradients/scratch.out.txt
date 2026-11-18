@@ -1,0 +1,11 @@
+Slope of y = x^2 at x = 3, from two points that move closer together
+  gap = 1       slope = 7.0000
+  gap = 0.1     slope = 6.1000
+  gap = 0.01    slope = 6.0100
+  gap = 0.001   slope = 6.0010
+  the rule for this curve says: slope = 2 * x = 6.0
+  our derivative function gives: 6.0000
+Gradient of w1^2 + 3 * w2^2 at the point (1, 2)
+  from tiny steps:  (2.0000, 12.0000)
+  from the rules:   (2.0000, 12.0000)
+  height at (1, 2) = 13.00; after one step downhill = 2.56

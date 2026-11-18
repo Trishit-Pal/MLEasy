@@ -206,6 +206,31 @@ def core():
     }
 
 
+def scaling():
+    """Reference numbers for the feature scaling lesson: the two scalers and a two-input linear regression."""
+    from sklearn.preprocessing import MinMaxScaler, StandardScaler
+
+    rows = json.loads((DATASETS / "age-salary.json").read_text(encoding="utf-8"))
+    X = np.array([[r["age"], r["salary"]] for r in rows])
+    y = np.array([r["spend"] for r in rows])
+
+    out = {}
+    for name, scaler in (("none", None), ("minmax", MinMaxScaler()), ("standard", StandardScaler())):
+        Xs = X if scaler is None else scaler.fit_transform(X)
+        model = LinearRegression().fit(Xs, y)
+        loss = float(np.mean((model.predict(Xs) - y) ** 2))
+        centred = Xs - Xs.mean(axis=0)
+        curvature = np.linalg.eigvalsh(2 / len(y) * centred.T @ centred)   # steepness of the loss in its two main directions
+        out[name] = {
+            "firstRow": [float(v) for v in Xs[0]],
+            "weights": [float(v) for v in model.coef_],
+            "bestLoss": loss,
+            "flattest": float(curvature[0]),
+            "steepest": float(curvature[1]),
+        }
+    return out
+
+
 def write(name: str, data: dict) -> None:
     path = FIXTURES / name
     path.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
@@ -217,3 +242,4 @@ if __name__ == "__main__":
     write("linear-regression.json", linear_regression())
     write("optimizers.json", optimizers())
     write("core.json", core())
+    write("scaling.json", scaling())

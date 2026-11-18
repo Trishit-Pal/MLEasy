@@ -1,0 +1,370 @@
+---
+title: Feature scaling and encoding
+oneLine: Bring all inputs to a similar size, and turn words into numbers, so that a model can learn from them fairly.
+readFirst:
+  - regression/linear-regression
+  - optimization/gradient-descent
+summary:
+  useWhen:
+    - The inputs have very different sizes, such as age in years and salary in rupees.
+    - The model is trained with gradient descent, or it uses distances between points.
+    - An input is a word or a category, such as a city. Models need numbers, so it must be encoded.
+  strengths:
+    - Gradient descent becomes much faster and much easier to tune.
+    - No input counts more only because its numbers are bigger.
+    - Simple, cheap, and it does not change the pattern in the data.
+  weaknesses:
+    - One more step that must be done the same way for training data and for new data.
+    - Min-max scaling is sensitive to one very large or very small value.
+    - One-hot encoding makes many columns when a category has many different values.
+  keySettings:
+    - name: Kind of scaling
+      note: Standard scaling is the usual first choice. Min-max scaling is used when the values must lie between 0 and 1.
+    - name: Fit on training data only
+      note: The scaler learns its numbers from the training data. The same numbers are then used for the test data.
+quiz:
+  - q: Ages go from 20 to 60. What does min-max scaling turn the age 30 into?
+    options:
+      - "0.5"
+      - "0.25"
+      - "30"
+      - "−1"
+    answer: 1
+    why: (30 − 20) ÷ (60 − 20) = 10 ÷ 40 = 0.25. The age 30 is a quarter of the way from the smallest to the largest value.
+  - q: After standard scaling, what are the average and the spread of an input?
+    options:
+      - Average 1, spread 0
+      - Average 0, spread 1
+      - Average 0.5, spread 0.5
+      - They do not change
+    answer: 1
+    why: Standard scaling subtracts the average, so the new average is 0. Then it divides by the spread, so the new spread is 1.
+  - q: Why is gradient descent so slow when one input is in the thousands and another is below 100?
+    options:
+      - Because large numbers take longer to add.
+      - Because the loss surface becomes a very long, narrow valley, and one learning rate cannot suit both directions.
+      - Because the model has too many parameters.
+      - Because the data has too much noise.
+    answer: 1
+    why: The learning rate must be tiny to be safe for the input with big numbers. It is then far too small for the weight of the other input.
+  - q: A column holds the cities Pune, Delhi and Goa. Why is it a bad idea to write them as 1, 2 and 3?
+    options:
+      - Because models cannot read numbers above 2.
+      - Because it tells the model that Goa is "three times Pune" and that the cities have an order, which is not true.
+      - Because there are too few cities.
+      - Because numbers use more memory than words.
+    answer: 1
+    why: Numbers carry size and order. One-hot encoding gives each city its own 0/1 column, so no false order is added.
+  - q: Where should the scaler learn its numbers (the average, the spread, the smallest and largest value)?
+    options:
+      - From the test data only
+      - From all the data, before splitting
+      - From the training data only
+      - From new data that arrives later
+    answer: 2
+    why: The test data must stay unseen. A scaler that has looked at it has leaked information into the training.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - scikit-learn 1.8.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { ScalingPlayground } from '../../../playgrounds/ScalingPlayground';
+import scratchCode from '../../../../python/feature-scaling/scratch.py?raw';
+import scratchOutput from '../../../../python/feature-scaling/scratch.out.txt?raw';
+import libraryCode from '../../../../python/feature-scaling/library.py?raw';
+import libraryOutput from '../../../../python/feature-scaling/library.out.txt?raw';
+
+## In one line
+
+<Term id="scaling">Scaling</Term> brings all the inputs of a <Term id="model">model</Term> to a similar size.
+<Term id="encoding">Encoding</Term> turns words into numbers. Both prepare the data so that the model can learn
+from it fairly.
+
+**An everyday example.** You compare two flats. One input is the number of rooms: 2 or 3. Another is the price in
+rupees: 4,500,000 or 4,600,000. If you only look at the raw numbers, a difference of 100,000 looks enormous and a
+difference of 1 looks like nothing. But one more room may matter more to you than that difference in price. The
+numbers have different sizes only because they are measured in different units.
+
+## The idea
+
+**Part 1: scaling.** A <Term id="feature">feature</Term> is one input of the model. Features often have very
+different sizes. Age is between 20 and 60. Salary is between 15,000 and 95,000. This causes two problems.
+
+- **Gradient descent becomes very slow.** The <Term id="loss-surface">loss surface</Term> turns into a very
+  long, very narrow valley. The <Term id="learning-rate">learning rate</Term> must be tiny, or the walk blows up
+  in the steep direction. With a tiny learning rate, the walk hardly moves in the flat direction.
+- **Distances become unfair.** Some models compare points by their distance. A difference of 1,000 rupees then
+  counts a thousand times more than a difference of 1 year, only because of the units.
+
+The fix is to change the numbers of every feature so that they all have a similar size. Two ways are common:
+
+<div class="table-scroll">
+
+| Name | What it does | Result |
+| --- | --- | --- |
+| <Term id="min-max-scaling">Min-max scaling</Term> | Squeezes the values into the range from 0 to 1. | Smallest value 0, largest value 1. |
+| <Term id="standard-scaling">Standard scaling</Term> | Moves the average to 0 and makes the spread 1. | Most values lie between −2 and 2. |
+
+</div>
+
+**Scaling does not change the pattern.** The youngest person is still the youngest. A picture of the points looks
+exactly the same. Only the numbers on the axes change.
+
+**Part 2: encoding.** Models work with numbers. But data often has words: a city, a colour, a job. These must be
+turned into numbers first.
+
+The simple idea "Pune = 1, Delhi = 2, Goa = 3" is a trap. Numbers have a size and an order. The model would
+believe that Goa is three times Pune, and that Delhi lies between them. None of this is true.
+
+<Term id="one-hot">One-hot encoding</Term> avoids the trap. Every city gets its own column. The column holds 1 if
+the row is that city, and 0 if it is not.
+
+<div class="table-scroll">
+
+| City | Delhi | Goa | Pune |
+| --- | --- | --- | --- |
+| Pune | 0 | 0 | 1 |
+| Delhi | 1 | 0 | 0 |
+| Goa | 0 | 1 | 0 |
+| Delhi | 1 | 0 | 0 |
+
+</div>
+
+Each row has exactly one 1. That is where the name "one-hot" comes from.
+
+## Play with it
+
+The data is 40 people, with their age and their salary. A model learns to predict how much each person spends on
+travel. It is linear regression with two inputs, trained by <Term id="gradient-descent">gradient descent</Term>.
+For a fair comparison, gradient descent always uses the biggest learning rate that is safe.
+
+<ScalingPlayground client:visible />
+
+### Try this
+
+1. **Look at the raw numbers.** The table shows: age goes from about 20 to 59, and salary from 15,000 to about
+   95,000. The salary numbers are more than a thousand times bigger.
+2. **Look at the training.** The loss surface is about 10 million times steeper in one direction than in the
+   other. The safe learning rate is 0.0000000012. After 100 steps the loss is 202,223, and the best possible loss
+   is 97,072. Gradient descent has "not arrived".
+3. **See where it is stuck.** Press **First** and then **Next** a few times. The first step jumps up along the
+   salary weight. After that, the path does not move. The weight for age should become about 51, but it stays at
+   almost 0.
+4. **Switch on standard scaling.** In **Scaling**, pick "Standard scaling". The points in the top graph look
+   the same. Only the axis numbers changed. The loss surface is now only about 10 times steeper in one direction.
+   The learning rate is 0.28, and gradient descent arrives at the best loss.
+5. **Try min-max scaling.** The result is almost the same: the surface is about 10 times steeper in one
+   direction, and gradient descent arrives.
+6. **More steps do not save the raw numbers.** Pick "No scaling" again and set **Number of steps** to 500. The
+   loss does not improve. It would take many millions of steps.
+
+## How it works, step by step
+
+**Scaling**
+
+1. **Split** the data into training data and test data first.
+2. **Learn the numbers from the training data.** For min-max scaling: the smallest and the largest value of each
+   feature. For standard scaling: the average and the spread of each feature.
+3. **Change the training data** with these numbers.
+4. **Change the test data, and later all new data, with the same numbers.** Do not work them out again.
+5. **Train** the model on the scaled training data.
+
+**One-hot encoding**
+
+1. **List** the different values of the column, for example Delhi, Goa, Pune.
+2. **Make one new column** for each value.
+3. **Fill in** 1 where the row has that value, and 0 everywhere else.
+4. **Remove** the old column with the words.
+
+## The math, one step at a time
+
+### 1. Min-max scaling
+
+$$
+x_{\text{scaled}} = \frac{x - x_{\min}}{x_{\max} - x_{\min}}
+$$
+
+<div class="in-words">
+
+**In words:** subtract the smallest value. Then divide by the distance from the smallest to the largest value.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $x$ | One value of the feature. |
+| $x_{\min}$ | The smallest value of this feature in the training data. |
+| $x_{\max}$ | The largest value of this feature in the training data. |
+
+</div>
+
+**With numbers.** Three ages: 20, 30 and 60. So $x_{\min} = 20$ and $x_{\max} = 60$.
+
+- $20 \to (20 - 20) \div 40 = 0$
+- $30 \to (30 - 20) \div 40 = 0.25$
+- $60 \to (60 - 20) \div 40 = 1$
+
+The new number says how far a value is on the way from the smallest to the largest. 0.25 means "a quarter of the
+way".
+
+### 2. Standard scaling
+
+$$
+x_{\text{scaled}} = \frac{x - \bar{x}}{s}
+$$
+
+<div class="in-words">
+
+**In words:** subtract the average. Then divide by the spread.
+
+</div>
+
+$\bar{x}$ ("x bar") is the average of the feature. $s$ is its spread, also called the standard deviation. The
+spread tells how far the values typically are from the average.
+
+**With numbers.** Three values: 2, 4 and 6.
+
+- The average is $(2 + 4 + 6) \div 3 = 4$.
+- The distances from the average are $-2$, $0$ and $2$. Their squares are 4, 0 and 4. The average of the squares
+  is $8 \div 3 = 2.67$. The spread is the square root of that: $s = 1.63$.
+- $2 \to (2 - 4) \div 1.63 = -1.22$, $\quad 4 \to 0$, $\quad 6 \to 1.22$.
+
+The new number says how many spreads a value lies above or below the average. $-1.22$ means "1.22 spreads below
+the average".
+
+### 3. Why raw numbers make gradient descent slow
+
+In linear regression, the gradient for a weight is the error multiplied by the input of that weight:
+
+$$
+\frac{\partial L}{\partial w_j} = \frac{2}{n} \sum_{i=1}^{n} (\hat{y}_i - y_i)\, x_{ij}
+$$
+
+<div class="in-words">
+
+**In words:** for weight number $j$: multiply each error by the value of input $j$, and average.
+
+</div>
+
+$x_{ij}$ is the value of input number $j$ for example number $i$.
+
+Now compare the two inputs. Salary values are around 50,000. Age values are around 40. So the gradient for the
+salary weight is more than a thousand times bigger than the gradient for the age weight. The loss surface is
+extremely steep in the salary direction and almost flat in the age direction.
+
+The learning rate must be small enough for the steep direction. In the playground this gives 0.0000000012. With
+such a learning rate, the steps in the flat direction are so small that the age weight never arrives.
+
+After scaling, both inputs have values of a similar size. The two gradients are similar, the surface is close to
+a round bowl, and one learning rate suits both directions.
+
+### 4. Why raw numbers make distances unfair
+
+Three people:
+
+<div class="table-scroll">
+
+| Person | Age | Salary |
+| --- | --- | --- |
+| A | 25 | 30,000 |
+| B | 55 | 31,000 |
+| C | 26 | 40,000 |
+
+</div>
+
+The distance between two people is $\sqrt{(\text{age difference})^2 + (\text{salary difference})^2}$.
+
+- A to B: $\sqrt{30^2 + 1000^2} = 1{,}000.4$
+- A to C: $\sqrt{1^2 + 10000^2} = 10{,}000$
+
+By the raw numbers, B is ten times closer to A than C is. But B is 30 years older than A, and C is almost the
+same age. The age difference of 30 years added only 0.4 to the distance. The salary decides everything, only
+because rupees are small units. After scaling, both features count.
+
+### 5. One-hot encoding
+
+For a column with $k$ different values, one-hot encoding makes $k$ new columns:
+
+$$
+\text{column}_c = \begin{cases} 1 & \text{if the row has the value } c \\ 0 & \text{if not} \end{cases}
+$$
+
+<div class="in-words">
+
+**In words:** the column for a value holds 1 in the rows with that value, and 0 in all other rows.
+
+</div>
+
+With three cities, "Pune" becomes $(0, 0, 1)$, "Delhi" becomes $(1, 0, 0)$ and "Goa" becomes $(0, 1, 0)$. Every
+pair of cities is now equally far apart. No city is "bigger" than another.
+
+## Settings that matter
+
+<div class="table-scroll">
+
+| Choice | When to use it | Watch out for |
+| --- | --- | --- |
+| **Standard scaling** | The usual first choice, for most models. | — |
+| **Min-max scaling** | When values must lie between 0 and 1, for example image brightness. | One very large value squeezes all the others close to 0. |
+| **No scaling** | Models that are built from rules on single features, such as decision trees. They do not need it. | Do not use raw numbers with gradient descent or with distances. |
+| **One-hot encoding** | Categories without an order: city, colour, job. | A column with thousands of different values gives thousands of new columns. |
+
+</div>
+
+## Code from scratch (NumPy)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scaling_from_scratch.py" />
+
+**Reading the code**
+
+- `min_max_scale` and `standard_scale` are the two formulas from the math section, each in one line. NumPy
+  applies them to all 40 values at once.
+- `values.std()` is the spread (the standard deviation).
+- For the one-hot encoding, `np.unique(city)` lists the different cities. The line with `==` compares every row
+  with every city. This gives a table of `True` and `False`, and `.astype(int)` turns it into 1 and 0.
+
+**Reading the output**
+
+- Before scaling, age goes to about 59 and salary to about 95,000.
+- After min-max scaling, both go from 0.00 to 1.00.
+- After standard scaling, both have a mean of 0.00 and a spread of 1.00.
+- In the one-hot table, each row has exactly one 1. The first row is Pune, so the 1 is in the third column.
+
+## Code with a library (scikit-learn)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="scaling_with_sklearn.py" />
+
+**Reading the code**
+
+- A scaler works in two steps. `fit` learns the numbers (smallest, largest, average, spread). `transform` uses
+  them to change data.
+- `fit(X_train)` learns from the **training rows only**. Then `transform(X_test)` changes the test rows with
+  those same numbers. This is the rule from the step-by-step section.
+- `fit_transform` does both steps on the same data in one call.
+- `OneHotEncoder` does the one-hot encoding. Its columns are in the same order as in our code.
+
+**Reading the output**
+
+- The first test person is 34.97 years old and earns 36,478.15.
+- After min-max scaling these become 0.38 and 0.32. After standard scaling they become −0.37 and −0.55. Both
+  inputs are now of a similar size.
+
+## Common mistakes and when it fails
+
+- **Scaling before splitting.** If the scaler sees the test data, information leaks into the training, and the
+  test result looks better than it should. Split first. Fit the scaler on the training data only.
+- **Fitting a new scaler on the test data or on new data.** The new data must be changed with the numbers
+  learned from the training data. If not, the same person would get different scaled values in training and in
+  use.
+- **Forgetting to scale new data at all.** A model trained on scaled inputs gives nonsense for raw inputs.
+- **Writing categories as 1, 2, 3.** This adds an order and a size that do not exist. Use one-hot encoding. (If
+  the categories really have an order, such as small, medium, large, then 1, 2, 3 is fine.)
+- **Scaling the answer without thinking.** Scaling the inputs is almost always good. If you also scale the
+  answer, remember to turn the predictions back into the real units.
+- **Thinking every model needs it.** Decision trees and random forests do not care about the size of the
+  numbers. Scaling them does no harm, but it does not help.

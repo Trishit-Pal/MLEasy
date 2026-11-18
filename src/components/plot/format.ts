@@ -1,5 +1,6 @@
 const TOO_SMALL_TO_SHOW = 0.0005;
 const E_NOTATION_STARTS = 1e21; // from here on JavaScript would print "1.5e+21"
+const NO_VALUE = '—';
 
 /**
  * A number with three meaningful digits: 7.98, 11.2, 0.0513, 1230.
@@ -7,9 +8,22 @@ const E_NOTATION_STARTS = 1e21; // from here on JavaScript would print "1.5e+21"
  * Something that is not a number becomes a dash.
  */
 export function short(value: number): string {
-  if (!Number.isFinite(value)) return '—';
+  if (!Number.isFinite(value)) return NO_VALUE;
   if (value === 0) return '0';
   if (Math.abs(value) < TOO_SMALL_TO_SHOW) return '0.000';
   const rounded = Number(value.toPrecision(3));
   return Math.abs(rounded) >= E_NOTATION_STARTS ? BigInt(rounded).toString() : String(rounded);
+}
+
+/**
+ * A number with two meaningful digits, written out in full however small it is:
+ * 0.0000000012, 0.28, 3.8. For values where "how tiny" is the point.
+ */
+export function plainNumber(value: number): string {
+  if (!Number.isFinite(value)) return NO_VALUE;
+  if (value === 0) return '0';
+  const size = Math.abs(value);
+  if (size >= 0.01) return short(Number(value.toPrecision(2)));
+  const decimals = Math.min(100, Math.ceil(-Math.log10(size)) + 1);
+  return value.toFixed(decimals);
 }

@@ -1,0 +1,15 @@
+age:    from     20.1 to     58.9
+salary: from  15000.0 to  94975.5
+after min-max scaling
+  age:    from  0.00 to  1.00
+  salary: from  0.00 to  1.00
+after standard scaling
+  age:    mean 0.00, spread 1.00, from -1.74 to  1.80
+  salary: mean 0.00, spread 1.00, from -1.59 to  2.35
+one-hot encoding of ['Pune', 'Delhi', 'Goa', 'Delhi', 'Pune']
+  columns: ['Delhi', 'Goa', 'Pune']
+   [0 0 1]
+   [1 0 0]
+   [0 1 0]
+   [1 0 0]
+   [0 0 1]

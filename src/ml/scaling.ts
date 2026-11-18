@@ -13,6 +13,21 @@ function meanAndSpread(values: number[]): { mean: number; sd: number } {
   return { mean, sd };
 }
 
+/** Min-max scaling of one column: the smallest value becomes 0 and the largest becomes 1. */
+export function minMaxScale(values: number[]): number[] {
+  if (values.length === 0) return [];
+  const low = Math.min(...values);
+  const range = Math.max(...values) - low;
+  return values.map((v) => (range === 0 ? 0 : (v - low) / range)); // a column with no spread carries no information
+}
+
+/** Standard scaling of one column: subtract the mean, divide by the spread. The result has mean 0 and spread 1. */
+export function standardScale(values: number[]): number[] {
+  if (values.length === 0) return [];
+  const { mean, sd } = meanAndSpread(values);
+  return values.map((v) => (sd === 0 ? 0 : (v - mean) / sd));
+}
+
 /**
  * Scales only the input x (mean 0, spread 1) and leaves the answer y alone.
  * This is what "scale the inputs" means. The loss of a line is the same number

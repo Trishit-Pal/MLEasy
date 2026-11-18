@@ -1,0 +1,9 @@
+first test person, raw:      age =    34.97   salary =  36478.15
+  after min-max scaling:     age =     0.38   salary =      0.32
+  after standard scaling:    age =    -0.37   salary =     -0.55
+one-hot columns: ['Delhi', 'Goa', 'Pune']
+   [0 0 1]
+   [1 0 0]
+   [0 1 0]
+   [1 0 0]
+   [0 0 1]

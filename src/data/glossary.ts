@@ -216,6 +216,22 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Recall',
     meaning: 'Of all the examples that really are "yes", the share that the model found.',
   },
+  'min-max-scaling': {
+    term: 'Min-max scaling',
+    meaning: 'A way of scaling. The smallest value of an input becomes 0, the largest becomes 1, and the others land in between.',
+  },
+  'standard-scaling': {
+    term: 'Standard scaling',
+    meaning: 'A way of scaling. After it, an input has an average of 0 and a spread of 1. It is also called standardization.',
+  },
+  'one-hot': {
+    term: 'One-hot encoding',
+    meaning: 'A way to turn words into numbers. Each different word gets its own column, which holds 1 for rows with that word and 0 for all others.',
+  },
+  encoding: {
+    term: 'Encoding',
+    meaning: 'Turning information that is not a number, such as the name of a city, into numbers that a model can use.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

@@ -11,6 +11,7 @@ const LESSONS = [
   '/topics/core/overfitting-underfitting/',
   '/topics/core/train-test-split/',
   '/topics/core/metrics/',
+  '/topics/core/feature-scaling/',
 ];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
@@ -244,5 +245,24 @@ test.describe('metrics lesson', () => {
     await expect(values).toHaveText(['0.5', '—', '0', '—']);
     await expect(playground).toContainText('Nothing is called "yes" at this threshold, so precision cannot be worked out.');
     await expect(playground).not.toContainText('NaN');
+  });
+});
+
+test.describe('feature scaling lesson', () => {
+  const url = '/topics/core/feature-scaling/';
+
+  test('without scaling gradient descent is stuck; with standard scaling it arrives', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const tiles = playground.locator('.metric-value');
+    await expect(tiles.nth(1)).toHaveText('0.0000000012');
+    await expect(tiles.nth(2)).toHaveText('202,223');
+    await expect(playground.locator('.metric-tile').nth(2)).toContainText('best possible: 97,072. Not arrived.');
+
+    await playground.getByLabel('Scaling', { exact: true }).selectOption('standard');
+    await expect(tiles.nth(1)).toHaveText('0.28');
+    await expect(tiles.nth(2)).toHaveText('97,072');
+    await expect(playground.locator('.metric-tile').nth(2)).toContainText('Arrived.');
+    await expect(playground).not.toContainText('NaN');
+    await expect(playground).not.toContainText(/d[eE][-+]d/); // no number in "e" notation
   });
 });

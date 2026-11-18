@@ -586,7 +586,9 @@
 /* ---------- Square graph (vectors and matrices) ---------- */
 .plot-square .plot2d-box {
   aspect-ratio: 1 / 1;
-  max-width: 36rem;
+  /* the width shrinks with the height limit, so the box stays square on a low projector screen */
+  width: min(100%, 36rem, 60vh);
+  max-height: none;
   margin-inline: auto;
 }
 

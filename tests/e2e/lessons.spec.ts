@@ -508,3 +508,16 @@ test('NumPy basics: on a phone the five number boxes of an array stay in one row
   const last = (await boxes.last().boundingBox())!;
   expect(last.x + last.width).toBeLessThanOrEqual(row.x + row.width + 1);
 });
+
+test('a square graph stays square on a 1024 x 768 projector in classroom mode, so distances look right', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.addInitScript(() => localStorage.setItem('mleasy-classroom', 'on'));
+  for (const url of ['/topics/starter/what-is-ml/', '/topics/starter/vectors-and-matrices/']) {
+    await page.goto(url);
+    const box = page.locator('.plot-square .plot2d-box').first();
+    await box.scrollIntoViewIfNeeded();
+    const size = (await box.boundingBox())!;
+    expect(Math.abs(size.width - size.height), url).toBeLessThanOrEqual(2);
+    expect(size.height, url).toBeLessThanOrEqual(768 * 0.62);
+  }
+});

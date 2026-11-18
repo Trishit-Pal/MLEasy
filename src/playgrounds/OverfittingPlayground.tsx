@@ -7,10 +7,10 @@ import { TrainTestLegend } from '../components/plot/TrainTestLegend';
 import { INITIAL, LOSS_CHART_MAX, MAX_DEGREE, X_DOMAIN, Y_DOMAIN, reduce, view, type Verdict } from './overfittingState';
 
 const VERDICT_TEXT: Record<Verdict, string> = {
-  'too-simple': 'Too simple (underfitting). The curve cannot follow the pattern, so it is wrong on both kinds of points.',
-  'about-right': 'About right. The loss is low on the training points and on the test points.',
+  'too-simple': 'Too simple (underfitting). The curve cannot follow the pattern. A higher degree does clearly better on the test points.',
+  'about-right': 'About right for this data. No other degree does clearly better on the test points.',
   'too-flexible':
-    'Too flexible (overfitting). The curve chases the training points, and it is badly wrong on the test points.',
+    'Too flexible (overfitting). The curve follows the training points too closely. A lower degree does clearly better on the test points.',
 };
 
 /** Fit a curve of a chosen degree to the training points and see how it does on the test points. */

@@ -18,8 +18,13 @@ export const Y_DOMAIN: Domain = [-5, 45];
 const MIN_TRAIN = 4;
 const MAX_TRAIN = ALL_POINTS.length - TEST_COUNT;
 const CURVE_POINTS = 201;
-/** A test loss this much above the best one counts as clearly worse. */
+/**
+ * A test loss counts as clearly worse than the best one only when it is this many times as big AND this much higher.
+ * The second rule matters when the best loss is small by luck: 5 against 3 is a big ratio but a small difference,
+ * smaller than the scatter of the points themselves (a loss of about 9).
+ */
 const CLEARLY_WORSE = 1.5;
+const CLEARLY_WORSE_BY = 8;
 /** The loss graph is cut off here; a wildly overfitted curve can have a test loss in the millions. */
 export const LOSS_CHART_MAX = 150;
 
@@ -98,7 +103,7 @@ export function view(state: State): View {
   const bestTestLoss = testLosses[bestDegree].y;
 
   let verdict: Verdict = 'about-right';
-  if (testLoss > CLEARLY_WORSE * bestTestLoss) verdict = model.degree < bestDegree ? 'too-simple' : 'too-flexible';
+  if (testLoss > CLEARLY_WORSE * bestTestLoss && testLoss - bestTestLoss > CLEARLY_WORSE_BY) verdict = model.degree < bestDegree ? 'too-simple' : 'too-flexible';
 
   // keep the curve's numbers sane: a wild curve is cut just outside the graph, where it is not drawn anyway
   const span = Y_DOMAIN[1] - Y_DOMAIN[0];

@@ -117,3 +117,28 @@ describe('a degree that is too high for the number of points (Review Focus 3)', 
     expect([...v.trainLosses, ...v.testLosses].every((p) => Number.isFinite(p.y))).toBe(true);
   });
 });
+
+describe('the verdict never contradicts the numbers beside it', () => {
+  const with30 = (degree: number) => view(after({ type: 'setTrainCount', trainCount: 30 }, { type: 'setDegree', degree }));
+
+  test('with 30 training points a degree 9 curve is no longer called "too flexible": its test loss is close to the best', () => {
+    const v = with30(9);
+    expect(v.testLoss).toBeLessThan(12);
+    expect(v.verdict).toBe('about-right');
+  });
+
+  test('a small difference from a lucky best degree is not called "too simple"', () => {
+    expect(with30(3).verdict).toBe('about-right');
+  });
+
+  test('a degree is only called worse when it is clearly worse in both ways: 1.5 times the best loss and at least 8 above it', () => {
+    for (let trainCount = 4; trainCount <= 30; trainCount += 2) {
+      for (let degree = 0; degree <= 12; degree++) {
+        const v = view(after({ type: 'setTrainCount', trainCount }, { type: 'setDegree', degree }));
+        const best = v.testLosses[v.bestDegree].y;
+        const isClearlyWorse = v.testLoss > 1.5 * best && v.testLoss - best > 8;
+        expect(v.verdict !== 'about-right', `${trainCount} points, degree ${degree}`).toBe(isClearlyWorse);
+      }
+    }
+  });
+});

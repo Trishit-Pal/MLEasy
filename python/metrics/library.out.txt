@@ -1,0 +1,12 @@
+Predicting a number
+  MAE  = 4.903
+  MSE  = 32.100
+  RMSE = 5.666
+  R2   = 0.776
+Saying yes or no, with a threshold of 0.5
+  true positives = 15, false positives = 2, false negatives = 5, true negatives = 18
+  accuracy  = 0.825
+  precision = 0.882
+  recall    = 0.750
+  F1        = 0.811
+  area under the ROC curve = 0.940

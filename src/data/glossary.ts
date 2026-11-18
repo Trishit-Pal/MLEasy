@@ -184,6 +184,38 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Fold',
     meaning: 'One of the groups that the data is cut into for cross-validation.',
   },
+  metric: {
+    term: 'Metric',
+    meaning: 'A number that says how good a model is. Different metrics look at the mistakes in different ways.',
+  },
+  regression: {
+    term: 'Regression',
+    meaning: 'A task where the model predicts a number, such as a price or a score.',
+  },
+  classification: {
+    term: 'Classification',
+    meaning: 'A task where the model chooses a group, such as "spam" or "not spam".',
+  },
+  threshold: {
+    term: 'Threshold',
+    meaning: 'A cut-off value. A score at or above the threshold is treated as "yes", and a score below it as "no".',
+  },
+  'confusion-matrix': {
+    term: 'Confusion matrix',
+    meaning: 'A small table that counts the right and wrong answers of a classifier, separately for each real answer.',
+  },
+  accuracy: {
+    term: 'Accuracy',
+    meaning: 'The share of all answers that are right.',
+  },
+  precision: {
+    term: 'Precision',
+    meaning: 'Of all the examples the model called "yes", the share that really are "yes".',
+  },
+  recall: {
+    term: 'Recall',
+    meaning: 'Of all the examples that really are "yes", the share that the model found.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

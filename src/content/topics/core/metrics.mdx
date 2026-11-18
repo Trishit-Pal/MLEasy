@@ -1,0 +1,443 @@
+---
+title: Measuring how good a model is
+oneLine: Turn the mistakes of a model into a few numbers, and pick the number that fits your problem.
+readFirst:
+  - regression/linear-regression
+  - core/train-test-split
+summary:
+  useWhen:
+    - Always. You cannot improve or compare models without a number that says how good they are.
+    - You must choose between two models.
+    - Different mistakes have different costs, for example missing a sick patient is worse than a false alarm.
+  strengths:
+    - One number is easy to compare and to report.
+    - Each metric answers a clear question about the mistakes.
+    - Looking at two or three metrics together gives a fair picture.
+  weaknesses:
+    - No single metric tells the whole story.
+    - Accuracy can look excellent when one answer is much more common than the other.
+    - MSE and RMSE are pulled up strongly by a few very large errors.
+  keySettings:
+    - name: Threshold
+      note: For yes/no models. A lower threshold finds more real "yes" cases, but gives more false alarms.
+    - name: Which metric
+      note: Choose it from the cost of the mistakes in your problem, before you train.
+quiz:
+  - q: The errors of a model on four examples are 2, −1, 3 and −10. What is the mean absolute error (MAE)?
+    options:
+      - "−1.5"
+      - "4"
+      - "28.5"
+      - "16"
+    answer: 1
+    why: Take the size of each error and average them - (2 + 1 + 3 + 10) ÷ 4 = 4.
+  - q: One point is dragged very far from the line. Which metric grows the most?
+    options:
+      - MAE, because it uses absolute values.
+      - MSE, because the big error is squared.
+      - R squared, because it becomes bigger.
+      - None of them changes.
+    answer: 1
+    why: Squaring makes one large error count very heavily. MAE grows too, but much less.
+  - q: A model always guesses the average of the answers. What is its R squared?
+    options:
+      - "1"
+      - "0"
+      - "−1"
+      - "100"
+    answer: 1
+    why: R squared compares the model with "always guess the average". A model that is exactly that gets 0.
+  - q: Out of 1,000 people, 10 are sick. A model says "healthy" for everyone. What are its accuracy and its recall?
+    options:
+      - Accuracy 99%, recall 0%
+      - Accuracy 1%, recall 100%
+      - Accuracy 99%, recall 99%
+      - Accuracy 50%, recall 50%
+    answer: 0
+    why: It is right for the 990 healthy people, so accuracy is 99%. But it found none of the 10 sick people, so recall is 0%. Accuracy hides a useless model here.
+  - q: You lower the threshold of a yes/no model. What usually happens?
+    options:
+      - Recall goes up and precision goes down.
+      - Recall goes down and precision goes up.
+      - Both go up.
+      - Nothing changes.
+    answer: 0
+    why: More examples are called "yes". So more of the real "yes" cases are found, but more "no" cases are wrongly called "yes" as well.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - scikit-learn 1.8.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { RegressionMetricsPlayground, ClassificationMetricsPlayground } from '../../../playgrounds/MetricsPlaygrounds';
+import scratchCode from '../../../../python/metrics/scratch.py?raw';
+import scratchOutput from '../../../../python/metrics/scratch.out.txt?raw';
+import libraryCode from '../../../../python/metrics/library.py?raw';
+import libraryOutput from '../../../../python/metrics/library.out.txt?raw';
+
+## In one line
+
+A <Term id="metric">metric</Term> is a number that says how good a <Term id="model">model</Term> is. There are
+several, because there are several ways to be wrong.
+
+**An everyday example.** Two weather apps predict rain. Which one is better? "The one that is right more often"
+sounds like the answer. But suppose it rains on only 10 days of the year. An app that says "no rain" every single
+day is right on 355 days out of 365. It is right 97% of the time, and it is useless. To judge the apps fairly, we
+must look at their mistakes more closely.
+
+## The idea
+
+There are two main kinds of task, and each has its own metrics.
+
+- <Term id="regression">Regression</Term>: the model predicts a **number**, such as an exam score. Here we ask:
+  **how far** are the predictions from the real answers?
+- <Term id="classification">Classification</Term>: the model chooses a **group**, such as "yes" or "no". Here we
+  ask: **how often** is it right, and **which kind** of mistake does it make?
+
+All metrics should be worked out on <Term id="test-data">test data</Term>, which the model did not learn from.
+
+**Metrics for predicting a number**
+
+<div class="table-scroll">
+
+| Metric | The question it answers |
+| --- | --- |
+| **MAE** (mean absolute error) | How big is a typical error? |
+| **MSE** (mean squared error) | How big are the errors, when big errors count extra? |
+| **RMSE** (root mean squared error) | The same as MSE, but in the units of the answer. |
+| **R squared** | How much better is the model than always guessing the average? |
+
+</div>
+
+**Metrics for saying yes or no**
+
+A yes/no model can be right in two ways and wrong in two ways:
+
+<div class="table-scroll">
+
+| | Model said "yes" | Model said "no" |
+| --- | --- | --- |
+| **Really "yes"** | True positive (right) | False negative (a miss) |
+| **Really "no"** | False positive (a false alarm) | True negative (right) |
+
+</div>
+
+This table of four counts is called the <Term id="confusion-matrix">confusion matrix</Term>. All the metrics
+below are made from these four numbers.
+
+<div class="table-scroll">
+
+| Metric | The question it answers |
+| --- | --- |
+| <Term id="accuracy">Accuracy</Term> | How many of all answers are right? |
+| <Term id="precision">Precision</Term> | When the model says "yes", how often is that true? |
+| <Term id="recall">Recall</Term> | Of all the real "yes" cases, how many did the model find? |
+| **F1** | One number that is high only when precision and recall are both high. |
+
+</div>
+
+**Precision or recall?** It depends on which mistake costs more.
+
+- A test for a serious illness must not miss sick people. A miss is the expensive mistake. **Recall** matters
+  most.
+- A spam filter must not throw away real letters. A false alarm is the expensive mistake. **Precision** matters
+  most.
+
+**The threshold.** Most yes/no models do not answer "yes" or "no" directly. They give a score between 0 and 1.
+We then choose a <Term id="threshold">threshold</Term>: a score at or above it means "yes". Moving the threshold
+trades one kind of mistake for the other.
+
+## Play with it
+
+### Part 1: a model that predicts a number
+
+The line is **not** the best line. Each orange gap is the error for one student.
+
+<RegressionMetricsPlayground client:visible />
+
+**Try this**
+
+1. **Read the four numbers.** MAE is 4.9: a typical prediction is wrong by about 5 points of score. RMSE is
+   5.67. R squared is 0.776.
+2. **The best line.** Press **Use the best line**. All errors shrink. MSE falls from 32.1 to 14, and R squared
+   rises to 0.902.
+3. **Always guess the average.** Set **Slope w** to 0 and **Intercept b** to 34.5. This flat line always
+   predicts the average score. R squared is 0.
+4. **Worse than the average.** Set the slope to −5. R squared becomes negative. The model is worse than always
+   guessing the average.
+5. **One big error.** Press **Reset**, then **Use the best line**. Drag one dot to the very top. MAE grows a
+   little. MSE grows a lot, because that one error is squared.
+
+### Part 2: a model that says yes or no
+
+Each dot is one example. Its place from left to right is the score that the model gave it. The real "yes"
+examples are in the top row. The real "no" examples are in the bottom row. Everything to the right of the
+threshold line is called "yes".
+
+<ClassificationMetricsPlayground client:visible />
+
+**Try this**
+
+1. **Read the table.** With the threshold at 0.50, 15 real "yes" examples are found (true positives) and 5 are
+   missed (false negatives). 2 real "no" examples are wrongly called "yes" (false positives).
+2. **Lower the threshold to 0.30.** Now all 20 real "yes" examples are found: recall is 1. But 13 real "no"
+   examples are called "yes" too. Precision falls to 0.606.
+3. **Raise the threshold to 0.70.** Now there are no false alarms at all: precision is 1. But only 8 of the 20
+   real "yes" examples are found. Recall is 0.4.
+4. **Watch the diamond.** Move the threshold slowly from 0 to 1 and watch the diamond travel along the ROC curve,
+   from the top right corner to the bottom left corner.
+5. **The far end.** Set the threshold to 1.00. Nothing is called "yes" any more. Precision shows "—": it cannot
+   be worked out, because it would divide by zero.
+
+## How it works, step by step
+
+**For a model that predicts a number**
+
+1. Make a prediction for every test example.
+2. Subtract the real answer. This gives one error for each example.
+3. Join the errors into one number: by averaging their sizes (MAE), or by averaging their squares (MSE).
+
+**For a model that says yes or no**
+
+1. Get a score for every test example.
+2. Choose a threshold. Scores at or above it become "yes".
+3. Count the four outcomes: true positives, false positives, false negatives, true negatives.
+4. Work out accuracy, precision, recall and F1 from these four counts.
+
+## The math, one step at a time
+
+### Part 1: predicting a number
+
+We use one small example for all four metrics. Four real answers are 10, 12, 20 and 30. The model predicts 12,
+11, 23 and 20. So the errors (prediction minus real answer) are $2$, $-1$, $3$ and $-10$.
+
+**MAE: mean absolute error**
+
+$$
+\text{MAE} = \frac{1}{n} \sum_{i=1}^{n} |\hat{y}_i - y_i|
+$$
+
+<div class="in-words">
+
+**In words:** take the size of every error, without its sign. Then take the average.
+
+</div>
+
+The bars $|\ |$ mean "the size of the number, without the minus sign". So $|-10| = 10$.
+
+$\text{MAE} = (2 + 1 + 3 + 10) \div 4 = 4$. A typical prediction is wrong by 4.
+
+**MSE: mean squared error**
+
+$$
+\text{MSE} = \frac{1}{n} \sum_{i=1}^{n} (\hat{y}_i - y_i)^2
+$$
+
+<div class="in-words">
+
+**In words:** square every error. Then take the average.
+
+</div>
+
+$\text{MSE} = (4 + 1 + 9 + 100) \div 4 = 28.5$. Look at where this comes from: the single error of $-10$ gives
+100 of the 114. One big error decides almost everything.
+
+**RMSE: root mean squared error**
+
+$$
+\text{RMSE} = \sqrt{\text{MSE}}
+$$
+
+<div class="in-words">
+
+**In words:** the square root of the MSE.
+
+</div>
+
+$\text{RMSE} = \sqrt{28.5} = 5.34$. The MSE is in "squared units", which are hard to read. The square root brings
+it back to the units of the answer. RMSE (5.34) is bigger than MAE (4), because the big error counts extra.
+
+**R squared**
+
+$$
+R^2 = 1 - \frac{\sum (\hat{y}_i - y_i)^2}{\sum (\bar{y} - y_i)^2}
+$$
+
+<div class="in-words">
+
+**In words:** 1, minus the squared errors of the model divided by the squared errors of "always guess the
+average".
+
+</div>
+
+$\bar{y}$ is read "y bar". It is the average of the real answers. Here $\bar{y} = (10 + 12 + 20 + 30) \div 4 =
+18$.
+
+- The squared errors of the model add up to $4 + 1 + 9 + 100 = 114$.
+- Guessing 18 every time gives errors of $8$, $6$, $-2$ and $-12$. Their squares add up to
+  $64 + 36 + 4 + 144 = 248$.
+- $R^2 = 1 - 114 \div 248 = 0.54$.
+
+How to read it: 1 means every prediction is exactly right. 0 means no better than guessing the average. A
+negative value means worse than guessing the average.
+
+### Part 2: saying yes or no
+
+We use the numbers from the playground at a threshold of 0.50.
+
+<div class="table-scroll">
+
+| Name | Short | Count |
+| --- | --- | --- |
+| True positives | TP | 15 |
+| False positives | FP | 2 |
+| False negatives | FN | 5 |
+| True negatives | TN | 18 |
+
+</div>
+
+**Accuracy**
+
+$$
+\text{accuracy} = \frac{TP + TN}{TP + FP + FN + TN}
+$$
+
+<div class="in-words">
+
+**In words:** the right answers, divided by all answers.
+
+</div>
+
+$(15 + 18) \div 40 = 0.825$. The model is right 82.5% of the time.
+
+**Precision**
+
+$$
+\text{precision} = \frac{TP}{TP + FP}
+$$
+
+<div class="in-words">
+
+**In words:** of everything the model called "yes", the share that really is "yes".
+
+</div>
+
+The model said "yes" $15 + 2 = 17$ times. 15 of them were right. $15 \div 17 = 0.882$.
+
+**Recall**
+
+$$
+\text{recall} = \frac{TP}{TP + FN}
+$$
+
+<div class="in-words">
+
+**In words:** of everything that really is "yes", the share that the model found.
+
+</div>
+
+There are $15 + 5 = 20$ real "yes" examples. The model found 15. $15 \div 20 = 0.75$.
+
+**F1**
+
+$$
+F_1 = \frac{2 \times \text{precision} \times \text{recall}}{\text{precision} + \text{recall}}
+$$
+
+<div class="in-words">
+
+**In words:** a kind of average of precision and recall that stays low if either of them is low.
+
+</div>
+
+$2 \times 0.882 \times 0.75 \div (0.882 + 0.75) = 1.323 \div 1.632 = 0.811$.
+
+Why not the normal average? A model with precision 1 and recall 0 would get a normal average of 0.5, which
+sounds acceptable. Its F1 is 0, which is the truth: it finds nothing.
+
+### Part 3: why accuracy can lie
+
+1,000 people are tested. 10 are sick. A lazy model says "healthy" for everyone.
+
+- It is right for the 990 healthy people. Accuracy $= 990 \div 1000 = 0.99$.
+- It found 0 of the 10 sick people. Recall $= 0 \div 10 = 0$.
+
+An accuracy of 99% and a model that is of no use at all. When one answer is much more common than the other,
+always look at precision and recall too.
+
+### Part 4: the ROC curve
+
+Every threshold gives one confusion matrix. From it we take two numbers:
+
+- **recall**: the share of the real "yes" examples that are called "yes", and
+- **false positive rate**: the share of the real "no" examples that are called "yes".
+
+The ROC curve draws one point for every possible threshold: false positive rate from left to right, recall from
+bottom to top.
+
+- A perfect model reaches the top left corner: it finds every "yes" and raises no false alarm.
+- A model that guesses at random stays on the diagonal line.
+
+The **area under the curve** sums this up in one number. 1 is perfect. 0.5 is guessing. The model in the
+playground has 0.94. The useful thing about this number is that it does not depend on any one threshold.
+
+## Settings that matter
+
+<div class="table-scroll">
+
+| Name | Kind | What it does | Too low | Too high |
+| --- | --- | --- | --- | --- |
+| Threshold | You choose, after training | The score from which the answer is "yes". [Try the slider](#threshold-slider). | Almost everything is called "yes". High recall, low precision, many false alarms. | Almost nothing is called "yes". High precision, low recall, many misses. |
+
+</div>
+
+The threshold is not learned by the model. You choose it from the cost of the two kinds of mistake. The usual
+value of 0.5 is only a starting point.
+
+## Code from scratch (NumPy)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="metrics_from_scratch.py" />
+
+**Reading the code**
+
+- **Part 1.** `error` holds one error for every student. Each metric is then one line. `np.abs` removes the minus
+  signs. `np.mean` takes the average.
+- **Part 2.** `said_yes` is `True` where the score is at or above the threshold.
+- `said_yes & (real == 1)` is `True` where the model said yes **and** the real answer is yes. `np.sum` counts the
+  `True` values. The sign `~` means "not".
+- The four metrics are then simple divisions of the four counts.
+
+**Reading the output**
+
+- The numbers for the line are the ones in the playground: MAE 4.903, MSE 32.100, RMSE 5.666, R squared 0.776.
+- The four counts are 15, 2, 5 and 18, and the metrics are the ones we worked out by hand above.
+
+## Code with a library (scikit-learn)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="metrics_with_sklearn.py" />
+
+**Reading the code**
+
+- All the metrics are ready-made functions in `sklearn.metrics`. Each takes the real answers first, then the
+  predictions.
+- `confusion_matrix(...).ravel()` gives the four counts in this order: true negatives, false positives, false
+  negatives, true positives. The order is easy to get wrong.
+- `roc_auc_score` needs the scores, not the yes/no answers, because it tries every threshold.
+
+The numbers are the same as in the from-scratch output. The last line adds the area under the ROC curve: 0.940.
+
+## Common mistakes and when it fails
+
+- **Measuring on the training data.** The numbers look better than they will be on new data. Use test data.
+- **Trusting accuracy when one answer is rare.** A model that always gives the common answer gets a high
+  accuracy. Look at precision and recall.
+- **Using only one metric.** Precision alone can be made perfect by saying "yes" almost never. Recall alone can
+  be made perfect by saying "yes" always. Look at both, or at F1.
+- **Keeping the threshold at 0.5 without thinking.** The best threshold depends on which mistake is more
+  expensive.
+- **Comparing MSE between different problems.** MSE depends on the units. An MSE of 100 is tiny for house prices
+  and huge for exam scores. R squared has no units, so it can be compared.
+- **Forgetting what outliers do.** A few very large errors can dominate MSE and RMSE. If such errors are not
+  important for you, MAE is the fairer number.

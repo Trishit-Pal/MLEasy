@@ -10,6 +10,7 @@ const LESSONS = [
   '/topics/optimization/stochastic-gradient-descent/',
   '/topics/core/overfitting-underfitting/',
   '/topics/core/train-test-split/',
+  '/topics/core/metrics/',
 ];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
@@ -204,5 +205,44 @@ test.describe('train/test split lesson', () => {
     await expect(readout).toContainText('Fold 3 of 5 is the test fold');
     await expect(readout).toContainText('test loss = 20.7');
     await expect(readout).toContainText('Average test loss of all 5 folds = 14.9');
+  });
+});
+
+test.describe('metrics lesson', () => {
+  const url = '/topics/core/metrics/';
+
+  test('the regression part shows the four metrics and "use the best line" improves them', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const values = playground.locator('.metric-value');
+    await expect(values).toHaveText(['4.9', '32.1', '5.67', '0.776']);
+    await playground.getByRole('button', { name: 'Use the best line' }).click();
+    await expect(values).toHaveText(['3.06', '14', '3.75', '0.902']);
+  });
+
+  test('the threshold changes the confusion matrix and the metrics', async ({ page }) => {
+    await page.goto(url);
+    const playground = page.locator('.playground').nth(1);
+    await playground.scrollIntoViewIfNeeded();
+    await page.waitForSelector('astro-island[component-export="ClassificationMetricsPlayground"]:not([ssr])');
+    const counts = playground.locator('.confusion-table strong');
+    const values = playground.locator('.metric-value');
+    await expect(counts).toHaveText(['15', '5', '2', '18']);
+    await expect(values).toHaveText(['0.825', '0.882', '0.75', '0.811']);
+
+    await playground.locator('#threshold-slider-input').fill('0.3');
+    await expect(counts).toHaveText(['20', '0', '13', '7']);
+    await expect(values.nth(2)).toHaveText('1');
+  });
+
+  test('a threshold that calls nothing "yes" shows a dash and says why, never NaN (Review Focus 5)', async ({ page }) => {
+    await page.goto(url);
+    const playground = page.locator('.playground').nth(1);
+    await playground.scrollIntoViewIfNeeded();
+    await page.waitForSelector('astro-island[component-export="ClassificationMetricsPlayground"]:not([ssr])');
+    await playground.locator('#threshold-slider-input').fill('1');
+    const values = playground.locator('.metric-value');
+    await expect(values).toHaveText(['0.5', '—', '0', '—']);
+    await expect(playground).toContainText('Nothing is called "yes" at this threshold, so precision cannot be worked out.');
+    await expect(playground).not.toContainText('NaN');
   });
 });

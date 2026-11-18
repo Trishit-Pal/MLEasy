@@ -134,6 +134,78 @@ def optimizers():
     }
 
 
+def core():
+    """Reference numbers for the 'core ideas' lessons: polynomial fits and quality metrics."""
+    from sklearn import metrics
+    from sklearn.linear_model import Ridge
+    from sklearn.preprocessing import PolynomialFeatures
+
+    points = json.loads((DATASETS / "wavy.json").read_text(encoding="utf-8"))
+    x = np.array([p["x"] for p in points])
+    y = np.array([p["y"] for p in points])
+    x_train, y_train = x[:20], y[:20]
+    x_test, y_test = x[20:], y[20:]
+    ask = np.array([0.5, 2.5, 4.5])
+
+    lo, hi = x_train.min(), x_train.max()
+
+    def scaled(v):
+        return 2 * (v - lo) / (hi - lo) - 1
+
+    poly = {}
+    for degree in (1, 3, 9):
+        coefficients = np.polyfit(x_train, y_train, degree)
+        poly[str(degree)] = {
+            "predict": [float(v) for v in np.polyval(coefficients, ask)],
+            "trainMse": float(np.mean((np.polyval(coefficients, x_train) - y_train) ** 2)),
+            "testMse": float(np.mean((np.polyval(coefficients, x_test) - y_test) ** 2)),
+        }
+
+    ridge = {}
+    for degree, alpha in ((9, 0.1), (5, 10.0)):
+        features = PolynomialFeatures(degree, include_bias=False)
+        model = Ridge(alpha=alpha).fit(features.fit_transform(scaled(x_train).reshape(-1, 1)), y_train)
+        ridge[f"{degree}-{alpha}"] = {
+            "degree": degree,
+            "ridge": alpha,
+            "predict": [float(v) for v in model.predict(features.transform(scaled(ask).reshape(-1, 1)))],
+        }
+
+    rows = json.loads((DATASETS / "scores.json").read_text(encoding="utf-8"))
+    score = np.array([r["score"] for r in rows])
+    label = np.array([r["label"] for r in rows])
+    classification = {}
+    for threshold in (0.3, 0.5, 0.7):
+        guess = (score >= threshold).astype(int)
+        tn, fp, fn, tp = metrics.confusion_matrix(label, guess).ravel()
+        classification[str(threshold)] = {
+            "tp": int(tp), "fp": int(fp), "tn": int(tn), "fn": int(fn),
+            "accuracy": float(metrics.accuracy_score(label, guess)),
+            "precision": float(metrics.precision_score(label, guess)),
+            "recall": float(metrics.recall_score(label, guess)),
+            "f1": float(metrics.f1_score(label, guess)),
+        }
+
+    line_guess = 7.5 * x_test + 3.0   # any fixed line, to have errors to measure
+    regression = {
+        "yTrue": [float(v) for v in y_test],
+        "yPred": [float(v) for v in line_guess],
+        "mae": float(metrics.mean_absolute_error(y_test, line_guess)),
+        "mse": float(metrics.mean_squared_error(y_test, line_guess)),
+        "rmse": float(np.sqrt(metrics.mean_squared_error(y_test, line_guess))),
+        "r2": float(metrics.r2_score(y_test, line_guess)),
+    }
+
+    return {
+        "ask": [float(v) for v in ask],
+        "poly": poly,
+        "ridge": ridge,
+        "classification": classification,
+        "auc": float(metrics.roc_auc_score(label, score)),
+        "regression": regression,
+    }
+
+
 def write(name: str, data: dict) -> None:
     path = FIXTURES / name
     path.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
@@ -144,3 +216,4 @@ if __name__ == "__main__":
     FIXTURES.mkdir(parents=True, exist_ok=True)
     write("linear-regression.json", linear_regression())
     write("optimizers.json", optimizers())
+    write("core.json", core())

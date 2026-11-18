@@ -2,17 +2,7 @@
 // Each update looks at only a few points (a "batch") instead of all of them.
 
 import { DIVERGE_FACTOR, gradient, mse, type GdRun, type Line, type Point } from './linearRegression';
-import { mulberry32 } from './rng';
-
-/** A new random order of 0..n-1 (Fisher-Yates shuffle). */
-function shuffledOrder(n: number, rand: () => number): number[] {
-  const order = Array.from({ length: n }, (_, i) => i);
-  for (let i = n - 1; i > 0; i--) {
-    const j = Math.floor(rand() * (i + 1));
-    [order[i], order[j]] = [order[j], order[i]];
-  }
-  return order;
-}
+import { shuffledIndexes } from './split';
 
 /**
  * Runs `updates` updates. Every pass over the data (an "epoch") first shuffles the points,
@@ -35,7 +25,7 @@ export function runSgd(
   const usesAllPoints = batchSize === n;
 
   let epoch = 0;
-  let order = usesAllPoints ? [] : shuffledOrder(n, mulberry32(opts.seed));
+  let order = usesAllPoints ? [] : shuffledIndexes(n, opts.seed);
   let cursor = 0;
 
   for (let update = 0; update < opts.updates; update++) {
@@ -43,7 +33,7 @@ export function runSgd(
     if (!usesAllPoints) {
       if (cursor >= n) {
         epoch++;
-        order = shuffledOrder(n, mulberry32(opts.seed + epoch));
+        order = shuffledIndexes(n, opts.seed + epoch);
         cursor = 0;
       }
       batch = order.slice(cursor, cursor + batchSize).map((i) => points[i]);

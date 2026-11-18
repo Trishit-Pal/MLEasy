@@ -20,8 +20,31 @@ def hours_score():
     return [{"x": float(x), "y": float(y)} for x, y in zip(hours, score)]
 
 
+def wavy():
+    """A curved pattern: good for showing a model that is too simple or too flexible."""
+    rng = np.random.default_rng(1)
+    x = rng.uniform(0, 5, size=40)
+    y = 20 + 15 * np.sin(1.3 * x) + rng.normal(0, 4, size=40)
+    return [{"x": float(a), "y": float(b)} for a, b in zip(x, y)]
+
+
+def scores():
+    """Scores from a pretend classifier: 20 examples of class 0 and 20 of class 1."""
+    rng = np.random.default_rng(2)
+    class0 = np.clip(rng.normal(0.35, 0.15, size=20), 0, 1)
+    class1 = np.clip(rng.normal(0.65, 0.15, size=20), 0, 1)
+    rows = [{"score": float(s), "label": 0} for s in class0] + [{"score": float(s), "label": 1} for s in class1]
+    return rows
+
+
+def write(name: str, data) -> None:
+    path = OUT_DIR / name
+    path.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
+    print(f"wrote {path}")
+
+
 if __name__ == "__main__":
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    path = OUT_DIR / "hours-score.json"
-    path.write_text(json.dumps(hours_score(), indent=1) + "\n", encoding="utf-8")
-    print(f"wrote {path}")
+    write("hours-score.json", hours_score())
+    write("wavy.json", wavy())
+    write("scores.json", scores())

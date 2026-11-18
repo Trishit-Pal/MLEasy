@@ -1,0 +1,384 @@
+---
+title: Ridge, Lasso and Elastic Net
+oneLine: Add a cost for big weights to the loss, so that a flexible model stays calm and does not overfit.
+readFirst:
+  - regression/polynomial-regression
+  - core/overfitting-underfitting
+  - core/feature-scaling
+summary:
+  useWhen:
+    - Your linear model overfits. It is very good on the training data and poor on new data.
+    - You have many inputs, or inputs that are almost copies of each other.
+    - With lasso - you want the model to choose a few important inputs and ignore the rest.
+  strengths:
+    - One setting, alpha, moves the model smoothly from flexible to simple.
+    - Ridge always has one exact answer and is fast.
+    - Lasso sets weights to exactly 0, which gives a smaller model that is easier to explain.
+  weaknesses:
+    - Alpha must be chosen with data that was kept aside. A wrong value underfits or overfits.
+    - The inputs must be scaled first, or the penalty treats them unfairly.
+    - Lasso can pick one of several similar inputs almost at random.
+  keySettings:
+    - name: Alpha
+      note: The strength of the penalty. 0 is no penalty. A very large value gives a flat line.
+    - name: Kind of penalty
+      note: Ridge shrinks all weights. Lasso sets some to 0. Elastic net does some of both.
+quiz:
+  - q: What does a ridge or lasso penalty add to the loss?
+    options:
+      - More training points.
+      - A cost that grows when the weights get bigger.
+      - A higher degree.
+      - Random noise.
+    answer: 1
+    why: The model must now keep two things small - its errors, and its weights. Big weights are what makes a curve swing wildly.
+  - q: The weights of a model are 3 and −4. What are its ridge penalty and its lasso penalty, before multiplying by alpha?
+    options:
+      - Ridge 7, lasso 25
+      - Ridge 25, lasso 7
+      - Ridge −1, lasso 1
+      - Ridge 12, lasso 12
+    answer: 1
+    why: Ridge adds the squares - 9 + 16 = 25. Lasso adds the sizes without the sign - 3 + 4 = 7.
+  - q: What is the main difference between what ridge and lasso do to the weights?
+    options:
+      - Ridge makes weights bigger, and lasso makes them smaller.
+      - Ridge makes all weights smaller but not 0. Lasso can set some weights to exactly 0.
+      - There is no difference.
+      - Lasso only works for a degree of 1.
+    answer: 1
+    why: Ridge divides the weights, so they get small but stay above 0. Lasso takes a fixed amount off each weight, so small weights reach 0.
+  - q: You make alpha larger and larger. What happens to the training loss and to the model?
+    options:
+      - The training loss falls, and the model gets more flexible.
+      - The training loss rises, and the model gets simpler. In the end it is a flat line.
+      - Nothing changes.
+      - The model blows up.
+    answer: 1
+    why: A stronger penalty forces the weights towards 0. With all weights at 0 the model predicts the same value for every input.
+  - q: Why should the inputs be scaled before using ridge or lasso?
+    options:
+      - Because the penalty looks at the size of each weight, and the size of a weight depends on the units of its input.
+      - Because scaling makes the data bigger.
+      - Because the penalty does not work with negative numbers.
+      - It is not needed.
+    answer: 0
+    why: An input in millimetres needs a much smaller weight than the same input in kilometres. Without scaling, the penalty would punish one and almost ignore the other.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - scikit-learn 1.8.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { RegularizedPlayground, PenaltyShapePlayground } from '../../../playgrounds/RegularizedPlayground';
+import scratchCode from '../../../../python/ridge-lasso/scratch.py?raw';
+import scratchOutput from '../../../../python/ridge-lasso/scratch.out.txt?raw';
+import libraryCode from '../../../../python/ridge-lasso/library.py?raw';
+import libraryOutput from '../../../../python/ridge-lasso/library.out.txt?raw';
+
+## In one line
+
+Ridge, lasso and elastic net are linear regression with one addition: a cost for big weights. The cost keeps a
+flexible model from following every small bump in the training data.
+
+**An everyday example.** A shop wants to predict its sales. It may use many inputs: the weather, the day of the
+week, the price, the colour of the shop door, and so on. If using an input is free, the model uses all of them,
+also the useless ones. Now give every input a price. The model will only "pay" for an input that really helps.
+
+## The idea
+
+The last lesson ended with a problem. A curve of degree 9 through 15 points fits those points very well, and it
+is useless for new points. It swings wildly between the dots.
+
+Look at the weights of such a curve. They are huge: hundreds or thousands, some positive and some negative.
+These big weights nearly cancel each other out at the training points. Between the points they do not cancel,
+and the curve shoots up and down.
+
+**So the idea is: do not allow big weights.** We change the question that training answers.
+
+<div class="table-scroll">
+
+| | Training looks for the weights with the smallest … |
+| --- | --- |
+| **Linear regression** | loss |
+| **With a penalty** | loss + alpha × (how big the weights are) |
+
+</div>
+
+The new part is called a <Term id="penalty">penalty</Term>. The whole method is called
+<Term id="regularization">regularization</Term>. The number alpha is the strength of the penalty. You choose
+it.
+
+- **Alpha = 0:** no penalty. This is ordinary linear regression.
+- **Small alpha:** the model may still bend, but wild swings cost too much.
+- **Very large alpha:** every weight is pushed to 0. The model becomes a flat line.
+
+There are two common ways to measure "how big the weights are". They behave differently.
+
+<div class="table-scroll">
+
+| Name | Measures the weights by | What it does to them |
+| --- | --- | --- |
+| <Term id="ridge">Ridge</Term> | the sum of their **squares** | Makes all weights smaller. None becomes exactly 0. |
+| <Term id="lasso">Lasso</Term> | the sum of their **sizes** (the sign is dropped) | Makes weights smaller, and sets some to exactly 0. |
+| <Term id="elastic-net">Elastic net</Term> | a mix of both | Some of both. |
+
+</div>
+
+A weight of exactly 0 means that the model does not use that input at all. So lasso also **chooses inputs**.
+
+## Play with it
+
+The round points are 15 training points. The triangles are 25 test points, which the model never sees. The curve
+has degree 9, so it has nine weights.
+
+<RegularizedPlayground client:visible />
+
+### Try this
+
+1. **The problem.** In **Penalty**, pick "No penalty". The curve passes close to every round point and swings far
+   away between them. The training loss is 0.677, and the test loss is 852. The size of the weights is 2,390.
+2. **A small penalty.** Pick "Ridge". The strength is 0.01. The curve is calm now. The training loss went up a
+   little, to 2.03. The test loss fell from 852 to 12. The thin grey curve shows the fit without the penalty, for
+   comparison.
+3. **Look at the weights.** The size of the weights fell from 2,390 to 28.8. The bars show the nine weights.
+   None of them is 0.
+4. **Too much.** Move **Strength of the penalty** to the right, up to 1000. The curve gets flatter and flatter.
+   At 1000 it is almost a flat line: the training loss is 65.7 and the test loss is 107. This is underfitting.
+5. **Too little.** Move the strength to the left end, 0.0001. The curve starts to swing again, and the test loss
+   rises to 20.5.
+6. **Lasso.** Set the strength back to 0.01 and pick "Lasso". The curve looks much the same, and the test loss
+   is 11.6. But look at the weights: 4 of the 9 are exactly 0. They have a dashed border in the list.
+7. **Lasso chooses.** Set the strength to 1. Now 7 weights are 0. Only two are left: $w_1 = -7.25$ and
+   $w_9 = 2.28$. The model uses only $x$ and $x^9$.
+8. **Nothing left.** Set the strength to 10. Every weight is 0, and the page says that the model is now a flat
+   line.
+9. **Elastic net.** Pick "Elastic net" and try the slider **Share of the lasso part**. A high share behaves like
+   lasso, with many weights at 0. A low share behaves more like ridge.
+
+<div class="callout">
+
+The same alpha does not mean the same strength for ridge and for lasso. They measure the weights in different
+ways. Compare alpha values only within one kind of penalty.
+
+</div>
+
+### Why lasso reaches exactly 0
+
+This second graph has only two weights, so the loss can be drawn as a map. Dark is a low loss. The cross is the
+lowest point: the answer without a penalty.
+
+<PenaltyShapePlayground client:visible />
+
+**Try this**
+
+1. **The diamond.** The orange diamond shape holds all pairs of weights with the same lasso penalty. The grey
+   ring holds all pairs with the same loss. The answer (the pink diamond) is where the two touch.
+2. **Raise the strength.** Move the slider slowly to the right. The shape shrinks, and the answer slides along
+   it. At 0.60 the answer arrives at a **corner** of the diamond. There $w_2$ is exactly 0.
+3. **It stays there.** Go on to 1.00. The answer stays on the corner: $w_1 = 1$ and $w_2 = 0$.
+4. **The circle.** In **Penalty**, pick "Ridge". The shape is now a circle. A circle has no corners. Move the
+   slider to the far right: both weights get small, but neither becomes 0.
+
+## How it works, step by step
+
+1. **Scale the inputs,** so that every column has an average of 0 and a spread of 1. The penalty then treats all
+   weights in the same way.
+2. **Choose the kind of penalty and its strength** alpha.
+3. **Train.** Find the weights that make "loss + penalty" as small as possible. Ridge has an exact formula. Lasso
+   and elastic net improve one weight at a time, again and again, until nothing changes.
+4. **Check on data that was kept aside.** Try several values of alpha and keep the one with the smallest loss
+   there.
+5. **Predict** as in linear regression: multiply each scaled input by its weight and add the intercept.
+
+## The math, one step at a time
+
+### 1. The penalty, with numbers
+
+Take a model with two weights: $w_1 = 3$ and $w_2 = -4$.
+
+- Ridge adds the squares: $3^2 + (-4)^2 = 9 + 16 = 25$.
+- Lasso adds the sizes, without the sign: $3 + 4 = 7$.
+
+With alpha = 0.1, the ridge penalty is $0.1 \times 25 = 2.5$ and the lasso penalty is $0.1 \times 7 = 0.7$. This
+number is added to the loss.
+
+### 2. Ridge
+
+$$
+L_{\text{ridge}} = \sum_{i=1}^{n} \left( \hat{y}_i - y_i \right)^2 \;+\; \alpha \sum_{j=1}^{d} w_j^2
+$$
+
+<div class="in-words">
+
+**In words:** add up the squared errors of all the points. Then add alpha times the sum of the squared weights.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $n$ | The number of training points. |
+| $\hat{y}_i$, $y_i$ | The prediction and the right answer for point number $i$. |
+| $d$ | The number of weights. |
+| $w_j$ | Weight number $j$. |
+| $\alpha$ | Alpha, the strength of the penalty. You choose it. It is 0 or more. |
+
+</div>
+
+The intercept $b$ is not in the penalty. It only moves the whole curve up or down, which does no harm.
+
+### 3. Lasso
+
+$$
+L_{\text{lasso}} = \frac{1}{2n} \sum_{i=1}^{n} \left( \hat{y}_i - y_i \right)^2 \;+\; \alpha \sum_{j=1}^{d} |w_j|
+$$
+
+<div class="in-words">
+
+**In words:** take half the average squared error. Then add alpha times the sum of the sizes of the weights.
+
+</div>
+
+$|w_j|$ is the size of the weight without its sign: $|-4| = 4$ and $|3| = 3$.
+
+The first part looks a little different from ridge: it is divided by $2n$. This is how scikit-learn defines the
+two methods. It only changes which alpha values are useful. It is the reason why alpha cannot be compared
+between ridge and lasso.
+
+### 4. Elastic net
+
+$$
+L_{\text{elastic}} = \frac{1}{2n} \sum_{i=1}^{n} \left( \hat{y}_i - y_i \right)^2 \;+\; \alpha \, r \sum_{j=1}^{d} |w_j| \;+\; \frac{\alpha \, (1 - r)}{2} \sum_{j=1}^{d} w_j^2
+$$
+
+<div class="in-words">
+
+**In words:** the loss, plus a share $r$ of the lasso penalty, plus the rest as a ridge penalty.
+
+</div>
+
+$r$ is the share of the lasso part, between 0 and 1. In scikit-learn it is called `l1_ratio`. With $r = 1$ this is
+lasso.
+
+### 5. What the penalty does to one weight
+
+Take the simplest case: one weight, and a loss that is lowest at $w = 2$.
+
+**Ridge** divides the weight:
+
+$$
+w = \frac{2}{1 + \alpha}
+$$
+
+**Lasso** takes alpha off the weight, and stops at 0:
+
+$$
+w = 2 - \alpha \quad \text{(or 0, if this would be negative)}
+$$
+
+Now compare them for two weights. Without a penalty, one would be 2 and the other 0.6.
+
+<div class="table-scroll">
+
+| Alpha | Ridge: 2 becomes | Ridge: 0.6 becomes | Lasso: 2 becomes | Lasso: 0.6 becomes |
+| --- | --- | --- | --- | --- |
+| 0 | 2 | 0.6 | 2 | 0.6 |
+| 0.3 | 1.54 | 0.46 | 1.7 | 0.3 |
+| 0.6 | 1.25 | 0.375 | 1.4 | **0** |
+| 1 | 1 | 0.3 | 1 | **0** |
+
+</div>
+
+Ridge divides, so a weight gets smaller and smaller and never arrives at 0. Lasso subtracts, so a small weight
+arrives at 0 and stays there. These are the numbers of the second playground.
+
+### 6. Why the inputs must be scaled
+
+The size of a weight depends on the units of its input. If a length is given in millimetres, its weight is
+1,000 times smaller than if the same length is given in metres. The penalty would punish the weight "in metres"
+much harder, for no good reason. After scaling, all inputs have the same spread, and the penalty is fair.
+
+## Settings that matter
+
+Remember the two kinds of numbers. Parameters are learned by the computer. Hyperparameters are chosen by you.
+
+<div class="table-scroll">
+
+| Name | Kind | What it does | Too small | Too big |
+| --- | --- | --- | --- | --- |
+| Weights $w_j$ and intercept $b$ | Parameters (learned) | The shape and the height of the curve. | — | — |
+| Alpha | Hyperparameter (you choose) | The strength of the penalty. [Try the slider](#alpha-slider). | The penalty does nothing. The model overfits. | All weights go towards 0. The model underfits. |
+| Kind of penalty | Hyperparameter (you choose) | Ridge shrinks. Lasso also sets weights to 0. | — | — |
+| Share of lasso, `l1_ratio` | Hyperparameter (elastic net only) | How much of the penalty is lasso. | Behaves like ridge: no weights at 0. | Behaves like lasso. |
+
+</div>
+
+The lesson on hyperparameter tuning shows how to find a good alpha.
+
+## Code from scratch (NumPy)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the code**
+
+- Part 2 builds the nine columns of a degree 9 curve and scales each one. The intercept is the average of the
+  answers, and it is taken away from `y_train` before fitting. So the penalty never touches it.
+- `fit_ridge` is one line of maths. `Z.T @ Z` and `Z.T @ target` are the same pieces as in ordinary least
+  squares. The only new part is `alpha * np.eye(9)`: alpha, added nine times, once for each weight.
+- `soft_threshold` is the heart of lasso. It pulls a number towards 0 by `amount`, and it returns exactly 0 when
+  the number is small.
+- `fit_lasso` improves one weight at a time. For weight $j$ it asks: how well does column $j$ explain what the
+  other columns leave over? Then it applies `soft_threshold`. It repeats this until no weight moves any more.
+
+**Reading the output**
+
+- **No penalty:** training loss 0.68, test loss 852.37. The size of the weights is 2,390.98.
+- **Ridge with alpha 0.01:** the training loss rises a little, to 2.03. The test loss falls to 12.04. The weights
+  are about 80 times smaller.
+- **Ridge with alpha 100:** too strong. The test loss is 92.67. The weights are tiny (0.89), but none is 0.
+- **Lasso with alpha 0.1:** nearly as good as ridge (14.52), with 5 of the 9 weights at exactly 0.
+- **Lasso with alpha 1:** 7 weights are 0. The last line shows them: only the first and the ninth weight are
+  left.
+
+## Code with a library (scikit-learn)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the code**
+
+- `curve_model` joins four steps in a pipeline. `MinMaxScaler` squeezes x into −1 to 1. `PolynomialFeatures`
+  makes the nine powers. `StandardScaler` scales every column. The last step is the linear model.
+- `Ridge(alpha=0.01)`, `Lasso(alpha=0.1)` and `ElasticNet(alpha=1.0, l1_ratio=0.5)` are used exactly like
+  `LinearRegression`.
+- `max_iter` and `tol` tell lasso to keep improving until it has really finished. With the default values it
+  stops earlier and prints a warning for this data.
+- `model[-1].coef_` holds the weights of the last step.
+
+**Reading the output**
+
+- The numbers are the same as in the from-scratch output. Only the test loss without a penalty differs in its
+  last digits (852.37 and 852.46). With weights in the thousands, the tiniest rounding difference becomes
+  visible. This is one more sign that such a model cannot be trusted.
+- Elastic net with alpha 1 lies between the others: 6 weights are 0.
+
+## Common mistakes and when it fails
+
+- **Not scaling the inputs.** Then the penalty depends on the units of the inputs. Always scale first. A
+  pipeline does it for you.
+- **Choosing alpha with the training loss.** The training loss is always lowest for alpha = 0. Choose alpha with
+  data that was kept aside, or with cross-validation.
+- **Comparing alpha between ridge and lasso.** In scikit-learn they are defined in different ways. An alpha of 1
+  is a weak penalty for ridge and a strong one for lasso on the same data.
+- **An alpha that is far too large.** All weights are close to 0 and the model predicts almost the same value
+  for every input. If the training loss is high too, lower alpha.
+- **Reading too much into which weights lasso keeps.** When two inputs are almost copies of each other, lasso
+  keeps one and drops the other, almost at random. A dropped input is not proven to be useless. Elastic net is
+  steadier here.
+- **Penalising the intercept.** The intercept is not a weight on an input. Libraries leave it out of the penalty.
+  If you write the method yourself, do the same.
+- **Expecting a penalty to fix everything.** A penalty calms an overfitted model. It cannot help a model that is
+  too simple for the pattern.

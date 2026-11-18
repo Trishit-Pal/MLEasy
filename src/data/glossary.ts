@@ -376,6 +376,22 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Extrapolation',
     meaning: 'Predicting for an input that lies outside the range of the data the model learned from. Such predictions are much less reliable.',
   },
+  penalty: {
+    term: 'Penalty',
+    meaning: 'An extra cost that is added to the loss. Here it grows with the size of the weights, so the model prefers small weights.',
+  },
+  regularization: {
+    term: 'Regularization',
+    meaning: 'Any way of holding a model back so that it does not overfit. The most common way is a penalty on big weights.',
+  },
+  lasso: {
+    term: 'Lasso',
+    meaning: 'Linear regression with a penalty on the sizes of the weights. It makes weights smaller and sets some of them to exactly 0.',
+  },
+  'elastic-net': {
+    term: 'Elastic net',
+    meaning: 'Linear regression with a mix of the ridge penalty and the lasso penalty.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

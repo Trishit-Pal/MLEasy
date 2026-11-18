@@ -1,0 +1,4 @@
+Predicted score for 6 hours of study: 76.9
+An email with 6 links and 5 exclamation marks is: spam
+An email with 1 link and 1 exclamation mark is:   normal
+Group found for each customer: [1 1 1 0 0 0]

@@ -324,6 +324,26 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Seed',
     meaning: 'A starting number for a random number maker. The same seed always gives the same "random" numbers, so results can be repeated.',
   },
+  'machine-learning': {
+    term: 'Machine learning',
+    meaning: 'A way to make a computer do a task by showing it examples, so that it finds the rule by itself, instead of writing the rule by hand.',
+  },
+  example: {
+    term: 'Example',
+    meaning: 'One item of the data: one house, one email, one student. It has inputs, and often the right answer too.',
+  },
+  supervised: {
+    term: 'Supervised learning',
+    meaning: 'Learning from examples that come with the right answer. The model learns to give the answer for new inputs.',
+  },
+  unsupervised: {
+    term: 'Unsupervised learning',
+    meaning: 'Learning from examples that have no answers. The model looks for structure in the data, such as groups.',
+  },
+  clustering: {
+    term: 'Clustering',
+    meaning: 'A task where the model finds groups of similar examples by itself, without being told which groups exist.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

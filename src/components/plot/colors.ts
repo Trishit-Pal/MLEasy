@@ -28,6 +28,22 @@ export function viridis(t: number): [number, number, number] {
   return [0, 1, 2].map((c) => Math.round(from[c] + (to[c] - from[c]) * mix)) as [number, number, number];
 }
 
+// The series colours as plain numbers, for painting areas of a graph by group (the same order as --s0 to --s5).
+const CLASS_COLORS: [number, number, number][] = [
+  [0, 114, 178],
+  [213, 94, 0],
+  [0, 158, 115],
+  [204, 121, 167],
+  [176, 124, 0],
+  [85, 94, 107],
+];
+
+/** The colour of group number `index` as [red, green, blue]. Numbers past the palette wrap around. */
+export function classColor(index: number): [number, number, number] {
+  const safe = Number.isInteger(index) && index >= 0 ? index % CLASS_COLORS.length : 0;
+  return CLASS_COLORS[safe];
+}
+
 /**
  * Which of `bands` colour bands a value belongs to (0 = lowest). Drawing in bands
  * makes a colour map read like a contour map. 'log' gives more bands to small values,

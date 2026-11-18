@@ -1,0 +1,308 @@
+---
+title: What is machine learning?
+oneLine: Instead of writing rules by hand, we show the computer examples and let it find the rule itself.
+readFirst: []
+summary:
+  useWhen:
+    - A task is easy to show with examples but hard to describe with exact rules, such as recognising a face or spam.
+    - You have many examples of the task, ideally with the right answers.
+    - The rules would change over time, and a model can simply be trained again on new examples.
+  strengths:
+    - Finds patterns that are too complicated or too many for a person to write down.
+    - Gets better when it is given more good examples.
+    - The same methods work for very different problems - prices, emails, pictures, customers.
+  weaknesses:
+    - It can only learn what is in its examples. Bad or one-sided data gives a bad model.
+    - It finds patterns, not reasons. It cannot explain why two things go together.
+    - It makes mistakes, so its answers must be checked before they are trusted.
+  keySettings:
+    - name: The data
+      note: The examples you train on matter more than anything else.
+    - name: The kind of task
+      note: Predict a number, choose a group, or find groups. This decides which models can be used.
+quiz:
+  - q: What is the main difference between normal programming and machine learning?
+    options:
+      - Machine learning does not use a computer.
+      - In normal programming a person writes the rules. In machine learning the computer finds the rules from examples.
+      - Machine learning is always more exact.
+      - Normal programming cannot use numbers.
+    answer: 1
+    why: A machine learning model is not told the rule. It is shown examples with their answers and works out a rule that fits them.
+  - q: You want to predict the price of a house from its size. Which kind of task is this?
+    options:
+      - Classification, because houses are a group.
+      - Clustering, because prices are similar.
+      - Regression, because the answer is a number.
+      - None of them.
+    answer: 2
+    why: When the answer is a number that can be bigger or smaller, the task is regression.
+  - q: You want to decide if an email is spam or not spam. Which kind of task is this?
+    options:
+      - Regression
+      - Classification
+      - Clustering
+      - Scaling
+    answer: 1
+    why: The answer is one of a few fixed groups. Choosing a group is classification.
+  - q: A shop has data about its customers, but no labels. It wants to find groups of similar customers. Which kind of task is this?
+    options:
+      - Regression
+      - Classification
+      - Clustering
+      - Training
+    answer: 2
+    why: There are no right answers to learn from. Finding groups by itself is clustering, a kind of unsupervised learning.
+  - q: What is the difference between a feature and a label?
+    options:
+      - A feature is an input that the model is given. The label is the right answer that it should learn to produce.
+      - They are the same thing.
+      - A label is always a number, and a feature is always a word.
+      - A feature is learned by the model, and a label is chosen by the programmer.
+    answer: 0
+    why: For a house, the size is a feature and the price is the label. The model sees the features and tries to give the label.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - scikit-learn 1.8.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { IntroPlayground } from '../../../playgrounds/IntroPlayground';
+import firstCode from '../../../../python/what-is-ml/first_program.py?raw';
+import firstOutput from '../../../../python/what-is-ml/first_program.out.txt?raw';
+
+## In one line
+
+<Term id="machine-learning">Machine learning</Term> is a way to make a computer do a task by showing it examples.
+The computer finds the rule itself. Nobody writes the rule by hand.
+
+**An everyday example.** How do you teach a child what a cat is? You do not give a list of rules, such as "four
+legs, pointed ears, whiskers". You point at cats and say "cat". After seeing enough cats, the child knows a cat
+when it sees a new one. Machine learning teaches a computer in the same way.
+
+## The idea
+
+**The old way: write the rules.** In normal programming, a person thinks of the rules and writes them down. "If
+the email contains the word 'lottery', mark it as spam." This works for simple tasks. But for many tasks nobody
+can write down good rules. What are the exact rules for recognising a cat in a photo? Or for knowing which
+customers will leave next month?
+
+**The new way: show examples.** In machine learning we collect many examples of the task, together with the
+right answers. We give them to a learning method. It produces a <Term id="model">model</Term>: a rule that fits
+the examples. Then the model can give answers for new cases that it has never seen.
+
+<div class="table-scroll">
+
+| | We give the computer | The computer gives us |
+| --- | --- | --- |
+| **Normal programming** | Rules and data | Answers |
+| **Machine learning** | Data and answers | Rules (the model) |
+
+</div>
+
+**The words you will meet in every lesson**
+
+<div class="table-scroll">
+
+| Word | Meaning | In a house price task |
+| --- | --- | --- |
+| <Term id="example">Example</Term> | One item of the data | One house |
+| <Term id="feature">Feature</Term> | One input of an example | The size, the number of rooms |
+| <Term id="label">Label</Term> | The right answer of an example | The price it was sold for |
+| <Term id="training">Training</Term> | Finding a rule that fits the examples | Finding how price depends on size and rooms |
+| <Term id="prediction">Prediction</Term> | The model's answer for a new case | A price for a house that is not sold yet |
+
+</div>
+
+**Three kinds of task.** Almost every task on this site is one of these three.
+
+1. **Predict a number.** The answer is a number, such as a price, a temperature or a score. This is called
+   <Term id="regression">regression</Term>.
+2. **Choose a group.** The answer is one of a few fixed groups, such as "spam" or "not spam". This is called
+   <Term id="classification">classification</Term>.
+3. **Find groups.** There are no answers. The model looks for groups of similar examples by itself. This is
+   called <Term id="clustering">clustering</Term>.
+
+The first two learn from examples that come with the right answer. This is called
+<Term id="supervised">supervised learning</Term>: the answers "supervise" the learning, like a teacher who marks
+homework. The third has no answers. It is called <Term id="unsupervised">unsupervised learning</Term>.
+
+## Play with it
+
+The same graph shows all three kinds of task. Pick one in **Task**.
+
+<IntroPlayground client:visible />
+
+### Try this
+
+**Predict a number**
+
+1. **The examples and the rule.** Each dot is one example. The model has learned the blue line from the dots.
+   Nobody told it where the line should be.
+2. **Ask about a new input.** Move **New input x**. The pink diamond shows the model's answer. For $x = 5$ it
+   predicts about 4.68.
+3. **Give it a new example.** Click somewhere far above the line. The line moves a little. The model has learned
+   from the new example.
+
+**Choose a group**
+
+4. In **Task**, pick "Choose a group". Now each example belongs to group A (blue circles) or group B (orange
+   squares). The pale colours show which group the model would choose for a point at any place.
+5. **Sort a new point.** Drag the pink diamond from one coloured area into the other. The text under the graph
+   tells which group the model chooses.
+6. **Add examples.** Click to add a few points of group A on the right side. The border between the two areas
+   moves.
+
+**Find groups**
+
+7. In **Task**, pick "Find groups". These points have no group. They are just points.
+8. **Watch it search.** Press **First**, then **Play**. The crosses are the centres of the groups. They start at
+   bad places. At every step each point joins its nearest centre, and each centre moves to the middle of its
+   points. After a few steps nothing changes any more.
+9. **A different number of groups.** Set **Number of groups to look for** to 2, and then to 4. The model always
+   finds the number of groups you ask for, even when the data really has three.
+
+## How it works, step by step
+
+Every machine learning project follows the same steps. The other lessons on this site explain each of them.
+
+1. **Collect examples.** Gather data about the task, with the right answers if there are any.
+2. **Prepare the data.** Turn everything into numbers and bring the inputs to a similar size.
+3. **Split the data.** Keep some examples aside. They are used later to check the model.
+4. **Choose a kind of model.** For example a straight line, or a decision tree.
+5. **Train.** The learning method finds the settings of the model that fit the training examples best.
+6. **Check.** Measure how good the model is on the examples that were kept aside.
+7. **Use it.** Give the model new cases and use its answers. Keep watching if it still works well.
+
+## The math, one step at a time
+
+This first lesson needs only three small ideas. All later lessons build on them.
+
+### 1. A model is a rule with adjustable numbers
+
+$$
+\hat{y} = f(x)
+$$
+
+<div class="in-words">
+
+**In words:** the prediction is what the rule $f$ gives when the input $x$ goes in.
+
+</div>
+
+$x$ is the input, $\hat{y}$ ("y hat") is the prediction, and $f$ is the model. The simplest model is a straight
+line:
+
+$$
+\hat{y} = w\,x + b
+$$
+
+The numbers $w$ and $b$ can be changed. Different values give a different line. Numbers like these are called
+<Term id="parameter">parameters</Term>.
+
+**With numbers.** In the playground, the model learned $w = 0.77$ and $b = 0.82$. For the input $x = 5$ it
+predicts $0.77 \times 5 + 0.82 = 4.67$.
+
+### 2. Learning means making the mistakes small
+
+For each example, compare the prediction $\hat{y}$ with the right answer $y$. The difference is the
+<Term id="error">error</Term>. One number that sums up all the errors is called the
+<Term id="loss">loss</Term>.
+
+<div class="callout">
+
+Training = finding the parameters that make the loss as small as possible.
+
+</div>
+
+**With numbers.** Three examples have the right answers 2, 4 and 6. A model predicts 3, 4 and 4. The errors are
+$1$, $0$ and $-2$. If we square them and take the average, the loss is $(1 + 0 + 4) \div 3 = 1.67$. Another model
+predicts 2, 4 and 5. Its loss is $(0 + 0 + 1) \div 3 = 0.33$. The second model is better.
+
+### 3. Choosing a group by the nearest centre
+
+The model in "Choose a group" is very simple. It remembers the centre of each group: the average place of the
+group's examples. A new point gets the group whose centre is closest.
+
+The distance between two points is
+
+$$
+d = \sqrt{(x_1 - x_2)^2 + (y_1 - y_2)^2}
+$$
+
+<div class="in-words">
+
+**In words:** take the difference from left to right and the difference from bottom to top. Square both, add
+them, and take the square root.
+
+</div>
+
+**With numbers.** The centre of group A is at $(2, 2)$ and the centre of group B is at $(6, 5)$. A new point is
+at $(3, 3)$.
+
+- Distance to A: $\sqrt{(3 - 2)^2 + (3 - 2)^2} = \sqrt{1 + 1} = 1.41$
+- Distance to B: $\sqrt{(3 - 6)^2 + (3 - 5)^2} = \sqrt{9 + 4} = 3.61$
+
+The point is closer to the centre of A. The model puts it in group A.
+
+The method in "Find groups" uses the same idea, but it has to find the centres by itself. It is called k-means,
+and it has its own lesson later.
+
+## Settings that matter
+
+<div class="table-scroll">
+
+| Choice | Why it matters |
+| --- | --- |
+| The kind of task | Predicting a number, choosing a group and finding groups need different models and are judged in different ways. |
+| The examples | A model can only be as good as its data. More examples help. Wrong or one-sided examples hurt. |
+| The features | The model can only use what it is given. A house price model without the size of the house cannot be good. |
+| The kind of model | Simple models are easy to understand. Flexible models can learn more, but they need more data. |
+
+</div>
+
+## Code: a first program (scikit-learn)
+
+scikit-learn is the most used Python library for machine learning. This program does all three kinds of task,
+each in three lines.
+
+<CodeBlock code={firstCode} output={firstOutput} title="first_program.py" />
+
+**Reading the code**
+
+Look at how similar the three parts are. Almost every model in scikit-learn is used in the same three steps:
+
+1. **Make the model:** `LinearRegression()`, `NearestCentroid()`, `KMeans(...)`.
+2. **Train it:** `fit(inputs, answers)`. For clustering there are no answers, so it is `fit(inputs)`.
+3. **Use it:** `predict(new inputs)`.
+
+Some details:
+
+- The inputs are always a table with one row for each example and one column for each feature. That is why
+  `hours` is written with double brackets, `[[1], [2], ...]`: five rows with one column.
+- `NearestCentroid` is the "nearest centre" model from the playground. "Centroid" is another word for centre.
+- `KMeans(n_clusters=2)` looks for 2 groups. `random_state=0` makes its random start the same on every run.
+
+**Reading the output**
+
+- The scores of the five students go up by about 8 points for each hour. For 6 hours the model predicts 76.9.
+- The email with 6 links and 5 exclamation marks is close to the spam examples, so it is called spam.
+- The model found two groups of customers: the first three and the last three. It calls them group 1 and group
+  0. The numbers are only names. Nothing says which group is "better".
+
+## Common mistakes and when it fails
+
+- **Thinking the model understands.** A model finds patterns in numbers. It does not know what a house or an
+  email is.
+- **Bad data in, bad model out.** If the examples are wrong, too few, or all of one kind, the model learns the
+  wrong rule. Most of the real work in machine learning is getting good data.
+- **Checking the model on the examples it learned from.** A model can look perfect on its training examples and
+  fail on new ones. Always check on examples that were kept aside.
+- **Mixing up the kinds of task.** If the answer is a number, it is regression. If the answer is a group, it is
+  classification. Using the wrong kind gives results that make no sense.
+- **Expecting a pattern to be a cause.** A model may find that people who buy umbrellas also buy boots. It
+  cannot know that rain is the reason for both.
+- **Using machine learning when a simple rule is enough.** If you can write the rule in one line, write the
+  rule.

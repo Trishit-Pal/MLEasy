@@ -17,6 +17,7 @@ const LESSONS = [
   '/topics/starter/vectors-and-matrices/',
   '/topics/starter/probability-basics/',
   '/topics/starter/numpy-basics/',
+  '/topics/starter/what-is-ml/',
 ];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
@@ -456,6 +457,42 @@ test.describe('NumPy basics lesson', () => {
     await expect(playground.locator('.playground-readout')).toContainText('[11  5  7  8  7]');
     await first.fill('');
     await expect(playground.locator('.playground-readout')).toContainText('[2 5 7 8 7]');
+    await expect(playground).not.toContainText('NaN');
+  });
+});
+
+test.describe('what is machine learning lesson', () => {
+  const url = '/topics/starter/what-is-ml/';
+
+  test('predict a number: the answer follows the chosen input, and a click adds an example', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const readout = playground.locator('.playground-readout');
+    await expect(readout).toHaveText('For the new input x = 5, the model predicts y = 4.68.');
+    await playground.locator('#input-slider-input').fill('8');
+    await expect(readout).toContainText('x = 8, the model predicts y = 6.99');
+
+    const before = await playground.locator('.plot2d-box .plot-point').count();
+    const frame = (await playground.locator('.plot-frame').first().boundingBox())!;
+    await page.mouse.click(frame.x + frame.width * 0.2, frame.y + frame.height * 0.1);
+    await expect(playground.locator('.plot2d-box .plot-point')).toHaveCount(before + 1);
+  });
+
+  test('choose a group: the graph is coloured by group and the dragged point is sorted', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    await playground.getByLabel('Task', { exact: true }).selectOption('group');
+    await expect(playground.locator('canvas.plot-heat')).toBeVisible();
+    await expect(playground.locator('.playground-readout')).toContainText('The model puts it in that group.');
+  });
+
+  test('find groups: k-means can be played back and the number of groups changed', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    await playground.getByLabel('Task', { exact: true }).selectOption('clusters');
+    const label = playground.locator('.playback-label');
+    await expect(label).toHaveText('Step 6 of 6 · the groups no longer change');
+    await playground.getByRole('button', { name: 'First', exact: true }).click();
+    await expect(label).toHaveText('Step 0 of 6');
+    await playground.locator('#groups-slider-input').fill('4');
+    await expect(playground.locator('.plot2d-box .plot-point')).toHaveCount(36 + 4);
     await expect(playground).not.toContainText('NaN');
   });
 });

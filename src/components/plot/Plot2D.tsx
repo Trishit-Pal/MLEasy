@@ -1,7 +1,7 @@
 import { scaleLinear } from 'd3-scale';
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import type { Point } from '../../ml/linearRegression';
-import { bandIndex, viridis } from './colors';
+import { bandIndex, classColor, viridis } from './colors';
 import { clamp, clipLineToBox, nearestPointIndex, type Domain } from './geometry';
 
 export type PointShape = 'circle' | 'diamond' | 'square' | 'triangle' | 'cross';
@@ -29,8 +29,12 @@ export type PlotPath = {
 export type PlotArrow = { id: string; from: Point; to: Point; series: number; label?: string };
 /** An upright bar that stands on the line y = 0: centred on x, `width` wide and `height` tall (in graph units). */
 export type PlotBar = { x: number; width: number; height: number; series: number; faint?: boolean };
-/** Heights shown as colour. values[row][column]; row 0 is the bottom of the graph. */
-export type PlotHeatmap = { values: number[][]; scale?: 'linear' | 'log'; bands?: number };
+/**
+ * A grid of values shown as colour. values[row][column]; row 0 is the bottom of the graph.
+ * kind 'heights' (the default): the values are heights, drawn dark (low) to yellow (high).
+ * kind 'classes': the values are group numbers, and each cell gets a pale tint of its group's colour.
+ */
+export type PlotHeatmap = { values: number[][]; scale?: 'linear' | 'log'; bands?: number; kind?: 'heights' | 'classes' };
 
 type Props = {
   xDomain: Domain;
@@ -64,6 +68,7 @@ const POINT_RADIUS = 5.5;
 const HIT_RADIUS = 16; // invisible, bigger target so a finger can grab a point
 const DEFAULT_BANDS = 14;
 const ARROW_HEAD_PX = 11;
+const CLASS_TINT_ALPHA = 70; // out of 255
 
 /** Follows the real pixel size of the box, so text in the graph stays readable at any width. */
 function useBoxSize(ref: React.RefObject<HTMLDivElement | null>) {
@@ -170,15 +175,17 @@ export function Plot2D(props: Props) {
     const max = Math.max(...finite);
     const bands = heatmap.bands ?? DEFAULT_BANDS;
     const image = context.createImageData(cols, rows);
+    const isClasses = heatmap.kind === 'classes';
     for (let row = 0; row < rows; row++) {
       for (let col = 0; col < cols; col++) {
-        const band = bandIndex(heatmap.values[row][col], min, max, bands, heatmap.scale ?? 'linear');
-        const [r, g, b] = viridis(band / Math.max(1, bands - 1));
+        const value = heatmap.values[row][col];
+        const band = bandIndex(value, min, max, bands, heatmap.scale ?? 'linear');
+        const [r, g, b] = isClasses ? classColor(value) : viridis(band / Math.max(1, bands - 1));
         const offset = ((rows - 1 - row) * cols + col) * 4; // row 0 is the bottom of the graph
         image.data[offset] = r;
         image.data[offset + 1] = g;
         image.data[offset + 2] = b;
-        image.data[offset + 3] = 255;
+        image.data[offset + 3] = isClasses ? CLASS_TINT_ALPHA : 255; // a pale tint lets the page background show through
       }
     }
     context.putImageData(image, 0, 0);

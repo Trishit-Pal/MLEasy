@@ -85,7 +85,7 @@ def classes():
     xor_X = rng.uniform(-1, 1, size=(60, 2))
     xor_X += 0.15 * np.sign(xor_X)                       # a small gap between the four corners
     xor_y = ((xor_X[:, 0] > 0) != (xor_X[:, 1] > 0)).astype(int)
-    three_X, three_y = make_blobs(n_samples=75, centers=[[-3, -2], [3, -2], [0, 3]], cluster_std=1.1, random_state=5)
+    three_X, three_y = make_blobs(n_samples=75, centers=[[-3, -2], [3, -2], [0, 3]], cluster_std=1.4, random_state=5)   # wide enough to overlap a little
     return {
         "blobs": {"label": "Two separate groups", "points": _rows(blobs_X, blobs_y)},
         "overlap": {"label": "Two groups that overlap", "points": _rows(overlap_X, overlap_y)},

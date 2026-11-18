@@ -304,7 +304,19 @@ def classification():
     passed = np.array([p["label"] for p in pass_fail])
     one_input = LogisticRegression(**exact).fit(hours, passed)
 
+    X3, y3 = table("three")
+    three = LogisticRegression(**exact).fit(X3, y3)
+    chances3 = three.predict_proba(X3)
+    probes = [[5.0, 5.0], [2.0, 2.0], [8.0, 2.0], [5.0, 8.0], [4.0, 4.0], [6.0, 3.0]]
+    softmax = {
+        "loss": float(-np.mean(np.log(chances3[np.arange(len(y3)), y3]))),
+        "accuracy": float(three.score(X3, y3)),
+        "probes": probes,
+        "chances": [[float(v) for v in row] for row in three.predict_proba(probes)],
+    }
+
     return {
+        "softmax": softmax,
         "logistic": {
             "overlap": {"w": [float(v) for v in two_inputs.coef_[0]], "b": float(two_inputs.intercept_[0]), "loss": log_loss,
                         "at_5_5": float(two_inputs.predict_proba([[5.0, 5.0]])[0, 1])},

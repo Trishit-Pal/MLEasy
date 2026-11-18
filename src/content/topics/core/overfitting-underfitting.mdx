@@ -1,0 +1,332 @@
+---
+title: Overfitting and underfitting
+oneLine: A model that is too simple misses the pattern. A model that is too flexible learns the noise. The best one is in between.
+readFirst:
+  - regression/linear-regression
+  - core/train-test-split
+summary:
+  useWhen:
+    - Always. Every model can be too simple or too flexible, so this is checked for every model you train.
+    - You have to choose how flexible a model should be, for example the degree of a curve or the depth of a tree.
+    - The model does well on the data it learned from, and badly on new data.
+  strengths:
+    - Comparing training loss with test loss tells you at once which of the two problems you have.
+    - The same idea works for every kind of model on this site.
+    - More training data is a reliable cure for overfitting.
+  weaknesses:
+    - The training loss alone cannot show overfitting. You must keep test data aside.
+    - The best amount of flexibility depends on the data, so it has to be found by trying.
+    - With very little data, even a simple model can overfit.
+  keySettings:
+    - name: Flexibility of the model
+      note: Here it is the degree of the curve. Too low underfits. Too high overfits.
+    - name: Number of training points
+      note: More points let a flexible model be used safely.
+quiz:
+  - q: A model has a high loss on the training data and a high loss on the test data. What is the problem?
+    options:
+      - Overfitting
+      - Underfitting
+      - Nothing, this is normal
+      - Too much training data
+    answer: 1
+    why: The model is too simple to follow the pattern, so it is wrong everywhere. That is underfitting.
+  - q: A model has a very low loss on the training data and a very high loss on the test data. What is the problem?
+    options:
+      - Underfitting
+      - The test data is wrong
+      - Overfitting
+      - The learning rate is too small
+    answer: 2
+    why: The model learned the training points by heart, with their noise. It does not work on new points. That is overfitting.
+  - q: You make the model more and more flexible. What happens to the training loss?
+    options:
+      - It keeps going down, or stays the same.
+      - It goes down and then up.
+      - It keeps going up.
+      - It does not change.
+    answer: 0
+    why: A more flexible curve can always follow the training points at least as well as a simpler one. This is why the training loss cannot be used to choose the model.
+  - q: Which loss should you use to choose how flexible the model should be?
+    options:
+      - The training loss
+      - The loss on data that the model did not learn from
+      - The loss at the first step
+      - The sum of both losses
+    answer: 1
+    why: Only data the model has never seen can show how it will do on new data.
+  - q: Your model overfits, and you cannot make it simpler. What else helps?
+    options:
+      - Train on fewer points.
+      - Train on more points.
+      - Remove the test data.
+      - Use a higher degree.
+    answer: 1
+    why: With more training points, the noise of single points matters less, and the curve has less freedom to chase it.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - scikit-learn 1.8.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { OverfittingPlayground } from '../../../playgrounds/OverfittingPlayground';
+import scratchCode from '../../../../python/overfitting-underfitting/scratch.py?raw';
+import scratchOutput from '../../../../python/overfitting-underfitting/scratch.out.txt?raw';
+import libraryCode from '../../../../python/overfitting-underfitting/library.py?raw';
+import libraryOutput from '../../../../python/overfitting-underfitting/library.out.txt?raw';
+
+## In one line
+
+A <Term id="model">model</Term> that is too simple misses the pattern in the data. A model that is too flexible
+learns the random <Term id="noise">noise</Term> as well. A good model is in between.
+
+**An everyday example.** Three students prepare for an exam with a book of old exam questions.
+
+- The first student reads only the chapter titles. In the exam he cannot answer the old questions or the new
+  ones. He learned **too little**.
+- The second student learns every old question and its answer by heart, word for word. He can repeat them
+  perfectly. But the exam has new questions, and he fails. He **memorised** and did not understand.
+- The third student uses the old questions to understand the ideas. She makes a few mistakes on the old
+  questions, and she also does well on the new ones.
+
+The first student is <Term id="underfitting">underfitting</Term>. The second is
+<Term id="overfitting">overfitting</Term>. We want models like the third student.
+
+## The idea
+
+Data has two parts mixed together:
+
+- **the pattern**: the real rule behind the data, which will also be true for new data, and
+- **the noise**: random ups and downs that belong only to these exact points.
+
+A model should learn the pattern and ignore the noise. How well it can do this depends on how **flexible** it is.
+
+In this lesson the model is a curve. Its flexibility is its <Term id="degree">degree</Term>. Degree 1 is a
+straight line. Degree 2 can bend once. A curve of degree 9 can bend many times.
+
+**Too simple: underfitting.** A straight line cannot follow a wave. It is far from the points, on the data it
+learned from and on new data.
+
+**Too flexible: overfitting.** A curve of a very high degree can bend so much that it passes through almost every
+point it learned from. It follows the noise too. Between those points it swings wildly, so on new points it is
+badly wrong.
+
+**How can we tell?** The model cannot be judged on the points it learned from. A model that memorises looks
+perfect there. So before training we put some points aside:
+
+- the <Term id="training-data">training data</Term>: the model learns from these, and
+- the <Term id="test-data">test data</Term>: the model never sees these while it learns. We use them afterwards,
+  like new exam questions.
+
+Then we compare two numbers: the <Term id="loss">loss</Term> on the training data and the loss on the test data.
+
+<div class="table-scroll">
+
+| Training loss | Test loss | What it means |
+| --- | --- | --- |
+| High | High | **Underfitting.** The model is too simple. |
+| Low | Low | **About right.** |
+| Very low | High | **Overfitting.** The model is too flexible. |
+
+</div>
+
+A model that does well on new data is said to <Term id="generalize">generalize</Term> well. That is the real goal
+of machine learning.
+
+## Play with it
+
+The round dots are training points. The curve is fitted to them. The orange triangles are test points. The curve
+never sees them. The graph starts with a straight line (degree 1).
+
+<OverfittingPlayground client:visible />
+
+### Try this
+
+1. **Too simple.** Look at the straight line. The points follow a wave, and the line cannot. Both losses are
+   high: the training loss is 37.4 and the test loss is 58.6.
+2. **Better.** Move the **Degree** slider to 3. The curve now follows the wave. The training loss falls to 6.04
+   and the test loss to 13.3.
+3. **The best.** Move the degree to 5. The test loss is 9.74, the lowest of all degrees.
+4. **Too flexible.** Move the degree to 9. The curve bends to reach every training point, and swings far away
+   between them. The training loss is only 1.95. But the test loss is about 1,120.
+5. **Much too flexible.** Move the degree to 12. The training loss is 1.02, the best so far. The test loss is
+   in the millions. The curve is useless for new points.
+6. **Look at the second graph.** The training loss goes down all the way. The test loss goes down and then up.
+   The best degree is at the bottom of the test loss curve.
+7. **More data helps.** Keep the degree at 9 and move **Number of training points** to 30. The wild swings are
+   gone. The test loss falls from about 1,120 to 10.6.
+8. **Too few points.** Set the number of training points to 5 and the degree to 12. The curve passes exactly
+   through all 5 points: the training loss is 0. It has learned them by heart.
+9. **See the real pattern.** Tick **Show the real pattern**. This is the wave the data was made from. A good
+   model stays close to it. Press **New split** to try other training and test points.
+
+## How it works, step by step
+
+1. **Split the data.** Put some points aside as test data. The rest is training data.
+2. **Pick a flexibility.** Here: choose the degree of the curve.
+3. **Train.** Fit the curve to the training points only.
+4. **Measure twice.** Work out the loss on the training points, and the loss on the test points.
+5. **Repeat** numbers 2 to 4 for other degrees.
+6. **Choose** the degree with the lowest test loss.
+
+## The math, one step at a time
+
+### 1. Curves of different degrees
+
+A straight line is $\hat{y} = w_1 x + b$. A curve adds higher powers of $x$:
+
+$$
+\hat{y} = b + w_1 x + w_2 x^2 + w_3 x^3 + \dots + w_d x^d
+$$
+
+<div class="in-words">
+
+**In words:** the prediction is a sum of the input, the input squared, the input to the power of three, and so
+on. Each power has its own weight.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $x$ | The input. |
+| $\hat{y}$ | The prediction of the curve. |
+| $d$ | The degree: the highest power of $x$ that is used. |
+| $b,\ w_1,\ \dots,\ w_d$ | The <Term id="parameter">parameters</Term>. A curve of degree $d$ has $d + 1$ of them. |
+
+</div>
+
+More parameters mean more freedom to bend. Degree 1 has 2 parameters. Degree 9 has 10.
+
+### 2. The two losses
+
+Both use the mean squared error from the linear regression lesson. Only the points are different.
+
+$$
+L_{\text{train}} = \frac{1}{n_{\text{train}}} \sum_{\text{training points}} (\hat{y}_i - y_i)^2
+\qquad\qquad
+L_{\text{test}} = \frac{1}{n_{\text{test}}} \sum_{\text{test points}} (\hat{y}_i - y_i)^2
+$$
+
+<div class="in-words">
+
+**In words:** the training loss is the average squared error on the training points. The test loss is the
+average squared error on the test points.
+
+</div>
+
+The curve is chosen to make $L_{\text{train}}$ small. $L_{\text{test}}$ is never used for fitting. It is only
+measured afterwards.
+
+### 3. Why the training loss always goes down
+
+A curve of degree 4 can do everything a curve of degree 3 can do: it only has to set $w_4 = 0$. So the best curve
+of degree 4 is at least as close to the training points as the best curve of degree 3. The same is true for every
+step up.
+
+This means: **the training loss can only go down, or stay the same, when the degree goes up.** It can never warn
+you that the model has become too flexible.
+
+### 4. Enough parameters to memorise
+
+Two points can always be joined by a straight line (degree 1). Three points can always be joined by a curve of
+degree 2. In general:
+
+<div class="callout">
+
+$n$ points can always be hit exactly by a curve of degree $n - 1$.
+
+</div>
+
+So with 5 training points, a curve of degree 4 has a training loss of exactly 0. It has not learned anything
+about the pattern. It has only stored the 5 points. This is overfitting in its purest form. (It is also why the
+playground does not allow a degree above the number of training points minus 1: a higher degree has no single
+answer.)
+
+### 5. The numbers from the playground
+
+With 15 training points:
+
+<div class="table-scroll">
+
+| Degree | Training loss | Test loss | Verdict |
+| --- | --- | --- | --- |
+| 1 | 37.40 | 58.63 | Too simple. Both are high. |
+| 3 | 6.04 | 13.29 | About right. |
+| 5 | 5.64 | 9.74 | The best: the lowest test loss. |
+| 9 | 1.95 | 1,122 | Too flexible. |
+| 12 | 1.02 | several million | Much too flexible. |
+
+</div>
+
+Read the training loss column from top to bottom: it only falls. Read the test loss column: it falls, and then it
+explodes. The difference between the two columns is the sign of overfitting. A small difference is normal. A
+large one means the model has memorised.
+
+## Settings that matter
+
+<div class="table-scroll">
+
+| Name | Kind | What it does | Too small | Too big |
+| --- | --- | --- | --- | --- |
+| Degree (flexibility) | <Term id="hyperparameter">Hyperparameter</Term> (you choose) | How much the curve can bend. [Try the slider](#degree-slider). | Underfitting. The model misses the pattern. | Overfitting. The model follows the noise. |
+| Number of training points | Decided by your data | How much the model can learn from. [Try the slider](#train-slider). | Even a simple model overfits. | No harm. More data is almost always better. |
+
+</div>
+
+Every kind of model has its own flexibility setting. For a decision tree it is the depth of the tree. For a
+neural network it is the number of units. The idea in this lesson is the same for all of them.
+
+## Code from scratch (NumPy)
+
+The code fits curves of degree 1, 3 and 9 to 20 training points, and measures them on 20 test points.
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="overfitting_from_scratch.py" />
+
+**Reading the code**
+
+- **Part 1** makes the data and splits it: the first 20 points for training, the last 20 for testing.
+- `np.vander(x_train, degree + 1)` makes a table with one column for each power of $x$. For degree 3 the columns
+  are $x^3$, $x^2$, $x$ and $1$.
+- `np.linalg.lstsq` finds the weights that bring the curve as close as possible to the **training** points.
+  ("lstsq" is short for "least squares".)
+- `table_test @ coefficients` gives the predictions for the test points. The sign `@` multiplies a table by a
+  list of weights.
+
+**Reading the output**
+
+- **Degree 1** is bad on both: 25.80 and 55.35. Underfitting.
+- **Degree 3** is good on both: 5.77 and 14.62.
+- **Degree 9** has the best training loss, 1.54, and by far the worst test loss, 385.48. Overfitting.
+
+(These numbers differ from the playground, because the code uses a different split of the same data.)
+
+## Code with a library (scikit-learn)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="overfitting_with_sklearn.py" />
+
+**Reading the code**
+
+- `PolynomialFeatures(degree)` makes the powers of $x$. It does the job of `np.vander`.
+- `LinearRegression()` then fits a weight to each power.
+- `make_pipeline` joins the two into one model, so that `fit` and `predict` do both things in the right order.
+- `mean_squared_error` works out the loss.
+
+The numbers are the same as in the from-scratch output.
+
+## Common mistakes and when it fails
+
+- **Judging a model by its training loss.** A training loss near zero looks like success, but it may be
+  memorising. Always look at the loss on data the model did not learn from.
+- **No test data.** Without it you cannot see overfitting at all. Put test data aside before you train.
+- **Using the test data again and again to choose the model.** If you try a hundred models and keep the one that
+  is best on the test data, you have fitted the test data too. The lesson on train/test split and
+  cross-validation shows the fix.
+- **Thinking a more flexible model is always better.** It is only better while the test loss still falls.
+- **Too little data.** With a handful of points, almost every model overfits. Collect more data, or use a
+  simpler model.
+- **Blaming the model when the data is noisy.** No model can predict noise. The test loss cannot go below the
+  size of the noise in the data.

@@ -148,6 +148,34 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Epoch',
     meaning: 'One full pass over all the training examples.',
   },
+  underfitting: {
+    term: 'Underfitting',
+    meaning: 'The model is too simple. It cannot follow the pattern in the data, so it is wrong even on the examples it learned from.',
+  },
+  overfitting: {
+    term: 'Overfitting',
+    meaning: 'The model is too flexible. It learns the training examples by heart, with their random noise, and is wrong on new examples.',
+  },
+  'training-data': {
+    term: 'Training data',
+    meaning: 'The examples that the model learns from.',
+  },
+  'test-data': {
+    term: 'Test data',
+    meaning: 'Examples that are kept away from the model while it learns. They are used afterwards to check how good the model is on new data.',
+  },
+  noise: {
+    term: 'Noise',
+    meaning: 'Random ups and downs in the data that do not belong to the real pattern. Measuring mistakes and luck are noise.',
+  },
+  generalize: {
+    term: 'Generalize',
+    meaning: 'To work well on new examples, not only on the examples used for learning.',
+  },
+  degree: {
+    term: 'Degree',
+    meaning: 'The highest power of x in a curve. Degree 1 is a straight line. Degree 2 has one bend. A higher degree can bend more often.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

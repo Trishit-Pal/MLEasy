@@ -1,0 +1,4 @@
+degree   training loss   test loss
+   1           25.80       55.35
+   3            5.77       14.62
+   9            1.54      385.48

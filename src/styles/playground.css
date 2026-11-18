@@ -485,3 +485,15 @@
   min-height: 9rem;
   max-height: 14rem;
 }
+
+/* ---------- Overfitting playground ---------- */
+.plot-medium .plot2d-box {
+  aspect-ratio: 16 / 6;
+  max-height: 17rem;
+}
+.plot-legend-train {
+  fill: var(--c-point);
+}
+.plot-legend-test {
+  fill: var(--s1);
+}

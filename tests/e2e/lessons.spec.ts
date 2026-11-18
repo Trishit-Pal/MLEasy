@@ -8,6 +8,7 @@ const LESSONS = [
   '/topics/optimization/adam/',
   '/topics/optimization/learning-rate-schedules/',
   '/topics/optimization/stochastic-gradient-descent/',
+  '/topics/core/overfitting-underfitting/',
 ];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
@@ -137,6 +138,36 @@ test.describe('stochastic gradient descent lesson', () => {
     const playground = await openPlayground(page, url);
     await playground.locator('#lr-slider-input').fill('1.1');
     await expect(playground.locator('.playground-message')).toContainText('blew up. Try a smaller learning rate.');
+    await expect(playground).not.toContainText('NaN');
+  });
+});
+
+test.describe('overfitting and underfitting lesson', () => {
+  const url = '/topics/core/overfitting-underfitting/';
+
+  test('the degree slider moves from "too simple" to "about right" to "too flexible"', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const readout = playground.locator('.playground-readout');
+    await expect(readout).toContainText('Degree 1 · training loss = 37.4 · test loss = 58.6');
+    await expect(readout).toContainText('Too simple (underfitting)');
+
+    await playground.locator('#degree-slider-input').fill('5');
+    await expect(readout).toContainText('test loss = 9.74');
+    await expect(readout).toContainText('About right');
+
+    await playground.locator('#degree-slider-input').fill('9');
+    await expect(readout).toContainText('training loss = 1.95 · test loss = 1120');
+    await expect(readout).toContainText('Too flexible (overfitting)');
+  });
+
+  test('a degree too high for the number of points is cut down and the page says so (Review Focus 3)', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    await playground.locator('#train-slider-input').fill('5');
+    await playground.locator('#degree-slider-input').fill('12');
+    await expect(playground.locator('.playground-message')).toHaveText(
+      'With 5 training points the degree cannot be higher than 4, so degree 4 is used.',
+    );
+    await expect(playground.locator('.playground-readout')).toContainText('Degree 4 · training loss = 0.000');
     await expect(playground).not.toContainText('NaN');
   });
 });

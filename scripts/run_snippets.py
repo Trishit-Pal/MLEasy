@@ -1,11 +1,13 @@
 """Runs the Python snippets shown on the site and saves what they print.
 
-    .venv/Scripts/python scripts/run_snippets.py           run every snippet, save its output next to it
-    .venv/Scripts/python scripts/run_snippets.py --check   run again and fail if anything changed or disagrees
+    node scripts/py.mjs scripts/run_snippets.py                 run every snippet, save its output next to it
+    node scripts/py.mjs scripts/run_snippets.py --check         run again and fail if anything changed or disagrees
+    node scripts/py.mjs scripts/run_snippets.py gradient-descent   only the folders whose name contains this text
 
 The site shows the saved *.out.txt files, so the output on a page always comes from a real run.
-Each topic folder python/<topic>/ holds scratch.py, library.py and check.py.
-check.py must define check(scratch_globals, library_globals) and assert that the results agree.
+Each topic folder python/<topic>/ holds one or more snippet files (usually scratch.py and library.py).
+An optional check.py defines check(results), where results maps each file name without ".py"
+to the variables that file left behind. It must assert that the from-scratch and library answers agree.
 """
 import contextlib
 import importlib.util
@@ -19,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SNIPPETS = ROOT / "python"
-SCRIPT_NAMES = ("scratch.py", "library.py")
+NOT_SNIPPET_FOLDERS = {"datasets"}
 NUMBER = re.compile(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?")
 RELATIVE_TOLERANCE = 1e-6
 ABSOLUTE_TOLERANCE = 1e-9
@@ -46,23 +48,30 @@ def final_globals(script: Path) -> dict:
         return runpy.run_path(str(script))
 
 
-def agreement_check(folder: Path) -> None:
-    spec = importlib.util.spec_from_file_location(f"check_{folder.name}", folder / "check.py")
+def agreement_check(folder: Path, scripts: list[Path]) -> None:
+    check_file = folder / "check.py"
+    if not check_file.exists():
+        return
+    spec = importlib.util.spec_from_file_location(f"check_{folder.name.replace('-', '_')}", check_file)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
-    module.check(final_globals(folder / "scratch.py"), final_globals(folder / "library.py"))
+    module.check({script.stem: final_globals(script) for script in scripts})
 
 
 def main() -> int:
     is_check = "--check" in sys.argv
+    wanted = [arg for arg in sys.argv[1:] if not arg.startswith("--")]
     problems = []
-    folders = sorted(f for f in SNIPPETS.iterdir() if (f / "scratch.py").exists())
+    folders = sorted(
+        f for f in SNIPPETS.iterdir()
+        if f.is_dir() and f.name not in NOT_SNIPPET_FOLDERS and (not wanted or any(text in f.name for text in wanted))
+    )
 
     for folder in folders:
         problems_before = len(problems)
+        scripts = sorted(s for s in folder.glob("*.py") if s.name != "check.py")
         try:
-            for name in SCRIPT_NAMES:
-                script = folder / name
+            for script in scripts:
                 saved_path = script.with_suffix(".out.txt")
                 fresh = run(script)
                 if not is_check:
@@ -70,8 +79,8 @@ def main() -> int:
                 elif not saved_path.exists():
                     problems.append(f"{saved_path.relative_to(ROOT)} is missing. Run without --check first.")
                 elif not same_output(saved_path.read_text(encoding="utf-8"), fresh):
-                    problems.append(f"{saved_path.relative_to(ROOT)} does not match a fresh run of {name}.")
-            agreement_check(folder)
+                    problems.append(f"{saved_path.relative_to(ROOT)} does not match a fresh run of {script.name}.")
+            agreement_check(folder, scripts)
             if len(problems) == problems_before:
                 print(f"OK {folder.name}")
         except (AssertionError, RuntimeError) as error:

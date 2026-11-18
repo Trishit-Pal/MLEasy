@@ -14,6 +14,10 @@ type Props = {
   path?: { x: number[]; y: number[]; z: number[] };
   /** one highlighted spot, for example the current step */
   marker?: { x: number; y: number; z: number };
+  /** several coloured paths (for example one per optimizer); each gets a dot at its last point */
+  paths?: { x: number[]; y: number[]; z: number[]; series: number; name: string }[];
+  /** 'log' draws the height on a log scale, for surfaces whose heights span a huge range */
+  zScale?: 'linear' | 'log';
   /** still picture shown when the device cannot draw 3D */
   fallbackSrc: string;
   fallbackAlt: string;
@@ -47,10 +51,13 @@ function cssColor(name: string): string {
  * because browsers only allow a few live 3D graphs at a time.
  */
 export function Surface3D(props: Props) {
-  const { x, y, z, xLabel, yLabel, zLabel, ariaLabel, path, marker, fallbackSrc, fallbackAlt, height = DEFAULT_HEIGHT } = props;
+  const { x, y, z, xLabel, yLabel, zLabel, ariaLabel, path, marker, paths, zScale = 'linear' } = props;
+  const { fallbackSrc, fallbackAlt, height = DEFAULT_HEIGHT } = props;
   const boxRef = useRef<HTMLDivElement>(null);
   const plotRef = useRef<HTMLDivElement>(null);
   const plotly = useRef<PlotlyApi | null>(null);
+  const camera = useRef<object | null>(null); // the angle the viewer turned the graph to
+  const isListening = useRef(false);
   const [status, setStatus] = useState<Status>('waiting');
   const [isNear, setIsNear] = useState(false);
   const [isNarrow, setIsNarrow] = useState(false);
@@ -80,6 +87,7 @@ export function Surface3D(props: Props) {
     let cancelled = false;
     if (!wants3D) {
       if (plotly.current && plotRef.current) plotly.current.purge(plotRef.current);
+      isListening.current = false; // purge also removes the camera listener
       if (status === 'ready') setStatus('waiting');
       return;
     }
@@ -144,6 +152,31 @@ export function Surface3D(props: Props) {
         hovertemplate: hover,
       });
     }
+    for (const item of paths ?? []) {
+      if (item.x.length === 0) continue;
+      const color = cssColor(`--s${item.series}`);
+      const last = item.x.length - 1;
+      const named = `${item.name}<br>${hover}`;
+      traces.push({ type: 'scatter3d', mode: 'lines', x: item.x, y: item.y, z: item.z, line: { color, width: 7 }, hovertemplate: named });
+      traces.push({
+        type: 'scatter3d',
+        mode: 'markers',
+        x: [item.x[last]],
+        y: [item.y[last]],
+        z: [item.z[last]],
+        marker: { color, size: 6, line: { color: text, width: 2 } },
+        hovertemplate: named,
+      });
+    }
+
+    const element = plotRef.current as HTMLDivElement & { on?(event: string, handler: (change: Record<string, unknown>) => void): void };
+    const scene: Record<string, unknown> = {
+      xaxis: axis(xLabel),
+      yaxis: axis(yLabel),
+      zaxis: { ...axis(zLabel), type: zScale },
+      aspectmode: 'cube',
+    };
+    if (camera.current) scene.camera = camera.current; // put back the angle the viewer chose before the graph was freed
 
     plotly.current
       .react(
@@ -156,7 +189,7 @@ export function Surface3D(props: Props) {
           font: { color: text, family: 'system-ui, sans-serif', size: 13 },
           showlegend: false,
           uirevision: 'keep-camera', // rotating the graph is not undone when the numbers change
-          scene: { xaxis: axis(xLabel), yaxis: axis(yLabel), zaxis: axis(zLabel), aspectmode: 'cube' },
+          scene,
         },
         {
           displaylogo: false,
@@ -165,8 +198,16 @@ export function Surface3D(props: Props) {
           modeBarButtonsToRemove: ['toImage'],
         },
       )
+      .then(() => {
+        if (isListening.current || !element.on) return;
+        isListening.current = true;
+        // remember the camera, so the angle survives when the graph is freed off screen and loaded again
+        element.on('plotly_relayout', (change) => {
+          if (change['scene.camera']) camera.current = change['scene.camera'] as object;
+        });
+      })
       .catch(() => setStatus('still'));
-  }, [status, theme, x, y, z, path, marker, xLabel, yLabel, zLabel]);
+  }, [status, theme, x, y, z, path, marker, paths, zScale, xLabel, yLabel, zLabel]);
 
   // Free the 3D graph when the component goes away.
   useEffect(() => {

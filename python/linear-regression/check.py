@@ -6,8 +6,9 @@ TOLERANCE = 1e-3
 FIXTURE = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "linear-regression.json"
 
 
-def check(scratch: dict, library: dict) -> None:
-    """`scratch` and `library` are the variables left behind by scratch.py and library.py."""
+def check(results: dict) -> None:
+    """`results` maps each snippet's file name to the variables it left behind."""
+    scratch, library = results["scratch"], results["library"]
     model = library["model"]
     assert abs(scratch["w"] - model.coef_[0]) < TOLERANCE, "from-scratch slope differs from scikit-learn"
     assert abs(scratch["b"] - model.intercept_) < TOLERANCE, "from-scratch intercept differs from scikit-learn"

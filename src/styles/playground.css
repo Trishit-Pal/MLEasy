@@ -176,6 +176,7 @@
   border-color: var(--accent);
 }
 .playback-label {
+  margin: 0;
   grid-column: 1 / -1;
   font-family: var(--mono);
   font-size: 0.9rem;
@@ -378,4 +379,81 @@
 }
 .csv-error[hidden] {
   display: none;
+}
+
+/* ---------- Colour map, paths, arrows and coloured series (Milestone 2) ---------- */
+.plot2d-box {
+  position: relative;
+}
+.plot-heat {
+  position: absolute;
+  border-radius: 2px;
+  opacity: 0.92;
+}
+.plot2d-box svg {
+  position: relative; /* above the colour map */
+}
+
+.series-0 { --series: var(--s0); }
+.series-1 { --series: var(--s1); }
+.series-2 { --series: var(--s2); }
+.series-3 { --series: var(--s3); }
+.series-4 { --series: var(--s4); }
+.series-5 { --series: var(--s5); }
+
+.plot-path-line,
+.plot-path-halo {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.plot-path-line {
+  stroke: var(--series);
+  stroke-width: calc(2.75px * var(--stroke-scale));
+}
+.plot-path.is-thin .plot-path-line {
+  stroke-width: calc(1.5px * var(--stroke-scale));
+}
+.plot-path-halo {
+  stroke: #ffffff;
+  stroke-opacity: 0.85;
+  stroke-width: calc(5.5px * var(--stroke-scale));
+}
+.plot-path-head {
+  fill: var(--series);
+  stroke: #ffffff;
+  stroke-width: 2;
+}
+/* each series also has its own dash pattern, so colour is never the only difference */
+.series-1 .plot-path-line { stroke-dasharray: 9 5; }
+.series-2 .plot-path-line { stroke-dasharray: 2 5; }
+.series-3 .plot-path-line { stroke-dasharray: 12 4 2 4; }
+.series-4 .plot-path-line { stroke-dasharray: 16 6; }
+.series-5 .plot-path-line { stroke-dasharray: 5 3; }
+
+.plot-arrow line {
+  stroke: var(--series);
+  stroke-width: calc(3px * var(--stroke-scale));
+  stroke-linecap: round;
+}
+.plot-arrow polygon {
+  fill: var(--series);
+}
+.plot-arrow-label {
+  fill: var(--series);
+  font-size: 14px;
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 4px;
+}
+
+.plot-point[class*='series-'] .plot-mark {
+  fill: var(--series);
+}
+.plot-mark--cross {
+  fill: none !important;
+  stroke: var(--series, var(--c-point)) !important;
+  stroke-width: 3px !important;
+  stroke-linecap: round;
 }

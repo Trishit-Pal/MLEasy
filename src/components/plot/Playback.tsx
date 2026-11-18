@@ -83,7 +83,8 @@ export function Playback({ length, index, onIndex, stepLabel }: Props) {
         disabled={last === 0}
         onChange={(event) => go(Number(event.target.value))}
       />
-      <output className="playback-label">{stepLabel ? stepLabel(index) : `Step ${index} of ${last}`}</output>
+      {/* a plain paragraph, not <output>: a live region that changes 20 times a second floods screen readers */}
+      <p className="playback-label">{stepLabel ? stepLabel(index) : `Step ${index} of ${last}`}</p>
     </div>
   );
 }

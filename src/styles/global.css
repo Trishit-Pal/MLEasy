@@ -20,6 +20,13 @@
   --c-warn: #d55e00;
   --c-ghost: #6b7280;
   --c-grid: #dfe3ea;
+  /* series colours for graphs with several lines (Okabe-Ito) */
+  --s0: #0072b2;
+  --s1: #d55e00;
+  --s2: #009e73;
+  --s3: #cc79a7;
+  --s4: #b07c00;
+  --s5: #555e6b;
 
   --stroke-scale: 1;
   --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -49,6 +56,12 @@
   --c-warn: #ff9a4d;
   --c-ghost: #9aa3b2;
   --c-grid: #2c333f;
+  --s0: #56b4e9;
+  --s1: #ff9a4d;
+  --s2: #3ed6a8;
+  --s3: #eba6cd;
+  --s4: #f0c24b;
+  --s5: #c8ced8;
   color-scheme: dark;
 }
 

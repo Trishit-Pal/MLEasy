@@ -7,7 +7,7 @@ import { Slider } from '../components/plot/Slider';
 import { Surface3D } from '../components/plot/Surface3D';
 import { OPTIMIZER_LABELS, SCHEDULE_LABELS, type Hyper, type ScheduleId } from '../ml/optimizers';
 import { SURFACES, type SurfaceId } from '../ml/surfaces';
-import { computeRuns, heightGrid, initialState, reduce, view, type Control, type OptimizerConfig } from './optimizerState';
+import { computeRuns, heightGrid, initialState, reachedLabel, reduce, view, type Control, type OptimizerConfig } from './optimizerState';
 
 const MAP_COLUMNS = 140;
 const MAP_ROWS = 90;
@@ -150,7 +150,7 @@ export function OptimizerPlayground(config: OptimizerConfig) {
                     </label>
                   </th>
                   <td>{row ? short(row.valueNow) : '—'}</td>
-                  <td>{!row ? '—' : row.diverged ? 'blew up' : row.reachedAt === null ? 'not reached' : `${row.reachedAt} steps`}</td>
+                  <td>{row ? reachedLabel(row.reachedAt, row.diverged) : '—'}</td>
                 </tr>
               );
             })}

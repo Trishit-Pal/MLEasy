@@ -8,7 +8,6 @@ import { Surface3D } from '../components/plot/Surface3D';
 import { B_DOMAIN, INITIAL, POINT_COUNT, W_DOMAIN, computeRuns, lossMap, reduce, view } from './sgdState';
 
 const START_MARKER = [{ x: 0, y: 0, shape: 'square' as const }];
-const START_LOSS = 1; // on scaled data the loss of the flat starting line is exactly 1
 
 /** Three walkers fit the same line: with all the points, with a mini-batch, and with one point per step. */
 export function SgdPlayground() {
@@ -116,7 +115,7 @@ export function SgdPlayground() {
       <div className="plot-small">
         <Plot2D
           xDomain={[0, state.updates]}
-          yDomain={[0, START_LOSS * 1.1]}
+          yDomain={[0, shown.lossTop]}
           xLabel="update"
           yLabel="loss"
           ariaLabel="Graph of the loss of each walker after every update"

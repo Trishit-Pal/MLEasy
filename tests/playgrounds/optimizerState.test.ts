@@ -5,6 +5,7 @@ import {
   computeRuns,
   heightGrid,
   initialState,
+  reachedLabel,
   reduce,
   view,
   type Action,
@@ -190,5 +191,15 @@ describe('height grid for the colour map', () => {
     expect(grid[0][0]).toBe(SURFACES.valley.f({ x: -5, y: -2.5 }));
     expect(grid[2][4]).toBe(SURFACES.valley.f({ x: 5, y: 2.5 }));
     expect(grid[1][2]).toBe(0); // the middle of the valley
+  });
+});
+
+describe('the "almost at the bottom after" text', () => {
+  test('is correct English for 0 steps, 1 step and many steps', () => {
+    expect(reachedLabel(0, false)).toBe('at the start');
+    expect(reachedLabel(1, false)).toBe('1 step');
+    expect(reachedLabel(7, false)).toBe('7 steps');
+    expect(reachedLabel(null, false)).toBe('not reached');
+    expect(reachedLabel(3, true)).toBe('blew up');
   });
 });

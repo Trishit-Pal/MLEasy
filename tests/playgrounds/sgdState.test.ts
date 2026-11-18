@@ -114,3 +114,29 @@ describe('the loss map', () => {
     expect(B_DOMAIN[0]).toBeLessThan(0);
   });
 });
+
+describe('the top of the loss graph', () => {
+  const highest = (state: State) => Math.max(...computeRuns(state).flatMap(({ run }) => run.losses.filter(Number.isFinite)));
+
+  test('with the first settings it sits just above the starting loss of 1', () => {
+    // one walker climbs a hair above its starting loss (1.004), so the top is a little above 1.1
+    expect(show(INITIAL).lossTop).toBeGreaterThanOrEqual(1.1);
+    expect(show(INITIAL).lossTop).toBeLessThan(1.2);
+  });
+
+  test('a bigger learning rate makes the one-point walker jump above 1, and the graph grows to show it', () => {
+    const state = after({ type: 'setLearningRate', learningRate: 0.3 });
+    expect(highest(state)).toBeGreaterThan(1.1);
+    expect(show(state).lossTop).toBeGreaterThanOrEqual(highest(state));
+  });
+
+  test('a run that blows up does not flatten the other curves: the graph never grows past 3', () => {
+    const state = after({ type: 'setLearningRate', learningRate: 1.1 });
+    expect(show(state).lossTop).toBeLessThanOrEqual(3);
+  });
+
+  test('the top does not move while the playback runs', () => {
+    const state = after({ type: 'setLearningRate', learningRate: 0.3 });
+    expect(show(reduce(state, { type: 'setStepIndex', i: 0 })).lossTop).toBe(show(state).lossTop);
+  });
+});

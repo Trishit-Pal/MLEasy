@@ -127,3 +127,20 @@ describe('learning rate schedules', () => {
     expect(cosine.path[1]).toEqual(constant.path[1]); // the first step uses the base rate in both
   });
 });
+
+describe('step decay halves the learning rate at most 3 times, whatever the number of steps', () => {
+  test('for every run length from 1 to 500 the last rate is never below one eighth of the first', () => {
+    for (let total = 1; total <= 500; total++) {
+      expect(learningRateAt('step', 1, total - 1, total), `total ${total}`).toBeGreaterThanOrEqual(0.125);
+    }
+  });
+
+  test('a run of 100 steps halves after each quarter', () => {
+    expect([0, 24, 25, 50, 75, 99].map((step) => learningRateAt('step', 1, step, 100))).toEqual([1, 1, 0.5, 0.25, 0.125, 0.125]);
+  });
+
+  test('a run of 50 steps halves at steps 13, 25 and 38 and not a fourth time', () => {
+    const rates = Array.from({ length: 50 }, (_, step) => learningRateAt('step', 1, step, 50));
+    expect(rates.filter((rate, step) => step > 0 && rate < rates[step - 1])).toHaveLength(3);
+  });
+});

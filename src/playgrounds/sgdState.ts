@@ -90,6 +90,9 @@ export function lossMap(columns: number, rows: number): PlotHeatmap & { w: numbe
 
 export type Row = { id: MethodId; label: string; series: number; lossNow: number; pointsSeen: number; diverged: boolean };
 
+export const START_LOSS = 1; // on scaled data the loss of the flat starting line is exactly 1
+const MAX_LOSS_TOP = 3;
+
 export type View = {
   stepIndex: number;
   lastStep: number;
@@ -99,6 +102,8 @@ export type View = {
   lossCurves: PlotPath[];
   paths3d: { x: number[]; y: number[]; z: number[]; series: number; name: string }[];
   rows: Row[];
+  /** the top of the loss graph: above the highest loss of any walk, but never so high that the curves go flat */
+  lossTop: number;
   message: PlaygroundMessage | null;
 };
 
@@ -134,5 +139,9 @@ export function view(state: State, runs: Runs = computeRuns(state)): View {
       ? { tone: 'warning', text: `The steps got too big and ${listNames(blownUp)} blew up. Try a smaller learning rate.` }
       : null;
 
-  return { stepIndex, lastStep, paths, lossCurves, paths3d, rows, message };
+  // from the whole runs, not only the steps shown so far, so that the graph does not jump during playback
+  const highest = Math.max(START_LOSS, ...runs.flatMap(({ run }) => run.losses.filter(Number.isFinite)));
+  const lossTop = Math.min(MAX_LOSS_TOP, highest * 1.1);
+
+  return { stepIndex, lastStep, paths, lossCurves, paths3d, rows, lossTop, message };
 }

@@ -14,6 +14,7 @@ const LESSONS = [
   '/topics/core/feature-scaling/',
   '/topics/core/hyperparameter-tuning/',
   '/topics/starter/slopes-derivatives-gradients/',
+  '/topics/starter/vectors-and-matrices/',
 ];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
@@ -354,4 +355,34 @@ test.describe('before the page scripts have run, on a phone', () => {
       expect(sticksOut).toBe(false);
     });
   }
+});
+
+test.describe('vectors and matrices lesson', () => {
+  const url = '/topics/starter/vectors-and-matrices/';
+
+  test('shows the sum, the dot product and the angle of the two vectors', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const readout = playground.locator('.playground-readout');
+    await expect(readout).toContainText('a = (3, 1), length 3.16');
+    await expect(readout).toContainText('a + b = (4, 3.5)');
+    await expect(readout).toContainText('a · b = 3 × 1 + 1 × 2.5 = 5.5');
+    await expect(readout).toContainText('point roughly the same way');
+    await expect(playground.locator('.plot-arrow')).toHaveCount(3);
+  });
+
+  test('a matrix moves the shape, and a flat matrix is explained', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    await playground.getByLabel('Show', { exact: true }).selectOption('matrix');
+    const readout = playground.locator('.playground-readout');
+    await playground.getByLabel('Matrix', { exact: true }).selectOption('scale');
+    await expect(readout).toContainText('(1, 0) goes to (2, 0)');
+    await expect(readout).toContainText('Areas become 4 times as big.');
+
+    await playground.getByLabel('Matrix', { exact: true }).selectOption('squash');
+    await expect(readout).toContainText('squashes the whole shape onto one line');
+
+    await playground.locator('#cell-01-slider-input').fill('0.3');
+    await expect(playground.getByLabel('Matrix', { exact: true })).toHaveValue('custom');
+    await expect(playground).not.toContainText('NaN');
+  });
 });

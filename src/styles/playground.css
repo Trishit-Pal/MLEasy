@@ -582,3 +582,10 @@
   max-width: 30rem;
   max-height: none;
 }
+
+/* ---------- Square graph (vectors and matrices) ---------- */
+.plot-square .plot2d-box {
+  aspect-ratio: 1 / 1;
+  max-width: 36rem;
+  margin-inline: auto;
+}

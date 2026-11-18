@@ -260,6 +260,26 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Partial derivative',
     meaning: 'The slope for one input of a function that has several inputs, while all the other inputs stay still.',
   },
+  vector: {
+    term: 'Vector',
+    meaning: 'An ordered list of numbers. One example of the data, with all its inputs, is a vector. A vector with two numbers can be drawn as an arrow.',
+  },
+  matrix: {
+    term: 'Matrix',
+    meaning: 'A table of numbers with rows and columns. A whole dataset is a matrix: one row for each example, one column for each input.',
+  },
+  'dot-product': {
+    term: 'Dot product',
+    meaning: 'A way to multiply two vectors. Multiply the matching numbers, then add the results. The answer is one number.',
+  },
+  transpose: {
+    term: 'Transpose',
+    meaning: 'A matrix turned on its side: its rows become columns and its columns become rows.',
+  },
+  shape: {
+    term: 'Shape',
+    meaning: 'The size of a matrix: its number of rows and its number of columns. A matrix with 3 rows and 2 columns has the shape (3, 2).',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

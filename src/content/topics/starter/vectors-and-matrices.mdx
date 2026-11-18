@@ -1,0 +1,365 @@
+---
+title: Vectors and matrices
+oneLine: A vector is a list of numbers. A matrix is a table of numbers. Machine learning stores its data and does its sums with them.
+readFirst: []
+summary:
+  useWhen:
+    - Always. Every dataset is a matrix, every example is a vector, and every model does its sums with them.
+    - You see a formula with bold letters or with the sign for the dot product and want to read it.
+    - You want code that works on all the examples at once, without loops.
+  strengths:
+    - One short formula can describe a calculation on millions of numbers.
+    - Computers are very fast at vector and matrix sums.
+    - The same few operations appear in every algorithm, so they are worth learning once.
+  weaknesses:
+    - The shapes must fit. A sum with shapes that do not fit gives an error.
+    - Matrix multiplication is not like normal multiplication. The order matters.
+    - Pictures only work for two or three numbers. Real data has many more, and must be imagined.
+  keySettings:
+    - name: Shape
+      note: The number of rows and columns. Check the shapes first whenever a calculation fails.
+    - name: Order
+      note: A times B is usually not the same as B times A.
+quiz:
+  - q: What is the dot product of (1, 2, 3) and (4, 5, 6)?
+    options:
+      - "(5, 7, 9)"
+      - "32"
+      - "(4, 10, 18)"
+      - "21"
+    answer: 1
+    why: Multiply the matching numbers and add them up - 1×4 + 2×5 + 3×6 = 4 + 10 + 18 = 32.
+  - q: What is the length of the vector (3, 4)?
+    options:
+      - "7"
+      - "12"
+      - "5"
+      - "25"
+    answer: 2
+    why: Square each number, add, and take the square root - √(9 + 16) = √25 = 5.
+  - q: A dataset has 100 houses and 3 inputs for each house. What is the shape of its matrix?
+    options:
+      - "(3, 100)"
+      - "(100, 3)"
+      - "(300, 1)"
+      - "(103, 1)"
+    answer: 1
+    why: One row for each example and one column for each input - 100 rows and 3 columns.
+  - q: A matrix has 3 rows and 2 columns. You multiply it by a vector of 2 weights. What do you get?
+    options:
+      - A vector with 3 numbers, one for each row.
+      - A vector with 2 numbers.
+      - A matrix with 3 rows and 2 columns.
+      - One number.
+    answer: 0
+    why: Each row is multiplied with the weights by a dot product, which gives one number. Three rows give three numbers - one prediction for each example.
+  - q: The dot product of two arrows is zero. What does that tell you?
+    options:
+      - They have the same length.
+      - They point the same way.
+      - They are at a right angle to each other.
+      - One of them must be zero.
+    answer: 2
+    why: The dot product is positive when arrows point roughly the same way, negative when they point opposite ways, and zero when they are at a right angle.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { VectorPlayground } from '../../../playgrounds/VectorPlayground';
+import scratchCode from '../../../../python/vectors-and-matrices/scratch.py?raw';
+import scratchOutput from '../../../../python/vectors-and-matrices/scratch.out.txt?raw';
+import libraryCode from '../../../../python/vectors-and-matrices/library.py?raw';
+import libraryOutput from '../../../../python/vectors-and-matrices/library.out.txt?raw';
+
+## In one line
+
+A <Term id="vector">vector</Term> is an ordered list of numbers. A <Term id="matrix">matrix</Term> is a table of
+numbers. Machine learning keeps its data in them and does its calculations with them.
+
+**An everyday example.** A shopping list says: 2 apples, 1 bread, 3 eggs. Written as numbers it is the list
+$(2, 1, 3)$. That is a vector. Now write the shopping lists of five families under each other. You get a table
+with five rows and three columns. That is a matrix.
+
+## The idea
+
+**A vector describes one thing.** Take a house that has 3 rooms, is 80 square metres large and is 10 years old.
+As a vector it is $(3, 80, 10)$. Each number is one <Term id="feature">feature</Term> of the house. The order
+matters: the first number is always the rooms.
+
+**A matrix describes many things.** Put the vectors of 100 houses under each other. This gives a matrix with 100
+rows and 3 columns: one row for each house, one column for each feature. Every
+<Term id="dataset">dataset</Term> on this site has this form.
+
+**A vector with two numbers can be drawn.** The vector $(3, 1)$ is an arrow that goes 3 to the right and 1 up.
+Pictures like this help to understand what the operations do. Real data has many more than two numbers. The
+rules are exactly the same; we just cannot draw it.
+
+**The most important operation: the dot product.** Multiply the matching numbers of two vectors, and add the
+results. You get one number.
+
+Why is it so important? Look at the rule of a linear model with three inputs:
+
+<div class="callout">
+
+prediction = $w_1 x_1 + w_2 x_2 + w_3 x_3 + b$
+
+</div>
+
+The first three parts are a dot product: the vector of weights with the vector of inputs. So a prediction is
+"a dot product, plus the intercept". Almost every model on this site contains dot products.
+
+**A matrix times a vector does many dot products at once.** If each row of the matrix is one house, and the
+vector holds the weights, the result is one number for every row: the predictions for all the houses, in one
+step.
+
+## Play with it
+
+Two arrows, **a** and **b**, start at the centre. Drag their tips.
+
+<VectorPlayground client:visible />
+
+### Try this
+
+**Two vectors**
+
+1. **Read the numbers.** Arrow a is $(3, 1)$: 3 to the right, 1 up. Arrow b is $(1, 2.5)$.
+2. **Add them.** The green arrow is $a + b = (4, 3.5)$. The thin lines show why: walk along a, then along b, and
+   you arrive at the tip of the green arrow.
+3. **The dot product.** It is $3 \times 1 + 1 \times 2.5 = 5.5$. It is positive, because the arrows point
+   roughly the same way.
+4. **A right angle.** Drag b to $(-1, 3)$. The dot product is $3 \times (-1) + 1 \times 3 = 0$, and the angle is
+   90 degrees.
+5. **Opposite ways.** Drag b to the lower left, for example to $(-3, -1)$. The dot product becomes negative.
+6. **Length.** Drag a to $(3, 4)$. Its length is exactly 5.
+
+**A matrix that moves a shape**
+
+7. In **Show**, pick "A matrix that moves a shape". A matrix can be seen as a machine: it takes every point and
+   moves it to a new place. The thin outline is the letter F before. The thick outline is the F after.
+8. Try the matrices in the **Matrix** list: twice as big, a quarter turn, a mirror.
+9. **Watch the two arrows.** They show where the points $(1, 0)$ and $(0, 1)$ go. These are the two columns of
+   the matrix. They decide what happens to the whole shape.
+10. Pick "Squash flat onto a line". The whole letter ends up on one line. The information about its shape is
+    lost.
+
+## How it works, step by step
+
+**The dot product of two vectors**
+
+1. Check that both vectors have the same number of numbers.
+2. Multiply the first number of one by the first number of the other. Do the same for the second numbers, and so
+   on.
+3. Add all the results.
+
+**A matrix times a vector**
+
+1. Check that the matrix has as many columns as the vector has numbers.
+2. Take the first row of the matrix. Work out its dot product with the vector. This is the first number of the
+   answer.
+3. Do the same for every other row.
+
+## The math, one step at a time
+
+Vectors are often written in bold, like $\mathbf{a}$, or with their numbers in brackets.
+
+### 1. Adding and scaling
+
+$$
+\mathbf{a} + \mathbf{b} = (a_1 + b_1,\ a_2 + b_2)
+\qquad\qquad
+c\,\mathbf{a} = (c\,a_1,\ c\,a_2)
+$$
+
+<div class="in-words">
+
+**In words:** to add two vectors, add the matching numbers. To multiply a vector by a number, multiply each of
+its numbers.
+
+</div>
+
+$a_1$ is the first number of the vector $\mathbf{a}$, and $a_2$ is the second.
+
+**With numbers.** $(3, 1) + (1, 2.5) = (4, 3.5)$. And $2 \times (3, 1) = (6, 2)$: an arrow in the same
+direction, twice as long.
+
+### 2. Length
+
+$$
+\|\mathbf{a}\| = \sqrt{a_1^2 + a_2^2}
+$$
+
+<div class="in-words">
+
+**In words:** square each number, add them, and take the square root.
+
+</div>
+
+The double bars $\|\ \|$ mean "the length of". This is the rule of Pythagoras for a right-angled triangle.
+
+**With numbers.** The length of $(3, 4)$ is $\sqrt{9 + 16} = \sqrt{25} = 5$.
+
+### 3. The dot product
+
+$$
+\mathbf{a} \cdot \mathbf{b} = a_1 b_1 + a_2 b_2 + \dots + a_n b_n
+$$
+
+<div class="in-words">
+
+**In words:** multiply the matching numbers, and add the results.
+
+</div>
+
+$n$ is the number of numbers in each vector. The result of a <Term id="dot-product">dot product</Term> is a
+single number, not a vector.
+
+**With numbers.** $(1, 2, 3) \cdot (4, 5, 6) = 1 \times 4 + 2 \times 5 + 3 \times 6 = 4 + 10 + 18 = 32$.
+
+**What the sign tells us**, for two arrows:
+
+<div class="table-scroll">
+
+| Dot product | The arrows |
+| --- | --- |
+| Positive | point roughly the same way |
+| Zero | are at a right angle |
+| Negative | point roughly opposite ways |
+
+</div>
+
+**The link to machine learning.** A house is $\mathbf{x} = (3, 80, 10)$. The weights are
+$\mathbf{w} = (5, 1, -0.5)$, and the intercept is $b = 20$. The prediction is
+
+$$
+\hat{y} = \mathbf{w} \cdot \mathbf{x} + b = 5 \times 3 + 1 \times 80 + (-0.5) \times 10 + 20 = 15 + 80 - 5 + 20 = 110
+$$
+
+### 4. A matrix and its shape
+
+$$
+X = \begin{pmatrix} 1 & 2 \\ 3 & 4 \\ 5 & 6 \end{pmatrix}
+$$
+
+This matrix has 3 rows and 2 columns. We say its <Term id="shape">shape</Term> is $(3, 2)$: rows first, then
+columns. The number in row 2 and column 1 is 3.
+
+### 5. A matrix times a vector
+
+$$
+X\,\mathbf{w} = \begin{pmatrix} 1 & 2 \\ 3 & 4 \\ 5 & 6 \end{pmatrix} \begin{pmatrix} 10 \\ 1 \end{pmatrix}
+= \begin{pmatrix} 1 \times 10 + 2 \times 1 \\ 3 \times 10 + 4 \times 1 \\ 5 \times 10 + 6 \times 1 \end{pmatrix}
+= \begin{pmatrix} 12 \\ 34 \\ 56 \end{pmatrix}
+$$
+
+<div class="in-words">
+
+**In words:** each row of the matrix gives one number: the dot product of that row with the vector.
+
+</div>
+
+The shapes must fit: the matrix has 2 columns, so the vector must have 2 numbers. The answer has 3 numbers,
+because the matrix has 3 rows.
+
+If each row is one example and $\mathbf{w}$ holds the weights, then $X\,\mathbf{w}$ is the list of predictions
+for all the examples. This is how models work on a whole dataset in one step.
+
+### 6. A matrix times a matrix
+
+$$
+\begin{pmatrix} 1 & 2 \\ 3 & 4 \end{pmatrix} \begin{pmatrix} 5 & 6 \\ 7 & 8 \end{pmatrix}
+= \begin{pmatrix} 1 \times 5 + 2 \times 7 & 1 \times 6 + 2 \times 8 \\ 3 \times 5 + 4 \times 7 & 3 \times 6 + 4 \times 8 \end{pmatrix}
+= \begin{pmatrix} 19 & 22 \\ 43 & 50 \end{pmatrix}
+$$
+
+<div class="in-words">
+
+**In words:** the number in row $i$ and column $j$ of the answer is the dot product of row $i$ of the first
+matrix with column $j$ of the second matrix.
+
+</div>
+
+Two things to remember:
+
+- **The shapes must fit.** The first matrix must have as many columns as the second has rows.
+- **The order matters.** With the two matrices the other way round, the answer is
+  $\begin{pmatrix} 23 & 34 \\ 31 & 46 \end{pmatrix}$, which is different.
+
+### 7. The transpose
+
+$$
+X = \begin{pmatrix} 1 & 2 \\ 3 & 4 \\ 5 & 6 \end{pmatrix}
+\qquad\qquad
+X^\top = \begin{pmatrix} 1 & 3 & 5 \\ 2 & 4 & 6 \end{pmatrix}
+$$
+
+<div class="in-words">
+
+**In words:** the first row becomes the first column, the second row becomes the second column, and so on.
+
+</div>
+
+$X^\top$ is read "X transpose". The <Term id="transpose">transpose</Term> of a matrix with the shape $(3, 2)$
+has the shape $(2, 3)$. It appears in many formulas, mostly to make the shapes fit.
+
+## Settings that matter
+
+There is nothing to tune here. But two things cause most mistakes:
+
+<div class="table-scroll">
+
+| Thing to check | The rule |
+| --- | --- |
+| Shapes for a dot product | Both vectors must have the same number of numbers. |
+| Shapes for matrix times vector | The matrix must have as many columns as the vector has numbers. |
+| Shapes for matrix times matrix | The first must have as many columns as the second has rows. |
+| Order of multiplication | $AB$ and $BA$ are usually different. Keep the order of the formula. |
+
+</div>
+
+## Code from scratch (plain Python)
+
+This code uses plain Python lists and loops, without NumPy, so that every step can be seen.
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="vectors_from_scratch.py" />
+
+**Reading the code**
+
+- A vector is a Python list. A matrix is a list of rows, and each row is a list.
+- `dot` is a loop: multiply the matching numbers and add them to `total`.
+- `length` uses a small trick: the dot product of a vector with itself is the sum of its squares.
+- `matrix_times_vector` is one dot product for each row.
+- `matrix_times_matrix` has two loops: over the rows of the first matrix and over the columns of the second.
+
+**Reading the output**
+
+The numbers are the ones from the math section: $X\,\mathbf{w} = (12, 34, 56)$, and the two matrix products are
+different from each other.
+
+## Code with a library (NumPy)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="vectors_with_numpy.py" />
+
+**Reading the code**
+
+- `np.array` turns a list into a NumPy array.
+- `a + b` adds the matching numbers. No loop is needed.
+- The sign `@` multiplies: a dot product for two vectors, a matrix product for matrices.
+- `np.linalg.norm` gives the length. `X.shape` gives the shape. `X.T` gives the transpose.
+
+The results are the same as from scratch. The NumPy code is much shorter, and on large data it is also hundreds
+of times faster. This is why all later lessons use NumPy.
+
+## Common mistakes and when it fails
+
+- **Shapes that do not fit.** This is the most common error message in machine learning code. Print the shapes
+  of both things, and check them against the rules above.
+- **Using `*` when you mean `@`.** In NumPy, `A * B` multiplies the matching numbers. `A @ B` is the matrix
+  product. They give different results.
+- **Changing the order.** $AB$ is not $BA$.
+- **Mixing up rows and columns.** By agreement, a row is one example and a column is one feature. If a result
+  has the wrong shape, the matrix may need to be transposed.
+- **Thinking of a vector only as an arrow.** The arrow is a picture for two or three numbers. A vector of 500
+  features is still just a list of 500 numbers, and all the rules stay the same.

@@ -521,3 +521,24 @@ test('a square graph stays square on a 1024 x 768 projector in classroom mode, s
     expect(size.height, url).toBeLessThanOrEqual(768 * 0.62);
   }
 });
+
+test('NumPy basics: a negative number can be typed into a box, key by key', async ({ page }) => {
+  await page.goto('/topics/starter/numpy-basics/');
+  const playground = page.locator('.playground').first();
+  await playground.scrollIntoViewIfNeeded();
+  await page.waitForSelector('.playground >> xpath=ancestor::astro-island[not(@ssr)]');
+  const first = playground.getByLabel('a, position 0');
+  await first.click();
+  await first.press('Control+a');
+  await first.press('Delete');
+  await first.pressSequentially('-5');
+  await expect(first).toHaveValue('-5');
+  await expect(playground.locator('.playground-readout')).toContainText('[-3  5  7  8  7]');
+
+  // leaving a box empty or half typed shows the number that is really used
+  await first.press('Control+a');
+  await first.press('Delete');
+  await first.blur();
+  await expect(first).toHaveValue('0');
+  await expect(playground).not.toContainText('NaN');
+});

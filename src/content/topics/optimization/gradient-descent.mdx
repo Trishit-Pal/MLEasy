@@ -1,0 +1,362 @@
+---
+title: Gradient descent
+oneLine: Find the lowest point of a loss by taking many small steps downhill.
+readFirst:
+  - starter/slopes-derivatives-gradients
+summary:
+  useWhen:
+    - You have a loss and you want the parameters that make it as small as possible.
+    - There is no direct formula for the best parameters, which is true for most models.
+    - You want the simplest method, to understand how the others work.
+  strengths:
+    - Very simple. The whole method is one line.
+    - Works for any model whose loss changes smoothly.
+    - Every other optimizer on this site is gradient descent with one extra idea.
+  weaknesses:
+    - Slow in long narrow valleys, where it zig-zags from side to side.
+    - Needs a well-chosen learning rate. Too big blows up. Too small takes very long.
+    - Can stop in a small dip (a local minimum) and never find the lowest point.
+  keySettings:
+    - name: Learning rate
+      note: How big each step is. This is the most important setting.
+    - name: Number of steps
+      note: How long to walk. Stop when the loss no longer gets smaller.
+    - name: Starting point
+      note: Where the walk begins. On a bumpy surface it decides where the walk ends.
+quiz:
+  - q: The gradient at your position points to the north-east. In which direction does gradient descent step?
+    options:
+      - North-east
+      - South-west
+      - North-west
+      - It does not move
+    answer: 1
+    why: The gradient points uphill. Gradient descent wants to go downhill, so it steps the opposite way.
+  - q: The loss is L = w². You are at w = 4 and the learning rate is 0.25. Where are you after one step?
+    options:
+      - w = 3.75
+      - w = 0
+      - w = 2
+      - w = 6
+    answer: 2
+    why: The slope at w = 4 is 2 × 4 = 8. The step is 0.25 × 8 = 2. So the new w is 4 − 2 = 2.
+  - q: The loss goes up at every step and the numbers get huge. What should you change first?
+    options:
+      - Take more steps.
+      - Make the learning rate smaller.
+      - Make the learning rate bigger.
+      - Start at a different point.
+    answer: 1
+    why: A growing loss means every step jumps past the bottom and lands higher than before. Smaller steps fix this.
+  - q: On the bumpy surface, two walks start at different places and stop at different heights. Why?
+    options:
+      - The learning rate changed during the walk.
+      - Each walk rolled into the dip nearest to its start. Gradient descent cannot climb out of a dip.
+      - One of the walks made a mistake.
+      - Gradient descent picks a random direction at each step.
+    answer: 1
+    why: Gradient descent only ever goes down. At the bottom of any dip the gradient is zero, so it stops there, even if a lower dip exists somewhere else.
+  - q: Why does gradient descent zig-zag in a long narrow valley?
+    options:
+      - Because the valley has two minimums.
+      - Because the steps are random.
+      - Because the gradient points mostly across the valley, towards the steep side, and not along it.
+      - Because the learning rate is too small.
+    answer: 2
+    why: The side walls are steep, so the gradient is big across the valley and small along it. Each step jumps to the other wall and moves only a little towards the end of the valley.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - PyTorch 2.15.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { OptimizerPlayground } from '../../../playgrounds/OptimizerPlayground';
+import scratchCode from '../../../../python/gradient-descent/scratch.py?raw';
+import scratchOutput from '../../../../python/gradient-descent/scratch.out.txt?raw';
+import libraryCode from '../../../../python/gradient-descent/library.py?raw';
+import libraryOutput from '../../../../python/gradient-descent/library.out.txt?raw';
+
+## In one line
+
+Gradient descent finds the lowest point of a <Term id="loss">loss</Term>. It starts anywhere, and then takes many
+small steps downhill.
+
+**An everyday example.** You are on a hill in thick fog. You want to reach the bottom of the valley. You cannot see
+far. But you can feel the ground under your feet. So you find the direction in which the ground goes down most
+steeply. You take one small step that way. Then you feel the ground again. You repeat this until the ground is flat.
+
+## The idea
+
+A <Term id="model">model</Term> has numbers inside it, called <Term id="parameter">parameters</Term>. The loss
+says how wrong the model is. Different parameters give a different loss. We want the parameters with the smallest
+loss.
+
+**Think of the loss as a landscape.** Take a model with two parameters. Call them $w_1$ and $w_2$. Every pair of
+values is one place on a map. The loss at that place is the height of the ground there. This landscape is called
+the <Term id="loss-surface">loss surface</Term>. Good parameters are in the valleys. The best parameters are at the
+lowest point, the <Term id="minimum">minimum</Term>.
+
+<figure>
+  <svg viewBox="0 0 420 220" role="img" aria-label="A curve shaped like the letter U. Five dots sit on the curve, each one lower than the one before. Arrows lead from each dot to the next. The steps get shorter near the bottom." style="max-width: 30rem; width: 100%; height: auto;">
+    <line x1="20" y1="195" x2="400" y2="195" stroke="var(--border)" stroke-width="2" />
+    <text x="210" y="214" text-anchor="middle" font-size="13" fill="var(--muted)">parameter w →</text>
+    <text x="14" y="100" text-anchor="middle" font-size="13" fill="var(--muted)" transform="rotate(-90 14 100)">loss →</text>
+    <path class="plot-line plot-line--model" d="M40,20 Q210,350 380,20" />
+    <g class="plot-path series-1">
+      <line class="plot-path-line" x1="62" y1="60" x2="98" y2="113" style="stroke-dasharray: none" />
+      <line class="plot-path-line" x1="98" y1="113" x2="130" y2="146" style="stroke-dasharray: none" />
+      <line class="plot-path-line" x1="130" y1="146" x2="158" y2="166" style="stroke-dasharray: none" />
+      <line class="plot-path-line" x1="158" y1="166" x2="180" y2="177" style="stroke-dasharray: none" />
+    </g>
+    <g class="plot-point">
+      <circle class="plot-mark" cx="62" cy="60" r="6" />
+      <circle class="plot-mark" cx="98" cy="113" r="6" />
+      <circle class="plot-mark" cx="130" cy="146" r="6" />
+      <circle class="plot-mark" cx="158" cy="166" r="6" />
+      <circle class="plot-mark" cx="180" cy="177" r="6" />
+    </g>
+    <text x="72" y="52" font-size="13" fill="var(--text)">start</text>
+    <text x="205" y="170" font-size="13" fill="var(--text)">lowest point</text>
+  </svg>
+  <figcaption>With one parameter, the loss is a curve. Each dot is one step. The steps get shorter as the ground gets flatter.</figcaption>
+</figure>
+
+**Which way is downhill?** The <Term id="gradient">gradient</Term> answers this. The gradient is a small list of
+numbers, one for each parameter. Each number is a slope: it says how fast the loss grows when that parameter grows
+a little. Together, the numbers point in the direction where the ground rises most steeply. So the gradient points
+**uphill**.
+
+We want to go down. So we step in the **opposite** direction of the gradient.
+
+**How far do we step?** That is decided by the <Term id="learning-rate">learning rate</Term>. A small learning
+rate gives small, careful steps. A big learning rate gives big steps.
+
+There is one more nice thing. Where the ground is steep, the gradient is big, so the step is big. Near the bottom
+the ground is almost flat, so the gradient is small and the steps become small by themselves.
+
+A method like this, which changes the parameters step by step to make the loss smaller, is called an
+<Term id="optimizer">optimizer</Term>. Gradient descent is the simplest optimizer. All the other optimizers in this
+section are gradient descent with one extra idea added.
+
+## Play with it
+
+The map shows a loss surface from above. Dark colours are low ground. Yellow is high ground. The square is the
+start. The line is the path of gradient descent.
+
+<OptimizerPlayground
+  optimizers={['gd']}
+  surfaces={['bowl', 'valley', 'bumpy']}
+  controls={['learningRate', 'steps']}
+  defaults={{ learningRate: 0.1, steps: 50 }}
+  client:visible
+/>
+
+### Try this
+
+1. **Watch the walk.** Press **First**, then **Play**. The first steps are long. Near the bottom they become very
+   short.
+2. **Steps that are too small.** Set the **Learning rate** to 0.005. After 50 steps the walk is still far from
+   the bottom. The table says "not reached".
+3. **Start somewhere else.** Click anywhere on the map. In the round bowl, every start leads to the same lowest
+   point.
+4. **A narrow valley.** In **Surface**, pick "Long narrow valley". Set the learning rate to 0.09. The path jumps
+   from one side of the valley to the other. It moves only slowly along the valley.
+5. **Steps that are too big.** In the valley, raise the learning rate to 0.11. Each jump now lands higher than the
+   one before. The walk <Term id="blow-up">blows up</Term>. Press **Back** to watch it happen.
+6. **Bumpy ground.** Press **Reset** and pick "Bumpy ground". The walk stops in a small dip. Click in other places
+   to start again. Different starts end in different dips, and some dips are lower than others.
+
+## How it works, step by step
+
+1. **Start somewhere.** Pick starting values for the parameters. Any values will do.
+2. **Find the gradient.** At the place where you are now, work out the slope for each parameter. This is the
+   gradient. It points uphill.
+3. **Step the other way.** Change each parameter by a small amount against its slope. The amount is the learning
+   rate times the slope.
+4. **Repeat.** Do numbers 2 and 3 again and again.
+5. **Stop.** Stop when the loss almost does not change any more, or after a fixed number of steps. We say the walk
+   has <Term id="converge">converged</Term>.
+
+In the playground, every press of **Next** is one round of numbers 2 and 3.
+
+## The math, one step at a time
+
+### 1. One parameter, small numbers
+
+Take the simplest loss there is: $L = w^2$. Its lowest point is at $w = 0$.
+
+The slope of this curve at any point is $2w$. (The lesson on slopes shows why.) The slope of a curve at one point
+is also called the <Term id="derivative">derivative</Term>.
+
+Start at $w = 4$. Use a learning rate of $0.25$.
+
+<div class="table-scroll">
+
+| Step | $w$ now | Slope $2w$ | Step size $0.25 \times$ slope | New $w$ | New loss $w^2$ |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 4 | 8 | 2 | $4 - 2 = 2$ | 4 |
+| 2 | 2 | 4 | 1 | $2 - 1 = 1$ | 1 |
+| 3 | 1 | 2 | 0.5 | $1 - 0.5 = 0.5$ | 0.25 |
+| 4 | 0.5 | 1 | 0.25 | $0.5 - 0.25 = 0.25$ | 0.0625 |
+
+</div>
+
+The loss started at $4^2 = 16$. After four steps it is 0.0625. Look at the step sizes: 2, then 1, then 0.5, then
+0.25. They shrink by themselves, because the slope shrinks as we get near the bottom.
+
+### 2. The rule, with symbols
+
+$$
+w_{\text{new}} = w - \alpha \, \frac{dL}{dw}
+$$
+
+<div class="in-words">
+
+**In words:** the new value is the old value, minus the learning rate times the slope.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $w$ | The parameter we are changing. |
+| $L$ | The loss. |
+| $\frac{dL}{dw}$ | The slope of the loss at the place where we are now. Read it as "how much $L$ changes when $w$ grows a little". |
+| $\alpha$ | The Greek letter "alpha". It is the learning rate. |
+
+</div>
+
+**Why the minus sign?** If the slope is positive, the ground rises to the right. So we must go left: we subtract.
+If the slope is negative, the ground rises to the left. Subtracting a negative number moves us right. In both
+cases the minus sign sends us downhill.
+
+### 3. Two parameters
+
+With two parameters there are two slopes, one for each parameter. Together they are the gradient. We write the
+slope for $w_1$ as $\frac{\partial L}{\partial w_1}$. The curly $\partial$ only means "the slope for this one
+parameter, while the other one stays still".
+
+The rule is the same. We use it once for each parameter:
+
+$$
+w_{1,\text{new}} = w_1 - \alpha \, \frac{\partial L}{\partial w_1}
+\qquad\qquad
+w_{2,\text{new}} = w_2 - \alpha \, \frac{\partial L}{\partial w_2}
+$$
+
+**With numbers.** The round bowl in the playground is $L = w_1^2 + w_2^2$. Its two slopes are $2w_1$ and $2w_2$.
+
+Start at $w_1 = -4$ and $w_2 = 3$. The loss there is $(-4)^2 + 3^2 = 16 + 9 = 25$.
+
+- The gradient is $(2 \times -4,\ 2 \times 3) = (-8,\ 6)$.
+- With a learning rate of $0.1$: $w_1 = -4 - 0.1 \times (-8) = -3.2$ and $w_2 = 3 - 0.1 \times 6 = 2.4$.
+- The new loss is $(-3.2)^2 + 2.4^2 = 10.24 + 5.76 = 16$.
+
+One step took the loss from 25 to 16. A model with a million parameters works in exactly the same way. It has a
+million slopes, and every parameter takes its own small step.
+
+### 4. Why a big learning rate blows up
+
+Go back to $L = w^2$ and start at $w = 4$ again. This time use a learning rate of $1.1$.
+
+<div class="table-scroll">
+
+| Step | $w$ now | Slope $2w$ | Step size $1.1 \times$ slope | New $w$ | New loss |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 4 | 8 | 8.8 | $-4.8$ | 23.04 |
+| 2 | $-4.8$ | $-9.6$ | $-10.56$ | 5.76 | 33.18 |
+| 3 | 5.76 | 11.52 | 12.67 | $-6.91$ | 47.78 |
+
+</div>
+
+Each step is so long that it jumps over the bottom and lands **higher** on the other side. The loss grows: 16,
+then 23, then 33, then 48. It will never come back down. This is what "the model blew up" means.
+
+### 5. Where the walk stops
+
+The walk stops where the gradient is zero, because then every step has size zero. The gradient is zero wherever
+the ground is flat.
+
+- In a bowl, the only flat place is the lowest point. So the walk always ends there.
+- On bumpy ground, the bottom of **every** dip is flat. The walk stops in the first dip it rolls into. Such a
+  dip is called a <Term id="local-minimum">local minimum</Term>. The lowest point of the whole surface is the
+  <Term id="global-minimum">global minimum</Term>.
+
+Gradient descent can only go down, so it cannot climb out of a dip to look for a lower one.
+
+## Settings that matter
+
+<div class="table-scroll">
+
+| Name | Kind | What it does | Too small | Too big |
+| --- | --- | --- | --- | --- |
+| Learning rate | <Term id="hyperparameter">Hyperparameter</Term> (you choose) | The size of each step. [Try the slider](#lr-slider). | The walk is very slow. It may not arrive in the steps you have. | Each step jumps past the bottom. The loss grows and the walk blows up. |
+| Number of steps | Hyperparameter (you choose) | How long the walk goes on. [Try the slider](#steps-slider). | The walk stops before it reaches the bottom. | No harm. The extra steps only waste time. |
+| Starting point | You choose, or it is random | Where the walk begins. | — | — |
+
+</div>
+
+The right learning rate depends on the surface. In the round bowl, 0.3 works well. In the narrow valley, 0.11 is
+already too big, because the side walls are so steep. This is why the learning rate has to be tried out again for
+every new problem.
+
+## Code from scratch (NumPy)
+
+The surface is the "long narrow valley" from the playground: $L = 0.5\,w_1^2 + 10\,w_2^2$. Its slopes are $w_1$
+and $20\,w_2$.
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="gradient_descent_from_scratch.py" />
+
+**Reading the code**
+
+- **Part 1** has two small functions. `loss(w)` gives the height at a place. `gradient(w)` gives the two slopes
+  at that place.
+- **Part 2** sets the start and the two hyperparameters.
+- **Part 3** is the loop. The line `w = w - learning_rate * gradient(w)` is all of gradient descent. NumPy
+  changes both parameters in this one line.
+
+**Reading the output**
+
+- After 1 step, $w_2$ has already dropped from 1.5 to 0.3. That direction is steep, so the steps there are big.
+- $w_1$ moves slowly: from $-4.5$ to $-2.99$ in 10 steps. That direction is almost flat, so the steps there are
+  small.
+- After 100 steps the loss is 0.0029. It is close to zero, but $w_1$ has still not fully arrived.
+
+This is the weak point of gradient descent: one learning rate has to serve a steep direction and a flat direction
+at the same time. The next lessons show optimizers that fix this.
+
+## Code with a library (PyTorch)
+
+PyTorch is a library that is used to train large models. It has gradient descent built in.
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="gradient_descent_with_pytorch.py" />
+
+**Reading the code**
+
+- `torch.tensor(...)` makes the list of parameters. `requires_grad=True` tells PyTorch to keep track of them.
+- `torch.optim.SGD([w], lr=0.04)` makes the optimizer. "SGD" stands for stochastic gradient descent. Used like
+  this, it is plain gradient descent. (The next lesson explains the word "stochastic".)
+- `loss.backward()` works out the gradient. **We did not write a gradient formula.** PyTorch found the slopes by
+  itself. This is the main reason people use it.
+- `optimizer.step()` does the update `w = w - learning_rate * gradient`.
+- `optimizer.zero_grad()` clears the old gradient before the next step.
+
+**Compare the two outputs.** The numbers are the same at every step. PyTorch does exactly what our one line does.
+
+## Common mistakes and when it fails
+
+- **The learning rate is too big.** The loss goes up, not down. Make the learning rate smaller, for example ten
+  times smaller.
+- **The learning rate is too small.** The loss goes down, but very slowly. If the loss is still falling at the
+  last step, use a bigger learning rate or more steps.
+- **Stopping too early.** Print the loss during training. Stop only when it has become flat.
+- **A long narrow valley.** The walk zig-zags and wastes most of its steps. This happens when the inputs of a
+  model have very different sizes. <Term id="scaling">Scaling</Term> the inputs makes the valley rounder.
+  Momentum, in a later lesson, also helps.
+- **A dip that is not the lowest.** On a bumpy surface the walk can stop in a local minimum. Starting from
+  several different points, and keeping the best result, is a simple fix.
+- **A loss with sudden jumps.** Gradient descent needs a slope to follow. If the loss jumps like a staircase, the
+  slope is zero almost everywhere and the walk does not move.

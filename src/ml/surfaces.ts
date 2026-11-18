@@ -28,7 +28,7 @@ export const SURFACES: Record<SurfaceId, Surface> = {
     f: ({ x, y }) => x * x + y * y,
     grad: ({ x, y }) => ({ x: 2 * x, y: 2 * y }),
     start: { x: -4, y: 3 },
-    xDomain: [-5, 5],
+    xDomain: [-8, 8], // wider than tall, like the graph itself, so the round bowl is drawn round
     yDomain: [-5, 5],
     scale: 'linear',
   },
@@ -64,7 +64,7 @@ export const SURFACES: Record<SurfaceId, Surface> = {
       y: 2 * y + 6 * Math.sin(2 * x) * Math.cos(2 * y),
     }),
     start: { x: -3.5, y: 3 },
-    xDomain: [-4, 4],
+    xDomain: [-6.4, 6.4],
     yDomain: [-4, 4],
     scale: 'linear',
   },

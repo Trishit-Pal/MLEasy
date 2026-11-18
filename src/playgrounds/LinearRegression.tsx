@@ -1,5 +1,6 @@
 import { useId, useMemo, useReducer, useState } from 'react';
 import { CsvUpload, type CsvData } from '../components/plot/CsvUpload';
+import { short } from '../components/plot/format';
 import { Playback } from '../components/plot/Playback';
 import { Plot2D, type PlotLine } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
@@ -17,11 +18,6 @@ const SOURCE_OPTIONS = [
   { value: 'csv', label: 'Your own CSV file' },
 ];
 const ONLY_MADE_UP_HINT = 'Pick a made-up dataset to use this.';
-
-/** Three meaningful digits: 7.98, 11.2, 0.0513, 1230 */
-function short(value: number): string {
-  return String(Number(value.toPrecision(3)));
-}
 
 export function LinearRegressionPlayground() {
   const id = useId();

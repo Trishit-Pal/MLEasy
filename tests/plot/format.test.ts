@@ -1,0 +1,37 @@
+import { describe, expect, test } from 'vitest';
+import { short } from '../../src/components/plot/format';
+
+describe('short numbers for readouts', () => {
+  test.each([
+    [7.9788, '7.98'],
+    [11.166, '11.2'],
+    [0.05132, '0.0513'],
+    [1234.5, '1230'],
+    [-3.14159, '-3.14'],
+    [0, '0'],
+    [25, '25'],
+  ])('%d is shown as %s', (value, text) => {
+    expect(short(value)).toBe(text);
+  });
+
+  test('a very small number is shown as 0.000, never in "e" notation a beginner cannot read', () => {
+    expect(short(5.09e-9)).toBe('0.000');
+    expect(short(-2e-7)).toBe('0.000');
+    expect(short(0.00049)).toBe('0.000');
+  });
+
+  test('small numbers that still matter keep their digits', () => {
+    expect(short(0.00123)).toBe('0.00123');
+    expect(short(0.0005)).toBe('0.0005');
+  });
+
+  test('a very large number is written out in full', () => {
+    expect(short(123456789)).toBe('123000000');
+    expect(short(1.5e21)).not.toContain('e');
+  });
+
+  test('something that is not a number is shown as a dash', () => {
+    expect(short(NaN)).toBe('—');
+    expect(short(Infinity)).toBe('—');
+  });
+});

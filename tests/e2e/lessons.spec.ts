@@ -1,0 +1,89 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+
+// One entry per finished lesson (besides Linear regression, which has its own spec file).
+const LESSONS = ['/topics/optimization/gradient-descent/'];
+
+/** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
+async function openPlayground(page: Page, url: string): Promise<Locator> {
+  await page.goto(url);
+  const playground = page.locator('.playground').first();
+  await playground.scrollIntoViewIfNeeded();
+  await page.waitForSelector('.playground >> xpath=ancestor::astro-island[not(@ssr)]');
+  await playground.locator('.plot2d-box').first().evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  return playground;
+}
+
+for (const url of LESSONS) {
+  test.describe(url, () => {
+    test('loads with no errors, nothing from another server, and no broken numbers', async ({ page }) => {
+      const errors: string[] = [];
+      const outside: string[] = [];
+      page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+      page.on('pageerror', (error) => errors.push(error.message));
+      page.on('request', (request) => {
+        const target = new URL(request.url());
+        if (target.protocol.startsWith('http') && target.hostname !== 'localhost') outside.push(request.url());
+      });
+
+      await openPlayground(page, url);
+      for (const part of await page.locator('.surface3d, .quiz, .pager').all()) await part.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(500);
+
+      expect(errors).toEqual([]);
+      expect(outside).toEqual([]);
+      const text = await page.locator('main').innerText();
+      expect(text).not.toMatch(/\bNaN\b|\bInfinity\b|\bundefined\b/);
+      expect(await page.locator('img').evaluateAll((images) => (images as HTMLImageElement[]).every((img) => img.complete && img.naturalWidth > 0))).toBe(true);
+    });
+
+    test('does not scroll sideways on a phone', async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await openPlayground(page, url);
+      const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(sideways).toBeLessThanOrEqual(0);
+    });
+
+    test('has five quiz questions and a summary card', async ({ page }) => {
+      await page.goto(url);
+      await expect(page.locator('.quiz > li')).toHaveCount(5);
+      await expect(page.locator('.summary-card section')).toHaveCount(4);
+    });
+  });
+}
+
+test.describe('optimizer playground (Gradient descent lesson)', () => {
+  const url = '/topics/optimization/gradient-descent/';
+
+  test('steps that are too big give the warning and the table says "blew up"', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    await playground.getByLabel('Surface', { exact: true }).selectOption('valley');
+    await playground.locator('#lr-slider-input').fill('0.3');
+
+    await expect(playground.locator('.playground-message')).toHaveText(
+      'The steps got too big and Gradient descent blew up. Try a smaller learning rate.',
+    );
+    await expect(playground.locator('.optimizer-table tbody tr').first()).toContainText('blew up');
+    await expect(playground).not.toContainText('NaN');
+  });
+
+  test('clicking the map moves the start of the walk there', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const start = playground.locator('.plot-point').first();
+    const before = await start.boundingBox();
+    const frame = (await playground.locator('.plot-frame').first().boundingBox())!;
+
+    await page.mouse.click(frame.x + frame.width * 0.8, frame.y + frame.height * 0.8);
+
+    const after = await start.boundingBox();
+    expect(Math.abs(after!.x - before!.x)).toBeGreaterThan(50);
+    expect(Math.abs(after!.x + after!.width / 2 - (frame.x + frame.width * 0.8))).toBeLessThan(6);
+  });
+
+  test('playback shortens the path when stepping back to the first step', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    await expect(playground.locator('.playback-label').first()).toHaveText('Step 50 of 50');
+    await playground.getByRole('button', { name: 'First', exact: true }).click();
+    await expect(playground.locator('.playback-label').first()).toHaveText('Step 0 of 50');
+    await expect(playground.locator('.optimizer-table tbody td').first()).toHaveText('25'); // the height at the start of the bowl
+  });
+});

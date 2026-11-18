@@ -88,6 +88,30 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'CSV file',
     meaning: 'A simple text file that holds a table. Each line is one row, and commas separate the columns. Spreadsheet programs can save one.',
   },
+  optimizer: {
+    term: 'Optimizer',
+    meaning: 'A method that changes the parameters, step by step, to make the loss smaller. Gradient descent is the simplest one.',
+  },
+  'loss-surface': {
+    term: 'Loss surface',
+    meaning: 'A picture of the loss for every possible value of the parameters. It looks like a landscape with hills and valleys. The best parameters are at the lowest point.',
+  },
+  minimum: {
+    term: 'Minimum',
+    meaning: 'The lowest point. At a minimum the ground is flat, so the gradient is zero.',
+  },
+  'local-minimum': {
+    term: 'Local minimum',
+    meaning: 'A dip that is lower than the ground around it, but not the lowest point of the whole surface.',
+  },
+  'global-minimum': {
+    term: 'Global minimum',
+    meaning: 'The lowest point of the whole surface.',
+  },
+  derivative: {
+    term: 'Derivative',
+    meaning: 'The slope of a curve at one point. It tells how fast the value changes when the input grows a little.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

@@ -1,2 +1,4 @@
 numpy==1.26.4
 scikit-learn==1.8.0
+# PyTorch, CPU build. Install with:  pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
+torch==2.15.0

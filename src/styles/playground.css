@@ -589,3 +589,15 @@
   max-width: 36rem;
   margin-inline: auto;
 }
+
+/* ---------- Bars (histograms, counts, shaded areas) ---------- */
+.plot-bar {
+  fill: var(--series);
+  fill-opacity: 0.55;
+  stroke: none;
+}
+.plot-bar.is-faint {
+  fill-opacity: 0.25;
+  stroke: var(--series);
+  stroke-width: 1;
+}

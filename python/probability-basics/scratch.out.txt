@@ -1,0 +1,11 @@
+Share of heads after n throws
+  n =    10   share = 0.4000
+  n =   100   share = 0.5600
+  n =  1000   share = 0.5370
+  n = 10000   share = 0.5030
+Values [2, 4, 4, 4, 5, 5, 7, 9]: mean = 5.0, spread = 2.0
+Height of the bell curve (mean 165, spread 7) at 170: 0.04416
+Share of heights within 1 spread of the mean: 0.684
+Share of heights within 2 spreads of the mean: 0.954
+Chance that an email is spam: 0.300
+Chance that it is spam, when we know it contains 'free': 0.774

@@ -15,6 +15,7 @@ const LESSONS = [
   '/topics/core/hyperparameter-tuning/',
   '/topics/starter/slopes-derivatives-gradients/',
   '/topics/starter/vectors-and-matrices/',
+  '/topics/starter/probability-basics/',
 ];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
@@ -383,6 +384,40 @@ test.describe('vectors and matrices lesson', () => {
 
     await playground.locator('#cell-01-slider-input').fill('0.3');
     await expect(playground.getByLabel('Matrix', { exact: true })).toHaveValue('custom');
+    await expect(playground).not.toContainText('NaN');
+  });
+});
+
+test.describe('probability basics lesson', () => {
+  const url = '/topics/starter/probability-basics/';
+
+  test('more throws bring the share close to the true chance', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const readout = playground.locator('.playground-readout');
+    await expect(readout).toHaveText('53 of 100 throws gave heads. Share = 0.53. True chance = 0.5.');
+    await playground.locator('#throws-slider-input').fill('2000');
+    await expect(readout).toContainText('1011 of 2000 throws gave heads. Share = 0.505.');
+    await playground.getByLabel('Throw', { exact: true }).selectOption('die');
+    await expect(readout).toContainText('gave a six');
+    await expect(playground.locator('.optimizer-table thead th')).toHaveCount(7);
+  });
+
+  test('the bell curve gives 68.3%, 95.4% and 99.7% for one, two and three spreads', async ({ page }) => {
+    await page.goto(url);
+    const playground = page.locator('.playground').nth(1);
+    await playground.scrollIntoViewIfNeeded();
+    await page.waitForSelector('astro-island[component-export="BellPlayground"]:not([ssr])');
+    const readout = playground.locator('.playground-readout');
+    await expect(readout).toContainText('between -1 and 1 = 68.3%');
+    await playground.getByRole('button', { name: '2 spreads' }).click();
+    await expect(readout).toContainText('95.4%');
+    await playground.getByRole('button', { name: '3 spreads' }).click();
+    await expect(readout).toContainText('99.7%');
+
+    await playground.locator('#spread-slider-input').fill('0.3');
+    await playground.locator('#samples-slider-input').fill('1000');
+    await expect(readout).toContainText('of the 1000 random values');
+    await expect(playground.locator('.plot-bar').first()).toBeVisible();
     await expect(playground).not.toContainText('NaN');
   });
 });

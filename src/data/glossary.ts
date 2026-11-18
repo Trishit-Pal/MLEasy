@@ -280,6 +280,34 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Shape',
     meaning: 'The size of a matrix: its number of rows and its number of columns. A matrix with 3 rows and 2 columns has the shape (3, 2).',
   },
+  probability: {
+    term: 'Probability',
+    meaning: 'A number between 0 and 1 that says how likely something is. 0 means it never happens. 1 means it always happens. It is also called chance.',
+  },
+  distribution: {
+    term: 'Distribution',
+    meaning: 'A description of which values can come up, and how often each one does.',
+  },
+  mean: {
+    term: 'Mean',
+    meaning: 'The average: add all the values and divide by how many there are.',
+  },
+  'standard-deviation': {
+    term: 'Standard deviation',
+    meaning: 'A number that says how spread out the values are: the typical distance of a value from the mean. This site also calls it the spread.',
+  },
+  'normal-distribution': {
+    term: 'Normal distribution',
+    meaning: 'The bell curve. Most values are near the mean, and values far from the mean are rare. Many things in nature and in data follow it.',
+  },
+  'conditional-probability': {
+    term: 'Conditional probability',
+    meaning: 'The chance of something, when we already know that something else is true.',
+  },
+  independent: {
+    term: 'Independent',
+    meaning: 'Two things are independent when one of them tells nothing about the other. Two throws of a coin are independent.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

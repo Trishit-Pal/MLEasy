@@ -1,0 +1,6 @@
+mean = 5.0, spread = 2.0
+Height of the curve at 170: 0.04416
+Chance of a height within 1 spread of the mean:  0.6827
+Chance of a height within 2 spreads of the mean: 0.9545
+Chance of a height within 3 spreads of the mean: 0.9973
+Chance of a height above 180: 0.0161

@@ -1,0 +1,419 @@
+---
+title: Probability basics
+oneLine: Probability puts a number on how likely something is. Models use it to say how sure they are.
+readFirst: []
+summary:
+  useWhen:
+    - A model should say how sure it is, not only give an answer.
+    - Data has randomness in it, which is true for almost all real data.
+    - You meet the words mean, spread, distribution or "bell curve" in a later lesson.
+  strengths:
+    - Lets us reason clearly about things that are uncertain.
+    - A few simple rules are enough for most of machine learning.
+    - The mean and the spread describe a large set of numbers with only two numbers.
+  weaknesses:
+    - A probability says nothing sure about a single case. It describes what happens over many cases.
+    - With few examples, shares can be far from the true chance.
+    - Many rules only hold when things are independent, and in real data they often are not.
+  keySettings:
+    - name: Mean
+      note: The middle of the values. It moves the bell curve left or right.
+    - name: Spread
+      note: How far the values lie from the mean. It makes the bell curve wide or narrow.
+quiz:
+  - q: A fair die is thrown. What is the probability of a number greater than 4?
+    options:
+      - "1/6"
+      - "2/6"
+      - "4/6"
+      - "5/6"
+    answer: 1
+    why: Two of the six outcomes are greater than 4, namely 5 and 6. So the probability is 2 out of 6.
+  - q: You throw a coin 10 times and get heads only 3 times. What is the best conclusion?
+    options:
+      - The coin is not fair.
+      - Heads is now more likely on the next throw.
+      - Nothing special. With only 10 throws, the share is often far from one half.
+      - The probability of heads is 0.3.
+    answer: 2
+    why: A share only settles near the true chance after many throws. And the coin does not remember earlier throws, so the next throw is still 50/50.
+  - q: Two fair coins are thrown. What is the probability that both show heads?
+    options:
+      - "1/2"
+      - "1/4"
+      - "1"
+      - "1/3"
+    answer: 1
+    why: The two throws are independent, so the chances are multiplied - 1/2 × 1/2 = 1/4.
+  - q: Values follow a bell curve with mean 165 and spread 7. About what share of the values lies between 158 and 172?
+    options:
+      - About 50%
+      - About 68%
+      - About 95%
+      - About 99.7%
+    answer: 1
+    why: 158 and 172 are one spread below and one spread above the mean. About 68% of the values of a bell curve lie within one spread of the mean.
+  - q: 30 of 100 emails are spam. Among the 31 emails that contain the word "free", 24 are spam. What is the chance that an email with the word "free" is spam?
+    options:
+      - "30/100"
+      - "24/100"
+      - "24/31"
+      - "24/30"
+    answer: 2
+    why: We already know the email contains "free", so we only look at those 31 emails. 24 of them are spam.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - SciPy 1.17.1
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { ChancePlayground, BellPlayground } from '../../../playgrounds/ProbabilityPlaygrounds';
+import scratchCode from '../../../../python/probability-basics/scratch.py?raw';
+import scratchOutput from '../../../../python/probability-basics/scratch.out.txt?raw';
+import libraryCode from '../../../../python/probability-basics/library.py?raw';
+import libraryOutput from '../../../../python/probability-basics/library.out.txt?raw';
+
+## In one line
+
+A <Term id="probability">probability</Term> is a number between 0 and 1 that says how likely something is. This
+lesson gives the few ideas about chance that machine learning needs.
+
+**An everyday example.** The weather report says "70% chance of rain tomorrow". It does not say that it will
+rain, or that it will stay dry. It says: on days like tomorrow, it rains on about 7 days out of 10. You take an
+umbrella, but you are not surprised if you do not need it.
+
+## The idea
+
+**Why machine learning needs this.** Data is never perfectly regular. Two students study for the same number of
+hours and get different scores. A <Term id="model">model</Term> cannot know everything, so a good model says how
+sure it is: "this email is spam with a probability of 0.9". To read and to build such models, we need a few ideas
+about chance.
+
+**1. A probability is a share.** 0 means "never". 1 means "always". 0.5 means "half of the time". When all
+outcomes are equally likely, the probability is simply
+
+<div class="callout">
+
+the number of outcomes we are looking for ÷ the number of all possible outcomes
+
+</div>
+
+A die has 6 sides. The probability of a six is $1 \div 6$, about 0.167.
+
+**2. A probability shows itself in the long run.** Throw a coin 10 times. You may get 3 heads, or 7. Throw it
+10,000 times, and the share of heads will be very close to one half. A probability does not tell what happens
+next time. It tells what happens over many times.
+
+**3. The middle and the spread.** A long list of numbers can be described with two numbers:
+
+- the <Term id="mean">mean</Term>: the average, the middle of the values, and
+- the <Term id="standard-deviation">standard deviation</Term>: how far the values typically are from the mean.
+  This site also calls it the **spread**.
+
+**4. The bell curve.** Measure the height of many adults. Most are close to the average. Very short and very
+tall people are rare. A picture of how common each height is looks like a bell. This shape is called the
+<Term id="normal-distribution">normal distribution</Term>. It appears again and again in nature and in data. A
+description of which values come up, and how often, is called a <Term id="distribution">distribution</Term>.
+
+**5. Knowing something changes the chance.** The chance that a random email is spam may be 30%. If we know that
+the email contains the word "free", the chance is much higher. A chance "when we already know something" is
+called a <Term id="conditional-probability">conditional probability</Term>. This is how a model uses its inputs:
+each thing it knows changes the chances.
+
+## Play with it
+
+### Part 1: throw it many times
+
+The line shows the share of heads after each throw. The dashed green line is the true chance, 0.5.
+
+<ChancePlayground client:visible />
+
+**Try this**
+
+1. **Read the start.** After 100 throws there are 53 heads. The share is 0.53. It is close to 0.5, but not
+   exactly on it.
+2. **Look at the left of the graph.** In the first few throws the line jumps wildly. A single throw changes the
+   share a lot when there are only a few throws.
+3. **Few throws.** Set **Number of throws** to 10. Only 3 of the 10 throws gave heads: a share of 0.3. The coin
+   is fair. Ten throws are just too few.
+4. **Many throws.** Set the number of throws to 2,000. The line settles close to the green line. The share is
+   0.505.
+5. **Throw again.** Set the throws back to 100 and press **Throw again** several times. The result is different
+   each time: 53, then 49, then 40 heads. All of these are normal for a fair coin.
+6. **A die.** In **Throw**, pick "a die". Now we count sixes. The true chance is one sixth, about 0.167. With
+   2,000 throws the share comes close to it. Look at the table: each of the six numbers comes up about equally
+   often.
+
+### Part 2: the bell curve
+
+The curve shows how common each value is. The shaded area between the two diamonds is the chance that a value
+lands between them.
+
+<BellPlayground client:visible />
+
+**Try this**
+
+1. **One spread.** The mean is 0 and the spread is 1. The bounds are at −1 and 1: one spread to each side. The
+   chance is 68.3%. About two thirds of all values lie within one spread of the mean.
+2. **Two and three spreads.** Press **2 spreads**: 95.4%. Press **3 spreads**: 99.7%. Almost nothing lies
+   further than three spreads from the mean.
+3. **Change the spread.** Press **Reset**, then move **Spread** to 2. The curve becomes lower and wider. The
+   chance of a value between −1 and 1 falls to 38.3%, because the values are now more scattered.
+4. **Change the mean.** Press **Reset**, then move **Mean** to 1. The whole curve slides to the right. Its shape
+   does not change.
+5. **The rule always holds.** Choose any mean and any spread. Press **1 spread**. The chance is 68.3% every
+   time.
+6. **Random values.** Press **Reset** and move **Random values drawn from the curve** to 1,000. The pale bars
+   show where these values landed. They follow the curve, but not perfectly. 67.2% of them fell between the
+   bounds, close to the exact 68.3%.
+
+## How it works, step by step
+
+**Finding a probability by counting**
+
+1. List all the possible outcomes. They must be equally likely.
+2. Count the outcomes you are looking for.
+3. Divide the second number by the first.
+
+**Finding a probability by trying**
+
+1. Repeat the thing many times: throw the coin, or look at many emails.
+2. Count how often what you are looking for happened.
+3. Divide by the number of tries. The more tries, the closer this share is to the true probability.
+
+**Describing a list of numbers**
+
+1. Work out the mean: add all the values and divide by how many there are.
+2. For each value, work out its distance from the mean.
+3. Square the distances, take their average, and take the square root. This is the spread.
+
+## The math, one step at a time
+
+### 1. Probability by counting
+
+$$
+P(A) = \frac{\text{number of outcomes where } A \text{ happens}}{\text{number of all outcomes}}
+$$
+
+<div class="in-words">
+
+**In words:** the probability of $A$ is the share of all outcomes in which $A$ happens.
+
+</div>
+
+$P(A)$ is read "the probability of A". $A$ stands for the thing we ask about, for example "the die shows an even
+number".
+
+**With numbers.** A die has the outcomes 1, 2, 3, 4, 5, 6. Three of them are even: 2, 4, 6. So
+$P(\text{even}) = 3 \div 6 = 0.5$.
+
+### 2. Three rules
+
+**Not.** The chance that something does **not** happen is 1 minus the chance that it happens.
+
+$$
+P(\text{not } A) = 1 - P(A)
+$$
+
+The chance of a six is $\frac{1}{6}$. So the chance of "not a six" is $1 - \frac{1}{6} = \frac{5}{6}$.
+
+**Or.** If two things cannot happen at the same time, the chance of "one or the other" is the sum.
+
+$$
+P(A \text{ or } B) = P(A) + P(B)
+$$
+
+A die cannot show 1 and 2 at once. So $P(1 \text{ or } 2) = \frac{1}{6} + \frac{1}{6} = \frac{2}{6}$.
+
+**And.** If two things are <Term id="independent">independent</Term>, the chance of "both" is the product.
+Independent means: one tells nothing about the other.
+
+$$
+P(A \text{ and } B) = P(A) \times P(B)
+$$
+
+Two throws of a coin are independent. So $P(\text{heads and heads}) = \frac{1}{2} \times \frac{1}{2} =
+\frac{1}{4}$.
+
+### 3. Conditional probability
+
+$$
+P(A \mid B) = \frac{P(A \text{ and } B)}{P(B)}
+$$
+
+<div class="in-words">
+
+**In words:** the chance of $A$ when we know $B$: look only at the cases where $B$ is true, and ask in what
+share of them $A$ is true too.
+
+</div>
+
+The upright bar $\mid$ is read "given". $P(A \mid B)$ is "the probability of A given B".
+
+**With numbers.** We have 100 emails.
+
+<div class="table-scroll">
+
+| | Contains "free" | Does not contain "free" | Total |
+| --- | --- | --- | --- |
+| **Spam** | 24 | 6 | 30 |
+| **Not spam** | 7 | 63 | 70 |
+| **Total** | 31 | 69 | 100 |
+
+</div>
+
+- The chance that an email is spam: $P(\text{spam}) = 30 \div 100 = 0.3$.
+- Now we open an email and see the word "free". We look only at the 31 emails with "free". 24 of them are spam.
+  So $P(\text{spam} \mid \text{free}) = 24 \div 31 = 0.774$.
+
+Knowing one word moved the chance of spam from 30% to 77%.
+
+**Careful: the order matters.** $P(\text{free} \mid \text{spam})$ is something else: of the 30 spam emails, 24
+contain "free", which is $24 \div 30 = 0.8$. Mixing up these two is a very common mistake.
+
+### 4. Mean and spread
+
+$$
+\bar{x} = \frac{1}{n} \sum_{i=1}^{n} x_i
+\qquad\qquad
+s = \sqrt{\frac{1}{n} \sum_{i=1}^{n} (x_i - \bar{x})^2}
+$$
+
+<div class="in-words">
+
+**In words:** the mean is the sum of the values divided by how many there are. The spread is the square root of
+the average squared distance from the mean.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $x_i$ | Value number $i$. |
+| $n$ | The number of values. |
+| $\bar{x}$ | "x bar": the mean. |
+| $s$ | The spread (standard deviation). |
+| $\sum$ | "Add up for every value." |
+
+</div>
+
+**With numbers.** Eight values: 2, 4, 4, 4, 5, 5, 7, 9.
+
+- Their sum is 40. The mean is $40 \div 8 = 5$.
+- The distances from the mean are $-3, -1, -1, -1, 0, 0, 2, 4$.
+- Their squares are $9, 1, 1, 1, 0, 0, 4, 16$. The sum is 32, and the average is $32 \div 8 = 4$.
+- The spread is $\sqrt{4} = 2$.
+
+So these values lie, typically, 2 away from their mean of 5. The average of the squared distances (here 4) has
+its own name: the **variance**.
+
+### 5. The bell curve
+
+$$
+f(x) = \frac{1}{s \sqrt{2\pi}} \; e^{-\frac{1}{2} \left( \frac{x - \mu}{s} \right)^2}
+$$
+
+<div class="in-words">
+
+**In words:** the curve is highest at the mean. It falls off on both sides, and it falls faster when the spread
+is small.
+
+</div>
+
+You do not need to work with this formula by hand. It is enough to know its parts:
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $\mu$ | The Greek letter "mu". It is the mean: where the top of the bell is. |
+| $s$ | The spread: how wide the bell is. Books often write it with the Greek letter sigma, $\sigma$. |
+| $\frac{x - \mu}{s}$ | How many spreads the value $x$ lies away from the mean. |
+| $e$ | A fixed number, about 2.718. |
+| $\pi$ | The number 3.14159... |
+
+</div>
+
+The useful facts are about areas. The area under the curve between two values is the chance of a value between
+them.
+
+<div class="table-scroll">
+
+| Range | Share of all values |
+| --- | --- |
+| Within 1 spread of the mean | about 68% |
+| Within 2 spreads of the mean | about 95% |
+| Within 3 spreads of the mean | about 99.7% |
+
+</div>
+
+**With numbers.** Heights with a mean of 165 cm and a spread of 7 cm: about 68% of people are between 158 and
+172 cm. About 95% are between 151 and 179 cm. A height above 186 cm is more than three spreads above the mean, so
+it is very rare.
+
+## Settings that matter
+
+<div class="table-scroll">
+
+| Name | What it does | Small | Big |
+| --- | --- | --- | --- |
+| Mean | The place of the middle of the bell curve. [Try the slider](#mean-slider). | The curve sits further left. | The curve sits further right. |
+| Spread | The width of the bell curve. [Try the slider](#spread-slider). | A tall, narrow bell. The values are all close to the mean. | A low, wide bell. The values are scattered. |
+| Number of tries | How much data a share is based on. [Try the slider](#throws-slider). | The share can be far from the true probability. | The share is close to the true probability. |
+
+</div>
+
+## Code from scratch (NumPy)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="probability_from_scratch.py" />
+
+**Reading the code**
+
+- **Part 1** makes 10,000 coin throws. `throws[:n].mean()` is the share of heads in the first `n` throws,
+  because heads is 1 and tails is 0.
+- **Part 2** works out the mean and the spread with the steps from the math section.
+- **Part 3** is the formula of the bell curve as a function.
+- **Part 4** makes 100,000 random heights and counts the share that lies within one and two spreads of the
+  mean.
+- **Part 5** works out the two chances from the email table.
+
+**Reading the output**
+
+- The share of heads goes 0.4, 0.56, 0.537, 0.503. It comes closer to 0.5 as the number of throws grows.
+- The mean is 5.0 and the spread is 2.0, as we found by hand.
+- The simulated shares are 0.684 and 0.954. They are very close to the rule of 68% and 95%.
+- The chance of spam is 0.300. Given the word "free", it is 0.774.
+
+## Code with a library (NumPy and SciPy)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="probability_with_scipy.py" />
+
+**Reading the code**
+
+- `np.mean` and `np.std` give the mean and the spread in one call each.
+- `norm(loc=165, scale=7)` makes a bell curve. SciPy calls the mean `loc` and the spread `scale`.
+- `pdf(170)` is the height of the curve at 170.
+- `cdf(x)` is the chance of a value below `x`. So `cdf(172) - cdf(158)` is the chance of a value between 158
+  and 172.
+
+**Compare.** The mean, the spread and the height of the curve are the same as from scratch. The exact chances
+are 0.6827 and 0.9545. Our simulation gave 0.684 and 0.954. A simulation gives a close answer, and the formula
+gives the exact one.
+
+## Common mistakes and when it fails
+
+- **Expecting the long-run share in a few tries.** Three heads in ten throws does not show that the coin is
+  unfair.
+- **Thinking the coin remembers.** After five tails in a row, heads is not "due". Each throw is independent,
+  and the chance is still one half.
+- **Multiplying chances of things that are not independent.** The rule for "and" only holds when one thing
+  tells nothing about the other. "It rains" and "people carry umbrellas" are not independent.
+- **Mixing up the two directions of a conditional probability.** "The chance of 'free' in a spam email" (0.8) is
+  not "the chance of spam for an email with 'free'" (0.774). In other cases the two can be very far apart.
+- **Assuming everything is a bell curve.** Many things are, but not all. Incomes, for example, have a few very
+  large values, and a bell curve describes them badly.
+- **Reading the height of the bell curve as a probability.** The height only says how common values near that
+  point are. A probability is an **area** under the curve, between two values.

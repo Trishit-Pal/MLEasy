@@ -27,6 +27,8 @@ export type PlotPath = {
   thin?: boolean;
 };
 export type PlotArrow = { id: string; from: Point; to: Point; series: number; label?: string };
+/** An upright bar that stands on the line y = 0: centred on x, `width` wide and `height` tall (in graph units). */
+export type PlotBar = { x: number; width: number; height: number; series: number; faint?: boolean };
 /** Heights shown as colour. values[row][column]; row 0 is the bottom of the graph. */
 export type PlotHeatmap = { values: number[][]; scale?: 'linear' | 'log'; bands?: number };
 
@@ -40,6 +42,7 @@ type Props = {
   lines?: PlotLine[];
   paths?: PlotPath[];
   arrows?: PlotArrow[];
+  bars?: PlotBar[];
   heatmap?: PlotHeatmap;
   /** id of the line whose errors (vertical gaps to each point) are drawn */
   showErrorsFor?: string;
@@ -111,7 +114,7 @@ function LegendItem({ children, swatch }: { children: ReactNode; swatch: ReactNo
 }
 
 export function Plot2D(props: Props) {
-  const { xDomain, xLabel, yLabel, ariaLabel, points = [], lines = [], paths = [], arrows = [], heatmap } = props;
+  const { xDomain, xLabel, yLabel, ariaLabel, points = [], lines = [], paths = [], arrows = [], bars = [], heatmap } = props;
   const { showErrorsFor, lockAspect, movable, hint, onAddPoint, onMovePoint } = props;
   const clipId = useId();
   const boxRef = useRef<HTMLDivElement>(null);
@@ -336,6 +339,25 @@ export function Plot2D(props: Props) {
           </text>
 
           <g clipPath={`url(#${clipId})`}>
+            {/* bars stand on the line y = 0 and are drawn first, so lines and points stay visible on top */}
+            {bars.map((bar, i) => {
+              const left = xScale(bar.x - bar.width / 2);
+              const right = xScale(bar.x + bar.width / 2);
+              const top = yScale(Math.max(0, bar.height));
+              const bottom = yScale(Math.min(0, bar.height));
+              if (![left, right, top, bottom].every(Number.isFinite)) return null;
+              return (
+                <rect
+                  key={`bar${i}`}
+                  className={`plot-bar series-${bar.series}${bar.faint ? ' is-faint' : ''}`}
+                  x={left}
+                  y={top}
+                  width={Math.max(0, right - left)}
+                  height={Math.max(0, bottom - top)}
+                />
+              );
+            })}
+
             {/* errors: the up-down gap between each point and the line */}
             {errorLine &&
               points.map((p, i) => {

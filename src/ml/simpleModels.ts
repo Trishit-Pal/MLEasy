@@ -1,10 +1,11 @@
 // Two very small models, used in the first lesson to show what "learning from examples" means:
 // a classifier that sorts points by the nearest group centre, and k-means, which finds groups by itself.
 
+import type { Labelled } from './classData';
 import type { Point } from './linearRegression';
 import { shuffledIndexes } from './split';
 
-export type Labelled = Point & { label: number };
+export type { Labelled };
 
 function meanOf(points: Point[]): Point {
   return {

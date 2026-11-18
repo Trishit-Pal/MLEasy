@@ -143,3 +143,37 @@ export function extractXY(table: CsvTable, xName: string, yName: string): CsvRes
   }
   return { ok: true, value: { points, skipped: table.rows.length - points.length } };
 }
+
+const MAX_CLASSES = 4;
+
+/**
+ * Builds labelled points from two number columns and one label column (text or whole numbers).
+ * Classes are numbered in the order they first appear. Rows with a bad input or an empty label are skipped and counted.
+ */
+export function extractClasses(
+  table: CsvTable,
+  x1Name: string,
+  x2Name: string,
+  labelName: string,
+): CsvResult<{ points: (Point & { label: number })[]; classNames: string[]; skipped: number }> {
+  const indexes = [x1Name, x2Name, labelName].map((name) => table.columns.findIndex((c) => c.name === name));
+  const missing = indexes.findIndex((index) => index < 0);
+  if (missing >= 0) return fail(`The column "${[x1Name, x2Name, labelName][missing]}" is not in this file.`);
+
+  const classNames: string[] = [];
+  const points: (Point & { label: number })[] = [];
+  for (const row of table.rows) {
+    const x = toNumber(row[indexes[0]]);
+    const y = toNumber(row[indexes[1]]);
+    const name = (row[indexes[2]] ?? '').trim();
+    if (x === null || y === null || name === '') continue;
+    if (!classNames.includes(name)) classNames.push(name);
+    points.push({ x, y, label: classNames.indexOf(name) });
+  }
+
+  if (classNames.length > MAX_CLASSES) {
+    return fail(`The column "${labelName}" has ${classNames.length} different groups. This graph can show at most ${MAX_CLASSES}. Pick another column.`);
+  }
+  if (classNames.length < 2) return fail(`This file needs at least two different groups in the column "${labelName}".`);
+  return { ok: true, value: { points, classNames, skipped: table.rows.length - points.length } };
+}

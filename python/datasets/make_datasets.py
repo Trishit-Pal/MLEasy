@@ -46,6 +46,39 @@ def age_salary():
     return [{"age": float(a), "salary": float(s), "spend": float(t)} for a, s, t in zip(age, salary, spend)]
 
 
+def _rescale(X, low=1.0, high=9.0):
+    """Moves and stretches both inputs so that they run from low to high: every graph can use the axes 0 to 10."""
+    span = X.max(axis=0) - X.min(axis=0)
+    return low + (high - low) * (X - X.min(axis=0)) / span
+
+
+def _rows(X, y):
+    return [{"x": round(float(a), 3), "y": round(float(b), 3), "label": int(c)} for (a, b), c in zip(_rescale(X), y)]
+
+
+def classes():
+    """Small two-input datasets with a class for every point, for the classification lessons."""
+    from sklearn.datasets import make_blobs, make_circles, make_moons
+
+    blobs_X, blobs_y = make_blobs(n_samples=60, centers=[[-3, -2], [3, 2]], cluster_std=1.0, random_state=0)
+    overlap_X, overlap_y = make_blobs(n_samples=60, centers=[[-1.2, -1], [1.2, 1]], cluster_std=1.3, random_state=1)
+    moons_X, moons_y = make_moons(n_samples=60, noise=0.15, random_state=2)
+    circles_X, circles_y = make_circles(n_samples=60, noise=0.08, factor=0.45, random_state=3)
+    rng = np.random.default_rng(4)
+    xor_X = rng.uniform(-1, 1, size=(60, 2))
+    xor_X += 0.15 * np.sign(xor_X)                       # a small gap between the four corners
+    xor_y = ((xor_X[:, 0] > 0) != (xor_X[:, 1] > 0)).astype(int)
+    three_X, three_y = make_blobs(n_samples=75, centers=[[-3, -2], [3, -2], [0, 3]], cluster_std=1.1, random_state=5)
+    return {
+        "blobs": {"label": "Two separate groups", "points": _rows(blobs_X, blobs_y)},
+        "overlap": {"label": "Two groups that overlap", "points": _rows(overlap_X, overlap_y)},
+        "moons": {"label": "Two half moons", "points": _rows(moons_X, moons_y)},
+        "circles": {"label": "A ring around a centre", "points": _rows(circles_X, circles_y)},
+        "xor": {"label": "Four corners (XOR)", "points": _rows(xor_X, xor_y)},
+        "three": {"label": "Three groups", "points": _rows(three_X, three_y)},
+    }
+
+
 def write(name: str, data) -> None:
     path = OUT_DIR / name
     path.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
@@ -58,3 +91,4 @@ if __name__ == "__main__":
     write("wavy.json", wavy())
     write("scores.json", scores())
     write("age-salary.json", age_salary())
+    write("classes.json", classes())

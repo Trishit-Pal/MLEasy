@@ -58,3 +58,16 @@ export function clipLineToBox(line: Line, [x0, x1]: Domain, [y0, y1]: Domain): [
   const at = (x: number): Point => ({ x: x + 0, y: line.w * x + line.b + 0 }); // "+ 0" turns -0 into 0
   return [at(low), at(high)];
 }
+
+/**
+ * The two end points of the part of the line a·x + b·y + c = 0 that lies inside the box, or null if none does.
+ * Unlike y = w·x + b, this form can also describe a vertical line. Used for decision boundaries and margins.
+ */
+export function clipImplicitLine(a: number, b: number, c: number, xDomain: Domain, yDomain: Domain): [Point, Point] | null {
+  if (![a, b, c].every(Number.isFinite) || (a === 0 && b === 0)) return null;
+  if (Math.abs(b) >= Math.abs(a)) return clipLineToBox({ w: -a / b, b: -c / b }, xDomain, yDomain);
+
+  // a steep line: solve for x instead (x = w·y + b), clip with the axes swapped, and swap back
+  const ends = clipLineToBox({ w: -b / a, b: -c / a }, yDomain, xDomain);
+  return ends && [{ x: ends[0].y, y: ends[0].x }, { x: ends[1].y, y: ends[1].x }];
+}

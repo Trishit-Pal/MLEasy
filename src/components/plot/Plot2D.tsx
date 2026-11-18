@@ -185,7 +185,8 @@ export function Plot2D(props: Props) {
         image.data[offset] = r;
         image.data[offset + 1] = g;
         image.data[offset + 2] = b;
-        image.data[offset + 3] = isClasses ? CLASS_TINT_ALPHA : 255; // a pale tint lets the page background show through
+        // a pale tint lets the page background show through; a cell without a class (-1) stays clear
+        image.data[offset + 3] = !isClasses ? 255 : value >= 0 ? CLASS_TINT_ALPHA : 0;
       }
     }
     context.putImageData(image, 0, 0);

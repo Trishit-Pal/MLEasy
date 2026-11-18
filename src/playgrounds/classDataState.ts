@@ -1,0 +1,92 @@
+// The data part of every classification playground: a built-in dataset or an uploaded file,
+// plus the points the learner clicked in or dragged. Each playground keeps this inside its own state as `data`.
+
+import { clamp, paddedDomain, type Domain } from '../components/plot/geometry';
+import { CLASS_DATASETS, type ClassDatasetId, type Labelled } from '../ml/classData';
+import type { Point } from '../ml/linearRegression';
+
+export const DEFAULT_CAP = 200;
+const BUILT_IN_DOMAIN: Domain = [0, 10];
+
+export type CsvClasses = {
+  points: Labelled[];
+  /** the names of the two input columns and of the label column */
+  names: [string, string, string];
+  /** classNames[label] is the text that the file used for that class */
+  classNames: string[];
+};
+
+export type DataState = {
+  dataset: ClassDatasetId;
+  /** points the learner clicked in */
+  added: Labelled[];
+  /** new places of dragged built-in (or uploaded) points, by index */
+  moved: Record<number, Point>;
+  /** the class that the next clicked point gets */
+  addLabel: number;
+  csv: CsvClasses | null;
+};
+
+export type DataAction =
+  | { type: 'setDataset'; dataset: ClassDatasetId }
+  | { type: 'addPoint'; p: Point }
+  | { type: 'movePoint'; index: number; p: Point }
+  | { type: 'setAddLabel'; label: number }
+  | { type: 'setCsv'; csv: CsvClasses | null }
+  | { type: 'clearCsv' };
+
+export const INITIAL_DATA: DataState = { dataset: 'overlap', added: [], moved: {}, addLabel: 0, csv: null };
+
+const basePoints = (state: DataState): Labelled[] => state.csv?.points ?? CLASS_DATASETS[state.dataset].points;
+
+/** How many classes the current data has (a file brings its own classes). */
+export function classesOf(state: DataState): number {
+  return state.csv ? state.csv.classNames.length : CLASS_DATASETS[state.dataset].classes;
+}
+
+/** All the points to learn from, in a fixed order: built-in or uploaded points first, then the clicked ones. */
+export function pointsOf(state: DataState): Labelled[] {
+  const base = basePoints(state).map((p, index) => (state.moved[index] ? { ...state.moved[index], label: p.label } : p));
+  return [...base, ...state.added];
+}
+
+/** The axes of the graph. Built-in data always uses 0 to 10; an uploaded file gets axes that fit its numbers. */
+export function domainsOf(state: DataState): { xDomain: Domain; yDomain: Domain } {
+  if (!state.csv) return { xDomain: BUILT_IN_DOMAIN, yDomain: BUILT_IN_DOMAIN };
+  return {
+    xDomain: paddedDomain(state.csv.points.map((p) => p.x)),
+    yDomain: paddedDomain(state.csv.points.map((p) => p.y)),
+  };
+}
+
+function onGraph(state: DataState, p: Point): Point {
+  const { xDomain, yDomain } = domainsOf(state);
+  return { x: clamp(p.x, xDomain), y: clamp(p.y, yDomain) };
+}
+
+export function reduceData(state: DataState, action: DataAction, cap = DEFAULT_CAP): DataState {
+  switch (action.type) {
+    case 'setDataset':
+      return { ...INITIAL_DATA, dataset: action.dataset };
+    case 'addPoint':
+      if (pointsOf(state).length >= cap) return state;
+      return { ...state, added: [...state.added, { ...onGraph(state, action.p), label: state.addLabel }] };
+    case 'movePoint': {
+      const baseLength = basePoints(state).length;
+      const addedIndex = action.index - baseLength;
+      if (!Number.isInteger(action.index) || action.index < 0 || addedIndex >= state.added.length) return state;
+      const place = onGraph(state, action.p);
+      if (addedIndex < 0) return { ...state, moved: { ...state.moved, [action.index]: place } };
+      return { ...state, added: state.added.map((p, i) => (i === addedIndex ? { ...place, label: p.label } : p)) };
+    }
+    case 'setAddLabel': {
+      const isKnown = Number.isInteger(action.label) && action.label >= 0 && action.label < classesOf(state);
+      return { ...state, addLabel: isKnown ? action.label : 0 };
+    }
+    case 'setCsv':
+      if (!action.csv) return { ...INITIAL_DATA, dataset: state.dataset };
+      return { ...INITIAL_DATA, dataset: state.dataset, csv: { ...action.csv, points: action.csv.points.slice(0, cap) } };
+    case 'clearCsv':
+      return { ...INITIAL_DATA, dataset: state.dataset };
+  }
+}

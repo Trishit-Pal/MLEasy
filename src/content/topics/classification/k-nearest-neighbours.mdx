@@ -1,0 +1,311 @@
+---
+title: K-nearest neighbours
+oneLine: To sort a new example, find the k most similar examples you already know, and let them vote.
+readFirst:
+  - starter/what-is-ml
+  - core/feature-scaling
+  - core/overfitting-underfitting
+summary:
+  useWhen:
+    - The border between the groups is curved or irregular, and you do not know its shape.
+    - You have a small or medium amount of data.
+    - You want a method that is very easy to explain - "it looks like these known cases".
+  strengths:
+    - No training at all. It simply keeps the examples.
+    - Can follow a border of any shape.
+    - Works for two groups or for many groups without any change.
+  weaknesses:
+    - Slow on big data, because every prediction compares the new example with all the stored ones.
+    - The inputs must be scaled, or the input with the biggest numbers decides everything.
+    - It works badly with many inputs, because then all examples are far away from each other.
+  keySettings:
+    - name: k
+      note: How many neighbours vote. A small k follows every single point. A large k gives smooth borders.
+    - name: Distance
+      note: How "near" is measured. The straight-line distance is the usual choice.
+quiz:
+  - q: How does k-nearest neighbours learn from the training examples?
+    options:
+      - It finds weights by gradient descent.
+      - It does not learn anything. It keeps the examples and uses them when a new one arrives.
+      - It draws a straight line between the groups.
+      - It builds a tree of questions.
+    answer: 1
+    why: All the work happens at prediction time - find the nearest stored examples and count their votes.
+  - q: With k = 5, the five nearest neighbours of a new point are 2 of group A and 3 of group B. What is the answer?
+    options:
+      - Group A
+      - Group B
+      - Both groups
+      - It cannot be decided.
+    answer: 1
+    why: Each neighbour has one vote. Group B has 3 votes against 2.
+  - q: What happens with k = 1?
+    options:
+      - The model is very smooth.
+      - Every training point gets its own small area, also the odd ones. This is overfitting.
+      - The model always answers with the biggest group.
+      - The model cannot be used.
+    answer: 1
+    why: With one neighbour, a single unusual point changes the answer around it. The model follows the noise.
+  - q: What happens when k is as large as the number of training points?
+    options:
+      - Every prediction is the group that has the most training points.
+      - The model is perfect.
+      - Every training point gets its own area.
+      - The distances become 0.
+    answer: 0
+    why: All the points vote every time, so the largest group always wins, wherever the new point lies. This is underfitting.
+  - q: One input is an age (20 to 60) and the other a salary (20,000 to 90,000). Why must they be scaled first?
+    options:
+      - Because the distance would be decided almost only by the salary, whose numbers are much bigger.
+      - Because k-nearest neighbours cannot use numbers above 100.
+      - Because scaling makes more neighbours.
+      - It is not needed.
+    answer: 0
+    why: A difference of 1,000 in salary is far bigger than any difference in age, so age would hardly count. Scaling gives both inputs the same weight.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - scikit-learn 1.8.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { KnnPlayground } from '../../../playgrounds/KnnPlayground';
+import scratchCode from '../../../../python/k-nearest-neighbours/scratch.py?raw';
+import scratchOutput from '../../../../python/k-nearest-neighbours/scratch.out.txt?raw';
+import libraryCode from '../../../../python/k-nearest-neighbours/library.py?raw';
+import libraryOutput from '../../../../python/k-nearest-neighbours/library.out.txt?raw';
+
+## In one line
+
+K-nearest neighbours sorts a new example by looking at the most similar examples it already knows. The group
+that most of them belong to is the answer.
+
+**An everyday example.** You move to a new town and want to know if a street is quiet or noisy. You ask the five
+people who live closest to it. Three say "quiet" and two say "noisy". You decide: quiet. This is k-nearest
+neighbours with k = 5.
+
+## The idea
+
+The models so far all learned something from the data: a line, a curve, a set of weights. K-nearest neighbours,
+often written **KNN**, learns nothing. It only **keeps** all the training examples.
+
+When a new example arrives, it does three things.
+
+1. It measures the <Term id="distance">distance</Term> from the new example to every stored example.
+2. It picks the $k$ closest ones. These are the <Term id="neighbour">nearest neighbours</Term>.
+3. It lets them vote. The group with the most votes wins.
+
+That is the whole method. $k$ is a number that you choose: 1, 5, 15, …
+
+**Why does this work?** Examples that are similar usually belong to the same group. Two fruits with nearly the
+same weight and colour are probably the same kind of fruit.
+
+**The border can have any shape.** Logistic regression can only draw a straight border. KNN draws no border at
+all. The border simply appears where the votes change. It can bend around a half moon or close into a ring.
+
+**The price of the idea.** The model is the data. To predict, it must compare the new example with all the
+stored ones. With a million stored examples, this is slow.
+
+## Play with it
+
+The grey cross is a new point. The arrows lead to its nearest neighbours. The pale colours show which group
+would win at every place.
+
+<KnnPlayground client:visible />
+
+### Try this
+
+1. **Count the votes.** k is 5. Five arrows lead from the grey cross to its five nearest neighbours. Two are of
+   group A and three of group B. So the new point is put in group B.
+2. **Move the new point.** Drag the grey cross around. The arrows jump to other neighbours, and the answer
+   changes when you cross a border.
+3. **One neighbour.** Set **Number of neighbours** to 1. The borders become ragged, and every point sits in an
+   area of its own colour. The model is right for 100% of the data points. It simply remembers every one of them.
+4. **Many neighbours.** Move k up to 25. The borders become smooth and simple. But now only 85% of the data points
+   are right: points near the border are outvoted by points that are further away.
+5. **Which k is best?** Look at the second graph. The thin line is the share of right answers on points the
+   model has seen. It is highest at k = 1. The thick line is for points that were kept aside. It is the one that
+   matters, and for this data it is best for a small k.
+6. **A ring.** Press **Reset**. Then in **Data**, pick "A ring around a centre". Logistic regression was right for only half of these
+   points. With k = 5, KNN gets them all right.
+7. **Noisy data.** Pick "Two groups that overlap". Here a larger k is better on the points kept aside: 83% for
+   k = 1, and 94% for k = 25. When the groups overlap, more voters give a steadier answer.
+8. **Closer counts more.** Press **Reset** and set k to 25. Tick **Closer neighbours count more** and drag the
+   cross near a border. Far neighbours now have a weak voice, so a big k does less harm.
+9. **Another kind of distance.** In **Distance**, pick "City block". The borders change a little. The city-block
+   distance measures the way along a grid of streets, not the direct way.
+10. **Three groups.** Pick "Three groups". Nothing changes in the method. The vote just has three sides.
+
+## How it works, step by step
+
+1. **Keep** all the training examples. There is no training.
+2. A new example arrives. **Measure the distance** from it to every stored example.
+3. **Sort** the stored examples by this distance and take the first $k$.
+4. **Count** how many of the $k$ belong to each group.
+5. **Answer** with the group that has the most. If two groups have the same number, a fixed rule decides. Here
+   and in scikit-learn, the group with the lower number wins.
+
+## The math, one step at a time
+
+### 1. The straight-line distance
+
+$$
+d = \sqrt{(a_1 - b_1)^2 + (a_2 - b_2)^2}
+$$
+
+<div class="in-words">
+
+**In words:** take the difference in the first input and the difference in the second input. Square both, add
+them, and take the square root.
+
+</div>
+
+$a$ and $b$ are two points. $a_1$ and $a_2$ are the two inputs of the point $a$. This distance is also called the
+Euclidean distance.
+
+**With numbers.** $a = (1, 2)$ and $b = (4, 6)$. The differences are 3 and 4.
+$d = \sqrt{3^2 + 4^2} = \sqrt{25} = 5$.
+
+### 2. The city-block distance
+
+$$
+d = |a_1 - b_1| + |a_2 - b_2|
+$$
+
+<div class="in-words">
+
+**In words:** add the difference in the first input and the difference in the second input, both without their
+sign.
+
+</div>
+
+**With numbers.** For the same two points: $3 + 4 = 7$. This is the way a taxi drives in a town with a grid of
+streets. It is also called the Manhattan distance.
+
+### 3. The vote
+
+A small example with $k = 5$. The new point has these five nearest neighbours:
+
+<div class="table-scroll">
+
+| Neighbour | Distance | Group |
+| --- | --- | --- |
+| 1 | 0.5 | B |
+| 2 | 0.8 | A |
+| 3 | 1.0 | B |
+| 4 | 1.6 | A |
+| 5 | 2.0 | B |
+
+</div>
+
+Group B has 3 votes and group A has 2. The answer is B.
+
+The share of the votes can be read as a chance: B has $3 \div 5 = 0.6$.
+
+### 4. When closer neighbours count more
+
+Each neighbour's vote can be given the weight $1 \div d$: one divided by its distance.
+
+<div class="table-scroll">
+
+| Group | Votes with weights | Sum |
+| --- | --- | --- |
+| A | $1 \div 0.8 + 1 \div 1.6 = 1.25 + 0.625$ | 1.875 |
+| B | $1 \div 0.5 + 1 \div 1.0 + 1 \div 2.0 = 2 + 1 + 0.5$ | 3.5 |
+
+</div>
+
+B still wins here, and more clearly. The neighbour at a distance of 0.5 counts four times as much as the one at
+2.0.
+
+### 5. Why the inputs must be scaled
+
+Two people: one is 25 years old and earns 30,000. The other is 60 and earns 31,000. The differences are 35 years
+and 1,000 in salary.
+
+$d = \sqrt{35^2 + 1000^2} = \sqrt{1{,}225 + 1{,}000{,}000} = 1000.6$
+
+The 35 years hardly change the distance. The salary decides everything, only because its numbers are bigger.
+After <Term id="scaling">scaling</Term>, both inputs count the same.
+
+### 6. The choice of k
+
+- **k = 1:** the model follows every single point, also the unusual ones. It is right for all the training
+  points, and often wrong for new ones. This is overfitting.
+- **A very large k:** far-away points vote too. The largest group wins almost everywhere. This is underfitting.
+- **In between:** try several values, and keep the one that does best on points that were kept aside.
+
+For two groups, an odd k (3, 5, 7, …) avoids ties.
+
+## Settings that matter
+
+K-nearest neighbours has no parameters that are learned. All its numbers are hyperparameters: you choose them.
+
+<div class="table-scroll">
+
+| Name | Kind | What it does | Too small | Too big |
+| --- | --- | --- | --- | --- |
+| k | Hyperparameter (you choose) | How many neighbours vote. [Try the slider](#k-slider). | Ragged borders. The model follows the noise (overfitting). | Borders that are too simple. The largest group wins too often (underfitting). |
+| Distance | Hyperparameter (you choose) | How "near" is measured: straight line or city block. | — | — |
+| Weights of the votes | Hyperparameter (you choose) | All neighbours equal, or closer ones count more. | — | — |
+
+</div>
+
+## Code from scratch (NumPy)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the code**
+
+- `predict` is the whole method in five lines. There is no training function.
+- `known_points - new_point` subtracts the new point from every stored point at once. Squaring, adding along
+  each row (`axis=1`) and the square root give all the distances.
+- `np.argsort(distances)` gives the positions of the points, sorted from near to far. `[:k]` keeps the first k.
+- `np.bincount` counts how often each group number appears among them. `argmax` picks the group with the most.
+- Part 3 keeps 18 points aside. For each of them it asks the other 42 points, and counts the right answers.
+
+**Reading the output**
+
+- For the point (5, 5) the answer depends on k. With k = 1 it is group 0. With k = 5 the votes are 2 against 3,
+  so it is group 1. With k = 25 it is group 0 again, by 13 votes to 12. These are the votes that the playground
+  shows.
+- On the 18 points kept aside, k = 3 and k = 5 are best: 17 of 18.
+- k = 42 uses every known point for every answer. It is right for only 7 of 18, less than a coin flip.
+
+## Code with a library (scikit-learn)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the code**
+
+- `KNeighborsClassifier(n_neighbors=k)` makes the model. `fit` only stores the points.
+- `predict` gives the winning group. `predict_proba` gives the share of the votes for each group.
+- `weights="distance"` makes closer neighbours count more.
+- The last part puts `StandardScaler` in front of the model with a pipeline. For real data with different units,
+  always do this.
+
+**Reading the output**
+
+- The groups for the point (5, 5) and all the accuracies are the same as in the from-scratch output.
+- The shares of the votes are the votes divided by k: 2 and 3 of 5 give 0.4 and 0.6.
+- With k = 25, letting closer neighbours count more does not change the result here: 0.889.
+- Scaling changes nothing for this data (0.944), because its two inputs already have the same range.
+
+## Common mistakes and when it fails
+
+- **Not scaling the inputs.** The input with the biggest numbers decides the distance alone. This is the most
+  common mistake with this method.
+- **Choosing k = 1 because it is perfect on the training data.** It is perfect there by design: every point is
+  its own nearest neighbour. Judge k on points that were kept aside.
+- **An even k with two groups.** The vote can end in a tie. Use an odd k.
+- **Using it on very big data.** Every prediction looks at all the stored points. This gets slow, and the model
+  needs all the data in memory.
+- **Too many inputs.** With dozens of inputs, every point is far from every other point, and "nearest" loses
+  its meaning. Use fewer inputs, or another model.
+- **Useless inputs.** An input that has nothing to do with the answer still changes the distances. KNN cannot
+  learn to ignore it, as lasso can.
+- **One group much bigger than the others.** The big group has more voters everywhere. Let closer neighbours
+  count more, or use a smaller k.

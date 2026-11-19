@@ -1,0 +1,15 @@
+k =  1:  group 0   share of the votes = [1. 0.]
+k =  5:  group 1   share of the votes = [0.4 0.6]
+k = 15:  group 1   share of the votes = [0.4 0.6]
+k = 25:  group 0   share of the votes = [0.52 0.48]
+
+  k   accuracy on the 18 points kept aside
+  1   0.833
+  3   0.944
+  5   0.944
+ 15   0.778
+ 25   0.889
+ 42   0.389
+
+k = 25, closer neighbours count more:  0.889
+k = 5, inputs scaled first:            0.944

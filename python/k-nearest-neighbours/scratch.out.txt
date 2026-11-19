@@ -1,0 +1,12 @@
+k =  1:  votes = [1 0]  ->  group 0
+k =  5:  votes = [2 3]  ->  group 1
+k = 15:  votes = [6 9]  ->  group 1
+k = 25:  votes = [13 12]  ->  group 0
+
+  k   right answers for the 18 points kept aside
+  1   15 of 18   (0.833)
+  3   17 of 18   (0.944)
+  5   17 of 18   (0.944)
+ 15   14 of 18   (0.778)
+ 25   16 of 18   (0.889)
+ 42    7 of 18   (0.389)

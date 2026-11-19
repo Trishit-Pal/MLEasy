@@ -412,6 +412,14 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Cross-entropy',
     meaning: 'The loss for models that give a chance to each of several groups. It is minus the logarithm of the chance given to the right group, averaged over all examples.',
   },
+  distance: {
+    term: 'Distance',
+    meaning: 'A number that says how far apart two examples are. A small distance means that the two examples are similar.',
+  },
+  neighbour: {
+    term: 'Nearest neighbours',
+    meaning: 'The stored examples with the smallest distance to a new example.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

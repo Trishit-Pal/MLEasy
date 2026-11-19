@@ -22,6 +22,7 @@ const LESSONS = [
   '/topics/regression/ridge-lasso/',
   '/topics/classification/logistic-regression/',
   '/topics/classification/softmax-regression/',
+  '/topics/classification/k-nearest-neighbours/',
 ];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
@@ -775,5 +776,49 @@ test.describe('softmax regression lesson', () => {
     await clickInGraph(page, playground, 0.3, 0.2); // away from the grey cross in the middle, which would be dragged instead
     await expect(dots).toHaveCount(before + 1);
     await expect(playground).not.toContainText('NaN');
+  });
+});
+
+test.describe('k-nearest neighbours lesson', () => {
+  const url = '/topics/classification/k-nearest-neighbours/';
+
+  test('the new point shows the votes of its neighbours, and k changes them', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const readout = playground.locator('.playground-readout');
+    await expect(readout).toContainText('The 5 nearest neighbours vote: group A (blue circles) 2 · group B (orange squares) 3');
+    await expect(readout).toContainText('The new point is put in group B (orange squares).');
+    await expect(readout).toContainText('Right for 97% of the data points.');
+    await expect(playground.locator('canvas.plot-heat')).toBeVisible();
+
+    await playground.locator('#k-slider-input').fill('1');
+    await expect(readout).toContainText('The 1 nearest neighbour votes: group A (blue circles) 1 · group B (orange squares) 0');
+    await expect(readout).toContainText('Right for 100% of the data points.');
+
+    await playground.locator('#k-slider-input').fill('25');
+    await expect(readout).toContainText('group A (blue circles) 13 · group B (orange squares) 12');
+    await expect(readout).toContainText('Right for 85% of the data points.');
+  });
+
+  test('the kind of distance, weighted votes and three groups all work without broken numbers', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const readout = playground.locator('.playground-readout');
+    await playground.getByLabel('Closer neighbours count more').check();
+    await expect(readout).not.toContainText('group A (blue circles) 2 · group B (orange squares) 3'); // votes are now sums of 1 ÷ distance
+    await playground.getByLabel('Distance', { exact: true }).selectOption('manhattan');
+    await expect(playground).not.toContainText('NaN');
+
+    await playground.getByLabel('Data', { exact: true }).selectOption('three');
+    await expect(readout).toContainText('group C (green triangles)');
+    await expect(playground).not.toContainText('NaN');
+    await expect(playground).not.toContainText('Infinity');
+  });
+
+  test('a clicked point joins the data, and the new point can be asked again', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const dots = playground.locator('.plot2d-box').first().locator('.plot-point');
+    const before = await dots.count();
+    await clickInGraph(page, playground, 0.15, 0.15);
+    await expect(dots).toHaveCount(before + 1);
+    await expect(playground.locator('.playground-readout')).toContainText('nearest neighbours vote');
   });
 });

@@ -17,7 +17,7 @@ type Props = {
   /** several coloured paths (for example one per optimizer); each gets a dot at its last point */
   paths?: { x: number[]; y: number[]; z: number[]; series: number; name: string }[];
   /** loose dots in the space, for example the data points that a surface was fitted to */
-  points?: { x: number; y: number; z: number }[];
+  points?: { x: number; y: number; z: number; series?: number }[];
   /** 'log' draws the height on a log scale, for surfaces whose heights span a huge range */
   zScale?: 'linear' | 'log';
   /** where the viewer stands at first, when the usual corner view would hide the shape (for example, looking along it) */
@@ -156,14 +156,17 @@ export function Surface3D(props: Props) {
         hovertemplate: hover,
       });
     }
-    if (points && points.length > 0) {
+    // one trace for each colour number, so that groups of points can be told apart
+    const seriesOfPoints = [...new Set((points ?? []).map((p) => p.series ?? 0))];
+    for (const series of seriesOfPoints) {
+      const own = (points ?? []).filter((p) => (p.series ?? 0) === series);
       traces.push({
         type: 'scatter3d',
         mode: 'markers',
-        x: points.map((p) => p.x),
-        y: points.map((p) => p.y),
-        z: points.map((p) => p.z),
-        marker: { color: cssColor('--s0'), size: 4, line: { color: text, width: 1 } },
+        x: own.map((p) => p.x),
+        y: own.map((p) => p.y),
+        z: own.map((p) => p.z),
+        marker: { color: cssColor(`--s${series}`), size: 4, symbol: series % 2 === 0 ? 'circle' : 'square', line: { color: text, width: 1 } },
         hovertemplate: hover,
       });
     }

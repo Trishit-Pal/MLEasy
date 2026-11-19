@@ -1,0 +1,416 @@
+---
+title: Support vector machines and kernels
+oneLine: Separate two groups with the widest possible street between them. Kernels let the street bend.
+readFirst:
+  - classification/logistic-regression
+  - core/feature-scaling
+  - regression/ridge-lasso
+summary:
+  useWhen:
+    - You sort examples into two groups, and you have a small or medium amount of data.
+    - The border between the groups may be curved.
+    - You want a border that keeps a safe distance from both groups.
+  strengths:
+    - The widest street gives a border that often works well on new data.
+    - With a kernel it can draw curved borders of almost any shape.
+    - Only the support vectors matter. Far-away points cannot disturb the border.
+  weaknesses:
+    - Slow on large data, because every point is compared with every other point.
+    - It gives no chances, only a side and a distance from the border.
+    - C and gamma must be chosen with care, and the inputs must be scaled.
+  keySettings:
+    - name: C
+      note: The cost of a point on the wrong side of its edge. Small C - a wide street with more mistakes. Large C - a narrow street.
+    - name: Kernel and gamma
+      note: Linear for a straight border. RBF for a curved one. Gamma sets how sharply the RBF border may bend.
+quiz:
+  - q: Many straight lines can separate two groups that do not touch. Which one does a support vector machine choose?
+    options:
+      - The first one it finds.
+      - The one with the widest empty street between the two groups.
+      - The one that passes through the most points.
+      - A random one.
+    answer: 1
+    why: The border is put in the middle of the widest street that fits between the groups. This leaves the most room for new points.
+  - q: What is a support vector?
+    options:
+      - Any point of the training data.
+      - The point furthest away from the border.
+      - A point on the edge of the street, inside the street, or on the wrong side. These points decide where the border lies.
+      - The middle point of a group.
+    answer: 2
+    why: Points far outside the street could be removed without changing the border. Only the support vectors hold it in place.
+  - q: A linear model has the weights w = (3, 4). How wide is its street?
+    options:
+      - "5"
+      - "2"
+      - "0.4"
+      - "7"
+    answer: 2
+    why: The length of w is the square root of 9 + 16, which is 5. The width is 2 ÷ 5 = 0.4.
+  - q: You make C much smaller. What happens?
+    options:
+      - The street gets wider, and more points are allowed inside it or on the wrong side.
+      - The street gets narrower.
+      - The border becomes curved.
+      - Nothing changes.
+    answer: 0
+    why: A small C makes mistakes cheap, so the model prefers a wide street. A large C makes mistakes expensive, so the street shrinks to avoid them.
+  - q: With the RBF kernel you set gamma very high. What do you get?
+    options:
+      - A straight border.
+      - A very smooth border.
+      - A small island around every single training point. The model overfits.
+      - No border at all.
+    answer: 2
+    why: With a high gamma only very close points count as near. Every training point then decides alone about its own surroundings.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - scikit-learn 1.8.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { SvmPlayground, LiftPlayground } from '../../../playgrounds/SvmPlayground';
+import scratchCode from '../../../../python/support-vector-machines/scratch.py?raw';
+import scratchOutput from '../../../../python/support-vector-machines/scratch.out.txt?raw';
+import libraryCode from '../../../../python/support-vector-machines/library.py?raw';
+import libraryOutput from '../../../../python/support-vector-machines/library.out.txt?raw';
+
+## In one line
+
+A support vector machine, or **SVM**, separates two groups with a border that stays as far away from both groups
+as it can.
+
+**An everyday example.** Two villages lie on a plain, and a road must be built between them. Many routes are
+possible. The safest one keeps the greatest distance from the nearest houses on both sides. An SVM looks for this
+route. It builds the **widest street** that fits between the two groups, and it puts the border in the middle.
+
+## The idea
+
+Look at two groups of points that do not touch. Many straight lines separate them. Logistic regression picks one
+of them, but which one depends on details. Some of these lines pass very close to a point. A new point that is
+only a little different would then land on the wrong side.
+
+**The idea of the SVM: leave as much room as possible.**
+
+1. Put a straight street between the two groups, with no point inside it.
+2. Make the street as wide as possible.
+3. The border is the line in the middle of the street.
+
+The width of the street is called the <Term id="margin">margin</Term>.
+
+**Only a few points matter.** The street is held in place by the points that touch its edges. These points are
+called <Term id="support-vector">support vectors</Term>. All the other points could be moved or removed, and the
+border would stay where it is. This is where the method has its name from.
+
+**When the groups overlap,** no empty street exists. So the SVM allows some points inside the street or on the
+wrong side, but each one has a cost. A setting called **C** says how high this cost is.
+
+- **Small C:** mistakes are cheap. The model chooses a wide street and accepts some points inside it.
+- **Large C:** mistakes are expensive. The street becomes narrow to avoid them.
+
+**When the border must be curved,** the SVM uses a <Term id="kernel">kernel</Term>. A kernel measures how
+similar two points are. With the right kernel, the same "widest street" idea gives a curved border. The second
+playground shows why this works.
+
+## Play with it
+
+The pale colours are the two sides. The line in the middle is the border, and the two lines beside it are the edges
+of the street. Points with a ring are the support vectors.
+
+<SvmPlayground client:visible />
+
+### Try this
+
+1. **The street.** The two groups overlap, so some points are inside the street. There are 13 support vectors:
+   the points with a ring. The street is 1.37 wide, and 95% of the points are on the right side.
+2. **A small C.** Move **C** to the left end, 0.01. The street becomes 4.72 wide, and 38 points carry a ring.
+   Mistakes are cheap, so the model prefers a wide street.
+3. **A large C.** Move C to the right end, 100. The street shrinks to 0.797, with 10 support vectors.
+4. **Groups that do not touch.** Press **Reset** and pick "Two separate groups" in **Data**. The street is empty
+   and 2.91 wide. Only 2 points carry a ring.
+5. **Only the support vectors matter.** Drag a point without a ring a little, without pushing it into the
+   street. Nothing changes. Now drag a point with a ring. The whole street moves.
+6. **A ring.** Pick "A ring around a centre". The straight border is right for only 53% of the points, and every
+   point is a support vector. Now set **Kind of border** to "Curved". The border closes around the inner group,
+   and 100% of the points are right.
+7. **Gamma too small.** Move **Gamma** to the left end, 0.01. The border becomes too simple, and only 92% of the
+   points are right.
+8. **Gamma too large.** Move gamma to the right end, 10. Every point is right, but almost every point is a
+   support vector (59 of 60), and the areas are small islands around the points. The model has learned the points,
+   not the pattern.
+9. **Four corners.** Pick "Four corners" with the straight border. The page says that the street is wider than
+   the graph: no straight line helps here. With the curved border and a gamma of 0.1, all the points are right.
+
+### How a curved border can come from a flat one
+
+A ring cannot be separated by a straight line. But give every point one more number, and it can.
+
+<LiftPlayground client:visible />
+
+**Try this**
+
+1. **Look at the lifted points.** The third number of a point is its squared distance from the centre. The inner
+   group stays low. The ring is lifted high.
+2. **Find the gap.** The plane starts at a height of 1, and only 50% of the points are on the right side of it.
+   Raise **Height of the plane**. Between about 5.75 and 9.75 the plane lies in the gap between the two groups,
+   and 100% of the points are right.
+3. **Look at the flat graph.** Seen from above, the flat plane is a circle. A straight cut in the lifted world is
+   a curved border in the flat world.
+
+This is what a kernel does. It lets the SVM work as if the points had been lifted into a world with more numbers,
+without ever calculating those numbers.
+
+## How it works, step by step
+
+1. **Scale the inputs.** The method works with distances, so all inputs must have a similar size.
+2. **Choose a kernel** (linear for a straight border, RBF for a curved one), and the settings C and gamma.
+3. **Train.** The computer searches for the border with the smallest total cost: a wide street is good, and
+   every point inside the street or on the wrong side adds a cost.
+4. **Keep the support vectors.** All the other points are no longer needed.
+5. **Predict.** For a new point, calculate its decision value. A positive value means one side, and a negative
+   value means the other side.
+
+## The math, one step at a time
+
+### 1. The decision value
+
+For a straight border the SVM calculates the same kind of score as logistic regression:
+
+$$
+f(x) = w_1 x_1 + w_2 x_2 + b
+$$
+
+<div class="in-words">
+
+**In words:** multiply each input by its weight, add them up, and add the intercept.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $x_1, x_2$ | The two inputs of a point. |
+| $w_1, w_2$ | The weights. They set the direction of the border. |
+| $b$ | The intercept. It moves the border. |
+| $f(x)$ | The decision value. Positive on one side of the border, negative on the other, 0 on the border itself. |
+
+</div>
+
+The two groups get the numbers $y = +1$ and $y = -1$. A point is on the right side when $y$ and $f(x)$ have the
+same sign.
+
+### 2. The street and its width
+
+The edges of the street are the two lines where the decision value is $+1$ and $-1$. The distance between them
+is
+
+$$
+\text{width} = \frac{2}{\sqrt{w_1^2 + w_2^2}}
+$$
+
+<div class="in-words">
+
+**In words:** the width of the street is 2 divided by the length of the weight vector.
+
+</div>
+
+So **small weights mean a wide street**.
+
+**With numbers.** In the playground the model starts with $w = (1.08, 0.991)$. The length is
+$\sqrt{1.08^2 + 0.991^2} = \sqrt{2.148} = 1.466$. The width is $2 \div 1.466 = 1.36$.
+
+### 3. The rule for every point
+
+A point follows the rule when it is on its own side **and** outside the street:
+
+$$
+y \times f(x) \ge 1
+$$
+
+<div class="in-words">
+
+**In words:** the decision value, with the sign turned so that "right side" is positive, must be at least 1.
+
+</div>
+
+### 4. The cost: the hinge loss
+
+When the groups overlap, not every point can follow the rule. A point that breaks it pays a cost:
+
+$$
+\text{cost of a point} = \max\big(0,\; 1 - y \times f(x)\big)
+$$
+
+<div class="in-words">
+
+**In words:** a point that follows the rule costs nothing. A point that breaks it costs as much as it misses the
+edge of the street by.
+
+</div>
+
+This is called the <Term id="hinge-loss">hinge loss</Term>.
+
+<div class="table-scroll">
+
+| $y \times f(x)$ | Where the point is | Cost |
+| --- | --- | --- |
+| 2 | On the right side, far from the street | 0 |
+| 1 | Exactly on its edge of the street | 0 |
+| 0.5 | Inside the street, on the right side of the border | 0.5 |
+| 0 | On the border | 1 |
+| −1 | On the wrong side, on the far edge of the street | 2 |
+
+</div>
+
+### 5. What training makes small
+
+$$
+\frac{1}{2}\left(w_1^2 + w_2^2\right) \;+\; C \sum_{i=1}^{n} \max\big(0,\; 1 - y_i \times f(x_i)\big)
+$$
+
+<div class="in-words">
+
+**In words:** half the squared length of the weights, plus C times the sum of the costs of all the points.
+
+</div>
+
+$n$ is the number of points, and $x_i$, $y_i$ are point number $i$ and its side.
+
+The first part wants small weights: a wide street. The second part wants few rule-breakers. **C decides which
+part is more important.** The first part is the ridge penalty from the lesson on ridge and lasso.
+
+The <Term id="support-vector">support vectors</Term> are the points with $y \times f(x) \le 1$: on the edge, inside
+the street, or on the wrong side. Only they push or pull on the border.
+
+### 6. The RBF kernel
+
+For a curved border, the SVM does not use the inputs directly. It asks how **similar** a new point is to each
+support vector. The RBF kernel measures this:
+
+$$
+K(a, b) = e^{-\gamma \, d^2}
+$$
+
+<div class="in-words">
+
+**In words:** the similarity of two points is $e$ to the power of minus gamma times their squared distance. It
+is 1 when the points are at the same place, and it falls towards 0 as they move apart.
+
+</div>
+
+$d$ is the straight-line distance between the points $a$ and $b$. $\gamma$ is the Greek letter gamma: a setting
+that you choose.
+
+<div class="table-scroll">
+
+| Distance $d$ | Similarity with $\gamma = 0.1$ | with $\gamma = 1$ | with $\gamma = 10$ |
+| --- | --- | --- | --- |
+| 0 | 1 | 1 | 1 |
+| 0.5 | 0.975 | 0.779 | 0.082 |
+| 1 | 0.905 | 0.368 | 0.00005 |
+| 2 | 0.670 | 0.018 | almost 0 |
+
+</div>
+
+With a small gamma, points far away still count as similar: the border is smooth. With a large gamma, only
+points very close by count: the border can wrap around single points.
+
+The decision value is then a weighted vote of the support vectors:
+
+$$
+f(x) = \sum_{i} \alpha_i \, y_i \, K(x_i, x) + b
+$$
+
+<div class="in-words">
+
+**In words:** every support vector votes for its own side. Its vote counts more when it is similar to the new
+point, and when its own weight $\alpha_i$ is large.
+
+</div>
+
+$\alpha_i$ ("alpha i") is a number that training finds for support vector number $i$. For all other points it is
+0, which is why they do not matter.
+
+## Settings that matter
+
+Remember the two kinds of numbers. Parameters are learned by the computer. Hyperparameters are chosen by you.
+
+<div class="table-scroll">
+
+| Name | Kind | What it does | Too small | Too big |
+| --- | --- | --- | --- | --- |
+| $w$, $b$ and the $\alpha_i$ | Parameters (learned) | Where the border lies. | — | — |
+| C | Hyperparameter (you choose) | The cost of a point that breaks the rule. [Try the slider](#c-slider). | A very wide street. Many points on the wrong side (underfitting). | A narrow street that bends to every point (overfitting, with a curved border). |
+| Kernel | Hyperparameter (you choose) | Linear: a straight border. RBF: a curved border. | — | — |
+| Gamma (RBF) | Hyperparameter (you choose) | How fast similarity fades with distance. | The border is too smooth (underfitting). | An island around every point (overfitting). |
+
+</div>
+
+## Code from scratch (NumPy)
+
+This code finds a straight border by taking small steps downhill on the cost from the math part. It is short
+and it shows the idea. (The graph above and scikit-learn use a faster method for the same cost. All three arrive
+at the same border.)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the code**
+
+- `side` holds +1 and −1 for the two groups.
+- `value = side * (X @ w + b)` is $y \times f(x)$ for every point. `breaks_rule` marks the points where it is
+  below 1.
+- `slope_w` has two parts, like the cost. The `w` pulls the weights towards 0, which widens the street. The sum
+  over the rule-breakers pushes the border away from them.
+- The learning rate gets smaller during the run, so that the border settles.
+- At the end, `b` is changed so that the border is written for the inputs as they were, before centring.
+
+**Reading the output**
+
+- After one step the street is 1.773 wide and 14 points break the rule. The search then trades width against
+  mistakes, and settles at a width of 1.365.
+- The border is $w = (1.079, 0.991)$ and $b = -10.166$.
+- 12 points are inside the street or on its edge. These are the support vectors. (scikit-learn counts 13: one
+  more point lies exactly on the edge.)
+- The model is right for 95% of the points.
+
+## Code with a library (scikit-learn)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the code**
+
+- `SVC` is the support vector classifier. `kernel="linear"` gives a straight border, and `kernel="rbf"` a curved
+  one.
+- `n_support_` holds the number of support vectors of each group. For a linear kernel, `coef_` and `intercept_`
+  are $w$ and $b$.
+- Part 3 shows the usual way to use it: scale the inputs in a pipeline, and let `gamma="scale"` choose a
+  sensible gamma from the data.
+
+**Reading the output**
+
+- The table for C repeats the playground: 38 support vectors and a street of 4.721 for C = 0.01, 13 and 1.365
+  for C = 1, 10 and 0.798 for C = 100.
+- For C = 1, scikit-learn finds $w = (1.08, 0.991)$ and $b = -10.169$: the border of our own code.
+- On the ring, a straight border is right for 53.3% of the points. The RBF kernel with gamma = 1 gets all of
+  them right, with 48 support vectors.
+- With gamma = 10 the model is also right for all the training points, but it needs 59 of the 60 points as
+  support vectors. That is the sign of overfitting.
+
+## Common mistakes and when it fails
+
+- **Not scaling the inputs.** The SVM works with distances. An input with big numbers decides everything, and
+  the RBF kernel sees all points as "far apart".
+- **A gamma that is too large.** The model is perfect on the training data and poor on new data. Almost every
+  point is a support vector. Choose gamma and C with cross-validation.
+- **Expecting chances.** An SVM gives a side and a decision value, not a chance. If you need chances, use
+  logistic regression.
+- **Using it on very large data.** Training compares every point with every other point. With hundreds of
+  thousands of points, this takes too long.
+- **A straight border for data that needs a curved one.** If the linear kernel gives poor results and a very
+  wide street, try the RBF kernel.
+- **More than two groups.** An SVM separates two sides. For more groups, libraries train several SVMs and
+  combine them. scikit-learn does this for you.

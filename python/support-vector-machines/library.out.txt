@@ -1,0 +1,14 @@
+    C   support vectors   width of the street   accuracy
+ 0.01                38                 4.721   0.933
+    1                13                 1.365   0.950
+  100                10                 0.798   0.950
+
+C = 1:  w = [1.08  0.991]   b = -10.169
+
+ring, straight border:        accuracy = 0.533
+ring, RBF kernel:
+  gamma =  0.01:  accuracy = 0.917   support vectors = 60
+  gamma =     1:  accuracy = 1.000   support vectors = 48
+  gamma =    10:  accuracy = 1.000   support vectors = 59
+
+scaled inputs, gamma='scale': accuracy = 1.000

@@ -432,6 +432,22 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Laplace smoothing',
     meaning: 'Adding a small number, usually 1, to every count, so that something that was never seen does not get a chance of exactly 0.',
   },
+  margin: {
+    term: 'Margin',
+    meaning: 'The width of the empty street that a support vector machine leaves between two groups. A wide margin is a safer border.',
+  },
+  'support-vector': {
+    term: 'Support vector',
+    meaning: 'A training point on the edge of the margin, inside it, or on the wrong side. Only these points decide where the border of a support vector machine lies.',
+  },
+  kernel: {
+    term: 'Kernel',
+    meaning: 'A function that measures how similar two points are. With a kernel, a support vector machine can draw curved borders.',
+  },
+  'hinge-loss': {
+    term: 'Hinge loss',
+    meaning: 'The cost used by support vector machines. A point on its own side and outside the margin costs nothing. Other points cost more the further they are on the wrong side.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

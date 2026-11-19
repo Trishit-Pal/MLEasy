@@ -24,6 +24,7 @@ const LESSONS = [
   '/topics/classification/softmax-regression/',
   '/topics/classification/k-nearest-neighbours/',
   '/topics/classification/naive-bayes/',
+  '/topics/classification/support-vector-machines/',
 ];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
@@ -864,5 +865,57 @@ test.describe('naive Bayes lesson', () => {
     await clickInGraph(page, playground, 0.9, 0.1); // far from group A: its centre and spread must change
     await expect(firstRow).not.toContainText('3, 1.29');
     await expect(playground.locator('.plot2d-box').first().locator('.plot-point')).toHaveCount(60 + 1 + 1);
+  });
+});
+
+test.describe('support vector machines lesson', () => {
+  const url = '/topics/classification/support-vector-machines/';
+
+  test('the street: support vectors carry a ring, and C makes the street wider or narrower', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const readout = playground.locator('.playground-readout');
+    await expect(readout).toContainText('Support vectors: 13 of 60 points · width of the street: 1.37');
+    await expect(readout).toContainText('Right for 95% of the points.');
+    await expect(playground.locator('.plot-ring')).toHaveCount(13);
+
+    await playground.locator('#c-slider-input').fill('-2');
+    await expect(readout).toContainText('Support vectors: 38 of 60 points · width of the street: 4.72');
+    await expect(playground.locator('.plot-ring')).toHaveCount(38);
+
+    await playground.locator('#c-slider-input').fill('2');
+    await expect(readout).toContainText('Support vectors: 10 of 60 points · width of the street: 0.797');
+  });
+
+  test('a ring needs the curved border; gamma appears only for it', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const readout = playground.locator('.playground-readout');
+    await playground.getByLabel('Data', { exact: true }).selectOption('circles');
+    await expect(readout).toContainText('Right for 53% of the points.');
+    await expect(playground.locator('#gamma-slider-input')).toHaveCount(0);
+
+    await playground.getByLabel('Kind of border', { exact: true }).selectOption('rbf');
+    await expect(readout).toContainText('Support vectors: 48 of 60 points');
+    await expect(readout).toContainText('Right for 100% of the points.');
+    await expect(readout).not.toContainText('width of the street');
+
+    await playground.locator('#gamma-slider-input').fill('1');
+    await expect(readout).toContainText('Support vectors: 59 of 60 points');
+    await expect(playground).not.toContainText('NaN');
+  });
+
+  test('four corners with a straight border: the page says that the street is wider than the graph', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    await playground.getByLabel('Data', { exact: true }).selectOption('xor');
+    await expect(playground.locator('.playground-readout')).toContainText('The street is wider than the whole graph');
+    await expect(playground.locator('.playground-readout')).not.toContainText('width of the street:');
+  });
+
+  test('the lifting picture: a plane between the groups sorts every point right', async ({ page }) => {
+    const playground = await openNthPlayground(page, url, 1);
+    const readout = playground.locator('.playground-readout');
+    await expect(readout).toContainText('Points on the right side of the plane: 50%');
+    await playground.locator('#height-slider-input').fill('7.5');
+    await expect(readout).toContainText('Points on the right side of the plane: 100%');
+    await expect(readout).toContainText('a circle with a radius of 2.74');
   });
 });

@@ -20,6 +20,7 @@ const SHOTS = [
   { url: '/topics/regression/polynomial-regression/', playground: 1, out: 'polynomial-plane.png' }, // the second playground on the page
   { url: '/topics/classification/logistic-regression/', playground: 1, out: 'logistic-surface.png' },
   { url: '/topics/classification/naive-bayes/', out: 'naive-bayes-hills.png' },
+  { url: '/topics/classification/support-vector-machines/', playground: 1, out: 'svm-lift.png' },
 ];
 
 mkdirSync(OUT, { recursive: true });

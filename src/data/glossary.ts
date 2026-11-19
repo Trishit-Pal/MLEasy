@@ -420,6 +420,18 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Nearest neighbours',
     meaning: 'The stored examples with the smallest distance to a new example.',
   },
+  prior: {
+    term: 'Prior',
+    meaning: 'The chance of a group before any input of the example has been looked at. Usually it is the share of the group in the training data.',
+  },
+  'bayes-rule': {
+    term: "Bayes' rule",
+    meaning: 'A rule that turns "how likely is this input in each group" into "how likely is each group, given this input".',
+  },
+  'laplace-smoothing': {
+    term: 'Laplace smoothing',
+    meaning: 'Adding a small number, usually 1, to every count, so that something that was never seen does not get a chance of exactly 0.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

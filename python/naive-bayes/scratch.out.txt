@@ -1,0 +1,8 @@
+group 0:  share = 0.50   centre = [3.   4.24]   spread = [1.29 1.48]
+group 1:  share = 0.50   centre = [5.76 6.79]   spread = [1.21 1.31]
+
+point [5. 5.]:  chances = [0.403 0.597]  ->  group 1
+point [4. 4.]:  chances = [0.945 0.055]  ->  group 0
+point [2. 2.]:  chances = [1. 0.]  ->  group 0
+
+Right for 57 of 60 points (accuracy 0.950)

@@ -23,6 +23,7 @@ const LESSONS = [
   '/topics/classification/logistic-regression/',
   '/topics/classification/softmax-regression/',
   '/topics/classification/k-nearest-neighbours/',
+  '/topics/classification/naive-bayes/',
 ];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
@@ -820,5 +821,48 @@ test.describe('k-nearest neighbours lesson', () => {
     await clickInGraph(page, playground, 0.15, 0.15);
     await expect(dots).toHaveCount(before + 1);
     await expect(playground.locator('.playground-readout')).toContainText('nearest neighbours vote');
+  });
+});
+
+test.describe('naive Bayes lesson', () => {
+  const url = '/topics/classification/naive-bayes/';
+
+  test('the two tables show what was learned and the calculation for the new point', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const learned = playground.locator('table').nth(0).locator('tbody tr');
+    const calculation = playground.locator('table').nth(1).locator('tbody tr');
+    await expect(learned).toHaveCount(2);
+    await expect(learned.nth(0)).toContainText('3, 1.29');
+    await expect(learned.nth(0)).toContainText('4.24, 1.48');
+    await expect(calculation.nth(0)).toContainText('0.0927');
+    await expect(calculation.nth(0)).toContainText('40%');
+    await expect(calculation.nth(1)).toContainText('0.0162');
+    await expect(calculation.nth(1)).toContainText('60%');
+    const readout = playground.locator('.playground-readout');
+    await expect(readout).toContainText('The new point is put in group B (orange squares).');
+    await expect(readout).toContainText('The model is right for 95% of the data points.');
+  });
+
+  test('a ring is solved, four corners are not, and three groups give three rows', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const readout = playground.locator('.playground-readout');
+    const data = playground.getByLabel('Data', { exact: true });
+    await data.selectOption('circles');
+    await expect(readout).toContainText('right for 100% of the data points');
+    await data.selectOption('xor');
+    await expect(readout).toContainText('right for 58% of the data points');
+    await data.selectOption('three');
+    await expect(playground.locator('table').nth(1).locator('tbody tr')).toHaveCount(3);
+    await expect(playground).not.toContainText('NaN');
+    await expect(playground).not.toContainText('e-');
+  });
+
+  test('a clicked point changes what the model learned', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const firstRow = playground.locator('table').nth(0).locator('tbody tr').nth(0);
+    await expect(firstRow).toContainText('3, 1.29');
+    await clickInGraph(page, playground, 0.9, 0.1); // far from group A: its centre and spread must change
+    await expect(firstRow).not.toContainText('3, 1.29');
+    await expect(playground.locator('.plot2d-box').first().locator('.plot-point')).toHaveCount(60 + 1 + 1);
   });
 });

@@ -1,0 +1,6 @@
+number of different words: 20
+order of the groups: ['normal', 'spam']
+'free prize'           chance of spam = 0.876  ->  spam
+'lunch meeting now'    chance of spam = 0.363  ->  normal
+'win a free lunch'     chance of spam = 0.872  ->  spam
+'hello'                chance of spam = 0.500  ->  normal

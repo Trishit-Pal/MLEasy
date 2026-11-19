@@ -1,0 +1,393 @@
+---
+title: Naive Bayes
+oneLine: Sort an example by asking, for each group, how common the group is and how well each input fits it.
+readFirst:
+  - starter/probability-basics
+  - classification/logistic-regression
+summary:
+  useWhen:
+    - You sort texts, such as emails into spam and not spam, or reviews into good and bad.
+    - You have little data, or you need a model that is trained in an instant.
+    - You want a simple first model to compare others with.
+  strengths:
+    - Training is only counting and averaging. It is extremely fast.
+    - It works with little data and with a very large number of inputs.
+    - Every step of its answer can be followed and explained.
+  weaknesses:
+    - It treats the inputs as if they had nothing to do with each other. When they do, its chances are too extreme.
+    - It cannot learn patterns that only show when two inputs are looked at together.
+    - Its chances are less reliable than those of logistic regression, although its answers are often right.
+  keySettings:
+    - name: Kind of naive Bayes
+      note: Gaussian for inputs that are measured numbers. Multinomial for counts, such as words in a text.
+    - name: Smoothing (alpha)
+      note: A small number added to every count, so that a word never seen in a group does not give a chance of 0.
+quiz:
+  - q: Of 100 emails, 40 are spam. The word "free" is in 30 of the 40 spam emails and in 6 of the 60 normal emails. A new email contains "free". What is the chance that it is spam?
+    options:
+      - "0.40"
+      - "0.75"
+      - About 0.83
+      - "1"
+    answer: 2
+    why: Spam - 0.4 × 0.75 = 0.30. Normal - 0.6 × 0.1 = 0.06. The chance of spam is 0.30 ÷ (0.30 + 0.06) = 0.83.
+  - q: Why is the method called "naive"?
+    options:
+      - Because it is only for beginners.
+      - Because it assumes that the inputs do not depend on each other, which is rarely true.
+      - Because it never makes mistakes.
+      - Because it uses no data.
+    answer: 1
+    why: It multiplies the fit of each input as if the inputs were independent. This is a simplification, but it often works well.
+  - q: What does naive Bayes do during training?
+    options:
+      - It runs gradient descent for many steps.
+      - It counts how common each group is, and describes each input within each group (by counts, or by a mean and a spread).
+      - It stores all the points and nothing else.
+      - It draws a straight border.
+    answer: 1
+    why: There are no weights to find step by step. Training is one pass of counting and averaging.
+  - q: A word never appears in the "normal" emails of the training data. Without smoothing, what happens to an email that contains this word?
+    options:
+      - Nothing special.
+      - Its chance of being normal becomes exactly 0, whatever its other words are.
+      - Its chance of being spam becomes 0.
+      - The model stops with an error.
+    answer: 1
+    why: The product for "normal" contains a factor of 0, so the whole product is 0. Smoothing adds a small number to every count to prevent this.
+  - q: On which data does naive Bayes fail in the playground?
+    options:
+      - Two groups that overlap.
+      - A ring around a centre.
+      - Four corners, where neither input alone says anything about the group.
+      - Two separate groups.
+    answer: 2
+    why: In "Four corners" the group depends on the two inputs together. Naive Bayes looks at each input by itself, and each one alone is useless there.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - scikit-learn 1.8.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { NaiveBayesPlayground } from '../../../playgrounds/NaiveBayesPlayground';
+import scratchCode from '../../../../python/naive-bayes/scratch.py?raw';
+import scratchOutput from '../../../../python/naive-bayes/scratch.out.txt?raw';
+import libraryCode from '../../../../python/naive-bayes/library.py?raw';
+import libraryOutput from '../../../../python/naive-bayes/library.out.txt?raw';
+import textCode from '../../../../python/naive-bayes/text_example.py?raw';
+import textOutput from '../../../../python/naive-bayes/text_example.out.txt?raw';
+
+## In one line
+
+Naive Bayes sorts an example into the group that makes it most likely. For each group it multiplies a few simple
+chances, and the biggest product wins.
+
+**An everyday example.** An email says "win a free prize". Is it spam? You know two things from experience. First,
+a good part of all email is spam. Second, the words "win", "free" and "prize" are much more common in spam than in
+normal email. Both facts point the same way, so you say: spam. Naive Bayes does exactly this, with numbers.
+
+## The idea
+
+For a new example, naive Bayes asks the same two questions about every group.
+
+1. **How common is this group?** If 40 of 100 emails are spam, a new email has a chance of 0.4 to be spam before
+   we have even read it. This starting chance is called the <Term id="prior">prior</Term>.
+2. **How well does the example fit this group?** The word "free" is in 75% of the spam emails and in only 10% of
+   the normal ones. So "free" fits spam much better.
+
+It multiplies the answers. The group with the biggest product wins.
+
+**With several inputs,** the method needs "how well does the whole example fit the group". It takes a shortcut:
+it looks at every input by itself and multiplies the results.
+
+<div class="callout">
+
+fit of the example = fit of input 1 × fit of input 2 × fit of input 3 × …
+
+</div>
+
+This is only correct if the inputs are <Term id="independent">independent</Term>: if knowing one of them tells
+you nothing about the others. In real data this is rarely true. "Free" and "prize" often come together. The
+method ignores this, and that is why it is called **naive**.
+
+The surprise is how well it still works. Its chances are often too extreme, but the group with the biggest
+product is very often the right one.
+
+**Two kinds of inputs**
+
+- **Counts or yes/no,** such as the words of a text. The fit is a share: in how many examples of the group does
+  the word appear?
+- **Measured numbers,** such as a weight or a length. The fit comes from a bell curve: the group has an average
+  and a spread for this input, and a value near the average fits well. This version is called **Gaussian** naive
+  Bayes. The playground shows it.
+
+## Play with it
+
+The grey cross is a new point. The two tables show what the model learned and how it calculates the answer for
+the cross.
+
+<NaiveBayesPlayground client:visible />
+
+### Try this
+
+1. **Read the first table.** Each group has a share of 0.5, because both have 30 points. Group A has its centre at
+   (3, 4.24), and group B at (5.76, 6.79). The spreads say how wide each group is.
+2. **Read the calculation.** The cross is at (5, 5). For group A: $0.5 \times 0.0927 \times 0.236 = 0.011$. For
+   group B: $0.5 \times 0.271 \times 0.12 = 0.0162$. Group B has the bigger product. Its chance is
+   $0.0162 \div (0.011 + 0.0162) = 60\%$.
+3. **Where the fit comes from.** Look at the two graphs with bell curves. The thin grey line stands at the value
+   of the cross. The height of each curve at this line is the fit. At a first input of 5, the curve of group B is
+   higher than the curve of group A.
+4. **Move the cross.** Drag it to (4, 4). Now group A wins with 94%. Drag it far into a corner: one group gets
+   100%.
+5. **A curved border.** In **Data**, pick "A ring around a centre". The model is right for 100% of the points.
+   The inner group has a small spread and the outer group a large one. Near the middle the narrow bell curve is
+   higher, and further out the wide one is. So the border is a closed curve, not a straight line.
+6. **Where it fails.** Pick "Four corners". The model is right for only 58% of the points. Look at the bell
+   curves: for each input, the two groups have nearly the same curve. Each input alone says nothing. Only the two
+   together would. This is exactly what the naive shortcut cannot see.
+7. **Three groups.** Pick "Three groups". The tables get a third row, and each graph a third bell curve. Nothing
+   else changes.
+8. **The hills.** Look at the 3D graph. Every group is a hill. The border between two groups runs where their
+   hills are equally high.
+
+## How it works, step by step
+
+**Training**
+
+1. For every group, **count** which share of the examples belongs to it.
+2. For every group and every input, **describe** the values of that input. For measured numbers: their average
+   and their spread. For words: in which share of the group's texts the word appears.
+
+That is all. There are no steps to repeat.
+
+**Predicting**
+
+3. For every group, look up how well each input of the new example fits.
+4. **Multiply:** the share of the group, times the fit of every input.
+5. The group with the **biggest product** is the answer. To get chances, divide every product by the sum of all
+   the products.
+
+## The math, one step at a time
+
+### 1. Bayes' rule with counts
+
+We have 100 emails.
+
+<div class="table-scroll">
+
+| | Spam | Normal |
+| --- | --- | --- |
+| Number of emails | 40 | 60 |
+| … that contain "free" | 30 | 6 |
+| Share that contains "free" | $30 \div 40 = 0.75$ | $6 \div 60 = 0.10$ |
+
+</div>
+
+A new email contains "free". For each group, multiply its share of all emails by the share of its emails that
+contain the word.
+
+- Spam: $0.4 \times 0.75 = 0.30$
+- Normal: $0.6 \times 0.10 = 0.06$
+
+The chance of spam is the spam product divided by the sum:
+
+$$
+\frac{0.30}{0.30 + 0.06} = 0.83
+$$
+
+**Check with the counts.** 36 emails contain "free": 30 spam and 6 normal. And $30 \div 36 = 0.83$. The rule gives
+the same answer as counting.
+
+As a formula, this is <Term id="bayes-rule">Bayes' rule</Term>:
+
+$$
+P(\text{group} \mid \text{input}) = \frac{P(\text{group}) \times P(\text{input} \mid \text{group})}{\text{sum of this product over all groups}}
+$$
+
+<div class="in-words">
+
+**In words:** the chance of a group, now that we have seen the input, is the share of the group times how well
+the input fits the group, divided by the sum of these products for all the groups.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $P(\ldots)$ | "The chance of …". |
+| $P(\text{group})$ | The share of the group before we look at the input: the prior. |
+| $P(\text{input} \mid \text{group})$ | The chance of this input inside the group. The bar is read "given". |
+| $P(\text{group} \mid \text{input})$ | What we want: the chance of the group, given the input. |
+
+</div>
+
+### 2. Several inputs: the naive step
+
+Now the email contains "free" and "meeting". We add one row to the table.
+
+<div class="table-scroll">
+
+| | Spam | Normal |
+| --- | --- | --- |
+| Share that contains "free" | 0.75 | 0.10 |
+| Share that contains "meeting" | $2 \div 40 = 0.05$ | $24 \div 60 = 0.40$ |
+
+</div>
+
+The naive step is to multiply the shares of the single words:
+
+- Spam: $0.4 \times 0.75 \times 0.05 = 0.015$
+- Normal: $0.6 \times 0.10 \times 0.40 = 0.024$
+
+The chance of spam is $0.015 \div (0.015 + 0.024) = 0.38$. The word "meeting" has turned the answer around.
+
+In general, for inputs $x_1, x_2, \dots, x_d$:
+
+$$
+\text{product for a group} = P(\text{group}) \times P(x_1 \mid \text{group}) \times P(x_2 \mid \text{group}) \times \dots \times P(x_d \mid \text{group})
+$$
+
+### 3. A word that was never seen
+
+Suppose "prize" appears in 12 spam emails and in **no** normal email. Its share for normal is $0 \div 60 = 0$.
+Then the product for "normal" is 0 for every email that contains "prize", whatever else it says. One unlucky
+count decides everything.
+
+The fix is to add 1 to every count before dividing. This is called
+<Term id="laplace-smoothing">Laplace smoothing</Term>.
+
+$$
+\text{share} = \frac{\text{count} + 1}{\text{number of emails in the group} + 2}
+$$
+
+For "prize" in normal emails: $(0 + 1) \div (60 + 2) = 0.016$. Small, but not 0. The 2 in the bottom line stands
+for the two possible cases: the word is there, or it is not.
+
+### 4. Measured numbers: the bell curve
+
+For an input that is a measured number, the fit is the height of a bell curve
+(a <Term id="normal-distribution">normal distribution</Term>) at the value $x$:
+
+$$
+\text{fit}(x) = \frac{1}{s \sqrt{2\pi}} \; e^{-\frac{1}{2} \left( \frac{x - m}{s} \right)^2}
+$$
+
+<div class="in-words">
+
+**In words:** see how many spreads the value lies away from the average of the group. The further away, the
+smaller the fit.
+
+</div>
+
+$m$ is the average of this input in the group, and $s$ is its spread (the standard deviation). $\pi$ is about
+3.14 and $e$ about 2.718.
+
+**With numbers.** Group A of the playground has $m = 3.0$ and $s = 1.29$ for the first input. The cross is at
+$x = 5$.
+
+- Distance in spreads: $(5 - 3.0) \div 1.29 = 1.55$
+- $e^{-0.5 \times 1.55^2} = e^{-1.20} = 0.30$
+- Divided by $1.29 \times 2.507 = 3.23$: the fit is $0.30 \div 3.23 = 0.093$
+
+The playground shows 0.0927, because it calculates with more digits.
+
+The fit is not a chance. It can even be larger than 1 for a very narrow bell curve. That does no harm, because at
+the end every product is divided by the sum of the products.
+
+### 5. Why the border can be curved
+
+With two groups, the border is where the two products are equal. If the groups have the same spreads, the border
+is a straight line, as in logistic regression. If their spreads differ, the border bends. In "A ring around a
+centre" one group is narrow and the other wide, and the border closes into an oval.
+
+## Settings that matter
+
+Naive Bayes has almost nothing to tune.
+
+<div class="table-scroll">
+
+| Name | Kind | What it does | Too small | Too big |
+| --- | --- | --- | --- | --- |
+| Shares of the groups | Parameters (learned by counting) | The starting chance of each group. | — | — |
+| Average and spread of each input, per group | Parameters (learned by averaging) | The bell curve of each input in each group. | — | — |
+| Kind of naive Bayes | Hyperparameter (you choose) | Gaussian for measured numbers, multinomial for counts. | — | — |
+| Smoothing `alpha` (for counts) | Hyperparameter (you choose) | The number added to every count. Usually 1. | A word never seen in a group gives a chance of 0. | All words look alike, and the model ignores the data. |
+
+</div>
+
+## Code from scratch (NumPy)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the code**
+
+- Part 2 is the whole training: for each group one share, one centre and one spread. `points[group == g]` picks
+  the rows of group `g`.
+- `bell_curve` is the formula from the math part.
+- In `predict_chances`, `fit` holds two numbers: the fit of the first input and of the second. The line
+  `share[g] * fit[0] * fit[1]` is the naive step.
+- Dividing by `scores.sum()` turns the products into chances that add up to 1.
+
+**Reading the output**
+
+- The first two lines are the first table of the playground: shares of 0.50, centres at (3, 4.24) and
+  (5.76, 6.79).
+- The point (5, 5) gets the chances 0.403 and 0.597: the 40% and 60% of the playground.
+- The point (2, 2) lies deep in group 0. Its chance is shown as 1, because the other one is smaller than 0.0005.
+- The model is right for 57 of 60 points.
+
+## Code with a library (scikit-learn)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the code**
+
+- `GaussianNB()` needs no settings. `fit` does the counting and averaging.
+- After `fit`, `class_prior_` holds the shares, `theta_` the centres and `var_` the squared spreads. The square
+  root of `var_` is the spread.
+- `predict_proba` gives the chances, and `predict` the group.
+
+**Reading the output**
+
+Everything is the same as in the from-scratch output: the shares, the centres, the spreads, the chances and the
+accuracy of 0.950.
+
+### Naive Bayes for text
+
+Most often, naive Bayes is used for texts. The inputs are then the counts of the words.
+
+<CodeBlock code={textCode} output={textOutput} title="text_example.py" />
+
+**Reading the code**
+
+- `CountVectorizer` turns each message into a row of counts, with one column for every different word. Here there
+  are 20 words.
+- `MultinomialNB` is naive Bayes for counts. `alpha=1.0` is the smoothing from the math part.
+- A new message must go through the same `counter` before the model can read it.
+
+**Reading the output**
+
+- "free prize" gets a chance of 0.876 to be spam. Both words appear mostly in spam messages.
+- "lunch meeting now" is called normal: two of its three words come from normal messages.
+- "win a free lunch" mixes both kinds of words. "win" and "free" are stronger, so it is called spam.
+- "hello" is a word the model has never seen. It tells nothing, so the chance is exactly the share of the groups:
+  0.500.
+
+## Common mistakes and when it fails
+
+- **Reading its chances as exact.** Because it counts related inputs as separate pieces of evidence, naive Bayes
+  is often too sure: it says 99.9% where 80% would be right. Trust the chosen group more than the number.
+- **Forgetting the smoothing.** Without it, one word that was never seen in a group sets that group's chance to
+  0.
+- **Using the Gaussian kind for counts, or the other way round.** Measured numbers need `GaussianNB`. Word counts
+  need `MultinomialNB`.
+- **Inputs that only matter together.** In "Four corners" each input alone is useless, and the model fails. Trees
+  and nearest neighbours can handle such data.
+- **Inputs that are far from a bell shape.** The Gaussian kind assumes a bell curve for every input. For an input
+  with two separate humps, the fit is poor.
+- **Copies of an input.** If the same information is given twice, as two inputs, it is counted twice. The answer
+  becomes more extreme.

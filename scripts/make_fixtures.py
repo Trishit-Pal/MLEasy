@@ -315,7 +315,27 @@ def classification():
         "chances": [[float(v) for v in row] for row in three.predict_proba(probes)],
     }
 
+    from sklearn.neighbors import KNeighborsClassifier
+
+    # k-nearest neighbours: the class at every point of a 20 x 20 grid over the graph (row 0 at the bottom)
+    grid_axis = np.linspace(0.25, 9.75, 20)
+    grid = np.array([[gx, gy] for gy in grid_axis for gx in grid_axis])
+    knn = {"gridAxis": [float(v) for v in grid_axis]}
+    for name in ("moons", "three"):
+        Xk, yk = table(name)
+        knn[name] = {}
+        for label, settings in {
+            "k1": {"n_neighbors": 1},
+            "k5": {"n_neighbors": 5},
+            "k15": {"n_neighbors": 15},
+            "k5_manhattan": {"n_neighbors": 5, "metric": "manhattan"},
+            "k5_weighted": {"n_neighbors": 5, "weights": "distance"},
+        }.items():
+            model = KNeighborsClassifier(**settings).fit(Xk, yk)
+            knn[name][label] = [int(v) for v in model.predict(grid)]
+
     return {
+        "knn": knn,
         "softmax": softmax,
         "logistic": {
             "overlap": {"w": [float(v) for v in two_inputs.coef_[0]], "b": float(two_inputs.intercept_[0]), "loss": log_loss,

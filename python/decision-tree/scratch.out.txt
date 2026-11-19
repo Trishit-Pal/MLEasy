@@ -1,0 +1,14 @@
+is x2 <= 4.60 ?   (points here: [30 30], gain 0.259)
+    yes: is x2 <= 3.50 ?   (points here: [ 1 22], gain 0.006)
+    yes:     yes: answer: group 1   (points here: [ 0 14])
+    yes:     no:  answer: group 1   (points here: [1 8])
+    no:  is x1 <= 7.62 ?   (points here: [29  8], gain 0.149)
+    no:      yes: answer: group 0   (points here: [29  4])
+    no:      no:  answer: group 1   (points here: [0 4])
+
+depth   right answers on the 60 training points
+    0   30 of 60   (0.500)
+    1   51 of 60   (0.850)
+    2   55 of 60   (0.917)
+    3   56 of 60   (0.933)
+    8   60 of 60   (1.000)

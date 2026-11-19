@@ -334,7 +334,24 @@ def classification():
             model = KNeighborsClassifier(**settings).fit(Xk, yk)
             knn[name][label] = [int(v) for v in model.predict(grid)]
 
+    from sklearn.naive_bayes import GaussianNB
+
+    # Gaussian naive Bayes: what it learns for each group, and its chances at a few points (two of them far from all data)
+    bayes_probes = [[5.0, 5.0], [2.0, 2.0], [8.0, 2.0], [5.0, 8.0], [4.0, 4.0], [6.0, 3.0], [0.0, 0.0], [10.0, 10.0]]
+    bayes = {"probes": bayes_probes}
+    for name in ("overlap", "three"):
+        Xb, yb = table(name)
+        nb = GaussianNB().fit(Xb, yb)
+        bayes[name] = {
+            "priors": [float(v) for v in nb.class_prior_],
+            "means": [[float(v) for v in row] for row in nb.theta_],
+            "variances": [[float(v) for v in row] for row in nb.var_],
+            "chances": [[float(v) for v in row] for row in nb.predict_proba(bayes_probes)],
+            "accuracy": float(nb.score(Xb, yb)),
+        }
+
     return {
+        "bayes": bayes,
         "knn": knn,
         "softmax": softmax,
         "logistic": {

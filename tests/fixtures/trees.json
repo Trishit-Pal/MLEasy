@@ -1,0 +1,2310 @@
+{
+ "classification": [
+  {
+   "dataset": "overlap",
+   "max_depth": 1,
+   "tree": {
+    "count": 60,
+    "classCounts": [
+     30,
+     30
+    ],
+    "feature": 0,
+    "threshold": 4.306999921798706,
+    "left": {
+     "count": 28,
+     "classCounts": [
+      25,
+      3
+     ]
+    },
+    "right": {
+     "count": 32,
+     "classCounts": [
+      5,
+      27
+     ]
+    }
+   },
+   "accuracy": 0.8666666666666667
+  },
+  {
+   "dataset": "overlap",
+   "max_depth": 2,
+   "tree": {
+    "count": 60,
+    "classCounts": [
+     30,
+     30
+    ],
+    "feature": 0,
+    "threshold": 4.306999921798706,
+    "left": {
+     "count": 28,
+     "classCounts": [
+      25,
+      3
+     ],
+     "feature": 1,
+     "threshold": 5.9019999504089355,
+     "left": {
+      "count": 22,
+      "classCounts": [
+       22,
+       0
+      ]
+     },
+     "right": {
+      "count": 6,
+      "classCounts": [
+       3,
+       3
+      ]
+     }
+    },
+    "right": {
+     "count": 32,
+     "classCounts": [
+      5,
+      27
+     ],
+     "feature": 1,
+     "threshold": 3.617500066757202,
+     "left": {
+      "count": 4,
+      "classCounts": [
+       4,
+       0
+      ]
+     },
+     "right": {
+      "count": 28,
+      "classCounts": [
+       1,
+       27
+      ]
+     }
+    }
+   },
+   "accuracy": 0.9333333333333333
+  },
+  {
+   "dataset": "overlap",
+   "max_depth": 3,
+   "tree": {
+    "count": 60,
+    "classCounts": [
+     30,
+     30
+    ],
+    "feature": 0,
+    "threshold": 4.306999921798706,
+    "left": {
+     "count": 28,
+     "classCounts": [
+      25,
+      3
+     ],
+     "feature": 1,
+     "threshold": 5.9019999504089355,
+     "left": {
+      "count": 22,
+      "classCounts": [
+       22,
+       0
+      ]
+     },
+     "right": {
+      "count": 6,
+      "classCounts": [
+       3,
+       3
+      ],
+      "feature": 0,
+      "threshold": 3.225000023841858,
+      "left": {
+       "count": 3,
+       "classCounts": [
+        3,
+        0
+       ]
+      },
+      "right": {
+       "count": 3,
+       "classCounts": [
+        0,
+        3
+       ]
+      }
+     }
+    },
+    "right": {
+     "count": 32,
+     "classCounts": [
+      5,
+      27
+     ],
+     "feature": 1,
+     "threshold": 3.617500066757202,
+     "left": {
+      "count": 4,
+      "classCounts": [
+       4,
+       0
+      ]
+     },
+     "right": {
+      "count": 28,
+      "classCounts": [
+       1,
+       27
+      ],
+      "feature": 1,
+      "threshold": 5.6605000495910645,
+      "left": {
+       "count": 7,
+       "classCounts": [
+        1,
+        6
+       ]
+      },
+      "right": {
+       "count": 21,
+       "classCounts": [
+        0,
+        21
+       ]
+      }
+     }
+    }
+   },
+   "accuracy": 0.9833333333333333
+  },
+  {
+   "dataset": "overlap",
+   "max_depth": null,
+   "tree": {
+    "count": 60,
+    "classCounts": [
+     30,
+     30
+    ],
+    "feature": 0,
+    "threshold": 4.306999921798706,
+    "left": {
+     "count": 28,
+     "classCounts": [
+      25,
+      3
+     ],
+     "feature": 1,
+     "threshold": 5.9019999504089355,
+     "left": {
+      "count": 22,
+      "classCounts": [
+       22,
+       0
+      ]
+     },
+     "right": {
+      "count": 6,
+      "classCounts": [
+       3,
+       3
+      ],
+      "feature": 0,
+      "threshold": 3.225000023841858,
+      "left": {
+       "count": 3,
+       "classCounts": [
+        3,
+        0
+       ]
+      },
+      "right": {
+       "count": 3,
+       "classCounts": [
+        0,
+        3
+       ]
+      }
+     }
+    },
+    "right": {
+     "count": 32,
+     "classCounts": [
+      5,
+      27
+     ],
+     "feature": 1,
+     "threshold": 3.617500066757202,
+     "left": {
+      "count": 4,
+      "classCounts": [
+       4,
+       0
+      ]
+     },
+     "right": {
+      "count": 28,
+      "classCounts": [
+       1,
+       27
+      ],
+      "feature": 1,
+      "threshold": 5.6605000495910645,
+      "left": {
+       "count": 7,
+       "classCounts": [
+        1,
+        6
+       ],
+       "feature": 1,
+       "threshold": 5.496000051498413,
+       "left": {
+        "count": 6,
+        "classCounts": [
+         0,
+         6
+        ]
+       },
+       "right": {
+        "count": 1,
+        "classCounts": [
+         1,
+         0
+        ]
+       }
+      },
+      "right": {
+       "count": 21,
+       "classCounts": [
+        0,
+        21
+       ]
+      }
+     }
+    }
+   },
+   "accuracy": 1.0
+  },
+  {
+   "dataset": "overlap",
+   "max_depth": 4,
+   "min_samples_leaf": 5,
+   "tree": {
+    "count": 60,
+    "classCounts": [
+     30,
+     30
+    ],
+    "feature": 0,
+    "threshold": 4.306999921798706,
+    "left": {
+     "count": 28,
+     "classCounts": [
+      25,
+      3
+     ],
+     "feature": 1,
+     "threshold": 5.9019999504089355,
+     "left": {
+      "count": 22,
+      "classCounts": [
+       22,
+       0
+      ]
+     },
+     "right": {
+      "count": 6,
+      "classCounts": [
+       3,
+       3
+      ]
+     }
+    },
+    "right": {
+     "count": 32,
+     "classCounts": [
+      5,
+      27
+     ],
+     "feature": 1,
+     "threshold": 4.016500115394592,
+     "left": {
+      "count": 5,
+      "classCounts": [
+       4,
+       1
+      ]
+     },
+     "right": {
+      "count": 27,
+      "classCounts": [
+       1,
+       26
+      ],
+      "feature": 1,
+      "threshold": 5.6605000495910645,
+      "left": {
+       "count": 6,
+       "classCounts": [
+        1,
+        5
+       ]
+      },
+      "right": {
+       "count": 21,
+       "classCounts": [
+        0,
+        21
+       ]
+      }
+     }
+    }
+   },
+   "accuracy": 0.9166666666666666
+  },
+  {
+   "dataset": "overlap",
+   "max_depth": 3,
+   "criterion": "entropy",
+   "tree": {
+    "count": 60,
+    "classCounts": [
+     30,
+     30
+    ],
+    "feature": 0,
+    "threshold": 3.3240000009536743,
+    "left": {
+     "count": 21,
+     "classCounts": [
+      21,
+      0
+     ]
+    },
+    "right": {
+     "count": 39,
+     "classCounts": [
+      9,
+      30
+     ],
+     "feature": 1,
+     "threshold": 3.617500066757202,
+     "left": {
+      "count": 6,
+      "classCounts": [
+       6,
+       0
+      ]
+     },
+     "right": {
+      "count": 33,
+      "classCounts": [
+       3,
+       30
+      ],
+      "feature": 1,
+      "threshold": 5.9019999504089355,
+      "left": {
+       "count": 10,
+       "classCounts": [
+        3,
+        7
+       ]
+      },
+      "right": {
+       "count": 23,
+       "classCounts": [
+        0,
+        23
+       ]
+      }
+     }
+    }
+   },
+   "accuracy": 0.95
+  },
+  {
+   "dataset": "moons",
+   "max_depth": 1,
+   "tree": {
+    "count": 60,
+    "classCounts": [
+     30,
+     30
+    ],
+    "feature": 1,
+    "threshold": 4.601500034332275,
+    "left": {
+     "count": 23,
+     "classCounts": [
+      1,
+      22
+     ]
+    },
+    "right": {
+     "count": 37,
+     "classCounts": [
+      29,
+      8
+     ]
+    }
+   },
+   "accuracy": 0.85
+  },
+  {
+   "dataset": "moons",
+   "max_depth": 2,
+   "tree": {
+    "count": 60,
+    "classCounts": [
+     30,
+     30
+    ],
+    "feature": 1,
+    "threshold": 4.601500034332275,
+    "left": {
+     "count": 23,
+     "classCounts": [
+      1,
+      22
+     ],
+     "feature": 1,
+     "threshold": 3.503000020980835,
+     "left": {
+      "count": 14,
+      "classCounts": [
+       0,
+       14
+      ]
+     },
+     "right": {
+      "count": 9,
+      "classCounts": [
+       1,
+       8
+      ]
+     }
+    },
+    "right": {
+     "count": 37,
+     "classCounts": [
+      29,
+      8
+     ],
+     "feature": 0,
+     "threshold": 7.620499849319458,
+     "left": {
+      "count": 33,
+      "classCounts": [
+       29,
+       4
+      ]
+     },
+     "right": {
+      "count": 4,
+      "classCounts": [
+       0,
+       4
+      ]
+     }
+    }
+   },
+   "accuracy": 0.9166666666666666
+  },
+  {
+   "dataset": "moons",
+   "max_depth": 3,
+   "tree": {
+    "count": 60,
+    "classCounts": [
+     30,
+     30
+    ],
+    "feature": 1,
+    "threshold": 4.601500034332275,
+    "left": {
+     "count": 23,
+     "classCounts": [
+      1,
+      22
+     ],
+     "feature": 1,
+     "threshold": 3.503000020980835,
+     "left": {
+      "count": 14,
+      "classCounts": [
+       0,
+       14
+      ]
+     },
+     "right": {
+      "count": 9,
+      "classCounts": [
+       1,
+       8
+      ],
+      "feature": 1,
+      "threshold": 3.637500047683716,
+      "left": {
+       "count": 1,
+       "classCounts": [
+        1,
+        0
+       ]
+      },
+      "right": {
+       "count": 8,
+       "classCounts": [
+        0,
+        8
+       ]
+      }
+     }
+    },
+    "right": {
+     "count": 37,
+     "classCounts": [
+      29,
+      8
+     ],
+     "feature": 0,
+     "threshold": 7.620499849319458,
+     "left": {
+      "count": 33,
+      "classCounts": [
+       29,
+       4
+      ],
+      "feature": 1,
+      "threshold": 6.4704999923706055,
+      "left": {
+       "count": 15,
+       "classCounts": [
+        11,
+        4
+       ]
+      },
+      "right": {
+       "count": 18,
+       "classCounts": [
+        18,
+        0
+       ]
+      }
+     },
+     "right": {
+      "count": 4,
+      "classCounts": [
+       0,
+       4
+      ]
+     }
+    }
+   },
+   "accuracy": 0.9333333333333333
+  },
+  {
+   "dataset": "moons",
+   "max_depth": null,
+   "tree": {
+    "count": 60,
+    "classCounts": [
+     30,
+     30
+    ],
+    "feature": 1,
+    "threshold": 4.601500034332275,
+    "left": {
+     "count": 23,
+     "classCounts": [
+      1,
+      22
+     ],
+     "feature": 1,
+     "threshold": 3.503000020980835,
+     "left": {
+      "count": 14,
+      "classCounts": [
+       0,
+       14
+      ]
+     },
+     "right": {
+      "count": 9,
+      "classCounts": [
+       1,
+       8
+      ],
+      "feature": 1,
+      "threshold": 3.637500047683716,
+      "left": {
+       "count": 1,
+       "classCounts": [
+        1,
+        0
+       ]
+      },
+      "right": {
+       "count": 8,
+       "classCounts": [
+        0,
+        8
+       ]
+      }
+     }
+    },
+    "right": {
+     "count": 37,
+     "classCounts": [
+      29,
+      8
+     ],
+     "feature": 0,
+     "threshold": 7.620499849319458,
+     "left": {
+      "count": 33,
+      "classCounts": [
+       29,
+       4
+      ],
+      "feature": 1,
+      "threshold": 6.4704999923706055,
+      "left": {
+       "count": 15,
+       "classCounts": [
+        11,
+        4
+       ],
+       "feature": 0,
+       "threshold": 3.496500015258789,
+       "left": {
+        "count": 6,
+        "classCounts": [
+         6,
+         0
+        ]
+       },
+       "right": {
+        "count": 9,
+        "classCounts": [
+         5,
+         4
+        ],
+        "feature": 0,
+        "threshold": 4.797500014305115,
+        "left": {
+         "count": 4,
+         "classCounts": [
+          0,
+          4
+         ]
+        },
+        "right": {
+         "count": 5,
+         "classCounts": [
+          5,
+          0
+         ]
+        }
+       }
+      },
+      "right": {
+       "count": 18,
+       "classCounts": [
+        18,
+        0
+       ]
+      }
+     },
+     "right": {
+      "count": 4,
+      "classCounts": [
+       0,
+       4
+      ]
+     }
+    }
+   },
+   "accuracy": 1.0
+  },
+  {
+   "dataset": "moons",
+   "max_depth": 4,
+   "min_samples_leaf": 5,
+   "tree": {
+    "count": 60,
+    "classCounts": [
+     30,
+     30
+    ],
+    "feature": 1,
+    "threshold": 4.601500034332275,
+    "left": {
+     "count": 23,
+     "classCounts": [
+      1,
+      22
+     ],
+     "feature": 1,
+     "threshold": 3.503000020980835,
+     "left": {
+      "count": 14,
+      "classCounts": [
+       0,
+       14
+      ]
+     },
+     "right": {
+      "count": 9,
+      "classCounts": [
+       1,
+       8
+      ]
+     }
+    },
+    "right": {
+     "count": 37,
+     "classCounts": [
+      29,
+      8
+     ],
+     "feature": 0,
+     "threshold": 6.648499965667725,
+     "left": {
+      "count": 32,
+      "classCounts": [
+       28,
+       4
+      ],
+      "feature": 1,
+      "threshold": 6.4704999923706055,
+      "left": {
+       "count": 14,
+       "classCounts": [
+        10,
+        4
+       ],
+       "feature": 0,
+       "threshold": 3.496500015258789,
+       "left": {
+        "count": 6,
+        "classCounts": [
+         6,
+         0
+        ]
+       },
+       "right": {
+        "count": 8,
+        "classCounts": [
+         4,
+         4
+        ]
+       }
+      },
+      "right": {
+       "count": 18,
+       "classCounts": [
+        18,
+        0
+       ]
+      }
+     },
+     "right": {
+      "count": 5,
+      "classCounts": [
+       1,
+       4
+      ]
+     }
+    }
+   },
+   "accuracy": 0.9
+  },
+  {
+   "dataset": "moons",
+   "max_depth": 3,
+   "criterion": "entropy",
+   "tree": {
+    "count": 60,
+    "classCounts": [
+     30,
+     30
+    ],
+    "feature": 1,
+    "threshold": 4.601500034332275,
+    "left": {
+     "count": 23,
+     "classCounts": [
+      1,
+      22
+     ],
+     "feature": 1,
+     "threshold": 3.503000020980835,
+     "left": {
+      "count": 14,
+      "classCounts": [
+       0,
+       14
+      ]
+     },
+     "right": {
+      "count": 9,
+      "classCounts": [
+       1,
+       8
+      ],
+      "feature": 1,
+      "threshold": 3.637500047683716,
+      "left": {
+       "count": 1,
+       "classCounts": [
+        1,
+        0
+       ]
+      },
+      "right": {
+       "count": 8,
+       "classCounts": [
+        0,
+        8
+       ]
+      }
+     }
+    },
+    "right": {
+     "count": 37,
+     "classCounts": [
+      29,
+      8
+     ],
+     "feature": 0,
+     "threshold": 7.620499849319458,
+     "left": {
+      "count": 33,
+      "classCounts": [
+       29,
+       4
+      ],
+      "feature": 1,
+      "threshold": 6.4704999923706055,
+      "left": {
+       "count": 15,
+       "classCounts": [
+        11,
+        4
+       ]
+      },
+      "right": {
+       "count": 18,
+       "classCounts": [
+        18,
+        0
+       ]
+      }
+     },
+     "right": {
+      "count": 4,
+      "classCounts": [
+       0,
+       4
+      ]
+     }
+    }
+   },
+   "accuracy": 0.9333333333333333
+  },
+  {
+   "dataset": "xor",
+   "max_depth": 1,
+   "tree": {
+    "count": 60,
+    "classCounts": [
+     35,
+     25
+    ],
+    "feature": 0,
+    "threshold": 8.904500007629395,
+    "left": {
+     "count": 57,
+     "classCounts": [
+      35,
+      22
+     ]
+    },
+    "right": {
+     "count": 3,
+     "classCounts": [
+      0,
+      3
+     ]
+    }
+   },
+   "accuracy": 0.6333333333333333
+  },
+  {
+   "dataset": "xor",
+   "max_depth": 2,
+   "tree": {
+    "count": 60,
+    "classCounts": [
+     35,
+     25
+    ],
+    "feature": 0,
+    "threshold": 8.904500007629395,
+    "left": {
+     "count": 57,
+     "classCounts": [
+      35,
+      22
+     ],
+     "feature": 0,
+     "threshold": 8.439000129699707,
+     "left": {
+      "count": 51,
+      "classCounts": [
+       29,
+       22
+      ]
+     },
+     "right": {
+      "count": 6,
+      "classCounts": [
+       6,
+       0
+      ]
+     }
+    },
+    "right": {
+     "count": 3,
+     "classCounts": [
+      0,
+      3
+     ]
+    }
+   },
+   "accuracy": 0.6333333333333333
+  },
+  {
+   "dataset": "xor",
+   "max_depth": 3,
+   "tree": {
+    "count": 60,
+    "classCounts": [
+     35,
+     25
+    ],
+    "feature": 0,
+    "threshold": 8.904500007629395,
+    "left": {
+     "count": 57,
+     "classCounts": [
+      35,
+      22
+     ],
+     "feature": 0,
+     "threshold": 8.439000129699707,
+     "left": {
+      "count": 51,
+      "classCounts": [
+       29,
+       22
+      ],
+      "feature": 0,
+      "threshold": 8.262499809265137,
+      "left": {
+       "count": 48,
+       "classCounts": [
+        29,
+        19
+       ]
+      },
+      "right": {
+       "count": 3,
+       "classCounts": [
+        0,
+        3
+       ]
+      }
+     },
+     "right": {
+      "count": 6,
+      "classCounts": [
+       6,
+       0
+      ]
+     }
+    },
+    "right": {
+     "count": 3,
+     "classCounts": [
+      0,
+      3
+     ]
+    }
+   },
+   "accuracy": 0.6833333333333333
+  },
+  {
+   "dataset": "xor",
+   "max_depth": null,
+   "tree": {
+    "count": 60,
+    "classCounts": [
+     35,
+     25
+    ],
+    "feature": 0,
+    "threshold": 8.904500007629395,
+    "left": {
+     "count": 57,
+     "classCounts": [
+      35,
+      22
+     ],
+     "feature": 0,
+     "threshold": 8.439000129699707,
+     "left": {
+      "count": 51,
+      "classCounts": [
+       29,
+       22
+      ],
+      "feature": 0,
+      "threshold": 8.262499809265137,
+      "left": {
+       "count": 48,
+       "classCounts": [
+        29,
+        19
+       ],
+       "feature": 1,
+       "threshold": 6.5350000858306885,
+       "left": {
+        "count": 31,
+        "classCounts": [
+         22,
+         9
+        ],
+        "feature": 0,
+        "threshold": 6.184000015258789,
+        "left": {
+         "count": 20,
+         "classCounts": [
+          18,
+          2
+         ],
+         "feature": 1,
+         "threshold": 5.003000020980835,
+         "left": {
+          "count": 16,
+          "classCounts": [
+           16,
+           0
+          ]
+         },
+         "right": {
+          "count": 4,
+          "classCounts": [
+           2,
+           2
+          ],
+          "feature": 0,
+          "threshold": 4.095499873161316,
+          "left": {
+           "count": 2,
+           "classCounts": [
+            0,
+            2
+           ]
+          },
+          "right": {
+           "count": 2,
+           "classCounts": [
+            2,
+            0
+           ]
+          }
+         }
+        },
+        "right": {
+         "count": 11,
+         "classCounts": [
+          4,
+          7
+         ],
+         "feature": 1,
+         "threshold": 4.975500106811523,
+         "left": {
+          "count": 7,
+          "classCounts": [
+           0,
+           7
+          ]
+         },
+         "right": {
+          "count": 4,
+          "classCounts": [
+           4,
+           0
+          ]
+         }
+        }
+       },
+       "right": {
+        "count": 17,
+        "classCounts": [
+         7,
+         10
+        ],
+        "feature": 0,
+        "threshold": 5.0269999504089355,
+        "left": {
+         "count": 10,
+         "classCounts": [
+          0,
+          10
+         ]
+        },
+        "right": {
+         "count": 7,
+         "classCounts": [
+          7,
+          0
+         ]
+        }
+       }
+      },
+      "right": {
+       "count": 3,
+       "classCounts": [
+        0,
+        3
+       ]
+      }
+     },
+     "right": {
+      "count": 6,
+      "classCounts": [
+       6,
+       0
+      ]
+     }
+    },
+    "right": {
+     "count": 3,
+     "classCounts": [
+      0,
+      3
+     ]
+    }
+   },
+   "accuracy": 1.0
+  },
+  {
+   "dataset": "xor",
+   "max_depth": 4,
+   "min_samples_leaf": 5,
+   "tree": {
+    "count": 60,
+    "classCounts": [
+     35,
+     25
+    ],
+    "feature": 1,
+    "threshold": 6.5350000858306885,
+    "left": {
+     "count": 41,
+     "classCounts": [
+      26,
+      15
+     ],
+     "feature": 0,
+     "threshold": 6.184000015258789,
+     "left": {
+      "count": 20,
+      "classCounts": [
+       18,
+       2
+      ],
+      "feature": 1,
+      "threshold": 4.396500110626221,
+      "left": {
+       "count": 15,
+       "classCounts": [
+        15,
+        0
+       ]
+      },
+      "right": {
+       "count": 5,
+       "classCounts": [
+        3,
+        2
+       ]
+      }
+     },
+     "right": {
+      "count": 21,
+      "classCounts": [
+       8,
+       13
+      ],
+      "feature": 1,
+      "threshold": 4.975500106811523,
+      "left": {
+       "count": 13,
+       "classCounts": [
+        0,
+        13
+       ]
+      },
+      "right": {
+       "count": 8,
+       "classCounts": [
+        8,
+        0
+       ]
+      }
+     }
+    },
+    "right": {
+     "count": 19,
+     "classCounts": [
+      9,
+      10
+     ],
+     "feature": 0,
+     "threshold": 5.0269999504089355,
+     "left": {
+      "count": 10,
+      "classCounts": [
+       0,
+       10
+      ]
+     },
+     "right": {
+      "count": 9,
+      "classCounts": [
+       9,
+       0
+      ]
+     }
+    }
+   },
+   "accuracy": 0.9666666666666667
+  },
+  {
+   "dataset": "xor",
+   "max_depth": 3,
+   "criterion": "entropy",
+   "tree": {
+    "count": 60,
+    "classCounts": [
+     35,
+     25
+    ],
+    "feature": 0,
+    "threshold": 8.904500007629395,
+    "left": {
+     "count": 57,
+     "classCounts": [
+      35,
+      22
+     ],
+     "feature": 0,
+     "threshold": 8.439000129699707,
+     "left": {
+      "count": 51,
+      "classCounts": [
+       29,
+       22
+      ],
+      "feature": 0,
+      "threshold": 8.262499809265137,
+      "left": {
+       "count": 48,
+       "classCounts": [
+        29,
+        19
+       ]
+      },
+      "right": {
+       "count": 3,
+       "classCounts": [
+        0,
+        3
+       ]
+      }
+     },
+     "right": {
+      "count": 6,
+      "classCounts": [
+       6,
+       0
+      ]
+     }
+    },
+    "right": {
+     "count": 3,
+     "classCounts": [
+      0,
+      3
+     ]
+    }
+   },
+   "accuracy": 0.6833333333333333
+  },
+  {
+   "dataset": "three",
+   "max_depth": 1,
+   "tree": {
+    "count": 75,
+    "classCounts": [
+     25,
+     25,
+     25
+    ],
+    "feature": 1,
+    "threshold": 4.631999969482422,
+    "left": {
+     "count": 50,
+     "classCounts": [
+      25,
+      24,
+      1
+     ]
+    },
+    "right": {
+     "count": 25,
+     "classCounts": [
+      0,
+      1,
+      24
+     ]
+    }
+   },
+   "accuracy": 0.6533333333333333
+  },
+  {
+   "dataset": "three",
+   "max_depth": 2,
+   "tree": {
+    "count": 75,
+    "classCounts": [
+     25,
+     25,
+     25
+    ],
+    "feature": 1,
+    "threshold": 4.631999969482422,
+    "left": {
+     "count": 50,
+     "classCounts": [
+      25,
+      24,
+      1
+     ],
+     "feature": 0,
+     "threshold": 3.939500093460083,
+     "left": {
+      "count": 24,
+      "classCounts": [
+       24,
+       0,
+       0
+      ]
+     },
+     "right": {
+      "count": 26,
+      "classCounts": [
+       1,
+       24,
+       1
+      ]
+     }
+    },
+    "right": {
+     "count": 25,
+     "classCounts": [
+      0,
+      1,
+      24
+     ],
+     "feature": 0,
+     "threshold": 6.66700005531311,
+     "left": {
+      "count": 23,
+      "classCounts": [
+       0,
+       0,
+       23
+      ]
+     },
+     "right": {
+      "count": 2,
+      "classCounts": [
+       0,
+       1,
+       1
+      ]
+     }
+    }
+   },
+   "accuracy": 0.96
+  },
+  {
+   "dataset": "three",
+   "max_depth": 3,
+   "tree": {
+    "count": 75,
+    "classCounts": [
+     25,
+     25,
+     25
+    ],
+    "feature": 1,
+    "threshold": 4.631999969482422,
+    "left": {
+     "count": 50,
+     "classCounts": [
+      25,
+      24,
+      1
+     ],
+     "feature": 0,
+     "threshold": 3.939500093460083,
+     "left": {
+      "count": 24,
+      "classCounts": [
+       24,
+       0,
+       0
+      ]
+     },
+     "right": {
+      "count": 26,
+      "classCounts": [
+       1,
+       24,
+       1
+      ],
+      "feature": 0,
+      "threshold": 5.3465001583099365,
+      "left": {
+       "count": 4,
+       "classCounts": [
+        1,
+        2,
+        1
+       ]
+      },
+      "right": {
+       "count": 22,
+       "classCounts": [
+        0,
+        22,
+        0
+       ]
+      }
+     }
+    },
+    "right": {
+     "count": 25,
+     "classCounts": [
+      0,
+      1,
+      24
+     ],
+     "feature": 0,
+     "threshold": 6.66700005531311,
+     "left": {
+      "count": 23,
+      "classCounts": [
+       0,
+       0,
+       23
+      ]
+     },
+     "right": {
+      "count": 2,
+      "classCounts": [
+       0,
+       1,
+       1
+      ],
+      "feature": 0,
+      "threshold": 6.834000110626221,
+      "left": {
+       "count": 1,
+       "classCounts": [
+        0,
+        1,
+        0
+       ]
+      },
+      "right": {
+       "count": 1,
+       "classCounts": [
+        0,
+        0,
+        1
+       ]
+      }
+     }
+    }
+   },
+   "accuracy": 0.9733333333333334
+  },
+  {
+   "dataset": "three",
+   "max_depth": null,
+   "tree": {
+    "count": 75,
+    "classCounts": [
+     25,
+     25,
+     25
+    ],
+    "feature": 1,
+    "threshold": 4.631999969482422,
+    "left": {
+     "count": 50,
+     "classCounts": [
+      25,
+      24,
+      1
+     ],
+     "feature": 0,
+     "threshold": 3.939500093460083,
+     "left": {
+      "count": 24,
+      "classCounts": [
+       24,
+       0,
+       0
+      ]
+     },
+     "right": {
+      "count": 26,
+      "classCounts": [
+       1,
+       24,
+       1
+      ],
+      "feature": 0,
+      "threshold": 5.3465001583099365,
+      "left": {
+       "count": 4,
+       "classCounts": [
+        1,
+        2,
+        1
+       ],
+       "feature": 0,
+       "threshold": 5.064500093460083,
+       "left": {
+        "count": 3,
+        "classCounts": [
+         0,
+         2,
+         1
+        ],
+        "feature": 0,
+        "threshold": 4.249500036239624,
+        "left": {
+         "count": 1,
+         "classCounts": [
+          0,
+          1,
+          0
+         ]
+        },
+        "right": {
+         "count": 2,
+         "classCounts": [
+          0,
+          1,
+          1
+         ],
+         "feature": 1,
+         "threshold": 4.020500063896179,
+         "left": {
+          "count": 1,
+          "classCounts": [
+           0,
+           0,
+           1
+          ]
+         },
+         "right": {
+          "count": 1,
+          "classCounts": [
+           0,
+           1,
+           0
+          ]
+         }
+        }
+       },
+       "right": {
+        "count": 1,
+        "classCounts": [
+         1,
+         0,
+         0
+        ]
+       }
+      },
+      "right": {
+       "count": 22,
+       "classCounts": [
+        0,
+        22,
+        0
+       ]
+      }
+     }
+    },
+    "right": {
+     "count": 25,
+     "classCounts": [
+      0,
+      1,
+      24
+     ],
+     "feature": 0,
+     "threshold": 6.66700005531311,
+     "left": {
+      "count": 23,
+      "classCounts": [
+       0,
+       0,
+       23
+      ]
+     },
+     "right": {
+      "count": 2,
+      "classCounts": [
+       0,
+       1,
+       1
+      ],
+      "feature": 0,
+      "threshold": 6.834000110626221,
+      "left": {
+       "count": 1,
+       "classCounts": [
+        0,
+        1,
+        0
+       ]
+      },
+      "right": {
+       "count": 1,
+       "classCounts": [
+        0,
+        0,
+        1
+       ]
+      }
+     }
+    }
+   },
+   "accuracy": 1.0
+  },
+  {
+   "dataset": "three",
+   "max_depth": 4,
+   "min_samples_leaf": 5,
+   "tree": {
+    "count": 75,
+    "classCounts": [
+     25,
+     25,
+     25
+    ],
+    "feature": 1,
+    "threshold": 4.631999969482422,
+    "left": {
+     "count": 50,
+     "classCounts": [
+      25,
+      24,
+      1
+     ],
+     "feature": 0,
+     "threshold": 3.939500093460083,
+     "left": {
+      "count": 24,
+      "classCounts": [
+       24,
+       0,
+       0
+      ]
+     },
+     "right": {
+      "count": 26,
+      "classCounts": [
+       1,
+       24,
+       1
+      ],
+      "feature": 0,
+      "threshold": 5.690000057220459,
+      "left": {
+       "count": 5,
+       "classCounts": [
+        1,
+        3,
+        1
+       ]
+      },
+      "right": {
+       "count": 21,
+       "classCounts": [
+        0,
+        21,
+        0
+       ]
+      }
+     }
+    },
+    "right": {
+     "count": 25,
+     "classCounts": [
+      0,
+      1,
+      24
+     ],
+     "feature": 0,
+     "threshold": 5.853999853134155,
+     "left": {
+      "count": 20,
+      "classCounts": [
+       0,
+       0,
+       20
+      ]
+     },
+     "right": {
+      "count": 5,
+      "classCounts": [
+       0,
+       1,
+       4
+      ]
+     }
+    }
+   },
+   "accuracy": 0.96
+  },
+  {
+   "dataset": "three",
+   "max_depth": 3,
+   "criterion": "entropy",
+   "tree": {
+    "count": 75,
+    "classCounts": [
+     25,
+     25,
+     25
+    ],
+    "feature": 1,
+    "threshold": 4.631999969482422,
+    "left": {
+     "count": 50,
+     "classCounts": [
+      25,
+      24,
+      1
+     ],
+     "feature": 0,
+     "threshold": 3.939500093460083,
+     "left": {
+      "count": 24,
+      "classCounts": [
+       24,
+       0,
+       0
+      ]
+     },
+     "right": {
+      "count": 26,
+      "classCounts": [
+       1,
+       24,
+       1
+      ],
+      "feature": 0,
+      "threshold": 5.3465001583099365,
+      "left": {
+       "count": 4,
+       "classCounts": [
+        1,
+        2,
+        1
+       ]
+      },
+      "right": {
+       "count": 22,
+       "classCounts": [
+        0,
+        22,
+        0
+       ]
+      }
+     }
+    },
+    "right": {
+     "count": 25,
+     "classCounts": [
+      0,
+      1,
+      24
+     ],
+     "feature": 0,
+     "threshold": 6.66700005531311,
+     "left": {
+      "count": 23,
+      "classCounts": [
+       0,
+       0,
+       23
+      ]
+     },
+     "right": {
+      "count": 2,
+      "classCounts": [
+       0,
+       1,
+       1
+      ],
+      "feature": 0,
+      "threshold": 6.834000110626221,
+      "left": {
+       "count": 1,
+       "classCounts": [
+        0,
+        1,
+        0
+       ]
+      },
+      "right": {
+       "count": 1,
+       "classCounts": [
+        0,
+        0,
+        1
+       ]
+      }
+     }
+    }
+   },
+   "accuracy": 0.9733333333333334
+  }
+ ],
+ "regression": [
+  {
+   "max_depth": 1,
+   "tree": {
+    "count": 40,
+    "value": 20.506042092582355,
+    "feature": 0,
+    "threshold": 2.2820844650268555,
+    "left": {
+     "count": 18,
+     "value": 30.05694913985939
+    },
+    "right": {
+     "count": 22,
+     "value": 12.69166359935568
+    }
+   },
+   "predictions": [
+    12.69166359935568,
+    12.69166359935568,
+    30.05694913985939,
+    12.69166359935568,
+    30.05694913985939,
+    30.05694913985939,
+    12.69166359935568,
+    30.05694913985939
+   ]
+  },
+  {
+   "max_depth": 2,
+   "tree": {
+    "count": 40,
+    "value": 20.506042092582355,
+    "feature": 0,
+    "threshold": 2.2820844650268555,
+    "left": {
+     "count": 18,
+     "value": 30.05694913985939,
+     "feature": 0,
+     "threshold": 0.4455379843711853,
+     "left": {
+      "count": 3,
+      "value": 25.974338887411662
+     },
+     "right": {
+      "count": 15,
+      "value": 30.87347119034894
+     }
+    },
+    "right": {
+     "count": 22,
+     "value": 12.69166359935568,
+     "feature": 0,
+     "threshold": 2.6984254121780396,
+     "left": {
+      "count": 6,
+      "value": 17.19209207280505
+     },
+     "right": {
+      "count": 16,
+      "value": 11.004002921812168
+     }
+    }
+   },
+   "predictions": [
+    17.19209207280505,
+    11.004002921812168,
+    30.87347119034894,
+    11.004002921812168,
+    30.87347119034894,
+    30.87347119034894,
+    11.004002921812168,
+    30.87347119034894
+   ]
+  },
+  {
+   "max_depth": 3,
+   "tree": {
+    "count": 40,
+    "value": 20.506042092582355,
+    "feature": 0,
+    "threshold": 2.2820844650268555,
+    "left": {
+     "count": 18,
+     "value": 30.05694913985939,
+     "feature": 0,
+     "threshold": 0.4455379843711853,
+     "left": {
+      "count": 3,
+      "value": 25.974338887411662,
+      "feature": 0,
+      "threshold": 0.16787997633218765,
+      "left": {
+       "count": 1,
+       "value": 25.047658238110657
+      },
+      "right": {
+       "count": 2,
+       "value": 26.437679212062168
+      }
+     },
+     "right": {
+      "count": 15,
+      "value": 30.87347119034894,
+      "feature": 0,
+      "threshold": 2.03078031539917,
+      "left": {
+       "count": 12,
+       "value": 32.02445591977863
+      },
+      "right": {
+       "count": 3,
+       "value": 26.269532272630176
+      }
+     }
+    },
+    "right": {
+     "count": 22,
+     "value": 12.69166359935568,
+     "feature": 0,
+     "threshold": 2.6984254121780396,
+     "left": {
+      "count": 6,
+      "value": 17.19209207280505,
+      "feature": 0,
+      "threshold": 2.6116446256637573,
+      "left": {
+       "count": 4,
+       "value": 18.208214430199988
+      },
+      "right": {
+       "count": 2,
+       "value": 15.159847358015169
+      }
+     },
+     "right": {
+      "count": 16,
+      "value": 11.004002921812168,
+      "feature": 0,
+      "threshold": 4.362500905990601,
+      "left": {
+       "count": 10,
+       "value": 8.204955830613311
+      },
+      "right": {
+       "count": 6,
+       "value": 15.669081407143594
+      }
+     }
+    }
+   },
+   "predictions": [
+    18.208214430199988,
+    15.669081407143594,
+    32.02445591977863,
+    15.669081407143594,
+    32.02445591977863,
+    26.269532272630176,
+    8.204955830613311,
+    26.269532272630176
+   ]
+  },
+  {
+   "max_depth": 5,
+   "tree": {
+    "count": 40,
+    "value": 20.506042092582355,
+    "feature": 0,
+    "threshold": 2.2820844650268555,
+    "left": {
+     "count": 18,
+     "value": 30.05694913985939,
+     "feature": 0,
+     "threshold": 0.4455379843711853,
+     "left": {
+      "count": 3,
+      "value": 25.974338887411662,
+      "feature": 0,
+      "threshold": 0.16787997633218765,
+      "left": {
+       "count": 1,
+       "value": 25.047658238110657
+      },
+      "right": {
+       "count": 2,
+       "value": 26.437679212062168,
+       "feature": 0,
+       "threshold": 0.2548561468720436,
+       "left": {
+        "count": 1,
+        "value": 27.401366712549123
+       },
+       "right": {
+        "count": 1,
+        "value": 25.473991711575213
+       }
+      }
+     },
+     "right": {
+      "count": 15,
+      "value": 30.87347119034894,
+      "feature": 0,
+      "threshold": 2.03078031539917,
+      "left": {
+       "count": 12,
+       "value": 32.02445591977863,
+       "feature": 0,
+       "threshold": 1.5375657081604004,
+       "left": {
+        "count": 9,
+        "value": 32.68238731896335,
+        "feature": 0,
+        "threshold": 0.7620290517807007,
+        "left": {
+         "count": 3,
+         "value": 30.56723511596887
+        },
+        "right": {
+         "count": 6,
+         "value": 33.739963420460576
+        }
+       },
+       "right": {
+        "count": 3,
+        "value": 30.05066172222449,
+        "feature": 0,
+        "threshold": 1.8321117758750916,
+        "left": {
+         "count": 2,
+         "value": 29.511620272047153
+        },
+        "right": {
+         "count": 1,
+         "value": 31.128744622579166
+        }
+       }
+      },
+      "right": {
+       "count": 3,
+       "value": 26.269532272630176,
+       "feature": 0,
+       "threshold": 2.081313967704773,
+       "left": {
+        "count": 1,
+        "value": 27.09294717682572
+       },
+       "right": {
+        "count": 2,
+        "value": 25.857824820532407,
+        "feature": 0,
+        "threshold": 2.1920608282089233,
+        "left": {
+         "count": 1,
+         "value": 25.30934034476088
+        },
+        "right": {
+         "count": 1,
+         "value": 26.40630929630393
+        }
+       }
+      }
+     }
+    },
+    "right": {
+     "count": 22,
+     "value": 12.69166359935568,
+     "feature": 0,
+     "threshold": 2.6984254121780396,
+     "left": {
+      "count": 6,
+      "value": 17.19209207280505,
+      "feature": 0,
+      "threshold": 2.6116446256637573,
+      "left": {
+       "count": 4,
+       "value": 18.208214430199988,
+       "feature": 0,
+       "threshold": 2.3613171577453613,
+       "left": {
+        "count": 1,
+        "value": 16.40190512018078
+       },
+       "right": {
+        "count": 3,
+        "value": 18.81031753353972,
+        "feature": 0,
+        "threshold": 2.492531418800354,
+        "left": {
+         "count": 1,
+         "value": 20.908939635959584
+        },
+        "right": {
+         "count": 2,
+         "value": 17.76100648232979
+        }
+       }
+      },
+      "right": {
+       "count": 2,
+       "value": 15.159847358015169,
+       "feature": 0,
+       "threshold": 2.666831374168396,
+       "left": {
+        "count": 1,
+        "value": 14.268983272293962
+       },
+       "right": {
+        "count": 1,
+        "value": 16.050711443736375
+       }
+      }
+     },
+     "right": {
+      "count": 16,
+      "value": 11.004002921812168,
+      "feature": 0,
+      "threshold": 4.362500905990601,
+      "left": {
+       "count": 10,
+       "value": 8.204955830613311,
+       "feature": 0,
+       "threshold": 3.091232657432556,
+       "left": {
+        "count": 3,
+        "value": 12.04700300095791,
+        "feature": 0,
+        "threshold": 2.7270513772964478,
+        "left": {
+         "count": 1,
+         "value": 12.619630716787222
+        },
+        "right": {
+         "count": 2,
+         "value": 11.760689143043255
+        }
+       },
+       "right": {
+        "count": 7,
+        "value": 6.558364186179913,
+        "feature": 0,
+        "threshold": 3.912779450416565,
+        "left": {
+         "count": 5,
+         "value": 5.624273734219769
+        },
+        "right": {
+         "count": 2,
+         "value": 8.893590316080271
+        }
+       }
+      },
+      "right": {
+       "count": 6,
+       "value": 15.669081407143594,
+       "feature": 0,
+       "threshold": 4.7477827072143555,
+       "left": {
+        "count": 2,
+        "value": 17.122985614410073,
+        "feature": 0,
+        "threshold": 4.664867877960205,
+        "left": {
+         "count": 1,
+         "value": 16.284606867557727
+        },
+        "right": {
+         "count": 1,
+         "value": 17.96136436126242
+        }
+       },
+       "right": {
+        "count": 4,
+        "value": 14.942129303510352,
+        "feature": 0,
+        "threshold": 4.876656532287598,
+        "left": {
+         "count": 3,
+         "value": 14.108364460477427
+        },
+        "right": {
+         "count": 1,
+         "value": 17.443423832609128
+        }
+       }
+      }
+     }
+    }
+   },
+   "predictions": [
+    17.76100648232979,
+    14.108364460477427,
+    30.56723511596887,
+    17.96136436126242,
+    29.511620272047153,
+    25.30934034476088,
+    8.893590316080271,
+    27.09294717682572
+   ]
+  }
+ ]
+}

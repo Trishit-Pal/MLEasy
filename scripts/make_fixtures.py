@@ -388,6 +388,46 @@ def classification():
     }
 
 
+def trees():
+    """Decision trees from scikit-learn, node by node, for the tree module of the browser."""
+    from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
+
+    classes = json.loads((DATASETS / "classes.json").read_text(encoding="utf-8"))
+    wavy = json.loads((DATASETS / "wavy.json").read_text(encoding="utf-8"))
+
+    def nested(tree, node=0, is_classifier=True):
+        count = int(tree.n_node_samples[node])
+        out = {"count": count}
+        if is_classifier:
+            out["classCounts"] = [int(round(v * tree.weighted_n_node_samples[node])) for v in tree.value[node][0]]
+        else:
+            out["value"] = float(tree.value[node][0][0])
+        if tree.children_left[node] != -1:
+            out["feature"] = int(tree.feature[node])
+            out["threshold"] = float(tree.threshold[node])
+            out["left"] = nested(tree, tree.children_left[node], is_classifier)
+            out["right"] = nested(tree, tree.children_right[node], is_classifier)
+        return out
+
+    cases = []
+    for name in ("overlap", "moons", "xor", "three"):
+        points = classes[name]["points"]
+        X = np.array([[p["x"], p["y"]] for p in points])
+        y = np.array([p["label"] for p in points])
+        for settings in ({"max_depth": 1}, {"max_depth": 2}, {"max_depth": 3}, {"max_depth": None}, {"max_depth": 4, "min_samples_leaf": 5}, {"max_depth": 3, "criterion": "entropy"}):
+            model = DecisionTreeClassifier(random_state=0, **settings).fit(X, y)
+            cases.append({"dataset": name, **settings, "tree": nested(model.tree_), "accuracy": float(model.score(X, y))})
+
+    xs = np.array([[p["x"], 0.0] for p in wavy])
+    ys = np.array([p["y"] for p in wavy])
+    regression = []
+    for depth in (1, 2, 3, 5):
+        model = DecisionTreeRegressor(max_depth=depth, random_state=0).fit(xs, ys)
+        regression.append({"max_depth": depth, "tree": nested(model.tree_, 0, False), "predictions": [float(v) for v in model.predict(xs[:8])]})
+
+    return {"classification": cases, "regression": regression}
+
+
 def write(name: str, data: dict) -> None:
     path = FIXTURES / name
     path.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
@@ -404,3 +444,4 @@ if __name__ == "__main__":
     write("regression.json", regression())
     write("regularized.json", regularized())
     write("classification.json", classification())
+    write("trees.json", trees())

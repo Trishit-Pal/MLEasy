@@ -13,6 +13,8 @@ export type PlotPoint = {
   /** colour number 0-5; without it the point has the normal dot colour */
   series?: number;
   shape?: PointShape;
+  /** draws a ring around the point, to mark it out from the others (for example a support vector) */
+  ring?: boolean;
 };
 /** A straight line y = w*x + b across the whole graph. */
 export type PlotLine = { id: string; w: number; b: number; style: 'model' | 'best' | 'ghost'; label: string };
@@ -69,6 +71,7 @@ const HIT_RADIUS = 16; // invisible, bigger target so a finger can grab a point
 const DEFAULT_BANDS = 14;
 const ARROW_HEAD_PX = 11;
 const CLASS_TINT_ALPHA = 70; // out of 255
+const RING_RADIUS = 11;
 
 /** Follows the real pixel size of the box, so text in the graph stays readable at any width. */
 function useBoxSize(ref: React.RefObject<HTMLDivElement | null>) {
@@ -457,6 +460,7 @@ export function Plot2D(props: Props) {
                 onKeyDown={movableHere ? (event) => onPointKeyDown(event, i) : undefined}
               >
                 {movableHere && <circle className="plot-hit" cx={cx} cy={cy} r={HIT_RADIUS} />}
+                {p.ring && <circle className="plot-ring" cx={cx} cy={cy} r={RING_RADIUS} />}
                 <Mark shape={shape} cx={cx} cy={cy} />
               </g>
             );

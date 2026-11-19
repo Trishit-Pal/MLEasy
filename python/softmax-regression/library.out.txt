@@ -1,0 +1,7 @@
+groups the model knows: [0 1 2]
+shape of the weights  : (3, 2) (one row for each group, one column for each input)
+accuracy              : 0.947
+
+point [5, 5]:  chances = [0.002 0.11  0.888]  ->  group 2
+point [2, 2]:  chances = [1. 0. 0.]  ->  group 0
+point [4, 4]:  chances = [0.589 0.165 0.246]  ->  group 0

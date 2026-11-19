@@ -1,0 +1,352 @@
+---
+title: Softmax regression
+oneLine: Logistic regression for three or more groups. It gives each group a chance, and the chances add up to 1.
+readFirst:
+  - classification/logistic-regression
+  - starter/probability-basics
+summary:
+  useWhen:
+    - The answer is one of three or more groups, such as the kind of an animal or the digit in a picture.
+    - Every example belongs to exactly one group.
+    - You want a chance for each group, not only the name of the winner.
+  strengths:
+    - Gives a chance for every group, and the chances always add up to 1.
+    - Simple, fast, and trained in the same way as logistic regression.
+    - It is the last step of almost every neural network that sorts things into groups.
+  weaknesses:
+    - The borders between the groups are straight lines.
+    - It cannot say "none of these". The chances always add up to 1, also for a strange input.
+    - It does not fit when an example can belong to several groups at the same time.
+  keySettings:
+    - name: Number of groups
+      note: The model keeps one set of weights for each group. It is given by the data.
+    - name: C (in scikit-learn)
+      note: How weak the penalty on big weights is, as in logistic regression.
+quiz:
+  - q: A model gives three groups the scores 2, 1 and 0. Which statement about the chances is true?
+    options:
+      - They are 2, 1 and 0.
+      - They are 0.665, 0.245 and 0.090, and they add up to 1.
+      - They are all one third.
+      - They are 0.5, 0.25 and 0.
+    answer: 1
+    why: Softmax takes e to the power of each score (7.39, 2.72, 1) and divides each by their sum (11.11).
+  - q: You add 10 to the score of every group. What happens to the chances?
+    options:
+      - They all go up.
+      - They all go down.
+      - Nothing. Only the differences between the scores matter.
+      - The biggest one becomes 1.
+    answer: 2
+    why: Adding the same number to every score multiplies every power by the same factor. The factor cancels out in the division.
+  - q: The right group of an example gets a chance of 0.25 from the model. What is the cost of this example?
+    options:
+      - "0.25"
+      - "0.75"
+      - −ln(0.25), which is about 1.39
+      - "0"
+    answer: 2
+    why: The cost is minus the logarithm of the chance that the model gave to the right group. The chances of the other groups do not appear.
+  - q: How many sets of weights does a softmax model with 4 groups and 2 inputs have?
+    options:
+      - One set of 2 weights.
+      - Four sets of 2 weights, and four intercepts.
+      - Two sets of 4 weights.
+      - It has no weights.
+    answer: 1
+    why: Every group has its own score, so every group needs its own weights and its own intercept.
+  - q: What do you get if you use softmax with only two groups?
+    options:
+      - Linear regression.
+      - Logistic regression.
+      - K-means.
+      - An error.
+    answer: 1
+    why: With two groups, the chance of the second group is the sigmoid of the difference between the two scores. That is logistic regression.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - scikit-learn 1.8.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { ScoresPlayground, SoftmaxPlayground } from '../../../playgrounds/SoftmaxPlayground';
+import scratchCode from '../../../../python/softmax-regression/scratch.py?raw';
+import scratchOutput from '../../../../python/softmax-regression/scratch.out.txt?raw';
+import libraryCode from '../../../../python/softmax-regression/library.py?raw';
+import libraryOutput from '../../../../python/softmax-regression/library.out.txt?raw';
+
+## In one line
+
+Softmax regression sorts examples into three or more groups. For each example it gives every group a chance, and
+it picks the group with the highest chance.
+
+**An everyday example.** A fruit stand wants to tell apples, bananas and oranges apart by their weight and their
+colour. For one fruit the model might say: apple 4%, banana 15%, orange 81%. The answer is "orange", and we also
+see how sure the model is.
+
+## The idea
+
+Logistic regression gives one chance, for one of two groups. With three groups, one number is not enough.
+
+**Step 1: a score for every group.** The model keeps one set of weights for each group. For an example it
+calculates one score for each group, in the same way as before: inputs times weights, plus an intercept. A high
+score means "this looks like my group".
+
+**Step 2: turn the scores into chances.** The scores can be any numbers. We need chances: numbers between 0 and
+1 that add up to 1. The function that does this is called
+<Term id="softmax">softmax</Term>. It works in two moves.
+
+1. Make every score positive: take $e$ to the power of the score. A bigger score gives a much bigger number.
+2. Divide each of these numbers by their sum. Now they add up to 1.
+
+The group with the highest score gets the highest chance. The others still get a share. This is why it is called
+**soft** max: it does not give everything to the winner.
+
+**Training** is the same as for logistic regression. The loss is small when the right group gets a high chance.
+Gradient descent changes the weights step by step.
+
+## Play with it
+
+### Part 1: from scores to chances
+
+Move the three scores and watch the chances.
+
+<ScoresPlayground client:visible />
+
+#### Try this
+
+1. **The start.** The scores are 2, 1 and 0. The powers are 7.39, 2.72 and 1. Their sum is 11.1. So the chances
+   are 66.5%, 24.5% and 9.0%.
+2. **Equal scores.** Set all three scores to 1. Each group gets 33.3%.
+3. **Only the differences count.** Set the scores to 3, 2 and 1. The chances are 66.5%, 24.5% and 9.0% again,
+   as for 2, 1 and 0.
+4. **A clear winner.** Set the scores to 5, 0 and 0. Group A gets 98.7%. A lead of 5 points is almost certain.
+5. **Help one group.** Press **Reset**. Now raise the score of group C slowly. Its chance goes up, and the other
+   two chances go down, although their scores did not change. The chances share one whole.
+
+### Part 2: three groups
+
+Each point belongs to one of three groups. The pale colours show the group that the model would choose at each
+place.
+
+<SoftmaxPlayground client:visible />
+
+#### Try this
+
+1. **The result.** After 100 steps the loss is 0.123, and the model is right for 95% of the points.
+2. **Ask about a new point.** The grey cross is at (5, 5). The bars show its chances: group A 4%, group B 15%,
+   group C 81%. Drag the cross to the place where the three areas meet. There the three bars are almost equal.
+3. **Watch the training.** Press **First**. At step 0 every group has one third everywhere, the loss is 1.1, and
+   there are no areas yet. Press **Play**.
+4. **Too slow.** Move **Learning rate** to the left end, 0.01. After 100 steps the loss is still 0.741.
+5. **To the end.** Set the learning rate to about 5 and the steps to 500. The loss falls to 0.102. This is the
+   best that this model can do on this data.
+6. **Straight borders.** Look at the borders between the three areas. Each is a straight line. They meet in one
+   point.
+7. **Change the data.** Click to add points of one group inside the area of another group, and see how the
+   borders move.
+8. **Two groups.** In **Data**, pick "Two groups that overlap". The model now has two groups, and it behaves
+   exactly like logistic regression.
+
+## How it works, step by step
+
+1. **Start** with all weights at 0. Every group gets the same chance for every example.
+2. **Calculate a score for every group,** for every example.
+3. **Turn the scores into chances** with softmax.
+4. **Measure the loss:** for each example, look only at the chance that was given to its right group.
+5. **Find the gradient** and move all the weights a small step downhill.
+6. **Repeat** steps 2 to 5 many times.
+7. **Predict:** for a new example, calculate the chances and pick the group with the highest one.
+
+## The math, one step at a time
+
+### 1. One score for every group
+
+$$
+z_k = w_{k,1}\, x_1 + w_{k,2}\, x_2 + b_k
+$$
+
+<div class="in-words">
+
+**In words:** the score of group number $k$ is the first input times that group's first weight, plus the second
+input times its second weight, plus its intercept.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $k$ | The number of a group: 1, 2, 3, … |
+| $K$ | How many groups there are. |
+| $x_1, x_2$ | The two inputs of an example. |
+| $w_{k,1}, w_{k,2}$ | The two weights of group $k$. |
+| $b_k$ | The intercept of group $k$. |
+| $z_k$ | The score of group $k$. It can be any number. |
+
+</div>
+
+With 3 groups and 2 inputs the model has $3 \times 2 = 6$ weights and 3 intercepts.
+
+### 2. Softmax
+
+$$
+p_k = \frac{e^{z_k}}{e^{z_1} + e^{z_2} + \dots + e^{z_K}}
+$$
+
+<div class="in-words">
+
+**In words:** the chance of group $k$ is $e$ to the power of its score, divided by the sum of $e$ to the power of
+every score.
+
+</div>
+
+$p_k$ is the chance of group $k$. $e$ is a fixed number, about 2.718.
+
+**With numbers.** The scores are 2, 1 and 0.
+
+<div class="table-scroll">
+
+| Group | Score $z$ | $e^z$ | Chance |
+| --- | --- | --- | --- |
+| A | 2 | 7.39 | $7.39 \div 11.11 = 0.665$ |
+| B | 1 | 2.72 | $2.72 \div 11.11 = 0.245$ |
+| C | 0 | 1 | $1 \div 11.11 = 0.090$ |
+| Sum | | 11.11 | 1 |
+
+</div>
+
+### 3. The loss
+
+For one example, the cost is
+
+$$
+-\ln(p_{\text{right}})
+$$
+
+<div class="in-words">
+
+**In words:** take the chance that the model gave to the right group. The cost is minus its logarithm.
+
+</div>
+
+Take the example above. If the right group is A, the cost is $-\ln(0.665) = 0.41$. If the right group is C, the
+cost is $-\ln(0.090) = 2.41$. A model that gives a small chance to the right group pays a lot.
+
+The loss of the whole model is the average cost over all examples. It is called the
+<Term id="cross-entropy">cross-entropy</Term> loss. With two groups it is exactly the log loss of the last
+lesson.
+
+A model that knows nothing gives every one of three groups one third. Its loss is $-\ln(1/3) = 1.099$. This is
+the loss at step 0 in the playground.
+
+### 4. The gradient
+
+Write the right answer of an example as a row of numbers: 1 for the right group and 0 for all the others. For
+"group B of three" this is $(0, 1, 0)$. This is called <Term id="one-hot">one-hot encoding</Term>.
+
+Then the error of group $k$ is
+
+$$
+p_k - y_k
+$$
+
+where $y_k$ is 1 if $k$ is the right group and 0 if not. The slope for the weight $w_{k,1}$ is the average of
+"error of group $k$, times the first input", over all examples. This is the same rule as in logistic regression,
+used once for every group.
+
+**With numbers.** The chances are $(0.665, 0.245, 0.090)$ and the right group is B, so $y = (0, 1, 0)$. The errors
+are $(0.665, -0.755, 0.090)$. The score of B must go up, and the scores of A and C must come down. A, which had
+the most undeserved chance, is pushed down the most.
+
+### 5. Two groups: back to logistic regression
+
+Take two groups with the scores $z$ and 0. Softmax gives the first group
+
+$$
+\frac{e^{z}}{e^{z} + e^{0}} = \frac{1}{1 + e^{-z}}
+$$
+
+This is the sigmoid. So logistic regression is softmax regression with two groups.
+
+### 6. Why the borders are straight
+
+The border between group A and group B is where their two scores are equal. Each score is a straight-line
+formula, so "score A = score B" is the formula of a straight line too. With three groups there are three such
+borders, and they meet in one point.
+
+## Settings that matter
+
+Remember the two kinds of numbers. Parameters are learned by the computer. Hyperparameters are chosen by you.
+
+<div class="table-scroll">
+
+| Name | Kind | What it does | Too small | Too big |
+| --- | --- | --- | --- | --- |
+| Weights $w_{k,1}, w_{k,2}$ | Parameters (learned) | One set for each group. They decide where the area of that group lies. | — | — |
+| Intercepts $b_k$ | Parameters (learned) | One for each group. A higher value makes the group's area bigger. | — | — |
+| Learning rate | Hyperparameter (you choose) | The size of each step. [Try the slider](#lr-slider). | Training is very slow. | The loss jumps up and down. |
+| Number of steps | Hyperparameter (you choose) | How long the training runs. [Try the slider](#steps-slider). | Training stops before the borders are in place. | No harm, but it takes time. |
+| `C` in scikit-learn | Hyperparameter (you choose) | How weak the penalty on big weights is. | A strong penalty: the model is unsure. | Almost no penalty. |
+
+</div>
+
+## Code from scratch (NumPy)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the code**
+
+- The data is the "Three groups" set of the playground. `Y = np.eye(classes)[group]` makes the one-hot answers:
+  one row for each point, with a 1 in the column of its group.
+- `softmax` works on a whole table of scores at once: one row for each point, one column for each group.
+  `axis=1` means "along each row".
+- `W` has one **column** of weights for each group, so `X @ W + b` gives all the scores of all the points in one
+  step.
+- `P[np.arange(n), group]` picks, for every point, the chance of its right group.
+- `error = P - Y` and the two lines after it are gradient descent. They are the lines of logistic regression,
+  now for three columns at once.
+- `argmax` gives the position of the largest number in a row: the group with the highest chance.
+
+**Reading the output**
+
+- The first line is the worked example: 0.665, 0.245 and 0.09.
+- At step 0 the loss is 1.0986, the value of "knowing nothing", and the accuracy is one third.
+- After one step the model is already right for 93.3% of the points. After 100 steps the loss is 0.1233, as in
+  the playground. It settles at 0.1018.
+- The point (5, 5) gets the chances 0.002, 0.111 and 0.887, so it is put in group 2. Python counts the groups
+  from 0: group 2 is group C of the playground.
+- The point (4, 4) is near the place where the areas meet. Its chances are less clear: 0.589, 0.164 and 0.246.
+
+## Code with a library (scikit-learn)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the code**
+
+- There is no separate class for softmax regression. `LogisticRegression` uses softmax by itself when the
+  answers have more than two groups.
+- `C=1e6` means almost no penalty, as in the last lesson. `max_iter=10_000` lets it run until it has finished.
+- `model.classes_` lists the groups that the model found in the answers.
+- `model.coef_` holds the weights: one row for each group, one column for each input.
+- `predict_proba` gives one column of chances for each group. `predict` gives the group with the highest chance.
+
+**Reading the output**
+
+The accuracy is 0.947, and the chances for the three points are the same as in the from-scratch output. They
+differ only in the third digit (0.111 and 0.11, 0.164 and 0.165), because the two programs stop at slightly
+different moments.
+
+## Common mistakes and when it fails
+
+- **Reading the chances as a certain truth.** The chances always add up to 1, also for an input that looks like
+  none of the groups. A picture of a car, given to a model for cats, dogs and birds, still gets 100% in total.
+- **Using it when an example can be in several groups.** A film can be both "comedy" and "romance". Softmax
+  forces one winner. For such tasks, train one logistic regression for each group.
+- **Expecting curved borders.** The borders are straight lines, as in logistic regression.
+- **Counting the groups from 1 in code.** Python counts from 0. The first group is group 0.
+- **Not scaling the inputs.** Training is slow, and a penalty treats the inputs unfairly.
+- **Trusting accuracy when one group is rare.** A model can be right most of the time by never choosing the
+  rare group. Look at each group on its own.

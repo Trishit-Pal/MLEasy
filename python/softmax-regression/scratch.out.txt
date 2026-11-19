@@ -1,0 +1,12 @@
+softmax of the scores 2, 1, 0: [0.665 0.245 0.09 ]
+
+ step    loss   accuracy
+    0  1.0986   0.333
+    1  0.6895   0.933
+   10  0.2383   0.947
+  100  0.1233   0.947
+ 3000  0.1018   0.947
+
+point [5, 5]:  chances = [0.002 0.111 0.887]  ->  group 2
+point [2, 2]:  chances = [1. 0. 0.]  ->  group 0
+point [4, 4]:  chances = [0.589 0.164 0.246]  ->  group 0

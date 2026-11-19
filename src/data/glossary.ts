@@ -404,6 +404,14 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Decision boundary',
     meaning: 'The border between the areas where a model chooses one group and where it chooses another.',
   },
+  softmax: {
+    term: 'Softmax',
+    meaning: 'A function that turns one score for each group into chances that add up to 1. The group with the highest score gets the highest chance.',
+  },
+  'cross-entropy': {
+    term: 'Cross-entropy',
+    meaning: 'The loss for models that give a chance to each of several groups. It is minus the logarithm of the chance given to the right group, averaged over all examples.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

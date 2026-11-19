@@ -21,6 +21,7 @@ const LESSONS = [
   '/topics/regression/polynomial-regression/',
   '/topics/regression/ridge-lasso/',
   '/topics/classification/logistic-regression/',
+  '/topics/classification/softmax-regression/',
 ];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
@@ -719,6 +720,60 @@ test.describe('logistic regression lesson', () => {
     await file.setInputFiles({ name: 'one.csv', mimeType: 'text/csv', buffer: Buffer.from(oneGroup) });
     await expect(playground.locator('.csv-error')).toContainText('at least two different groups');
     await expect(playground.locator('.plot2d-box').first().locator('.plot-point')).toHaveCount(60 + 1); // back to the built-in data
+    await expect(playground).not.toContainText('NaN');
+  });
+});
+
+test.describe('softmax regression lesson', () => {
+  const url = '/topics/classification/softmax-regression/';
+
+  test('from scores to chances: the worked example, and only the differences between the scores count', async ({ page }) => {
+    await page.goto(url);
+    const playground = page.locator('.playground').first();
+    await playground.scrollIntoViewIfNeeded();
+    await playground.locator('xpath=ancestor::astro-island[not(@ssr)]').waitFor();
+    const rows = playground.locator('tbody tr');
+    await expect(rows.nth(0)).toContainText('66.5%');
+    await expect(rows.nth(1)).toContainText('24.5%');
+    await expect(rows.nth(2)).toContainText('9.0%');
+    await expect(rows.nth(0)).toContainText('group A (highest)');
+
+    await playground.locator('#score-slider-0-input').fill('3');
+    await playground.locator('#score-slider-1-input').fill('2');
+    await playground.locator('#score-slider-2-input').fill('1');
+    await expect(rows.nth(0)).toContainText('66.5%');
+    await expect(rows.nth(2)).toContainText('9.0%');
+
+    await playground.locator('#score-slider-2-input').fill('5');
+    await expect(rows.nth(2)).toContainText('group C (highest)');
+    await expect(playground).not.toContainText('NaN');
+  });
+
+  test('three groups: the model gives a chance for every group, and training can be played back', async ({ page }) => {
+    const playground = await openNthPlayground(page, url, 1);
+    const label = playground.locator('.playback-label');
+    await expect(label).toHaveText('Step 100 of 100 · loss = 0.123 · right for 95% of the points');
+    await expect(playground.locator('.playground-readout')).toContainText(
+      'group A (blue circles) 4% · group B (orange squares) 15% · group C (green triangles) 81%',
+    );
+    await expect(playground.locator('.playground-readout')).toContainText('The model puts it in group C (green triangles).');
+
+    await playground.getByRole('button', { name: 'First', exact: true }).click();
+    await expect(label).toHaveText('Step 0 of 100 · loss = 1.1 · right for 33% of the points');
+    await expect(playground.locator('.playground-readout')).toContainText('group A (blue circles) 33% · group B (orange squares) 33% · group C (green triangles) 33%');
+  });
+
+  test('with data of two groups the model has two groups, and a click adds a point of the chosen group', async ({ page }) => {
+    const playground = await openNthPlayground(page, url, 1);
+    await expect(playground.getByLabel('A click adds a point to', { exact: true }).locator('option')).toHaveCount(3);
+    await playground.getByLabel('Data', { exact: true }).selectOption('overlap');
+    await expect(playground.getByLabel('A click adds a point to', { exact: true }).locator('option')).toHaveCount(2);
+    await expect(playground.locator('.playground-readout')).not.toContainText('group C');
+
+    const dots = playground.locator('.plot2d-box').first().locator('.plot-point');
+    const before = await dots.count();
+    await clickInGraph(page, playground, 0.3, 0.2); // away from the grey cross in the middle, which would be dragged instead
+    await expect(dots).toHaveCount(before + 1);
     await expect(playground).not.toContainText('NaN');
   });
 });

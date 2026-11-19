@@ -350,7 +350,32 @@ def classification():
             "accuracy": float(nb.score(Xb, yb)),
         }
 
+    from sklearn.svm import SVC
+
+    # support vector machines: the class at every point of a 40 x 40 grid, the number of support vectors, and (linear) the line
+    svm_axis = np.linspace(0.125, 9.875, 40)
+    svm_grid = np.array([[gx, gy] for gy in svm_axis for gx in svm_axis])
+    svm = {"gridAxis": [float(v) for v in svm_axis], "cases": []}
+    for name, settings in (
+        ("overlap", {"kernel": "linear", "C": 1.0}),
+        ("overlap", {"kernel": "linear", "C": 0.01}),
+        ("blobs", {"kernel": "linear", "C": 1.0}),
+        ("moons", {"kernel": "rbf", "C": 1.0, "gamma": 0.5}),
+        ("circles", {"kernel": "rbf", "C": 1.0, "gamma": 0.5}),
+        ("circles", {"kernel": "linear", "C": 1.0}),
+        ("moons", {"kernel": "rbf", "C": 100.0, "gamma": 5.0}),
+    ):
+        Xs, ys = table(name)
+        model = SVC(tol=1e-6, **settings).fit(Xs, ys)
+        case = {"dataset": name, **settings, "grid": [int(v) for v in model.predict(svm_grid)],
+                "supportVectors": int(model.n_support_.sum()), "accuracy": float(model.score(Xs, ys))}
+        if settings["kernel"] == "linear":
+            case["w"] = [float(v) for v in model.coef_[0]]
+            case["b"] = float(model.intercept_[0])
+        svm["cases"].append(case)
+
     return {
+        "svm": svm,
         "bayes": bayes,
         "knn": knn,
         "softmax": softmax,

@@ -71,14 +71,15 @@
   align-items: center;
   gap: 0.4rem;
 }
-/* a label with its dropdown; the dropdown shrinks instead of pushing the page sideways */
+/* a label with its dropdown; on a narrow screen a long label wraps and the dropdown moves below it, instead of pushing the page sideways */
 .field {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.3rem 0.5rem;
 }
 .field label {
-  flex: none;
+  flex: 0 1 auto;
   font-weight: 600;
 }
 .field select {

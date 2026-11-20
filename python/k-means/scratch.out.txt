@@ -1,0 +1,19 @@
+start from the points 52, 87 and 39
+  step 1: inertia   78.37   points in the groups: [30 30 30]
+centres: [[2.23, 2.91], [4.72, 7.78], [7.64, 3.02]]
+inertia: 78.37
+
+start from the points 87, 62 and 47
+  step 1: inertia  546.07   points in the groups: [11 56 23]
+  step 2: inertia  512.10   points in the groups: [ 8 60 22]
+  step 3: inertia  511.01   points in the groups: [11 60 19]
+  step 4: inertia  510.61   points in the groups: [13 60 17]
+inertia: 510.61
+
+ k   best inertia of 20 random starts
+ 1     984.06
+ 2     518.46
+ 3      78.37
+ 4      65.48
+ 5      55.78
+ 6      49.35

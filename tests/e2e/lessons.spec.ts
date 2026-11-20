@@ -30,6 +30,7 @@ const LESSONS = [
   '/topics/trees/adaboost/',
   '/topics/trees/gradient-boosting/',
   '/topics/trees/xgboost-lightgbm/',
+  '/topics/unsupervised/k-means/',
 ];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
@@ -1242,5 +1243,61 @@ test.describe('XGBoost and LightGBM lesson', () => {
 
     await playground.locator('#bins-slider-input').fill('2');
     await expect(readout).toContainText('2 bins: 1 place is tried instead of 29.');
+  });
+});
+
+test.describe('k-means lesson', () => {
+  const url = '/topics/unsupervised/k-means/';
+
+  test('the run can be stepped through: centres placed, points assigned, centres moved, finished', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const label = playground.locator('.playback-label');
+    const readout = playground.locator('.playground-readout');
+    await expect(label).toHaveText('Step 3 of 3 · Finished: no point changed its group.');
+    await expect(readout).toContainText('Inertia: 78.4 · points in the groups: 30, 30, 30');
+    await expect(readout).toContainText('The best of several starts reaches an inertia of 78.4.');
+
+    await playground.getByRole('button', { name: 'First', exact: true }).click();
+    await expect(label).toHaveText('Step 0 of 3 · Start: the centres are placed. No point has a group yet.');
+    await expect(readout).toContainText('Inertia: 177 · points in the groups: none yet');
+
+    await playground.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(label).toHaveText('Step 1 of 3 · Every point goes to its closest centre.');
+    await playground.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(label).toHaveText('Step 2 of 3 · Every centre moves to the middle of its points.');
+    await expect(readout).toContainText('Inertia: 78.4');
+  });
+
+  test('an unlucky start gets stuck and the page says so; the careful start and Reset bring the good answer back', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const readout = playground.locator('.playground-readout');
+    const newStart = playground.getByRole('button', { name: 'New random start' });
+    await newStart.click();
+    await newStart.click();
+    await expect(readout).toContainText('Inertia: 78.4');
+    await newStart.click();
+    await expect(readout).toContainText('Inertia: 511 · points in the groups: 13, 60, 17');
+    await expect(readout).toContainText('This start ends in a worse answer. Other starts reach an inertia of 78.4.');
+
+    await playground.getByLabel('First centres', { exact: true }).selectOption('plusplus');
+    await expect(readout).toContainText('Inertia: 78.4 · points in the groups: 30, 30, 30');
+
+    await newStart.click();
+    await playground.getByRole('button', { name: 'Reset', exact: true }).click();
+    await expect(playground.locator('.playback-label')).toHaveText('Step 3 of 3 · Finished: no point changed its group.');
+    await expect(playground.getByLabel('First centres', { exact: true })).toHaveValue('random');
+  });
+
+  test('other numbers of groups and other data work without broken numbers', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const readout = playground.locator('.playground-readout');
+    await playground.locator('#k-slider-input').fill('2');
+    await expect(readout).toContainText('Inertia: 518 · points in the groups: 60, 30');
+    await playground.locator('#k-slider-input').fill('6');
+    await playground.getByLabel('Data', { exact: true }).selectOption('rings');
+    await expect(playground.locator('.playback-label')).toContainText('Finished');
+    await playground.locator('#k-slider-input').fill('1');
+    await expect(readout).toContainText('points in the groups: 100');
+    await expect(playground).not.toContainText('NaN');
   });
 });

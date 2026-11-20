@@ -1,0 +1,18 @@
+centres: [[7.64, 3.02], [4.72, 7.78], [2.23, 2.91]]
+inertia: 78.37
+points in the groups: [30 30 30]
+groups for the new points (2, 3) and (5, 8): [2 1]
+
+200 single runs with a random start :  35 got stuck
+200 single runs with a careful start:  0 got stuck
+
+ k   inertia   silhouette score
+ 1    984.06      -
+ 2    518.46   0.52
+ 3     78.37   0.77
+ 4     65.08   0.63
+ 5     55.52   0.49
+ 6     49.06   0.33
+
+people in the right age group, raw numbers   : 55%
+people in the right age group, scaled numbers: 100%

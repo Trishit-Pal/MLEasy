@@ -524,6 +524,26 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Bin',
     meaning: 'One of a few ranges that the values of an input are sorted into, like the bars of a histogram. Boosting libraries try questions only at the borders between bins, which is fast.',
   },
+  cluster: {
+    term: 'Cluster',
+    meaning: 'A group of examples that are similar to each other, found without labels.',
+  },
+  centroid: {
+    term: 'Centroid',
+    meaning: 'The centre of a cluster: the mean of the points in it.',
+  },
+  inertia: {
+    term: 'Inertia',
+    meaning: 'The sum of the squared distances from every point to the centre of its cluster. Smaller means tighter clusters.',
+  },
+  'k-means-plus-plus': {
+    term: 'K-means++',
+    meaning: 'A careful way to choose the first centres of k-means: each new centre is likely to be far from the centres chosen so far.',
+  },
+  silhouette: {
+    term: 'Silhouette score',
+    meaning: 'A number between -1 and 1 that says how well the points sit in their clusters: close to their own cluster and far from the next one. Higher is better.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

@@ -1,0 +1,348 @@
+---
+title: K-means clustering
+oneLine: Find k groups in data that has no labels. Each group has a centre, and every point belongs to its closest centre.
+readFirst:
+  - starter/what-is-ml
+  - starter/vectors-and-matrices
+  - core/feature-scaling
+summary:
+  useWhen:
+    - You have no labels and want to sort the examples into a few groups.
+    - You expect groups that are round and about the same size.
+    - You need something fast and simple, also for large data.
+  strengths:
+    - Simple to understand and to explain, and fast.
+    - Every group is described by one point, its centre.
+    - A new example is sorted at once - find the closest centre.
+  weaknesses:
+    - You must choose the number of groups yourself.
+    - The result depends on where the centres start. An unlucky start gives a worse answer.
+    - It only finds round groups. Long, bent or ring-shaped groups are cut in the wrong places.
+  keySettings:
+    - name: Number of groups (k)
+      note: Too few merge groups that are different. Too many cut real groups into pieces.
+    - name: The start
+      note: Start several times and keep the best run, and use the careful start called k-means++.
+quiz:
+  - q: What are the two moves that k-means repeats?
+    options:
+      - Add a centre, remove a centre.
+      - Give every point to its closest centre, then move every centre to the mean of its points.
+      - Sort the points, then cut the list in k parts.
+      - Draw a line, then rotate it.
+    answer: 1
+    why: Assign and move take turns until no point changes its group.
+  - q: A group holds the points 2, 4 and 9 on a number line. Where does its centre move?
+    options:
+      - "4"
+      - "5"
+      - "9"
+      - "15"
+    answer: 1
+    why: The centre moves to the mean. (2 + 4 + 9) ÷ 3 = 5.
+  - q: Two runs of k-means on the same data end with an inertia of 78 and of 511. Why can this happen?
+    options:
+      - The data changed between the runs.
+      - The centres started in different places, and one start got stuck in a worse answer.
+      - One of the runs used labels.
+      - Inertia is a random number.
+    answer: 1
+    why: K-means only improves step by step from where it starts. This is why it is started several times.
+  - q: You try k from 1 to 6. The inertia is 984, 518, 78, 68, 58 and 48. Which k does the elbow point to?
+    options:
+      - "1"
+      - "3"
+      - "6"
+      - "2"
+    answer: 1
+    why: Up to 3 groups the inertia falls a lot. After that, another group lowers it only a little.
+  - q: One input is an age in years, the other an income in dollars. What should you do before k-means?
+    options:
+      - Nothing.
+      - Scale both inputs, so that the big income numbers do not decide every distance.
+      - Remove the age.
+      - Sort the rows by income.
+    answer: 1
+    why: K-means works with distances. Without scaling, a difference of 1,000 dollars counts a thousand times as much as a difference of one year.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - scikit-learn 1.8.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { KMeansPlayground } from '../../../playgrounds/KMeansPlayground';
+import scratchCode from '../../../../python/k-means/scratch.py?raw';
+import scratchOutput from '../../../../python/k-means/scratch.out.txt?raw';
+import libraryCode from '../../../../python/k-means/library.py?raw';
+import libraryOutput from '../../../../python/k-means/library.out.txt?raw';
+
+## In one line
+
+K-means sorts points without labels into $k$ groups. Each group has a centre, and every point belongs to the
+group of its closest centre.
+
+**An everyday example.** A town wants to open three ice cream stands. Everybody will walk to the closest stand.
+Where should the stands be, so that people walk as little as possible? Put the stands anywhere first. Then see
+who goes to which stand, and move each stand to the middle of its customers. Now some people have a new closest
+stand. Repeat until nobody changes. This is k-means.
+
+## The idea
+
+So far, every example came with an answer: a price, or a group. This section is about
+<Term id="unsupervised">unsupervised learning</Term>: there are **no answers**. We only have the inputs, and we
+look for a pattern in them.
+
+The most common pattern to look for is groups. A group of examples that are similar to each other is called a
+<Term id="cluster">cluster</Term>. A shop may want to find kinds of customers, without knowing the kinds before.
+
+K-means describes every cluster by one point: its centre, also called its
+<Term id="centroid">centroid</Term>. You choose the number of clusters, $k$. Then:
+
+1. **Place $k$ centres**, for example on $k$ random points.
+2. **Assign:** give every point to its closest centre.
+3. **Move:** move every centre to the mean of the points it got.
+4. **Repeat** steps 2 and 3 until no point changes its group.
+
+After each move, some points may be closer to another centre. So the groups change, the centres move again, and
+so on. The changes get smaller, and after a few rounds nothing changes any more.
+
+**How good is a result?** Add up the squared distances from every point to its centre. This number is called
+the <Term id="inertia">inertia</Term>. A small inertia means that the points lie close to their centres. Both
+moves of k-means make the inertia smaller or leave it as it is. They never make it bigger.
+
+## Play with it
+
+The ringed marks are the centres. The pale colours show which centre is closest at every place.
+
+<KMeansPlayground client:visible />
+
+### Try this
+
+1. **Step by step.** Press **First**. The three centres are placed on three random points, and no point has a
+   group yet. Press **Next**: every point takes the colour and shape of its closest centre. Press **Next**
+   again: the centres move to the middle of their points, and the inertia falls from 177 to 78.4. One more
+   **Next**: no point changes, so the run is finished.
+2. **Other starts.** Press **New random start**, and then press it again. Both runs end at 78.4, with 30 points
+   in every group. Press **Play** to watch a run from its start.
+3. **An unlucky start.** Press **New random start** a third time. This run ends at an inertia of 511, with 13,
+   60 and 17 points in the groups. Two centres share the group at the top, and one centre has to serve both
+   groups at the bottom. The page says that other starts do better. Press **First** and step through it to see
+   why the centres cannot get out.
+4. **A careful start.** In **First centres**, pick "Careful start (k-means++)". The run ends at 78.4 again.
+5. **Your own start.** Drag two centres into the same group and press **Play**. Sometimes the run recovers, and
+   sometimes it gets stuck.
+6. **Too few groups.** Press **Reset** and set **k** to 2. One centre must serve two groups: 60 and 30 points,
+   inertia 518.
+7. **Too many groups.** Set **k** to 4. A real group is cut in two. The inertia is only a little lower than with
+   3 groups.
+8. **The elbow.** Look at the last graph. From 1 to 3 groups the inertia falls from 984 to 518 to 78.4. Then it
+   falls slowly: 67.7, 57.5, 48.3. The bend at 3 says that three groups describe this data well.
+9. **Tight and loose groups.** Press **Reset** and pick "Tight and loose groups". The data was made with 40, 30
+   and 40 points. K-means finds 34, 35 and 41: it gives points of the loose group to its neighbours, because it
+   only looks at the distance to the centres.
+10. **Shapes that are not round.** Pick "Two half moons" and set **k** to 2. The border between the two centres
+    is a straight line, and it cuts through both moons. Pick "A ring around a centre": k-means cannot separate
+    the ring from the middle at all.
+
+## How it works, step by step
+
+1. **Choose $k$**, the number of clusters.
+2. **Place the $k$ centres.** The simple way: on $k$ random points of the data.
+3. **Assign:** for every point, calculate the distance to every centre. The point joins the closest one.
+4. **Move:** for every centre, calculate the mean of its points. The centre moves there.
+5. **Check:** did any point change its group in step 3? If yes, go back to step 3. If no, stop.
+6. **Repeat the whole thing** from several starts, and keep the run with the smallest inertia.
+
+## The math, one step at a time
+
+### 1. The distance between a point and a centre
+
+$$
+d(x, \mu) = \sqrt{(x_1 - \mu_1)^2 + (x_2 - \mu_2)^2}
+$$
+
+<div class="in-words">
+
+**In words:** take the difference in the first input and the difference in the second input. Square both, add
+them, and take the square root. This is the length of the straight line between the two.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $x$ | a point, with the inputs $x_1$ and $x_2$ |
+| $\mu$ (mu) | a centre, with the two numbers $\mu_1$ and $\mu_2$ |
+| $d(x, \mu)$ | the distance between them |
+
+</div>
+
+**With numbers.** The point $(2, 3)$ and the centre $(5, 7)$: the differences are 3 and 4, so the distance is
+$\sqrt{9 + 16} = 5$.
+
+### 2. The two moves
+
+**Assign.** Each point gets the number of its closest centre.
+
+**Move.** Each centre becomes the mean of its points:
+
+$$
+\mu_j = \frac{\text{sum of the points in group } j}{\text{number of points in group } j}
+$$
+
+<div class="in-words">
+
+**In words:** add up all the points of the group, input by input, and divide by how many there are.
+
+</div>
+
+**With numbers.** A group holds the points $(1, 2)$, $(3, 2)$ and $(2, 5)$. The new centre is
+$\left(\dfrac{1 + 3 + 2}{3}, \dfrac{2 + 2 + 5}{3}\right) = (2, 3)$.
+
+### 3. The inertia
+
+$$
+J = \sum_{i=1}^{n} d(x_i, \mu_{c(i)})^2
+$$
+
+<div class="in-words">
+
+**In words:** for every point, take the distance to the centre of its own group and square it. Add up these
+numbers for all the points.
+
+</div>
+
+$n$ is the number of points, and $c(i)$ is the number of the group that point $i$ belongs to.
+
+### 4. A whole run by hand
+
+Four points on a number line: 1, 2, 9 and 10. We want $k = 2$ groups. The two centres start on the points 1
+and 2.
+
+<div class="table-scroll">
+
+| Step | Centres | Group of the first centre | Group of the second centre | Inertia |
+| --- | --- | --- | --- | --- |
+| Assign | 1 and 2 | 1 | 2, 9, 10 | $0 + 0 + 49 + 64 = 113$ |
+| Move | 1 and 7 | 1 | 2, 9, 10 | $0 + 25 + 4 + 9 = 38$ |
+| Assign | 1 and 7 | 1, 2 | 9, 10 | $0 + 1 + 4 + 9 = 14$ |
+| Move | 1.5 and 9.5 | 1, 2 | 9, 10 | $4 \times 0.25 = 1$ |
+| Assign | 1.5 and 9.5 | 1, 2 | 9, 10 | 1 (nothing changed: finished) |
+
+</div>
+
+- In the first **move**, the second centre goes to the mean of 2, 9 and 10, which is 7.
+- In the second **assign**, the point 2 is closer to the centre at 1 than to the centre at 7. It changes its
+  group.
+- The inertia falls in every step: 113, 38, 14, 1.
+
+### 5. Why it always stops, and why it can stop at a bad answer
+
+- **Assign** never raises the inertia: every point goes to a centre that is at least as close as before.
+- **Move** never raises it: of all places, the mean is the one with the smallest sum of squared distances to a
+  set of points.
+
+So the inertia can only go down, and there are only so many ways to sort the points into groups. The run must
+stop.
+
+But it stops at the first grouping that these two moves cannot improve. That need not be the best grouping of
+all. It is a <Term id="local-minimum">local minimum</Term>, as in gradient descent: the method only walks
+downhill from where it starts.
+
+### 6. A careful start: k-means++
+
+<Term id="k-means-plus-plus">K-means++</Term> chooses the first centres so that they lie far apart:
+
+1. The first centre is a random point.
+2. For every other point, look at its squared distance to the closest centre chosen so far.
+3. Draw the next centre at random, but give far-away points a bigger chance: the chance grows with that squared
+   distance.
+4. Repeat until there are $k$ centres. Then run k-means as usual.
+
+Two centres in the same group become unlikely. scikit-learn uses this start by default.
+
+## Settings that matter
+
+<div class="table-scroll">
+
+| Name | Kind | What it does | Too small | Too big |
+| --- | --- | --- | --- | --- |
+| The centres | Learned from the data | One point for every cluster. | — | — |
+| Number of groups $k$ | Hyperparameter (you choose) | How many clusters are looked for. [Try the slider](#k-slider). | Different groups are merged. | Real groups are cut into pieces. |
+| The start | Hyperparameter (you choose) | Where the centres begin: random points or k-means++. | — | — |
+| Number of starts | Hyperparameter (you choose) | How many runs are made; the best one is kept. | One unlucky run decides the result. | Costs time only. |
+
+</div>
+
+**How to choose $k$.** K-means cannot tell you. Two common helps:
+
+- **The elbow.** Run k-means for several values of $k$ and draw the inertia. Look for the bend.
+- **The <Term id="silhouette">silhouette score</Term>.** For every point it compares the distance to its own
+  group with the distance to the next group. It lies between −1 and 1, and higher is better. Choose the $k$
+  with the highest score.
+
+Often the best guide is the use: a shop that can make three kinds of adverts wants three groups of customers.
+
+## Code from scratch (NumPy)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the code**
+
+- `distance[:, j]` holds the squared distance from every point to centre number `j`. The square root is left out:
+  the closest centre is the same with or without it.
+- `distance.argmin(axis=1)` gives, for every point, the number of the column with the smallest value. That is
+  the closest centre.
+- `points[group == j].mean(axis=0)` is the mean of the points of group `j`, input by input.
+- The loop ends with `break` when no point has changed its group.
+- Part 4 starts 20 times from random points and keeps the smallest inertia.
+
+**Reading the output**
+
+- From the points 52, 87 and 39, one step is enough: 30 points in every group and an inertia of 78.37. This is
+  the first run of the playground.
+- From the points 87, 62 and 47, the run ends at 510.61 with 13, 60 and 17 points. This is the unlucky run of
+  the playground.
+- The table is the elbow curve. It falls from 984.06 to 518.46 to 78.37, and then slowly.
+- For 4 groups and more, the playground and scikit-learn show slightly different numbers than this table. Each
+  of them tried other random starts, and for these $k$ there are many answers that are nearly as good.
+
+## Code with a library (scikit-learn)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the code**
+
+- `KMeans(n_clusters=3, n_init=10)` runs k-means 10 times with the careful start and keeps the best run.
+- After `fit`: `cluster_centers_` are the centres, `labels_` the group of every point, `inertia_` the inertia.
+- `predict` gives the closest centre for new points.
+- `init="random", n_init=1` asks for one run from random points, to show what can go wrong.
+- `silhouette_score(points, labels)` gives the silhouette score.
+- `StandardScaler` scales every input before the distances are measured.
+
+**Reading the output**
+
+- scikit-learn finds the same centres and the same inertia, 78.37. The groups have other numbers than in our
+  code (group 0 here is our group 2). The numbers of the groups have no meaning.
+- Of 200 single runs with a random start, 35 got stuck. With the careful start, none of 200 did.
+- The inertia has its elbow at $k = 3$, and the silhouette score is highest there: 0.77.
+- In the last experiment, the two groups differ only in age. With the raw numbers, k-means puts only 55% of the
+  people in the right group, hardly better than chance: the income, with its big numbers, decides every
+  distance. After scaling, 100% are right.
+
+## Common mistakes and when it fails
+
+- **Not scaling the inputs.** The input with the biggest numbers decides everything.
+- **Trusting one run.** A single random start can get stuck. Use several starts and k-means++.
+- **Believing the groups are real.** K-means always returns $k$ groups, also for data that has no groups at all.
+  Look at the result before you use it.
+- **Groups that are not round.** Long, bent or ring-shaped groups are cut by straight borders. The next lessons
+  show methods for such shapes.
+- **Groups of very different size or tightness.** K-means tends to cut pieces off a wide group and give them to
+  its neighbours.
+- **Outliers.** A far-away point pulls a centre towards it, because the mean is sensitive to extreme values.
+- **Reading the group numbers as an order.** Group 2 is not "more" than group 1. Another run may swap the
+  numbers.

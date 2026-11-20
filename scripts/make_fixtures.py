@@ -533,7 +533,25 @@ def unsupervised():
             "inertia": float(model.inertia_),
         })
 
-    return {"kmeans": kmeans}
+    # ---- hierarchical clustering: every merge, and the groups when the tree is cut into k clusters ----
+    from scipy.cluster.hierarchy import fcluster, linkage
+
+    hierarchical = []
+    for name in ("blobs", "moons", "uneven"):
+        X = points_of(name)
+        for method in ("single", "complete", "average", "ward"):
+            Z = linkage(X, method=method)
+            hierarchical.append({
+                "dataset": name,
+                "linkage": method,
+                "distances": [float(v) for v in Z[:, 2]],
+                "sizes": [int(v) for v in Z[:, 3]],
+                "cuts": {str(k): [int(v) for v in fcluster(Z, k, criterion="maxclust")] for k in (2, 3, 4)},
+            })
+    line = np.array([[1.0, 0.0], [2.0, 0.0], [4.5, 0.0], [8.0, 0.0], [9.2, 0.0]])      # the five points of the lesson's example
+    by_hand = {method: [[float(v) for v in row] for row in linkage(line, method=method)] for method in ("single", "complete", "average", "ward")}
+
+    return {"kmeans": kmeans, "hierarchical": hierarchical, "hierarchicalByHand": by_hand}
 
 
 def write(name: str, data: dict) -> None:

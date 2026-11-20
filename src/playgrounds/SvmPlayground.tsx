@@ -18,6 +18,12 @@ const settingText = (value: number) => (value < 0.01 ? plainNumber(value) : shor
 export function SvmPlayground() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
+  // Reset must also clear the file form of the data row, which keeps its own state: a new key builds that row again.
+  const [resets, countReset] = useReducer((count: number) => count + 1, 0);
+  const reset = () => {
+    dispatch({ type: 'reset' });
+    countReset();
+  };
   const shown = useMemo(() => view(state), [state]);
   const isLinear = state.kernel === 'linear';
 
@@ -29,8 +35,8 @@ export function SvmPlayground() {
   });
 
   return (
-    <PlaygroundFrame title="The widest street between two groups" onReset={() => dispatch({ type: 'reset' })} message={shown.message}>
-      <ClassControls data={state.data} dispatch={(action) => dispatch({ type: 'data', action })} datasets={DATASETS} cap={POINT_CAP} />
+    <PlaygroundFrame title="The widest street between two groups" onReset={reset} message={shown.message}>
+      <ClassControls key={resets} data={state.data} dispatch={(action) => dispatch({ type: 'data', action })} datasets={DATASETS} cap={POINT_CAP} />
       <div className="playground-row">
         <span className="field">
           <label htmlFor={`${id}-kernel`}>Kind of border</label>
@@ -69,6 +75,7 @@ export function SvmPlayground() {
           <br />
           Right for {percent(shown.accuracy)} of the points.
           {shown.isTooWide && ' The street is wider than the whole graph: a straight border cannot separate these groups at all.'}
+          {shown.isScaled && ' The inputs of your file were scaled first, so the width of the street is in scaled units.'}
         </p>
       )}
 

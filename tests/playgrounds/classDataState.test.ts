@@ -54,10 +54,14 @@ describe('the shared data of the classification playgrounds', () => {
     expect(pointsOf(reduceData(withFile, { type: 'clearCsv' }))).toEqual(CLASS_DATASETS.overlap.points);
   });
 
-  test('a file with more rows than the cap uses the first rows only', () => {
-    const points = Array.from({ length: 500 }, (_, i) => ({ x: i, y: i % 7, label: i % 2 }));
-    const state = reduceData(INITIAL_DATA, { type: 'setCsv', csv: { points, names: ['a', 'b', 'c'], classNames: ['0', '1'] } }, 200);
-    expect(pointsOf(state)).toHaveLength(200);
+  test('a file with more rows than the limit keeps rows from the whole file, so a file sorted by group keeps every group', () => {
+    const points = Array.from({ length: 500 }, (_, i) => ({ x: i, y: i % 7, label: i < 300 ? 0 : 1 })); // sorted: 300 of one group, then 200 of the other
+    const state = reduceData(INITIAL_DATA, { type: 'setCsv', csv: { points, names: ['a', 'b', 'c'], classNames: ['0', '1'] } }, 80);
+    const kept = pointsOf(state);
+    expect(kept).toHaveLength(80);
+    expect(kept[0]).toEqual(points[0]);
+    expect(kept.filter((p) => p.label === 1).length).toBeGreaterThan(20);
+    expect(kept.map((p) => p.x)).toEqual([...kept.map((p) => p.x)].sort((a, b) => a - b)); // still in the order of the file
   });
 });
 

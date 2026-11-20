@@ -96,14 +96,20 @@ export function ScoresPlayground() {
 /** Several groups: a model trained by gradient descent, shown as one coloured region for each group. */
 export function SoftmaxPlayground() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
+  // Reset must also clear the file form of the data row, which keeps its own state: a new key builds that row again.
+  const [resets, countReset] = useReducer((count: number) => count + 1, 0);
+  const reset = () => {
+    dispatch({ type: 'reset' });
+    countReset();
+  };
   // Training only runs again when the data or a training setting changes, not on every playback frame.
   const run = useMemo(() => computeRun(state), [state.data, state.learningRate, state.steps]);
   const shown = useMemo(() => view(state, run), [state, run]);
   const lossTop = Math.max(1.2, ...shown.lossCurve.map((p) => p.y)) * 1.05;
 
   return (
-    <PlaygroundFrame title="Train a classifier for three groups" onReset={() => dispatch({ type: 'reset' })} message={shown.message}>
-      <ClassControls data={state.data} dispatch={(action) => dispatch({ type: 'data', action })} datasets={DATASETS} cap={POINT_CAP} />
+    <PlaygroundFrame title="Train a classifier for three groups" onReset={reset} message={shown.message}>
+      <ClassControls key={resets} data={state.data} dispatch={(action) => dispatch({ type: 'data', action })} datasets={DATASETS} cap={POINT_CAP} />
 
       <div className="plot-square">
         <Plot2D

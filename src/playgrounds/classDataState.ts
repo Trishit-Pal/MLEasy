@@ -64,6 +64,15 @@ function onGraph(state: DataState, p: Point): Point {
   return { x: clamp(p.x, xDomain), y: clamp(p.y, yDomain) };
 }
 
+/**
+ * At most `limit` of the rows, taken evenly from the whole file and kept in their order.
+ * Taking only the first rows would lose whole groups when a file is sorted by group, which is common.
+ */
+function spreadOver<T>(rows: T[], limit: number): T[] {
+  if (rows.length <= limit) return rows;
+  return Array.from({ length: limit }, (_, i) => rows[Math.floor((i * rows.length) / limit)]);
+}
+
 export function reduceData(state: DataState, action: DataAction, cap = DEFAULT_CAP): DataState {
   switch (action.type) {
     case 'setDataset':
@@ -85,7 +94,7 @@ export function reduceData(state: DataState, action: DataAction, cap = DEFAULT_C
     }
     case 'setCsv':
       if (!action.csv) return { ...INITIAL_DATA, dataset: state.dataset };
-      return { ...INITIAL_DATA, dataset: state.dataset, csv: { ...action.csv, points: action.csv.points.slice(0, cap) } };
+      return { ...INITIAL_DATA, dataset: state.dataset, csv: { ...action.csv, points: spreadOver(action.csv.points, cap) } };
     case 'clearCsv':
       return { ...INITIAL_DATA, dataset: state.dataset };
   }

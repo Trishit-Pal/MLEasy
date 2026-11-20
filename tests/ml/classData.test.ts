@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { clipImplicitLine } from '../../src/components/plot/geometry';
 import { CLASS_DATASETS, classCount, regionGrid } from '../../src/ml/classData';
-import { defaultClassColumns, extractClasses, parseCsv } from '../../src/ml/csv';
+import { defaultClassColumns, extractClasses, parseCsv, pickClassColumn } from '../../src/ml/csv';
 
 describe('built-in classification datasets', () => {
   test.each(Object.entries(CLASS_DATASETS))('%s has every class, a label, and points inside the graph', (_, dataset) => {
@@ -125,5 +125,34 @@ describe('defaultClassColumns: a first guess of the columns to use', () => {
   test('the message for a file with one number column does not name a lesson', () => {
     const parsed = parseCsv('name,h\na,1\nb,2\n');
     expect(parsed).toEqual({ ok: false, message: expect.not.stringContaining('Linear regression') });
+  });
+});
+
+describe('choosing the columns of a file with groups', () => {
+  const table = (text: string) => {
+    const parsed = parseCsv(text);
+    if (!parsed.ok) throw new Error(parsed.message);
+    return parsed.value;
+  };
+  const pets = table('grade,height,weight,name\n0,150,40,ann\n1,160,55,bob\n0,155,48,cy\n1,170,60,di\n');
+
+  test('picking a column that another slot holds swaps the two, when the swap gives number columns as inputs', () => {
+    expect(pickClassColumn(pets, ['height', 'weight', 'grade'], 0, 'weight')).toEqual(['weight', 'height', 'grade']);
+  });
+
+  test('a text column is never moved into an input: the first free number column is used instead', () => {
+    // "grade" was an input and "name" the group. Making "grade" the group must not make "name" an input.
+    expect(pickClassColumn(pets, ['grade', 'height', 'name'], 2, 'grade')).toEqual(['weight', 'height', 'grade']);
+  });
+
+  test('an input column that does not hold numbers is refused with a message that names it', () => {
+    const result = extractClasses(pets, 'name', 'height', 'grade');
+    expect(result).toEqual({ ok: false, message: expect.stringContaining('"name"') });
+    expect(result).toEqual({ ok: false, message: expect.stringContaining('numbers') });
+  });
+
+  test('the labels "1" and "1.0" are the same group', () => {
+    const result = extractClasses(table('a,b,y\n1,2,1\n3,4,1.0\n5,6,0\n7,8,0.0\n'), 'a', 'b', 'y');
+    expect(result.ok && result.value.classNames).toEqual(['1', '0']);
   });
 });

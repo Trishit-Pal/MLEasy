@@ -36,6 +36,12 @@ function BellGraph(props: { curves: Point[][]; top: number; at: number; domain: 
 /** What naive Bayes learns for each group, and its calculation for one new point, number by number. */
 export function NaiveBayesPlayground() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
+  // Reset must also clear the file form of the data row, which keeps its own state: a new key builds that row again.
+  const [resets, countReset] = useReducer((count: number) => count + 1, 0);
+  const reset = () => {
+    dispatch({ type: 'reset' });
+    countReset();
+  };
   // The model depends on the data only, so dragging the new point does not fit it again.
   const model = useMemo(() => computeModel(state), [state.data]);
   const shown = useMemo(() => view(state, model), [state, model]);
@@ -44,8 +50,8 @@ export function NaiveBayesPlayground() {
   const secondName = state.data.csv ? state.data.csv.names[1] : 'second input (x₂)';
 
   return (
-    <PlaygroundFrame title="Naive Bayes, number by number" onReset={() => dispatch({ type: 'reset' })} message={shown.message}>
-      <ClassControls data={state.data} dispatch={(action) => dispatch({ type: 'data', action })} datasets={DATASETS} cap={POINT_CAP} />
+    <PlaygroundFrame title="Naive Bayes, number by number" onReset={reset} message={shown.message}>
+      <ClassControls key={resets} data={state.data} dispatch={(action) => dispatch({ type: 'data', action })} datasets={DATASETS} cap={POINT_CAP} />
 
       <div className="plot-square">
         <Plot2D

@@ -118,6 +118,12 @@ export function SCurvePlayground() {
 /** Two inputs: a model trained by gradient descent, shown as two coloured regions with a straight border. */
 export function LogisticPlayground() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
+  // Reset must also clear the file form of the data row, which keeps its own state: a new key builds that row again.
+  const [resets, countReset] = useReducer((count: number) => count + 1, 0);
+  const reset = () => {
+    dispatch({ type: 'reset' });
+    countReset();
+  };
   // Training only runs again when the data or a training setting changes, not on every playback frame.
   const run = useMemo(() => computeRun(state), [state.data, state.learningRate, state.steps]);
   const shown = useMemo(() => view(state, run), [state, run]);
@@ -129,8 +135,8 @@ export function LogisticPlayground() {
   const otherGroups = state.data.csv && state.data.csv.classNames.length > 2 ? 'one of the other groups' : className(state.data, 0);
 
   return (
-    <PlaygroundFrame title="Train a classifier with two inputs" onReset={() => dispatch({ type: 'reset' })} message={shown.message}>
-      <ClassControls data={state.data} dispatch={(action) => dispatch({ type: 'data', action })} datasets={TWO_GROUP_DATASETS} cap={POINT_CAP} />
+    <PlaygroundFrame title="Train a classifier with two inputs" onReset={reset} message={shown.message}>
+      <ClassControls key={resets} data={state.data} dispatch={(action) => dispatch({ type: 'data', action })} datasets={TWO_GROUP_DATASETS} cap={POINT_CAP} />
 
       <div className="plot-square">
         <Plot2D

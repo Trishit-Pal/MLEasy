@@ -1,5 +1,5 @@
 import { useId, useState, type ChangeEvent, type ReactNode } from 'react';
-import { MAX_BYTES, MAX_ROWS, defaultClassColumns, extractClasses, extractXY, parseCsv, type CsvTable } from '../../ml/csv';
+import { MAX_BYTES, MAX_ROWS, defaultClassColumns, extractClasses, extractXY, parseCsv, pickClassColumn, type CsvTable } from '../../ml/csv';
 import type { Point } from '../../ml/linearRegression';
 
 export type CsvData = { points: Point[]; xName: string; yName: string; notice: string };
@@ -161,14 +161,9 @@ export function CsvClassUpload({ onData, onClear }: ClassProps) {
     onData({ points, names: next, classNames, notice: noticeFor(table, skipped, 'an empty cell or an input that is not a number') });
   }
 
-  /** Puts `name` in one of the three slots. If another slot already had it, the two swap. */
+  /** Puts `name` in one of the three slots (see pickClassColumn for what happens to the column it replaces). */
   function pick(slot: 0 | 1 | 2, name: string) {
-    if (!file.table) return;
-    const next = [...names] as [string, string, string];
-    const other = next.indexOf(name);
-    if (other >= 0) next[other] = next[slot];
-    next[slot] = name;
-    use(file.table, next);
+    if (file.table) use(file.table, pickClassColumn(file.table, names, slot, name));
   }
 
   return (

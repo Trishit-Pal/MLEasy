@@ -64,7 +64,7 @@ export function ClassControls({ data, dispatch, datasets, cap }: Props) {
       {isCsvOpen && (
         <CsvClassUpload
           onData={({ notice: fileNotice, ...csv }) => {
-            setNotice(csv.points.length > cap ? `${fileNotice} This graph uses the first ${cap} rows.`.trim() : fileNotice);
+            setNotice(csv.points.length > cap ? `${fileNotice} This graph uses ${cap} of the rows, taken evenly from the whole file.`.trim() : fileNotice);
             dispatch({ type: 'setCsv', csv });
           }}
           onClear={() => {

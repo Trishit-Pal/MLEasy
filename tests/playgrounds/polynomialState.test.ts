@@ -101,7 +101,7 @@ describe('the polynomial regression playground', () => {
       const state = [{ x: 2, y: 3 }, { x: 5, y: 8 }, { x: 8, y: 4 }].reduce((s, p) => reduce(s, { type: 'addPoint', p }), reduce(own, { type: 'setDegree', degree: 5 }));
       const v = view(state);
       expect(v.usedDegree).toBe(2);
-      expect(v.message?.text).toBe('With 3 points the degree cannot be higher than 2, so degree 2 is used.');
+      expect(v.message?.text).toBe('With 3 different x values the degree cannot be higher than 2, so degree 2 is used.');
       expect(v.loss!).toBeLessThan(1e-12);
     });
 
@@ -177,5 +177,50 @@ describe('the 3D picture: a curve in x is a flat plane over the two new inputs x
       expect(space.curve.y[i]).toBeCloseTo((x * x) / SQUARE_UNIT, 9);
       expect(space.curve.z[i]).toBeCloseTo(polyPredict(model, x), 6);
     });
+  });
+});
+
+describe('a file where many rows share the same x (for example whole hours)', () => {
+  // 20 rows: x = 1..5, four times each
+  const rows = [1, 2, 3, 4, 5].flatMap((x) => [0, 1, 2, 3].map((k) => ({ x, y: 40 + 8 * x + 3 * Math.sin(7 * x + k) + k })));
+  const withFile = (degree: number) => view(after({ type: 'setCsv', csv: { points: rows, xName: 'hours', yName: 'score' } }, { type: 'setDegree', degree }));
+
+  test('the degree is limited by the number of different x values, not by the number of rows', () => {
+    expect(polyFit(rows, 10)!.degree).toBe(4);
+    const v = withFile(10);
+    expect(v.usedDegree).toBe(4);
+    expect(v.message?.text).toBe('With 5 different x values the degree cannot be higher than 4, so degree 4 is used.');
+  });
+
+  test('a higher degree never fits the points worse, and no number on the page explodes', () => {
+    let before = Infinity;
+    for (let degree = 1; degree <= MAX_DEGREE; degree++) {
+      const v = withFile(degree);
+      expect(v.loss!, `degree ${degree}`).toBeLessThanOrEqual(before + 1e-9);
+      before = v.loss!;
+      expect(Math.abs(v.prediction!)).toBeLessThan(1000);
+      for (const p of v.curve.filter((point) => point.x >= 1 && point.x <= 5)) expect(p.y > 0 && p.y < 200).toBe(true);
+    }
+  });
+
+  test('two clicked points on one x plus a third: the curve is a line, and the formula has no huge numbers', () => {
+    const own = [{ x: 2, y: 3 }, { x: 2, y: 5 }, { x: 6, y: 8 }].reduce((s, p) => reduce(s, { type: 'addPoint', p }), after({ type: 'setData', dataId: 'own' }, { type: 'setDegree', degree: 3 }));
+    const v = view(own);
+    expect(v.usedDegree).toBe(1);
+    expect(v.formula).toBe('y = 2 + 1·x');
+  });
+});
+
+describe('the formula never shows rounding noise or a wrong sentence', () => {
+  test('points that lie exactly on y = 2x give clean zeros, not numbers like 0.00000000000000098', () => {
+    const line = [1, 2, 3, 4, 5].map((x) => ({ x, y: 2 * x }));
+    const v = view(after({ type: 'setCsv', csv: { points: line, xName: 'x', yName: 'y' } }));
+    expect(v.formula).toBe('y = 0 + 2·x + 0·x²');
+  });
+
+  test('one point, or points that share one x, give the formula of a flat line', () => {
+    const one = view(reduce(after({ type: 'setData', dataId: 'own' }), { type: 'addPoint', p: { x: 4, y: 6 } }));
+    expect(one.usedDegree).toBe(0);
+    expect(one.formula).toBe('y = 6');
   });
 });

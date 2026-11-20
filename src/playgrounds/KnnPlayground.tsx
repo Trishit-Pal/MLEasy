@@ -15,6 +15,12 @@ const percent = (share: number) => `${Math.round(share * 100)}%`;
 export function KnnPlayground() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
+  // Reset must also clear the file form of the data row, which keeps its own state: a new key builds that row again.
+  const [resets, countReset] = useReducer((count: number) => count + 1, 0);
+  const reset = () => {
+    dispatch({ type: 'reset' });
+    countReset();
+  };
   // The regions and the accuracy curves do not depend on the place of the new point, so dragging it stays smooth.
   const model = useMemo(() => computeModel(state), [state.data, state.k, state.metric, state.weighted]);
   const shown = useMemo(() => view(state, model), [state, model]);
@@ -23,8 +29,8 @@ export function KnnPlayground() {
   const arrows: PlotArrow[] = shown.neighbours.map((neighbour, i) => ({ id: `neighbour-${i}`, from: state.probe, to: neighbour, series: 5 }));
 
   return (
-    <PlaygroundFrame title="Ask the nearest neighbours" onReset={() => dispatch({ type: 'reset' })} message={shown.message}>
-      <ClassControls data={state.data} dispatch={(action) => dispatch({ type: 'data', action })} datasets={DATASETS} cap={POINT_CAP} />
+    <PlaygroundFrame title="Ask the nearest neighbours" onReset={reset} message={shown.message}>
+      <ClassControls key={resets} data={state.data} dispatch={(action) => dispatch({ type: 'data', action })} datasets={DATASETS} cap={POINT_CAP} />
 
       <div className="plot-square">
         <Plot2D

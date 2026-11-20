@@ -3,29 +3,9 @@
 
 import type { Labelled } from './classData';
 import type { Point } from './linearRegression';
-import { shuffledIndexes } from './split';
+import { meanOf, nearestCentre, runKMeans } from './kmeans';
 
 export type { Labelled };
-
-function meanOf(points: Point[]): Point {
-  return {
-    x: points.reduce((sum, p) => sum + p.x, 0) / points.length,
-    y: points.reduce((sum, p) => sum + p.y, 0) / points.length,
-  };
-}
-
-function nearestIndex(p: Point, centres: Point[]): number {
-  let best = 0;
-  let bestDistance = Infinity;
-  centres.forEach((centre, i) => {
-    const distance = Math.hypot(p.x - centre.x, p.y - centre.y);
-    if (distance < bestDistance) {
-      best = i;
-      bestDistance = distance;
-    }
-  });
-  return best;
-}
 
 export type NearestMean = {
   /** the centre of each group: means[label] */
@@ -45,7 +25,7 @@ export function nearestMean(points: Labelled[]): NearestMean | null {
   if (groups.some((group) => group.length === 0)) return null;
 
   const means = groups.map(meanOf);
-  return { means, predict: (p) => nearestIndex(p, means) };
+  return { means, predict: (p) => nearestCentre(p, means) };
 }
 
 export type KMeansStep = {
@@ -54,31 +34,13 @@ export type KMeansStep = {
   assignments: number[];
 };
 
-const MAX_KMEANS_STEPS = 30;
-
 /**
- * K-means: finds k groups in points that have no labels.
- * It starts with k of the points as centres. Then it repeats two moves:
- * give every point to its closest centre, and move every centre to the middle of its points.
- * Returns every step, so the process can be played back. It stops when no point changes its group.
+ * K-means in its shortest form, for the first lesson: k of the points are the first centres, and every entry
+ * is the state after "give every point to its closest centre". The k-means lesson shows the steps in between
+ * (see kmeans.ts, which does the work).
  */
 export function kMeans(points: Point[], k: number, seed: number): KMeansStep[] {
-  if (points.length === 0) return [];
-  const groupCount = Math.min(points.length, Math.max(1, Math.round(k)));
-  let centres = shuffledIndexes(points.length, seed).slice(0, groupCount).map((i) => points[i]);
-  let assignments = points.map((p) => nearestIndex(p, centres));
-  const steps: KMeansStep[] = [{ centres, assignments }];
-
-  for (let step = 0; step < MAX_KMEANS_STEPS; step++) {
-    centres = centres.map((old, group) => {
-      const members = points.filter((_, i) => assignments[i] === group);
-      return members.length > 0 ? meanOf(members) : old; // a centre that lost all its points stays where it is
-    });
-    const next = points.map((p) => nearestIndex(p, centres));
-    const isSettled = next.every((group, i) => group === assignments[i]);
-    assignments = next;
-    steps.push({ centres, assignments });
-    if (isSettled) break;
-  }
-  return steps;
+  return runKMeans(points, k, { init: 'random', seed })
+    .filter((step) => step.phase === 'assign')
+    .map(({ centres, assignments }) => ({ centres, assignments }));
 }

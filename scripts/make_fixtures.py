@@ -511,6 +511,31 @@ def trees():
     return {"classification": cases, "regression": regression, "forests": forests, "adaboost": boosting, "gradientBoosting": gradient_boosting, "xgboost": xgb}
 
 
+def unsupervised():
+    """Reference answers for the unsupervised lessons, on the datasets of clusters.json."""
+    from sklearn.cluster import KMeans
+
+    clusters = json.loads((DATASETS / "clusters.json").read_text(encoding="utf-8"))
+
+    def points_of(name):
+        return np.array([[p["x"], p["y"]] for p in clusters[name]["points"]])
+
+    # ---- k-means from given starting centres (some of the points), run until no point changes its group ----
+    kmeans = []
+    for name, start in (("blobs", [0, 1, 2]), ("blobs", [3, 4, 5]), ("uneven", [0, 40, 70]), ("moons", [0, 1]), ("stretched", [0, 30, 60]), ("rings", [0, 1, 2, 3]), ("blobs", [10])):
+        X = points_of(name)
+        model = KMeans(n_clusters=len(start), init=X[start], n_init=1, algorithm="lloyd", tol=0, max_iter=300).fit(X)
+        kmeans.append({
+            "dataset": name,
+            "start": start,
+            "centres": [[float(a), float(b)] for a, b in model.cluster_centers_],
+            "labels": [int(v) for v in model.labels_],
+            "inertia": float(model.inertia_),
+        })
+
+    return {"kmeans": kmeans}
+
+
 def write(name: str, data: dict) -> None:
     path = FIXTURES / name
     path.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
@@ -528,3 +553,4 @@ if __name__ == "__main__":
     write("regularized.json", regularized())
     write("classification.json", classification())
     write("trees.json", trees())
+    write("unsupervised.json", unsupervised())

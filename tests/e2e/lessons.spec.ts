@@ -1299,6 +1299,9 @@ test.describe('k-means lesson', () => {
     await playground.locator('#k-slider-input').fill('1');
     await expect(readout).toContainText('points in the groups: 100');
     await expect(playground).not.toContainText('NaN');
+  });
+});
+
 test.describe('after the Milestone 4 review', () => {
   test('the tree diagram can be reached with the keyboard, so a wide tree can be scrolled', async ({ page }) => {
     const playground = await openPlayground(page, '/topics/trees/decision-tree/');

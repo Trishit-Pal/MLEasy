@@ -32,6 +32,7 @@ const LESSONS = [
   '/topics/trees/xgboost-lightgbm/',
   '/topics/unsupervised/k-means/',
   '/topics/unsupervised/hierarchical-clustering/',
+  '/topics/unsupervised/dbscan/',
 ];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
@@ -1366,5 +1367,52 @@ test.describe('hierarchical clustering lesson', () => {
     await playground.getByRole('button', { name: 'Reset', exact: true }).click();
     await expect(readout).toContainText('3 clusters · points in the biggest ones: 30, 30, 30');
     await expect(linkage).toHaveValue('average');
+  });
+});
+
+test.describe('DBSCAN lesson', () => {
+  const url = '/topics/unsupervised/dbscan/';
+
+  test('the two half moons are two clusters, and the growth of a cluster can be stepped through', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const label = playground.locator('.playback-label');
+    const readout = playground.locator('.playground-readout');
+    await expect(label).toHaveText('Step 100 of 100 · Finished: 2 clusters, 0 noise points.');
+    await expect(readout).toContainText('2 clusters · points in them: 50, 50 · 0 noise points');
+    await expect(readout).toContainText('99 core points · 1 border point (with a ring)');
+    await expect(readout).toContainText('Inside the circle around the diamond: 2 points. A point at that place would not be a core point.');
+
+    await playground.getByRole('button', { name: 'First', exact: true }).click();
+    await expect(label).toHaveText('Step 0 of 100 · No point has a cluster yet.');
+    await playground.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(label).toHaveText('Step 1 of 100 · A new cluster starts at a core point (cluster 1).');
+    await playground.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(label).toHaveText('Step 2 of 100 · A point within the radius of a core point joins cluster 1.');
+  });
+
+  test('the radius at both ends: pieces and noise when it is small, one cluster when it is big', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const readout = playground.locator('.playground-readout');
+    await playground.locator('#eps-slider-input').fill('0.7');
+    await expect(readout).toContainText('5 clusters · points in them: 39, 37, 6, 7, 5 · 6 noise points');
+    await playground.locator('#eps-slider-input').fill('0.1');
+    await expect(readout).toContainText('0 clusters · 100 noise points');
+    await expect(playground.locator('.playground-message')).toContainText('everything is noise');
+    await playground.locator('#eps-slider-input').fill('3');
+    await expect(readout).toContainText('1 cluster · points in them: 100 · 0 noise points');
+    await playground.locator('#min-points-slider-input').fill('15');
+    await playground.locator('#min-points-slider-input').fill('1');
+    await expect(playground).not.toContainText('NaN');
+  });
+
+  test('strange points become noise; Reset brings the moons back', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const readout = playground.locator('.playground-readout');
+    await playground.locator('#eps-slider-input').fill('1');
+    await playground.getByLabel('Data', { exact: true }).selectOption('withOutliers');
+    await expect(readout).toContainText('2 clusters · points in them: 36, 36 · 8 noise points');
+    await playground.getByRole('button', { name: 'Reset', exact: true }).click();
+    await expect(readout).toContainText('2 clusters · points in them: 50, 50 · 0 noise points');
+    await expect(playground.locator('.playground-message[role="status"]')).toBeHidden();
   });
 });

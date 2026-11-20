@@ -1,0 +1,307 @@
+---
+title: DBSCAN
+oneLine: Clusters are the regions where points lie densely. Points in thin regions belong to no cluster and are called noise.
+readFirst:
+  - unsupervised/k-means
+  - unsupervised/hierarchical-clustering
+  - core/feature-scaling
+summary:
+  useWhen:
+    - The clusters can have any shape - long, bent, or one around the other.
+    - You do not know the number of clusters.
+    - The data has strange points that should not be forced into a cluster.
+  strengths:
+    - Finds clusters of any shape, and finds their number by itself.
+    - Marks points that belong nowhere as noise.
+    - No random start. The same data and settings give the same result.
+  weaknesses:
+    - Two settings that depend on the scale of the data and need some trying.
+    - One radius for the whole data. Clusters of very different density cannot all be found at once.
+    - With many inputs, all distances become similar and "dense" loses its meaning.
+  keySettings:
+    - name: Radius (eps)
+      note: How far a point looks for neighbours. Too small makes everything noise, too big joins everything.
+    - name: Points needed within the radius
+      note: How many points make a region dense. A common first choice is twice the number of inputs.
+quiz:
+  - q: What is a core point in DBSCAN?
+    options:
+      - The mean of a cluster.
+      - A point with at least the needed number of points within its radius.
+      - The first point of the data.
+      - A point with no neighbours.
+    answer: 1
+    why: A core point lies in a dense region. Clusters are built from core points that are within reach of each other.
+  - q: The radius is 1.2 and a point needs 3 points within its radius (itself included). A point has only itself and one other point within 1.2, but that other point is a core point. What is it?
+    options:
+      - A core point
+      - A border point
+      - Noise
+      - A centre
+    answer: 1
+    why: It is not dense enough to be a core point, but it lies within the radius of a core point. It joins that cluster as a border point.
+  - q: Which of these does DBSCAN NOT need from you?
+    options:
+      - The radius
+      - The number of clusters
+      - The number of points that make a region dense
+      - Scaled inputs
+    answer: 1
+    why: DBSCAN finds the number of clusters by itself. It follows from the radius and the number of points needed.
+  - q: You make the radius very large. What happens?
+    options:
+      - Every point becomes noise.
+      - All the points end up in one cluster.
+      - Nothing changes.
+      - The number of clusters grows without end.
+    answer: 1
+    why: With a huge radius every point reaches every other point, so everything is one dense region.
+  - q: One cluster is very tight and another one is very loose. Why is this hard for DBSCAN?
+    options:
+      - It needs the same number of points in every cluster.
+      - It has one radius for all the data. A radius that fits the tight cluster tears the loose one apart, and a bigger radius can join clusters.
+      - It cannot handle more than one cluster.
+      - It needs labels for loose clusters.
+    answer: 1
+    why: The word "dense" is defined once, for the whole data set, by the radius and the number of points needed.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - scikit-learn 1.8.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { DbscanPlayground } from '../../../playgrounds/DbscanPlayground';
+import scratchCode from '../../../../python/dbscan/scratch.py?raw';
+import scratchOutput from '../../../../python/dbscan/scratch.out.txt?raw';
+import libraryCode from '../../../../python/dbscan/library.py?raw';
+import libraryOutput from '../../../../python/dbscan/library.out.txt?raw';
+
+## In one line
+
+DBSCAN finds clusters as regions where many points lie close together. Points that lie in thin regions belong to
+no cluster.
+
+**An everyday example.** Look at a country from a plane at night. A city is a region where many lights lie
+close together. A city can be round, or long like a town along a river. A single light of a farm belongs to no
+city. Nobody told you how many cities there are: you see them, because they are dense. DBSCAN looks at data in
+this way.
+
+## The idea
+
+K-means and most of hierarchical clustering like round clusters, and they put **every** point into a cluster.
+DBSCAN drops both ideas. The name is short for "density-based spatial clustering of applications with noise".
+
+It needs two settings:
+
+- a **radius**, often called eps;
+- a **number of points** that makes a region dense.
+
+Draw a circle with this radius around every point, and count the points inside. The point itself is counted too.
+
+- A point with enough points in its circle is a <Term id="core-point">core point</Term>. It lies in a dense
+  region.
+- A point without enough points in its own circle, but inside the circle of a core point, is a
+  <Term id="border-point">border point</Term>. It lies on the edge of a dense region.
+- Every other point is <Term id="noise-point">noise</Term>.
+
+**Building the clusters.** Take a core point that has no cluster yet. It starts a new cluster. Every point in
+its circle joins. If one of these is a core point too, the points in **its** circle join as well, and so on. The
+cluster spreads from core point to core point, like a fire through dry grass, until it reaches the edge of the
+dense region. Border points join, but they do not pass the cluster on. Then the next free core point starts the
+next cluster.
+
+So a cluster can have any shape: it simply follows the dense region. And the number of clusters is a result, not
+a setting.
+
+## Play with it
+
+The diamond is not a data point. Drag it around: the circle shows the radius, and the text says how many points
+lie inside.
+
+<DbscanPlayground client:visible />
+
+### Try this
+
+1. **Two moons.** With a radius of 1.1 and 4 points needed, each moon is one cluster of 50 points, and no point
+   is noise. K-means could not do this.
+2. **Watch a cluster grow.** Press **First**, then **Play**. The first cluster starts at one core point and
+   spreads along its moon, point by point. When it has reached the end, the second cluster starts.
+3. **What is dense?** Drag the diamond into a moon. About 9 points lie in its circle: a point there would be a
+   core point. Drag it into the empty corner at the top right: no points, not a core point.
+4. **Radius too small.** Set the **Radius** to 0.7. The moons break into 5 clusters (39, 37, 6, 7 and 5
+   points), and 6 points are noise. In some places the points of a moon lie more than 0.7 apart. With 0.5 there
+   are 10 clusters and 28 noise points, and with 0.1 everything is noise.
+5. **Radius too big.** Set the radius to 1.4. Now there is one cluster of 100 points: the tips of the two
+   moons are closer together than 1.4, so the cluster jumps from one moon to the other.
+6. **More points needed.** Press **Reset** and set **Points needed** to 8. Thin parts of the moons are no
+   longer dense: 10 points are noise. With 10 the moons break into 5 clusters and 35 points are noise.
+7. **The curve below.** Press **Reset**. The last graph shows, for every point, the distance to its 3rd closest
+   neighbour. Half of the points have it within 0.49, and 90% within 0.73. Then the curve climbs steeply, up to
+   1.27. The radius of 1.1 lies above almost the whole curve, so 99 of the 100 points are core points.
+8. **A ring.** Pick "A ring around a centre". The ring and the middle are two clusters of 50 points.
+9. **Strange points.** Pick "Two groups and some strange points" and set the radius to 1. DBSCAN finds two
+   clusters of 36 points, and 8 crosses: exactly the eight points that were added far away from the groups.
+10. **Its weak point.** Pick "Tight and loose groups". With a radius of 0.5 the tight group is found (40
+    points), but the loose groups are torn apart and 41 points are noise. With a radius of 2 the two loose
+    groups melt into one cluster of 70 points. One radius must serve the whole data.
+
+## How it works, step by step
+
+1. **Choose** the radius and the number of points needed.
+2. **For every point**, find the points within the radius. The point itself is one of them.
+3. **Mark the core points:** those with at least the needed number of points within the radius.
+4. **Take a core point without a cluster.** It starts a new cluster.
+5. **Spread:** every point within the radius of a core point of this cluster joins the cluster. If the new point
+   is a core point, its neighbours join too. Go on until no new point is reached.
+6. **Repeat** steps 4 and 5 until every core point has a cluster.
+7. **The rest is noise:** points that are not core points and were never reached.
+
+## The math, one step at a time
+
+### 1. The neighbourhood of a point
+
+$$
+N_\varepsilon(p) = \{\, q : d(p, q) \le \varepsilon \,\}
+$$
+
+<div class="in-words">
+
+**In words:** the neighbourhood of the point $p$ is the set of all points $q$ whose distance to $p$ is at most
+the radius. The point $p$ itself is in it, because its distance to itself is 0.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $\varepsilon$ (epsilon, written `eps` in code) | the radius |
+| $d(p, q)$ | the distance between the points $p$ and $q$, as in the k-means lesson |
+| $N_\varepsilon(p)$ | the neighbourhood of $p$: all points within the radius |
+| $\lvert N_\varepsilon(p) \rvert$ | how many points are in it |
+
+</div>
+
+### 2. The three kinds of points
+
+$$
+p \text{ is a core point} \quad \text{if} \quad \lvert N_\varepsilon(p) \rvert \ge \text{minPts}
+$$
+
+<div class="in-words">
+
+**In words:** a point is a core point if its neighbourhood holds at least minPts points. minPts is the number of
+points needed.
+
+</div>
+
+- **Border point:** not a core point, but in the neighbourhood of a core point.
+- **Noise:** neither.
+
+### 3. A small example by hand
+
+Seven points on a number line: 1, 2, 3, 4, 4.9, 8 and 20. The radius is 1.2 and minPts is 3.
+
+<div class="table-scroll">
+
+| Point | Points within 1.2 (itself included) | How many | Kind |
+| --- | --- | --- | --- |
+| 1 | 1, 2 | 2 | border (it is within the radius of 2, a core point) |
+| 2 | 1, 2, 3 | 3 | **core** |
+| 3 | 2, 3, 4 | 3 | **core** |
+| 4 | 3, 4, 4.9 | 3 | **core** |
+| 4.9 | 4, 4.9 | 2 | border (within the radius of 4) |
+| 8 | 8 | 1 | noise |
+| 20 | 20 | 1 | noise |
+
+</div>
+
+**Building the cluster.** The first core point is 2. It starts cluster 1, and the points 1 and 3 in its
+neighbourhood join. The point 3 is a core point, so its neighbour 4 joins. The point 4 is a core point, so its
+neighbour 4.9 joins. The points 1 and 4.9 are border points: they do not pass the cluster on. No core point is
+left, so there is **one cluster**, $\{1, 2, 3, 4, 4.9\}$, and **two noise points**, 8 and 20.
+
+Note that the points 1 and 4.9 are 3.9 apart, much more than the radius. They are in the same cluster because a
+chain of core points connects them.
+
+### 4. Choosing the two settings
+
+- **minPts.** A common first choice is twice the number of inputs: 4 for two inputs. Use more for big or noisy
+  data.
+- **The radius.** For every point, calculate the distance to its (minPts − 1)-th closest other point. Sort these
+  distances and draw them. The points of dense regions give small values, and the curve is flat. Where it
+  starts to climb steeply, the thin regions begin. A radius near this bend is a good first try. It is a start,
+  not a rule: for the moons the bend is near 0.75, but only a radius of about 1.1 keeps each moon in one piece.
+
+## Settings that matter
+
+DBSCAN learns no numbers. Its result is the cluster of every point.
+
+<div class="table-scroll">
+
+| Name | Kind | What it does | Too small | Too big |
+| --- | --- | --- | --- | --- |
+| Radius (eps) | Hyperparameter (you choose) | How far a point looks for neighbours. [Try the slider](#eps-slider). | Clusters break into pieces, then everything is noise. | Clusters melt together, then everything is one cluster. |
+| Points needed (minPts) | Hyperparameter (you choose) | How many points within the radius make a region dense. [Try the slider](#min-points-slider). | Every small group of points becomes a cluster, also noise. | Thin clusters turn into noise. |
+
+</div>
+
+## Code from scratch (NumPy)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the code**
+
+- `neighbours[i]` holds the numbers of all points within the radius of point `i`. `np.where(distance <= radius)`
+  finds them. The point itself is always one of them.
+- `is_core` is true for the points with at least `min_points` neighbours.
+- Every point starts as noise (−1). The outer loop looks for a core point without a cluster.
+- `to_visit` is the list of core points whose neighbours must still join. A border point gets the cluster, but
+  it is not put on the list.
+
+**Reading the output**
+
+- These are the numbers of the playground. With a radius of 0.5 the moons fall into 10 small clusters and 28
+  points are noise.
+- With 0.7 there are 5 clusters and 6 noise points.
+- With 1.1 each moon is one cluster of 50 points: 99 core points, 1 border point, no noise.
+- With 1.4 everything is one cluster.
+
+## Code with a library (scikit-learn)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the code**
+
+- `DBSCAN(eps=1.1, min_samples=4)`: `eps` is the radius, and `min_samples` is the number of points needed. It
+  counts the point itself, as this lesson does.
+- `fit_predict` returns the cluster of every point. Noise has the label −1.
+- `core_sample_indices_` are the numbers of the core points.
+- `NearestNeighbors(n_neighbors=4)` finds the 4 closest points of every point. The first of them is the point
+  itself, so column 3 is the distance to the 3rd closest **other** point.
+- DBSCAN has no `predict` for new points. It describes the data it was given.
+
+**Reading the output**
+
+- DBSCAN finds the two moons: 100% of the points are in the right moon. K-means with two clusters gets 84%.
+- Half of the points have their 3rd neighbour within 0.49, and 90% within 0.73. The last points need up to
+  1.27.
+- On the data with strange points, the noise points are the rows 72 to 79. These are exactly the eight points
+  that were added far from the two groups.
+
+## Common mistakes and when it fails
+
+- **Not scaling the inputs.** The radius is one number for all inputs. An input with big numbers decides
+  everything.
+- **Clusters of different density.** No single radius fits a tight and a loose cluster. Methods such as HDBSCAN
+  were made for this case.
+- **Guessing the radius without looking.** Draw the curve of neighbour distances first, then try a few values
+  around its bend.
+- **Many inputs.** With dozens of inputs, all points are about equally far from each other, and no region is
+  clearly denser than another.
+- **Expecting to sort new points.** DBSCAN has no centres and no rule for a new example. To sort new points,
+  train a classifier on the clusters it found.
+- **Reading noise as "wrong".** A noise point only lies in a thin region. It can be an error, or the most
+  interesting example of all. The lesson on anomaly detection comes back to this.

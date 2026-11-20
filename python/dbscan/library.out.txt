@@ -1,0 +1,13 @@
+clusters found: 2   points in them: [50 50]   noise: 0
+core points: 99
+points in the right moon: DBSCAN 100%, k-means 84%
+
+distance to the 3rd neighbour:
+   25% of the points have it within 0.42
+   50% of the points have it within 0.49
+   75% of the points have it within 0.60
+   90% of the points have it within 0.73
+  100% of the points have it within 1.27
+
+clusters: 2   points in them: [36 36]
+row numbers of the noise points: [72, 73, 74, 75, 76, 77, 78, 79]   (the strange points are the rows 72 to 79)

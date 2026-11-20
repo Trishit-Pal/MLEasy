@@ -552,6 +552,18 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Linkage',
     meaning: 'The rule for the distance between two clusters, for example the distance of their two closest points (single) or of their two farthest points (complete).',
   },
+  'core-point': {
+    term: 'Core point',
+    meaning: 'In DBSCAN: a point with at least the needed number of points within its radius. Clusters are built from core points.',
+  },
+  'border-point': {
+    term: 'Border point',
+    meaning: 'In DBSCAN: a point that is not a core point but lies within the radius of one. It joins that cluster, but does not pass the cluster on.',
+  },
+  'noise-point': {
+    term: 'Noise (in clustering)',
+    meaning: 'In DBSCAN: a point in a thin region, which belongs to no cluster.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

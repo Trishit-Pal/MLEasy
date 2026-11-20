@@ -1,0 +1,5 @@
+radius   clusters   points in the clusters                 core   border   noise
+   0.5         10   [6, 8, 12, 9, 13, 5, 5, 4, 4, 6]         50       22      28
+   0.7          5   [39, 37, 6, 7, 5]                        86        8       6
+   1.1          2   [50, 50]                                 99        1       0
+   1.4          1   [100]                                   100        0       0

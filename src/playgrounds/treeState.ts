@@ -196,8 +196,8 @@ export function view(state: State, model: Model = computeModel(state)): View {
 
 export const WAVY: Point[] = wavy;
 export const NUMBER_DEPTH_RANGE: Domain = [0, 6];
-const WAVY_X_DOMAIN: Domain = [0, 5];
-const WAVY_Y_DOMAIN: Domain = [-5, 45];
+export const WAVY_X_DOMAIN: Domain = [0, 5];
+export const WAVY_Y_DOMAIN: Domain = [-5, 45];
 const WAVY_INPUTS: Point[] = WAVY.map((p) => ({ x: p.x, y: 0 }));
 const WAVY_ANSWERS = WAVY.map((p) => p.y);
 
@@ -210,7 +210,7 @@ export function reduceNumber(state: NumberState, action: NumberAction): NumberSt
   return { maxDepth: within(action.maxDepth, NUMBER_DEPTH_RANGE, state.maxDepth) };
 }
 
-const thresholdsOf = (node: TreeNode): number[] => (node.kind === 'leaf' ? [] : [...thresholdsOf(node.left), node.threshold, ...thresholdsOf(node.right)]);
+export const thresholdsOf = (node: TreeNode): number[] => (node.kind === 'leaf' ? [] : [...thresholdsOf(node.left), node.threshold, ...thresholdsOf(node.right)]);
 
 export type NumberView = {
   tree: TreeNode;
@@ -244,12 +244,12 @@ export function numberView(state: NumberState): NumberView {
 // ---------- Part 3: predicting a number from two inputs ----------
 
 /** 40 people: their age, their salary in thousands, and the money they spend on travel in a month. */
-const PEOPLE = ageSalary.map((row) => ({ x: row.age, y: row.salary / 1000, z: row.spend }));
-const PEOPLE_INPUTS: Point[] = PEOPLE.map((p) => ({ x: p.x, y: p.y }));
-const PEOPLE_ANSWERS = PEOPLE.map((p) => p.z);
-const AGE_DOMAIN: Domain = [20, 60];
-const SALARY_DOMAIN: Domain = [15, 95];
-const STAIRS_GRID = 61;
+export const PEOPLE = ageSalary.map((row) => ({ x: row.age, y: row.salary / 1000, z: row.spend }));
+export const PEOPLE_INPUTS: Point[] = PEOPLE.map((p) => ({ x: p.x, y: p.y }));
+export const PEOPLE_ANSWERS = PEOPLE.map((p) => p.z);
+export const AGE_DOMAIN: Domain = [20, 60];
+export const SALARY_DOMAIN: Domain = [15, 95];
+export const STAIRS_GRID = 61;
 export const STAIRS_DEPTH_RANGE: Domain = [0, 5];
 
 export type StairsState = { maxDepth: number };

@@ -461,7 +461,30 @@ def trees():
             "stagedAccuracy": [float(v) for v in model.staged_score(X, y)],
         }
 
-    return {"classification": cases, "regression": regression, "forests": forests, "adaboost": boosting}
+    # ---- gradient boosting for a number: the prediction after every round ----
+    from sklearn.ensemble import GradientBoostingRegressor
+
+    is_test = np.arange(len(wavy)) % 4 == 3                      # every fourth point is kept aside, as in the graph
+    people = json.loads((DATASETS / "age-salary.json").read_text(encoding="utf-8"))
+    people_X = np.array([[row["age"], row["salary"] / 1000] for row in people])
+    people_y = np.array([row["spend"] for row in people], dtype=float)
+
+    def staged(X, y, ask, rate, depth, rounds=20):
+        model = GradientBoostingRegressor(criterion="squared_error", n_estimators=rounds, learning_rate=rate, max_depth=depth, random_state=0).fit(X, y)
+        return {
+            "learningRate": rate,
+            "maxDepth": depth,
+            "start": float(y.mean()),
+            "staged": [[float(v) for v in row] for row in model.staged_predict(ask)],
+            "trainLoss": [float(np.mean((row - y) ** 2)) for row in model.staged_predict(X)],
+        }
+
+    gradient_boosting = {
+        "wavy": [staged(xs[~is_test], ys[~is_test], xs, rate, depth) for rate, depth in ((0.3, 2), (1.0, 1), (0.1, 3), (1.0, 4))],
+        "people": [staged(people_X, people_y, people_X[:12], 0.3, 2)],
+    }
+
+    return {"classification": cases, "regression": regression, "forests": forests, "adaboost": boosting, "gradientBoosting": gradient_boosting}
 
 
 def write(name: str, data: dict) -> None:

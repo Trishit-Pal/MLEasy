@@ -191,7 +191,7 @@ export function NumberTreePlayground() {
 }
 
 /** Stand at a corner that shows the steps going up towards older people with higher salaries. */
-const STAIRS_VIEW = { x: -1.6, y: -1.6, z: 0.9 };
+export const STAIRS_VIEW = { x: -1.6, y: -1.6, z: 0.9 };
 
 /** A tree that predicts a number from two inputs: the floor is cut into boxes, and every box gets one height. */
 export function StairsPlayground() {

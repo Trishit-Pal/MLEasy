@@ -551,7 +551,23 @@ def unsupervised():
     line = np.array([[1.0, 0.0], [2.0, 0.0], [4.5, 0.0], [8.0, 0.0], [9.2, 0.0]])      # the five points of the lesson's example
     by_hand = {method: [[float(v) for v in row] for row in linkage(line, method=method)] for method in ("single", "complete", "average", "ward")}
 
-    return {"kmeans": kmeans, "hierarchical": hierarchical, "hierarchicalByHand": by_hand}
+    # ---- DBSCAN: the cluster of every point (-1 = noise) and which points are core points ----
+    from sklearn.cluster import DBSCAN
+
+    dbscan = []
+    for name, eps, min_points in (
+        ("moons", 0.6, 4), ("moons", 0.3, 4), ("moons", 1.5, 4), ("rings", 0.7, 4), ("rings", 0.7, 8),
+        ("blobs", 0.6, 4), ("uneven", 0.4, 4), ("uneven", 0.9, 4), ("withOutliers", 0.8, 5), ("stretched", 0.5, 3),
+    ):
+        X = points_of(name)
+        model = DBSCAN(eps=eps, min_samples=min_points).fit(X)
+        dbscan.append({
+            "dataset": name, "eps": eps, "minPoints": min_points,
+            "labels": [int(v) for v in model.labels_],
+            "core": [int(v) for v in model.core_sample_indices_],
+        })
+
+    return {"kmeans": kmeans, "hierarchical": hierarchical, "hierarchicalByHand": by_hand, "dbscan": dbscan}
 
 
 def write(name: str, data: dict) -> None:

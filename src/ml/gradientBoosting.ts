@@ -18,7 +18,10 @@ export type BoostedModel = {
 
 export type BoostingOptions = { trees: number; learningRate: number; maxDepth: number };
 
-export function runGradientBoosting(inputs: Point[], answers: number[], options: BoostingOptions): BoostedModel {
+/** How one tree is fitted to the errors. The default is a plain regression tree; the XGBoost lesson passes its own. */
+export type TreeBuilder = (inputs: Point[], residuals: number[]) => TreeNode;
+
+export function runGradientBoosting(inputs: Point[], answers: number[], options: BoostingOptions, buildTree?: TreeBuilder): BoostedModel {
   const wanted = Number.isFinite(options.trees) ? Math.min(MAX_BOOSTED_TREES, Math.max(0, Math.round(options.trees))) : 0;
   const learningRate = Number.isFinite(options.learningRate) ? Math.min(1, Math.max(SMALLEST_RATE, options.learningRate)) : SMALLEST_RATE;
   if (inputs.length === 0) return { start: 0, learningRate, trees: [] };
@@ -29,7 +32,7 @@ export function runGradientBoosting(inputs: Point[], answers: number[], options:
   for (let round = 0; round < wanted; round++) {
     // the errors that are left: for the squared error they are also the downhill direction of the loss
     const residuals = answers.map((answer, i) => answer - predictions[i]);
-    const tree = buildRegressionTree(inputs, residuals, { maxDepth: options.maxDepth });
+    const tree = buildTree ? buildTree(inputs, residuals) : buildRegressionTree(inputs, residuals, { maxDepth: options.maxDepth });
     inputs.forEach((p, i) => (predictions[i] += learningRate * predictTree(tree, p)));
     trees.push(tree);
   }

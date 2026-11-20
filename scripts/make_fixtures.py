@@ -484,7 +484,31 @@ def trees():
         "people": [staged(people_X, people_y, people_X[:12], 0.3, 2)],
     }
 
-    return {"classification": cases, "regression": regression, "forests": forests, "adaboost": boosting, "gradientBoosting": gradient_boosting}
+    # ---- XGBoost: a penalty on the leaf values (lambda) and a smallest gain for a question (gamma) ----
+    import xgboost
+
+    def xgb_staged(X, y, ask, rounds, depth, rate, lam, gamma):
+        model = xgboost.XGBRegressor(
+            tree_method="exact", n_estimators=rounds, max_depth=depth, learning_rate=rate,
+            reg_lambda=lam, gamma=gamma, base_score=float(y.mean()), min_child_weight=1,
+        ).fit(X, y)
+        return {
+            "rounds": rounds, "maxDepth": depth, "learningRate": rate, "lambda": lam, "gamma": gamma,
+            "staged": [[float(v) for v in model.predict(ask, iteration_range=(0, k))] for k in range(1, rounds + 1)],
+        }
+
+    tiny_X = np.array([[1.0, 0.0], [2.0, 0.0], [3.0, 0.0], [4.0, 0.0]])
+    tiny_y = np.array([2.0, 4.0, 10.0, 12.0])
+    xgb = {
+        # one stump, added in full: the leaf values and whether the question survives gamma can be read off the predictions
+        "tiny": [xgb_staged(tiny_X, tiny_y, tiny_X, 1, 1, 1.0, lam, gamma) for lam, gamma in ((0, 0), (1, 0), (2, 0), (0, 30), (0, 60), (0, 70), (2, 30), (2, 34))],
+        "wavy": [
+            xgb_staged(xs[~is_test], ys[~is_test], xs, 20, depth, 0.3, lam, gamma)
+            for depth, lam, gamma in ((2, 0, 0), (2, 1, 0), (3, 5, 0), (3, 1, 20), (4, 0, 50), (2, 10, 100))
+        ],
+    }
+
+    return {"classification": cases, "regression": regression, "forests": forests, "adaboost": boosting, "gradientBoosting": gradient_boosting, "xgboost": xgb}
 
 
 def write(name: str, data: dict) -> None:

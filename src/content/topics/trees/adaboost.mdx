@@ -1,0 +1,321 @@
+---
+title: AdaBoost
+oneLine: Build a strong model from many very simple ones. Each new one concentrates on the examples that the earlier ones got wrong.
+readFirst:
+  - trees/decision-tree
+  - trees/random-forest
+summary:
+  useWhen:
+    - A single simple model is too weak, and you want to combine many of them.
+    - The data is fairly clean, with few wrong labels.
+    - You want a first, easy example of boosting before the stronger methods of the next lessons.
+  strengths:
+    - Turns very weak models, such as trees with one question, into a strong model.
+    - Few settings, and each round is fast.
+    - The idea is the base of gradient boosting, one of the strongest methods for tables of data.
+  weaknesses:
+    - Sensitive to wrong labels and outliers. It keeps making such points heavier and bends the model towards them.
+    - The rounds depend on each other, so they cannot be run at the same time.
+    - With too many rounds it can overfit noisy data.
+  keySettings:
+    - name: Number of rounds
+      note: How many weak models are added. More rounds fit the training data more closely.
+    - name: Learning rate
+      note: A factor below 1 that gives every weak model a smaller say. Smaller steps need more rounds.
+quiz:
+  - q: What is the main difference between a random forest and boosting?
+    options:
+      - A forest uses trees and boosting does not.
+      - In a forest the trees are grown independently. In boosting each new model depends on the mistakes of the ones before it.
+      - Boosting uses no data.
+      - There is no difference.
+    answer: 1
+    why: A forest averages many independent trees. Boosting builds its models one after the other, each one repairing what is still wrong.
+  - q: After a round, what happens to the weights of the points?
+    options:
+      - All the weights are set back to equal.
+      - Points that the new stump got wrong become heavier. Points it got right become lighter.
+      - Points that were right become heavier.
+      - The weights never change.
+    answer: 1
+    why: The next stump is fitted to the weighted points, so it tries hardest on the points that are still wrong.
+  - q: A stump has an error of 0.2. What is its say in the vote, alpha = 0.5 × ln((1 − error) ÷ error)?
+    options:
+      - About 0.2
+      - About 0.69
+      - About 1.6
+      - "0"
+    answer: 1
+    why: (1 − 0.2) ÷ 0.2 = 4. The logarithm of 4 is 1.386, and half of it is 0.693.
+  - q: A stump has an error of exactly 0.5 on the weighted points. What is its say?
+    options:
+      - Very large.
+      - "0. It is no better than a coin flip, so it adds nothing."
+      - Negative.
+      - "1"
+    answer: 1
+    why: (1 − 0.5) ÷ 0.5 = 1, and the logarithm of 1 is 0. A model that only guesses gets no say.
+  - q: One training point has a wrong label. What does AdaBoost tend to do with it?
+    options:
+      - It ignores the point.
+      - It makes the point heavier in every round and bends the model to fit it, which can hurt the model.
+      - It removes the point.
+      - It corrects the label.
+    answer: 1
+    why: A wrongly labelled point is "wrong" again and again, so its weight keeps growing. This is the main weakness of AdaBoost.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - scikit-learn 1.8.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { AdaBoostPlayground } from '../../../playgrounds/AdaBoostPlayground';
+import scratchCode from '../../../../python/adaboost/scratch.py?raw';
+import scratchOutput from '../../../../python/adaboost/scratch.out.txt?raw';
+import libraryCode from '../../../../python/adaboost/library.py?raw';
+import libraryOutput from '../../../../python/adaboost/library.out.txt?raw';
+
+## In one line
+
+AdaBoost builds a strong model from many very simple ones. It adds them one after the other, and each new one
+concentrates on the examples that are still wrong.
+
+**An everyday example.** A student prepares for an exam with practice tests. After each test she marks the
+questions she got wrong and studies exactly those. In the next test she pays most attention to her weak points.
+Test after test, fewer mistakes are left. AdaBoost learns in the same way.
+
+## The idea
+
+A random forest grows many trees **side by side**. They do not know of each other, and they vote.
+
+<Term id="boosting">Boosting</Term> works differently. It builds its models **one after the other**, and every
+new model is made to repair the mistakes of the ones before it.
+
+AdaBoost is the oldest and simplest boosting method. The name is short for "adaptive boosting".
+
+**The small models.** AdaBoost uses very simple models, called
+<Term id="weak-learner">weak learners</Term>. The usual choice is a tree with only one question. Such a tree
+is called a <Term id="stump">stump</Term>. Alone, a stump is only a little better than guessing.
+
+**The trick is a weight for every training point.**
+
+1. At the start, all points have the same weight.
+2. Fit a stump. It will get some points wrong.
+3. Make these wrong points **heavier**, and the right ones lighter.
+4. Fit the next stump to the weighted points. It now tries hardest on the heavy points, the ones that the first
+   stump got wrong.
+5. Repeat.
+
+**The final answer is a weighted vote.** A stump that made few mistakes gets a big say in the vote. A stump that
+was barely better than guessing gets a small say.
+
+Each stump can only cut the graph once, straight across. But the weighted vote of many such cuts can draw a
+border of almost any shape.
+
+## Play with it
+
+Press **First** and then step through the rounds. A point with a ring is heavier than at the start.
+
+<AdaBoostPlayground client:visible />
+
+### Try this
+
+1. **Before the first round.** Press **First**. No stump yet. In the bar graph every point has the same weight:
+   1 divided by 60.
+2. **Round 1.** Press **Next**. The first stump asks "$x_2 \le 4.6$?". It gets 9 of the 60 points wrong, so its
+   error is 0.15. These 9 points now carry a ring, and their bars are much higher than the others.
+3. **Round 2.** Press **Next**. The second stump asks "$x_2 \le 6.47$?". It was chosen to do well on the heavy
+   points. Look at the rings: other points are heavy now.
+4. **Go on.** Step to round 3 and round 5. The vote of the stumps is right for 92% and then for 98% of the
+   points. The regions are no longer split by one straight cut.
+5. **The table.** Each stump has an error and a say. The first stumps have small errors and a big say. Later
+   stumps face harder, heavier points: their errors are higher, around 0.28, and their say is smaller.
+6. **Not every round helps at once.** Look at the last graph. The share of wrong points goes down, but it jumps
+   up again in some rounds. A new stump can fix some points and break others.
+7. **More rounds.** Set **Number of rounds** to 20. Now every training point is right.
+8. **A ring.** Pick "A ring around a centre". One stump is right for 67% of the points. With 10 rounds it is 83%,
+   and with 50 rounds 100%. Fifty straight cuts, voting together, have drawn a box around the inner group.
+9. **A hard case.** Pick "Four corners". Even 50 rounds reach only 75%. For this data, a question about one
+   input alone is never much better than guessing, so the stumps have little to offer.
+10. **An easy case.** Pick "Two separate groups". The first stump makes no mistake, and the page says that
+    boosting stops: nothing is left to repair.
+
+## How it works, step by step
+
+1. **Give every point the same weight.** The weights add up to 1.
+2. **Fit a stump** to the weighted points.
+3. **Calculate its error:** the total weight of the points it gets wrong.
+4. **Calculate its say** from the error. A small error gives a big say.
+5. **Change the weights:** wrong points get heavier, right points lighter. Scale the weights so that they add up
+   to 1 again.
+6. **Repeat** steps 2 to 5 for the chosen number of rounds.
+7. **Predict:** let every stump answer with +1 or −1, multiply each answer by the stump's say, and add
+   everything up. The sign of the sum is the answer.
+
+## The math, one step at a time
+
+The two groups are written as $y = +1$ and $y = -1$. A stump answers with $h(x) = +1$ or $h(x) = -1$.
+
+### 1. The error of a stump
+
+$$
+\text{err} = \sum_{\text{wrong points}} w_i
+$$
+
+<div class="in-words">
+
+**In words:** add up the weights of the points that the stump gets wrong.
+
+</div>
+
+$w_i$ is the weight of point number $i$. All the weights together are 1, so the error is a number between 0 and
+1. An error of 0.5 means "as good as a coin flip".
+
+### 2. The say of a stump
+
+$$
+\alpha = \frac{1}{2} \ln\!\left(\frac{1 - \text{err}}{\text{err}}\right)
+$$
+
+<div class="in-words">
+
+**In words:** divide the weight of the right points by the weight of the wrong points. Take the logarithm, and
+then half of it.
+
+</div>
+
+$\alpha$ (alpha) is the say of the stump in the final vote. $\ln$ is the natural logarithm.
+
+<div class="table-scroll">
+
+| Error | 0.05 | 0.15 | 0.3 | 0.45 | 0.5 |
+| --- | --- | --- | --- | --- | --- |
+| Say $\alpha$ | 1.47 | 0.87 | 0.42 | 0.10 | 0 |
+
+</div>
+
+A stump that only guesses gets no say at all.
+
+### 3. The new weights
+
+$$
+w_i \leftarrow w_i \times e^{\alpha} \ \text{ if the point was wrong,} \qquad w_i \leftarrow w_i \times e^{-\alpha} \ \text{ if it was right}
+$$
+
+<div class="in-words">
+
+**In words:** multiply the weight of a wrong point by $e$ to the power of alpha, which is more than 1. Multiply the
+weight of a right point by $e$ to the power of minus alpha, which is less than 1. Then divide all the weights by
+their sum, so that they add up to 1 again.
+
+</div>
+
+### 4. One round by hand
+
+Five points, each with a weight of 0.2. The first stump gets four of them right and one wrong.
+
+- **Error:** $0.2$.
+- **Say:** $\alpha = 0.5 \times \ln(0.8 \div 0.2) = 0.5 \times \ln 4 = 0.693$.
+- **New weights before scaling:** the wrong point gets $0.2 \times e^{0.693} = 0.2 \times 2 = 0.4$. Each right
+  point gets $0.2 \times e^{-0.693} = 0.2 \times 0.5 = 0.1$.
+- **Sum:** $0.4 + 4 \times 0.1 = 0.8$.
+- **After scaling:** the wrong point has $0.4 \div 0.8 = 0.5$. Each right point has $0.1 \div 0.8 = 0.125$.
+
+Now the one wrong point weighs as much as the four right points together. This always happens: after a round,
+the wrong points carry exactly half of all the weight. So for the next stump, the old stump looks like a coin
+flip, and the new stump must find something different.
+
+### 5. The final vote
+
+$$
+F(x) = \alpha_1 h_1(x) + \alpha_2 h_2(x) + \dots + \alpha_M h_M(x)
+$$
+
+<div class="in-words">
+
+**In words:** every stump answers with +1 or −1. Multiply each answer by the say of its stump, and add them all
+up. If the sum is positive, the answer is the group +1. If it is negative, the group −1.
+
+</div>
+
+$M$ is the number of rounds, $h_m$ is the stump of round $m$ and $\alpha_m$ its say.
+
+**With numbers.** Three stumps have the says 0.87, 0.82 and 0.63. For a new point they answer +1, −1 and −1. The
+sum is $0.87 - 0.82 - 0.63 = -0.58$. It is negative, so the answer is the group −1. The first stump has the
+biggest say, but the other two together outvote it.
+
+## Settings that matter
+
+<div class="table-scroll">
+
+| Name | Kind | What it does | Too small | Too big |
+| --- | --- | --- | --- | --- |
+| The stumps and their says | Learned from the data | The whole model. | — | — |
+| Number of rounds | Hyperparameter (you choose) | How many stumps are added. [Try the slider](#rounds-slider). | The model is still too simple (underfitting). | On noisy data it starts to fit the noise. |
+| Learning rate | Hyperparameter (you choose) | A factor for every say. Below 1, each stump changes the weights less. | Very many rounds are needed. | Each stump has full force, and noisy points get heavy quickly. |
+| The weak model | Hyperparameter (you choose) | Usually a stump. A tree of depth 2 or 3 is stronger. | — | A strong tree overfits in every round. |
+
+</div>
+
+## Code from scratch (NumPy)
+
+The stump is the decision tree of an earlier lesson with a depth of 1, so it comes from scikit-learn here.
+Boosting itself is written by hand.
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the code**
+
+- `weight` starts with $1 \div n$ for every point.
+- `fit(points, group, sample_weight=weight)` fits the stump to the weighted points.
+- `error = weight[wrong].sum()` is the error from the math part, and `say` is alpha.
+- The line with `np.exp` makes wrong points heavier and right points lighter. The next line scales the weights
+  so that they add up to 1.
+- `total_score` is the weighted vote so far. Its sign is the answer of the model.
+
+**Reading the output**
+
+- Round 1: the stump asks "x2 at most 4.60?". Its error is 0.150 and its say 0.867. These are the numbers of the
+  playground.
+- The errors of the later stumps are higher (0.22 to 0.30), because they are measured on the weighted points,
+  where the hard points count most. Their says are smaller.
+- The share of right points climbs from 0.850 to 0.983, but not in every round: after round 6 it is 0.917 again.
+- At the end the heaviest point has a weight of 0.156, more than nine times its starting weight of 0.0167. The
+  lightest has 0.0019.
+
+## Code with a library (scikit-learn)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the code**
+
+- `AdaBoostClassifier(stump, n_estimators=10)` runs 10 rounds with the given weak model.
+- After `fit`, `estimator_errors_` holds the error of every stump and `estimator_weights_` its say.
+- `staged_score` gives the accuracy after every round.
+- `learning_rate=0.5` gives every stump half of its say.
+
+**Reading the output**
+
+- The errors are the same as in our own code.
+- The weights of the stumps are exactly **twice** our says: 1.735 against 0.867. scikit-learn leaves out the
+  half in the formula for alpha. Doubling every say does not change which side wins a vote, so the model is the
+  same.
+- The accuracy after each round is the same as ours.
+- With 20 rounds every training point is right. With a learning rate of 0.5, ten rounds reach only 0.917: smaller
+  steps need more rounds.
+
+## Common mistakes and when it fails
+
+- **Wrong labels and outliers.** AdaBoost makes a wrongly labelled point heavier in every round and bends the
+  model to fit it. Clean the data first, or use fewer rounds and a smaller learning rate.
+- **Too many rounds on noisy data.** The training error falls to zero, and the model has learned the noise. Watch
+  the score on points that were kept aside.
+- **A weak model that is too strong.** With deep trees every round overfits. Use stumps or very small trees.
+- **A weak model that cannot help.** In "Four corners" no single question is much better than guessing, so
+  stumps add very little. Trees of depth 2 would work there.
+- **Judging it by the training score.** Like every flexible model, it can be right for all the training points
+  and still do poorly on new ones.
+- **Comparing alpha with scikit-learn.** Its stump weights are twice the alpha of the textbook formula. The model
+  is the same.

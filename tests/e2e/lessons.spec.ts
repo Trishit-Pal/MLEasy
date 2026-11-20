@@ -27,6 +27,7 @@ const LESSONS = [
   '/topics/classification/support-vector-machines/',
   '/topics/trees/decision-tree/',
   '/topics/trees/random-forest/',
+  '/topics/trees/adaboost/',
 ];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
@@ -1074,5 +1075,46 @@ test.describe('bagging and random forest lesson', () => {
 
     await playground.getByRole('button', { name: 'Reset', exact: true }).click();
     await expect(readout).toContainText('25 trees vote: group A (blue circles) 14 · group B (orange squares) 11');
+  });
+});
+
+test.describe('AdaBoost lesson', () => {
+  const url = '/topics/trees/adaboost/';
+
+  test('the rounds can be stepped through: equal weights first, then one stump after the other', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const label = playground.locator('.playback-label');
+    await expect(label).toHaveText('Round 10 of 10 · the stumps so far are right for 98% of the points');
+    await expect(playground.locator('.optimizer-table tbody tr')).toHaveCount(10);
+    await expect(playground.locator('.optimizer-table tbody tr').first()).toContainText('x₂ ≤ 4.6 ?');
+    await expect(playground.locator('.optimizer-table tbody tr').first()).toContainText('0.867');
+
+    await playground.getByRole('button', { name: 'First', exact: true }).click();
+    await expect(label).toHaveText('Before the first round: every point has the same weight');
+    await expect(playground.locator('.optimizer-table')).toHaveCount(0);
+
+    await playground.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(label).toHaveText('Round 1 of 10 · the stumps so far are right for 85% of the points');
+    await expect(playground.locator('.optimizer-table tbody tr')).toHaveCount(1);
+  });
+
+  test('more rounds get every training point right, and the table keeps to the last ten stumps', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    await playground.locator('#rounds-slider-input').fill('20');
+    await expect(playground.locator('.playback-label')).toHaveText('Round 20 of 20 · the stumps so far are right for 100% of the points');
+    await expect(playground.getByRole('heading', { name: 'The stumps so far (the last 10)' })).toBeVisible();
+    await expect(playground.locator('.optimizer-table tbody tr')).toHaveCount(10);
+    await expect(playground).not.toContainText('NaN');
+  });
+
+  test('groups that one question separates stop boosting after one round; Reset brings the half moons back', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    await playground.getByLabel('Data', { exact: true }).selectOption('blobs');
+    await expect(playground.locator('.playground-message')).toContainText('made no mistake on the weighted points, so boosting stopped');
+    await expect(playground.locator('.playback-label')).toHaveText('Round 1 of 1 · the stumps so far are right for 100% of the points');
+
+    await playground.getByRole('button', { name: 'Reset', exact: true }).click();
+    await expect(playground.locator('.playback-label')).toHaveText('Round 10 of 10 · the stumps so far are right for 98% of the points');
+    await expect(playground.locator('.playground-message[role="status"]')).toBeHidden();
   });
 });

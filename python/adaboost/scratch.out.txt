@@ -1,0 +1,14 @@
+round   question        error   say (alpha)   right after this round
+    1   x2 <= 4.60     0.150         0.867   0.850
+    2   x2 <= 6.47     0.163         0.817   0.850
+    3   x1 <= 7.32     0.221         0.631   0.917
+    4   x1 <= 3.68     0.247         0.558   0.917
+    5   x1 <= 4.87     0.286         0.459   0.983
+    6   x2 <= 3.50     0.292         0.443   0.917
+    7   x1 <= 3.68     0.275         0.484   0.983
+    8   x1 <= 7.32     0.279         0.476   0.917
+    9   x2 <= 6.47     0.304         0.414   0.983
+   10   x1 <= 5.64     0.276         0.482   0.983
+
+heaviest point now: 0.156   lightest: 0.0019   (at the start all were 0.0167 )
+the model puts the points (3, 7) and (7, 3) in the groups: [0 1]

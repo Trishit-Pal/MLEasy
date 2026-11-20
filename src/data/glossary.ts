@@ -492,6 +492,18 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Out-of-bag score',
     meaning: 'A test score for bagging. Every point is judged only by the models that did not have it in their sample.',
   },
+  boosting: {
+    term: 'Boosting',
+    meaning: 'Building many simple models one after the other, where each new model is made to repair the mistakes of the ones before it. Their answers are added up.',
+  },
+  'weak-learner': {
+    term: 'Weak learner',
+    meaning: 'A very simple model that is only a little better than guessing. Boosting puts many of them together into a strong model.',
+  },
+  stump: {
+    term: 'Stump',
+    meaning: 'A decision tree that asks only one question. It cuts the data into two parts.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

@@ -25,19 +25,19 @@ summary:
 quiz:
   - q: What is the main difference between a random forest and boosting?
     options:
-      - A forest uses trees and boosting does not.
       - In a forest the trees are grown independently. In boosting each new model depends on the mistakes of the ones before it.
+      - A forest uses trees and boosting does not.
       - Boosting uses no data.
       - There is no difference.
-    answer: 1
+    answer: 0
     why: A forest averages many independent trees. Boosting builds its models one after the other, each one repairing what is still wrong.
   - q: After a round, what happens to the weights of the points?
     options:
       - All the weights are set back to equal.
-      - Points that the new stump got wrong become heavier. Points it got right become lighter.
       - Points that were right become heavier.
+      - Points that the new stump got wrong become heavier. Points it got right become lighter.
       - The weights never change.
-    answer: 1
+    answer: 2
     why: The next stump is fitted to the weighted points, so it tries hardest on the points that are still wrong.
   - q: A stump has an error of 0.2. What is its say in the vote, alpha = 0.5 × ln((1 − error) ÷ error)?
     options:
@@ -50,18 +50,18 @@ quiz:
   - q: A stump has an error of exactly 0.5 on the weighted points. What is its say?
     options:
       - Very large.
-      - "0. It is no better than a coin flip, so it adds nothing."
-      - Negative.
       - "1"
-    answer: 1
+      - Negative.
+      - "0. It is no better than a coin flip, so it adds nothing."
+    answer: 3
     why: (1 − 0.5) ÷ 0.5 = 1, and the logarithm of 1 is 0. A model that only guesses gets no say.
   - q: One training point has a wrong label. What does AdaBoost tend to do with it?
     options:
       - It ignores the point.
-      - It makes the point heavier in every round and bends the model to fit it, which can hurt the model.
       - It removes the point.
+      - It makes the point heavier in every round and bends the model to fit it, which can hurt the model.
       - It corrects the label.
-    answer: 1
+    answer: 2
     why: A wrongly labelled point is "wrong" again and again, so its weight keeps growing. This is the main weakness of AdaBoost.
 libraries:
   - Python 3.11
@@ -93,11 +93,11 @@ A random forest grows many trees **side by side**. They do not know of each othe
 <Term id="boosting">Boosting</Term> works differently. It builds its models **one after the other**, and every
 new model is made to repair the mistakes of the ones before it.
 
-AdaBoost is the oldest and simplest boosting method. The name is short for "adaptive boosting".
+AdaBoost is the best-known early boosting method, and a simple one. The name is short for "adaptive boosting".
 
 **The small models.** AdaBoost uses very simple models, called
 <Term id="weak-learner">weak learners</Term>. The usual choice is a tree with only one question. Such a tree
-is called a <Term id="stump">stump</Term>. Alone, a stump is only a little better than guessing.
+is called a <Term id="stump">stump</Term>. Alone, a stump is a weak model: often it is only a little better than guessing.
 
 **The trick is a weight for every training point.**
 
@@ -108,11 +108,11 @@ is called a <Term id="stump">stump</Term>. Alone, a stump is only a little bette
    stump got wrong.
 5. Repeat.
 
-**The final answer is a weighted vote.** A stump that made few mistakes gets a big say in the vote. A stump that
+**The final answer is a weighted vote.** A stump that made few mistakes gets a big **say** in the vote: its answer counts more. A stump that
 was barely better than guessing gets a small say.
 
 Each stump can only cut the graph once, straight across. But the weighted vote of many such cuts can draw a
-border of almost any shape.
+border with many steps and corners.
 
 ## Play with it
 
@@ -138,14 +138,16 @@ Press **First** and then step through the rounds. A point with a ring is heavier
 8. **A ring.** Pick "A ring around a centre". One stump is right for 67% of the points. With 10 rounds it is 83%,
    and with 50 rounds 100%. Fifty straight cuts, voting together, have drawn a box around the inner group.
 9. **A hard case.** Pick "Four corners". Even 50 rounds reach only 75%. For this data, a question about one
-   input alone is never much better than guessing, so the stumps have little to offer.
+   input alone is never much better than guessing, so the stumps have little to offer. More rounds do not solve
+   it: every stump looks at one input only, and here the answer depends on both inputs together.
 10. **An easy case.** Pick "Two separate groups". The first stump makes no mistake, and the page says that
     boosting stops: nothing is left to repair.
 
 ## How it works, step by step
 
 1. **Give every point the same weight.** The weights add up to 1.
-2. **Fit a stump** to the weighted points.
+2. **Fit a stump** to the weighted points. The tree works as before, but where it counted points it now adds up
+   their weights. A point with a weight of 0.1 counts like two points with a weight of 0.05.
 3. **Calculate its error:** the total weight of the points it gets wrong.
 4. **Calculate its say** from the error. A small error gives a big say.
 5. **Change the weights:** wrong points get heavier, right points lighter. Scale the weights so that they add up
@@ -206,7 +208,7 @@ $$
 
 <div class="in-words">
 
-**In words:** multiply the weight of a wrong point by $e$ to the power of alpha, which is more than 1. Multiply the
+**In words:** the arrow means "is replaced by". Multiply the weight of a wrong point by $e$ to the power of alpha, which is more than 1. Multiply the
 weight of a right point by $e$ to the power of minus alpha, which is less than 1. Then divide all the weights by
 their sum, so that they add up to 1 again.
 
@@ -244,7 +246,7 @@ $M$ is the number of rounds, $h_m$ is the stump of round $m$ and $\alpha_m$ its 
 
 **With numbers.** Three stumps have the says 0.87, 0.82 and 0.63. For a new point they answer +1, −1 and −1. The
 sum is $0.87 - 0.82 - 0.63 = -0.58$. It is negative, so the answer is the group −1. The first stump has the
-biggest say, but the other two together outvote it.
+biggest say, but the other two together are stronger.
 
 ## Settings that matter
 
@@ -274,6 +276,8 @@ Boosting itself is written by hand.
 - The line with `np.exp` makes wrong points heavier and right points lighter. The next line scales the weights
   so that they add up to 1.
 - `total_score` is the weighted vote so far. Its sign is the answer of the model.
+- This short code does not handle a stump that makes no mistake. Its error would be 0, and the formula for the
+  say would divide by zero. The playground stops in that case.
 
 **Reading the output**
 

@@ -12,12 +12,12 @@ summary:
     - You want to know which inputs matter most.
   strengths:
     - Much steadier than one tree, and usually more accurate on new data.
-    - Works well with its default settings. Adding more trees never makes it worse.
+    - Works well with its default settings. More trees do not make a forest overfit.
     - Gives a fair test score for free, the out-of-bag score, without keeping points aside.
   weaknesses:
     - A hundred trees cannot be read like one tree. The model is harder to explain.
     - Slower and bigger than a single tree.
-    - Like every tree model, it cannot predict beyond the range of the answers it has seen.
+    - Like every tree model, it cannot follow a trend past the data it has seen.
   keySettings:
     - name: Number of trees
       note: More trees give a steadier vote. After some point more trees only cost time.
@@ -27,18 +27,18 @@ quiz:
   - q: What is a bootstrap sample of 60 points?
     options:
       - The first 60 points of the data.
-      - 60 draws from the points, where each point is put back after it is drawn. Some points appear several times and some not at all.
       - Half of the points, chosen at random.
+      - 60 draws from the points, where each point is put back after it is drawn. Some points appear several times and some not at all.
       - The 60 points in a new order.
-    answer: 1
+    answer: 2
     why: Drawing with putting back gives a sample of the same size that holds about 63% of the different points.
   - q: Why does a forest grow each tree on a different random sample?
     options:
-      - To save memory.
       - So that the trees differ from each other. The votes of identical trees would add nothing.
+      - To save memory.
       - Because trees cannot use all the points.
       - To make every tree smaller.
-    answer: 1
+    answer: 0
     why: A vote only helps when the voters make different mistakes. Random samples, and random inputs for each question, make the trees different.
   - q: Three trees are each right for 70% of new points, and they make their mistakes independently. How often is their majority vote right?
     options:
@@ -51,19 +51,19 @@ quiz:
   - q: What is the out-of-bag score?
     options:
       - The accuracy on the training points.
-      - A score where every point is judged only by the trees that did not have it in their sample.
-      - The number of trees divided by the number of points.
       - The accuracy of the best single tree.
-    answer: 1
+      - The number of trees divided by the number of points.
+      - A score where every point is judged only by the trees that did not have it in their sample.
+    answer: 3
     why: About a third of the trees never saw a given point. For them it is a new point, so their vote is a fair test.
   - q: You raise the number of trees from 100 to 1,000. What should you expect?
     options:
-      - The forest overfits badly.
       - Nearly the same accuracy, a slightly steadier vote, and ten times the work.
+      - The forest overfits badly.
       - The forest turns into one deep tree.
       - The out-of-bag score falls to 0.
-    answer: 1
-    why: More trees never hurt the result. But after the vote has settled, extra trees only cost time and memory.
+    answer: 0
+    why: More trees do not make a forest overfit. But after the vote has settled, extra trees only cost time and memory.
 libraries:
   - Python 3.11
   - NumPy 1.26.4
@@ -85,7 +85,7 @@ answer of the crowd is steadier and usually better than the answer of any single
 
 **An everyday example.** At a fair, people guess the weight of an ox. Single guesses are far off, some too high
 and some too low. But the average of a few hundred guesses is often very close. The mistakes of many different
-people cancel out. A forest does the same with trees.
+people balance each other. A forest does the same with trees.
 
 ## The idea
 
@@ -103,12 +103,16 @@ point back before the next draw. Some points are drawn two or three times, and s
 is called a <Term id="bootstrap">bootstrap sample</Term>. Every tree gets a new one, so every tree sees a
 slightly different world.
 
+The points that a tree did not draw are new for that tree. If every point is judged only by such trees, we get
+a fair test without keeping any points aside. Its result is called the
+<Term id="out-of-bag">out-of-bag score</Term>. The math part shows the steps.
+
 Growing trees on bootstrap samples and letting them vote is called
 <Term id="bagging">bagging</Term>. The name is short for "bootstrap aggregating": aggregating means putting
 the answers together.
 
 **Trick 2: hide some inputs.** For every question, a tree may only look at a few inputs that are chosen at
-random. Then two trees cannot both start with the same strong input. They become more different still. Bagging
+random. Then the trees do not all start with the same strong input. They become more different still. Bagging
 with this second trick is a <Term id="random-forest">random forest</Term>.
 
 **Voting.** For a new example every tree gives its answer. The group with the most votes wins. For a number, the
@@ -133,7 +137,7 @@ The pale colours show the answer of the whole forest. The small pictures below s
 3. **A crowd.** Set the trees to 25, then 50, then 100. The votes for the cross are 14 to 11, then 28 to 22,
    then 54 to 46: group A every time. The border between the regions also stops moving.
 4. **Look at single trees.** The small pictures show the first six trees alone. Each one is different, and each
-   has its own odd corners. The big graph has none of them: the others outvote them.
+   has its own odd corners. The big graph has none of them: the other trees win the vote against them.
 5. **Other random trees.** Press **New random trees** a few times, with 1 tree and then with 100 trees. With
    1 tree the picture changes a lot each time. With 100 trees it hardly changes. This is what "steadier" means.
 6. **The out-of-bag score.** Look at the last graph. For few trees the score jumps up and down. With more trees
@@ -185,7 +189,8 @@ $$
 
 <div class="in-words">
 
-**In words:** count the answers of all the trees. The group with the highest count is the prediction.
+**In words:** count the answers of all the trees. The group with the highest count is the prediction. The sign
+$\hat{y}$ ("y hat") stands for the prediction.
 
 </div>
 
@@ -209,7 +214,7 @@ other. The majority is right when at least two trees are right.
 
 Three voters of 70% give a vote of 78%. With more voters the number climbs further.
 
-**The catch.** This only works when the trees make **different** mistakes. Trees that are grown on the same data
+**One condition.** This only works when the trees make **different** mistakes. Trees that are grown on the same data
 are similar, so the gain in real life is smaller. This is why a forest works so hard to make its trees
 different: random samples, and random inputs for each question.
 
@@ -228,8 +233,8 @@ It is a test on unseen data that needs no points to be kept aside.
 
 ### 5. Which inputs matter?
 
-Every question in every tree lowers the impurity by its gain. Add up the gains of all the questions that used a
-certain input, over all the trees, and scale the sums so that they add up to 1. The result says how much the
+Every question in every tree lowers the impurity by its gain. Multiply each gain by the share of the points that reach its
+question. Add up these numbers for all the questions that used a certain input, over all the trees, and scale the sums so that they add up to 1. The result says how much the
 forest relied on each input. scikit-learn calls it `feature_importances_`.
 
 ## Settings that matter
@@ -295,6 +300,8 @@ it is written by hand.
   already good, and a difference of three points in 300 is chance. The gain from a forest is usually much bigger
   on noisy data and on data with many inputs.
 - The out-of-bag score, 0.933, is an honest guess of the score on fresh points, made without any fresh points.
+- At the point (5, 5) the votes are shared 0.64 to 0.36, while our own forest voted 53 to 47. The two forests
+  drew other random samples, and this point lies near the border.
 - Both inputs were used about equally: 0.43 and 0.57.
 
 ## Common mistakes and when it fails

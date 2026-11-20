@@ -27,7 +27,7 @@ export function TreeDiagram({ tree, inputNames, groupNames, path = [], ariaLabel
   const questions = layout.nodes.length - leafCount(tree);
 
   return (
-    <div className="tree-diagram" role="img" aria-label={`${ariaLabel}. It has ${questions} ${questions === 1 ? 'question' : 'questions'} and ${leafCount(tree)} ${leafCount(tree) === 1 ? 'leaf' : 'leaves'}.`}>
+    <div className="tree-diagram" role="img" tabIndex={0} aria-label={`${ariaLabel}. It has ${questions} ${questions === 1 ? 'question' : 'questions'} and ${leafCount(tree)} ${leafCount(tree) === 1 ? 'leaf' : 'leaves'}.`}>
       <svg width={layout.width + 2 * PADDING} height={layout.height + 2 * PADDING} viewBox={`${-PADDING} ${-PADDING} ${layout.width + 2 * PADDING} ${layout.height + 2 * PADDING}`}>
         {layout.edges.map((edge) => {
           const from = place.get(edge.from)!;

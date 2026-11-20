@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { displayOrder } from './quizOrder';
 
 export type QuizQuestion = { q: string; options: string[]; answer: number; why: string };
 
@@ -18,10 +19,11 @@ function Question({ question }: { question: QuizQuestion }) {
     <li>
       <p className="quiz-q">{question.q}</p>
       <div className="quiz-options">
-        {question.options.map((option, index) => (
+        {/* the options are shown in a fixed shuffled order; `index` is still the option's number in the lesson file */}
+        {displayOrder(question).map((index) => (
           <button key={index} type="button" disabled={isAnswered} data-state={stateOf(index)} onClick={() => setPicked(index)}>
             {stateOf(index) === 'right' ? '✓ ' : stateOf(index) === 'wrong' ? '✗ ' : ''}
-            {option}
+            {question.options[index]}
           </button>
         ))}
       </div>

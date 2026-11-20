@@ -5,7 +5,7 @@ import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { RegionThumb } from '../components/plot/RegionThumb';
 import { Slider } from '../components/plot/Slider';
 import type { ClassDatasetId } from '../ml/classData';
-import { DEPTH_RANGE, INITIAL, POINT_CAP, TREES_RANGE, computeForest, computeModel, reduce, view } from './forestState';
+import { DEPTH_RANGE, INITIAL, OOB_AXIS, POINT_CAP, TREES_RANGE, computeForest, computeModel, reduce, view } from './forestState';
 
 const DATASETS: ClassDatasetId[] = ['moons', 'xor', 'circles', 'overlap', 'three'];
 const percent = (share: number) => `${Math.round(share * 100)}%`;
@@ -115,7 +115,7 @@ export function ForestPlayground() {
           <div className="plot-small">
             <Plot2D
               xDomain={[TREES_RANGE[0], TREES_RANGE[1]]}
-              yDomain={[0.5, 1.04]}
+              yDomain={OOB_AXIS}
               xLabel="number of trees"
               yLabel="out-of-bag score"
               ariaLabel="The out-of-bag score of the forest for every number of trees"

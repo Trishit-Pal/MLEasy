@@ -20,6 +20,8 @@ const within = (value: number, range: Domain, fallback: number) => (Number.isFin
 // ---------- Part 1: sorting into groups ----------
 
 export const DEPTH_RANGE: Domain = [0, 8];
+/** The axis for a share of right answers. It starts at 0: with three or four groups a tree without a question is right for well under a third. */
+export const ACCURACY_AXIS: Domain = [0, 1.04];
 export const MIN_LEAF_RANGE: Domain = [1, 40];
 export const POINT_CAP = 200;
 const UNSEEN_SHARE = 0.3;
@@ -170,7 +172,16 @@ export function view(state: State, model: Model = computeModel(state)): View {
 
   let message: PlaygroundMessage | null = null;
   if (classCount(data) < 2) message = { tone: 'info', text: 'The model needs examples of at least two groups.' };
-  else if (tree.kind === 'leaf') message = { tone: 'info', text: 'The tree has no question. It gives the same answer, the biggest group, for every point.' };
+  else if (tree.kind === 'leaf') {
+    const biggest = Math.max(...tree.classCounts);
+    const isTie = tree.classCounts.filter((count) => count === biggest).length > 1;
+    message = {
+      tone: 'info',
+      text: isTie
+        ? 'The tree has no question. It gives the same answer for every point. The biggest groups are equally big, so it answers with the first of them.'
+        : 'The tree has no question. It gives the same answer, the biggest group, for every point.',
+    };
+  }
 
   const leaves = leafCount(tree);
   const probeLeaf = leafOf(tree, state.probe);

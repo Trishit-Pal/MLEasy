@@ -10,6 +10,7 @@ import type { ClassDatasetId } from '../ml/classData';
 import type { Criterion } from '../ml/tree';
 import { classesOf } from './classDataState';
 import {
+  ACCURACY_AXIS,
   DEPTH_RANGE,
   INITIAL,
   MIN_LEAF_RANGE,
@@ -134,7 +135,7 @@ export function TreePlayground() {
           <div className="plot-small">
             <Plot2D
               xDomain={[DEPTH_RANGE[0], DEPTH_RANGE[1]]}
-              yDomain={[0.3, 1.04]}
+              yDomain={ACCURACY_AXIS}
               xLabel="most questions in a row (depth)"
               yLabel="share of right answers"
               ariaLabel="The share of right answers for every depth, on points the tree was built from and on points that were kept aside"

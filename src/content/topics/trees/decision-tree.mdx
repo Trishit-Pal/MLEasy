@@ -15,7 +15,7 @@ summary:
     - Needs no scaling, and it can follow borders that are far from a straight line.
     - Works for groups and for numbers, and is the building block of forests and boosting.
   weaknesses:
-    - A deep tree learns the training data by memory and overfits.
+    - A deep tree learns the training points themselves, not the pattern, and overfits.
     - Unstable - a small change in the data can give a very different tree.
     - Its borders are made of steps, so a smooth or slanted border needs many questions.
   keySettings:
@@ -32,14 +32,14 @@ quiz:
       - What is the average of the inputs?
     answer: 1
     why: Each question looks at one input and compares it with one value. That is why the regions of a tree are rectangles.
-  - q: A group of points has 5 of class A and 5 of class B. What is its Gini impurity?
+  - q: A group of points has 5 of group A and 5 of group B. What is its Gini impurity?
     options:
       - "0"
       - "0.25"
       - "0.5"
       - "1"
     answer: 2
-    why: Both shares are 0.5. Gini is 1 − 0.5² − 0.5² = 0.5, the highest value for two classes.
+    why: Both shares are 0.5. Gini is 1 − 0.5² − 0.5² = 0.5, the highest value for two groups.
   - q: How does the tree choose its next question?
     options:
       - It picks a question at random.
@@ -146,8 +146,10 @@ the graph is the same tree as boxes.
 5. **All the way.** Set the depth to 8. The tree is right for 100% of the data points. Look at the graph: some
    boxes are thin strips around a single point. The tree has learned these points, not the shape of the moons.
 6. **The honest test.** Look at the last graph. The thin line is for the points the tree was built from: it climbs
-   to 100%. The thick line is for points that were kept aside: it stays at 89% from depth 1 to depth 5. More
-   questions help the training points much more than new points.
+   to 100%. The thick line is for points that were kept aside: it stays at 89% from depth 1 to depth 5 and
+   ends at 94%. That is one more right answer among only 18 points. More questions help the training points
+   much more than new points. With other points kept aside, the deepest tree can even be the worst, as in the
+   library code below. A small test set gives numbers that change a lot.
 7. **Another brake.** Keep the depth at 8 and set **Fewest points in a leaf** to 10. The tree now has only 4
    leaves. It may not make a box for a few odd points.
 8. **A ring.** Press **Reset** and pick "A ring around a centre". With one question the tree is right for 67%.
@@ -193,7 +195,8 @@ With two inputs, the questions cut the floor into boxes. Each box gets one heigh
 
 1. **Start** with all the training points in one box.
 2. **Try every question:** for each input, try a cut between every two neighbouring values.
-3. **Measure** how mixed the two sides would be, and keep the question with the biggest gain.
+3. **Measure** how mixed the two sides would be, and keep the question with the biggest
+   <Term id="gain">gain</Term>: the one that makes the two sides least mixed.
 4. **Split** the points into the "yes" side and the "no" side.
 5. **Repeat** steps 2 to 4 on each side.
 6. **Stop** a side when all its points are of one group, when the depth limit is reached, or when a cut would
@@ -252,7 +255,8 @@ change the sign.
 </div>
 
 $H$ is the <Term id="entropy">entropy</Term>. It is 0 for one group only, and 1 for two groups half and half. For
-6 of A and 2 of B it is 0.811.
+6 of A and 2 of B the shares are 0.75 and 0.25, and
+$H = -(0.75 \times (-0.415) + 0.25 \times (-2)) = 0.311 + 0.5 = 0.811$.
 
 Gini and entropy nearly always choose the same questions. Gini is a little faster to calculate, and it is the
 usual choice.
@@ -359,7 +363,8 @@ A tree has no weights. What it learns are its questions.
 - `DecisionTreeClassifier(max_depth=2)` makes the tree. `random_state=0` fixes its choice when two questions are
   exactly equally good.
 - `export_text` prints the tree. `feature_importances_` tells how much each input helped: the gains of its
-  questions, added up and scaled so that they sum to 1.
+  questions, each multiplied by the share of the points that reach that question, then added up and scaled so
+  that they sum to 1.
 - `train_test_split` keeps 30% of the points aside, for the honest test.
 - `min_samples_leaf=5` is the setting "fewest points in a leaf".
 - `DecisionTreeRegressor` is the tree for numbers.

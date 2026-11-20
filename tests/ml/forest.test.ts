@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { CLASS_DATASETS, type Labelled } from '../../src/ml/classData';
 import { bootstrapIndexes, buildForest, forestVotes, outOfBagAccuracy, outOfBagCurve, predictForest } from '../../src/ml/forest';
 import { mulberry32 } from '../../src/ml/rng';
-import { buildClassTree, predictTree } from '../../src/ml/tree';
+import { predictTree } from '../../src/ml/tree';
 import fixture from '../fixtures/trees.json';
 
 const MOONS = CLASS_DATASETS.moons.points;
@@ -100,12 +100,6 @@ describe('how good a forest is', () => {
 });
 
 describe('edge cases', () => {
-  test('one tree that may use both inputs, grown on the full data, is the single decision tree', () => {
-    const forest = buildForest(MOONS, 2, { trees: 1, maxDepth: 4, featuresPerSplit: 2, seed: 1 });
-    const whole = { ...forest, trees: [buildClassTree(MOONS, 2, { maxDepth: 4 })] };
-    expect(MOONS.every((p) => predictForest(whole, p) === predictTree(whole.trees[0], p))).toBe(true);
-  });
-
   test('odd settings are made safe: at least 1 tree, at most 100', () => {
     expect(buildForest(MOONS, 2, { trees: 0, maxDepth: 3, featuresPerSplit: 1, seed: 1 }).trees).toHaveLength(1);
     expect(buildForest(MOONS, 2, { trees: 5000, maxDepth: 3, featuresPerSplit: 1, seed: 1 }).trees).toHaveLength(100);

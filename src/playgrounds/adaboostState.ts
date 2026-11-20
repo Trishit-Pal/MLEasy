@@ -46,7 +46,10 @@ export function reduce(state: State, action: Action): State {
 
 /** All the rounds for the current data. It does not depend on which round is shown. */
 export function computeRun(state: State): BoostRun {
-  return runAdaBoost(pointsOf(state.data), state.rounds);
+  const points = pointsOf(state.data);
+  // the method on this page is the two-group AdaBoost; with more groups there is no model (the page says why)
+  if (classCount(points) > 2) return { stages: [], stoppedBecause: 'rounds' };
+  return runAdaBoost(points, state.rounds);
 }
 
 export type RoundRow = { round: number; feature: 0 | 1; threshold: number; error: number; alpha: number };
@@ -96,6 +99,7 @@ export function view(state: State, run: BoostRun = computeRun(state)): View {
 
   let message: PlaygroundMessage | null = null;
   if (classCount(data) < 2) message = { tone: 'info', text: 'The model needs examples of at least two groups.' };
+  else if (classCount(data) > 2) message = { tone: 'info', text: `AdaBoost on this page works with exactly two groups. This data has ${classCount(data)} groups.` };
   else if (run.stoppedBecause === 'perfect') {
     message = { tone: 'info', text: `The stump of round ${lastStep} made no mistake on the weighted points, so boosting stopped: nothing is left to repair.` };
   } else if (run.stoppedBecause === 'no-better-than-chance') {

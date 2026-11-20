@@ -1244,3 +1244,27 @@ test.describe('XGBoost and LightGBM lesson', () => {
     await expect(readout).toContainText('2 bins: 1 place is tried instead of 29.');
   });
 });
+
+test.describe('after the Milestone 4 review', () => {
+  test('the tree diagram can be reached with the keyboard, so a wide tree can be scrolled', async ({ page }) => {
+    const playground = await openPlayground(page, '/topics/trees/decision-tree/');
+    await expect(playground.locator('.tree-diagram').first()).toHaveAttribute('tabindex', '0');
+  });
+
+  test('a tree without a question on two equally big groups does not speak of "the biggest group"', async ({ page }) => {
+    const playground = await openPlayground(page, '/topics/trees/decision-tree/');
+    await playground.locator('#depth-slider-input').fill('0');
+    await expect(playground.locator('.playground-message')).toContainText('The biggest groups are equally big');
+  });
+
+  test('a quiz shows the right answer where the fixed shuffle puts it, and marks it when it is picked', async ({ page }) => {
+    await page.goto('/topics/trees/adaboost/');
+    const first = page.locator('.quiz > li').first();
+    await first.scrollIntoViewIfNeeded();
+    await page.waitForSelector('astro-island[component-url*="Quiz"]:not([ssr])');
+    await expect(first.locator('.quiz-options button')).toHaveCount(4);
+    await first.getByRole('button', { name: /In a forest the trees are grown independently/ }).click();
+    await expect(first.locator('.quiz-why')).toContainText('Correct.');
+    await expect(first.locator('.quiz-options button[data-state="right"]')).toHaveCount(1);
+  });
+});

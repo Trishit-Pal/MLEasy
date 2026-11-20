@@ -13,6 +13,8 @@ import { INITIAL_DATA, classesOf, domainsOf, pointsOf, reduceData, type DataActi
 const CLASS_SHAPES = ['circle', 'square', 'triangle', 'diamond'] as const;
 export const TREES_RANGE: Domain = [1, MAX_TREES];
 export const DEPTH_RANGE: Domain = [1, 8];
+/** The axis for the out-of-bag score. It starts at 0: a few small trees on hard data are right for less than half of the points. */
+export const OOB_AXIS: Domain = [0, 1.04];
 export const POINT_CAP = 200;
 /** How many single trees are shown as small pictures. */
 export const THUMB_COUNT = 6;

@@ -23,17 +23,17 @@ summary:
     - name: Learning rate
       note: The share of every tree that is added. A small share needs more trees, but usually gives a better model.
     - name: Number of trees
-      note: Too few underfit, too many overfit. Choose it with test data or with early stopping.
+      note: Too few underfit, too many overfit. Choose it with data that is kept aside, or with early stopping.
     - name: Depth of each tree
       note: Small trees, of depth 1 to 5, are usual. Deeper trees learn the noise faster.
 quiz:
   - q: What does each new tree in gradient boosting learn?
     options:
       - The answers themselves, on a new random sample.
-      - The errors that the model so far still makes.
-      - The weights of the points.
       - The mean of the answers.
-    answer: 1
+      - The weights of the points.
+      - The errors that the model so far still makes.
+    answer: 3
     why: Each tree is fitted to the residuals, the answers minus the predictions so far. Adding it makes these errors smaller.
   - q: The answers are 2, 4, 10 and 12. What is the prediction for every point before the first tree?
     options:
@@ -53,19 +53,19 @@ quiz:
     why: Only a share of the tree is added. 7 + 0.5 × (−4) = 5.
   - q: You make the learning rate ten times smaller. What should you do with the number of trees?
     options:
-      - Use fewer trees.
       - Use more trees. Every tree now moves the model less.
+      - Use fewer trees.
       - Nothing. The two settings have nothing to do with each other.
       - Set it to 1.
-    answer: 1
+    answer: 0
     why: Small steps need more steps. A small learning rate with many trees is slower, but it usually gives a better model.
   - q: The training loss keeps falling, but the test loss has been rising for the last 60 trees. What is happening?
     options:
       - The model is underfitting.
-      - The model is overfitting. The new trees learn the noise of the training points.
       - The learning rate is too small.
+      - The model is overfitting. The new trees learn the noise of the training points.
       - Nothing. This is always fine.
-    answer: 1
+    answer: 2
     why: A falling training loss with a rising test loss is the sign of overfitting. Stop at the number of trees where the test loss was lowest.
 libraries:
   - Python 3.11
@@ -108,7 +108,7 @@ learn exactly that.
 
 The final model is the start value plus a share of every tree.
 
-**Why only a share?** A tree that is added in full repairs the errors of the training points at once, with all
+**Why only a share?** A tree that is added in full tries to repair the errors of the training points in one big step, with all
 their noise. Small careful steps, with many trees, find the real pattern better. It is the same reason as in
 gradient descent: small steps are slower but safer.
 
@@ -262,8 +262,10 @@ Four points. The learning rate is 0.5, and every tree is a stump (one question).
 
 </div>
 
-A stump can only give one value on each side, so a loss of 1 is the best this question can reach (predictions
-3, 3, 11, 11). The model moves towards it in steps that get smaller: 17, 5, 2, and so on.
+With this one question, a loss of 1 would be the best (predictions 3, 3, 11, 11). But boosting is not tied to
+one question. After round 2 the errors are $-2$, $0$, $0$ and $2$, and the best stump for these errors asks
+"$x \le 1.5$?". With new questions the loss goes on falling: 17, 5, 2, 1, 0.31, and so on towards 0. A sum of
+stumps can do what one stump cannot.
 
 ### 5. Why the residual is a gradient
 
@@ -361,7 +363,8 @@ itself is written by hand.
 
 - The losses and the best number of trees are the same as in our own code.
 - The table shows how the learning rate and the number of trees work together. With 0.01, a hundred trees are
-  not enough. With 1.0 the best is reached after 2 trees, and it is the worst best value of all. The values 0.05
+  not enough. With 1.0 the best is reached after 2 trees, and that best value (25.75) is worse than the best of 0.05, 0.1
+  and 0.3. The values 0.05
   and 0.1 give the lowest test loss.
 - With early stopping we asked for 500 trees and got 37. The model stopped by itself, close to the best number
   we found by hand.
@@ -371,7 +374,7 @@ itself is written by hand.
 - **Too many trees without a check.** The training loss always looks better with more trees. Decide with test
   data or early stopping, not with the training loss.
 - **A big learning rate to save time.** It needs fewer trees, but the model is rougher and usually worse.
-- **Tuning the test data to death.** If you choose the number of trees with the test points, these points are no
+- **Choosing settings with the test data, again and again.** If you choose the number of trees with the test points, these points are no
   longer a fair test. Keep a third part of the data for the final check, or use cross-validation.
 - **Outliers.** With the squared error, one far-away point has a huge residual, and tree after tree works on
   it. Check such points, or use a loss that is less sensitive.

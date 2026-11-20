@@ -5,7 +5,7 @@ from sklearn.model_selection import train_test_split
 from sklearn.tree import DecisionTreeClassifier
 from xgboost import XGBClassifier
 
-# ---- 1. A table with two groups: 4,000 rows, 20 inputs (8 useful ones), and 5% wrong labels ----
+# ---- 1. A table with two groups: 4,000 rows, 20 inputs (8 useful ones). 5% of the rows get a random group ----
 X, y = make_classification(
     n_samples=4000, n_features=20, n_informative=8, n_redundant=2,
     flip_y=0.05, class_sep=0.8, random_state=0,

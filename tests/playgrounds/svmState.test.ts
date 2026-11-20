@@ -159,3 +159,35 @@ describe('the lifting picture: a ring becomes separable when a third number is a
     expect(v.radius).toBeCloseTo(2, 12);
   });
 });
+
+describe('an uploaded file with inputs of very different sizes (age and salary)', () => {
+  // two groups that a straight line separates easily: young with a low salary, older with a high salary
+  const rows = Array.from({ length: 40 }, (_, i) => {
+    const isOlder = i % 2 === 1;
+    return { x: (isOlder ? 40 : 22) + (i % 7), y: (isOlder ? 58000 : 31000) + 900 * (i % 9), label: isOlder ? 1 : 0 };
+  });
+  const csv = { points: rows, names: ['age', 'salary', 'kind'] as [string, string, string], classNames: ['young', 'older'] };
+  const state = (kernel: 'linear' | 'rbf') => after({ type: 'data', action: { type: 'setCsv', csv } }, { type: 'setKernel', kernel });
+
+  test('the inputs are scaled before fitting, so the groups are separated and the page says that it scaled them', () => {
+    for (const kernel of ['linear', 'rbf'] as const) {
+      const v = view(state(kernel));
+      expect(v.isScaled).toBe(true);
+      expect(v.accuracy, kernel).toBe(1);
+      expect(v.supportCount, kernel).toBeGreaterThanOrEqual(2);
+      expect(v.message, kernel).toBeNull();
+    }
+    expect(view(INITIAL).isScaled).toBe(false);
+  });
+
+  test('the border of the straight model is drawn inside the graph, between the two groups', () => {
+    const v = view(state('linear'));
+    expect(v.boundary).not.toBeNull();
+    for (const end of v.boundary!) {
+      expect(end.x >= v.xDomain[0] && end.x <= v.xDomain[1]).toBe(true);
+      expect(end.y >= v.yDomain[0] && end.y <= v.yDomain[1]).toBe(true);
+    }
+    expect(v.margin!).toBeGreaterThan(0);
+    expect(v.margin!).toBeLessThan(10); // in scaled units, not in salary units
+  });
+});

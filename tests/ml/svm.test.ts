@@ -105,3 +105,12 @@ describe('edge cases', () => {
     expect(new Set(three.map(model.predict))).toEqual(new Set([0, 1]));
   });
 });
+
+describe('inputs with big numbers', () => {
+  test('support vectors are still found when the numbers are a thousand times bigger', () => {
+    const big = CLASS_DATASETS.blobs.points.map((p) => ({ x: p.x * 1000, y: p.y * 1000, label: p.label }));
+    const model = fitSvm(big, 'linear', 1, 1)!;
+    expect(model.supportVectors.length).toBeGreaterThanOrEqual(2);
+    expect(accuracy(big, model.predict)).toBe(1);
+  });
+});

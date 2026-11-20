@@ -9,7 +9,7 @@ export type PolyModel = {
   coefficients: number[];
   xMin: number;
   xMax: number;
-  /** the degree really used: never more than (number of points - 1) */
+  /** the degree really used: never more than (number of different x values - 1) */
   degree: number;
 };
 
@@ -65,7 +65,7 @@ export function leastSquares(matrix: number[][], rhs: number[]): number[] {
 /**
  * Fits a polynomial of the given degree. `ridge` (0 or more) is a penalty on big
  * coefficients: bigger means a smoother, flatter curve. The constant c0 is not penalised.
- * The degree is cut down to (number of points - 1), because more than that has no single answer.
+ * The degree is cut down to (number of different x values - 1), because more than that has no single answer.
  * Returns null when there are no points.
  */
 export function polyFit(points: Point[], degree: number, ridge = 0): PolyModel | null {
@@ -75,7 +75,9 @@ export function polyFit(points: Point[], degree: number, ridge = 0): PolyModel |
   const xMin = Math.min(...points.map((p) => p.x));
   const xMax = Math.max(...points.map((p) => p.x));
   const wanted = Number.isFinite(degree) ? Math.max(0, Math.round(degree)) : 0;
-  const used = xMin === xMax ? 0 : Math.min(wanted, n - 1);
+  // points that share an x cannot be told apart by the curve, so only the different x values count
+  const differentX = new Set(points.map((p) => p.x)).size;
+  const used = Math.min(wanted, differentX - 1);
 
   const matrix = points.map((p) => {
     const t = squeeze(p.x, xMin, xMax);

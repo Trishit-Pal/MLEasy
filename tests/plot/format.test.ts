@@ -57,3 +57,11 @@ describe('plainNumber with a chosen number of digits', () => {
     expect(plainNumber(0.000301)).toBe('0.0003');
   });
 });
+
+describe('short numbers that are huge', () => {
+  test('three digits and then zeros, not the noise digits of the computer', () => {
+    expect(short(2.05e32)).toBe('205' + '0'.repeat(30));
+    expect(short(-1.014e25)).toBe('-101' + '0'.repeat(23));
+    expect(short(1234567)).toBe('1230000');
+  });
+});

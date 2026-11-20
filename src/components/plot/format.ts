@@ -12,7 +12,10 @@ export function short(value: number): string {
   if (value === 0) return '0';
   if (Math.abs(value) < TOO_SMALL_TO_SHOW) return '0.000';
   const rounded = Number(value.toPrecision(3));
-  return Math.abs(rounded) >= E_NOTATION_STARTS ? BigInt(rounded).toString() : String(rounded);
+  if (Math.abs(rounded) < E_NOTATION_STARTS) return String(rounded);
+  // too big for the computer to print without e-notation: write the three digits and the zeros ourselves
+  const [digits, power] = Math.abs(rounded).toExponential(2).split('e+');
+  return `${rounded < 0 ? '-' : ''}${digits.replace('.', '')}${'0'.repeat(Number(power) - 2)}`;
 }
 
 /**

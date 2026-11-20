@@ -34,8 +34,8 @@ decision = points @ w + b                    # positive: the side of group 1. Ne
 guesses = (decision > 0).astype(int)
 accuracy = np.mean(guesses == group)
 street = 2 / np.linalg.norm(w)
-near = np.sum(np.abs(decision) <= 1.001)     # points inside the street or on its edges: the support vectors
+near = np.sum(side * decision <= 1.001)      # on the edge, inside the street, or on the wrong side: the support vectors
 print(f"\nw = {w.round(3)}   b = {b:.3f}")
 print(f"width of the street = {street:.3f}")
-print(f"points inside the street or on its edge = {near}")
+print(f"points on the edge, inside the street or on the wrong side = {near}")
 print(f"accuracy = {accuracy:.3f}")

@@ -118,6 +118,12 @@ export function SCurvePlayground() {
 /** Two inputs: a model trained by gradient descent, shown as two coloured regions with a straight border. */
 export function LogisticPlayground() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
+  // Reset must also clear the file form of the data row, which keeps its own state: a new key builds that row again.
+  const [resets, countReset] = useReducer((count: number) => count + 1, 0);
+  const reset = () => {
+    dispatch({ type: 'reset' });
+    countReset();
+  };
   // Training only runs again when the data or a training setting changes, not on every playback frame.
   const run = useMemo(() => computeRun(state), [state.data, state.learningRate, state.steps]);
   const shown = useMemo(() => view(state, run), [state, run]);
@@ -125,12 +131,12 @@ export function LogisticPlayground() {
 
   const paths: PlotPath[] = shown.boundary ? [{ id: 'boundary', points: shown.boundary, series: 5, label: 'The border: here the chance is exactly 50%' }] : [];
   const lossTop = Math.max(0.75, ...shown.lossCurve.map((p) => p.y)) * 1.05;
-  const probeGroup = shown.probeChance !== null && shown.probeChance > 0.5 ? 1 : 0;
+  const probeGroup = shown.probeChance !== null && shown.probeChance >= 0.5 ? 1 : 0; // "0.5 or more", as the lesson says
   const otherGroups = state.data.csv && state.data.csv.classNames.length > 2 ? 'one of the other groups' : className(state.data, 0);
 
   return (
-    <PlaygroundFrame title="Train a classifier with two inputs" onReset={() => dispatch({ type: 'reset' })} message={shown.message}>
-      <ClassControls data={state.data} dispatch={(action) => dispatch({ type: 'data', action })} datasets={TWO_GROUP_DATASETS} cap={POINT_CAP} />
+    <PlaygroundFrame title="Train a classifier with two inputs" onReset={reset} message={shown.message}>
+      <ClassControls key={resets} data={state.data} dispatch={(action) => dispatch({ type: 'data', action })} datasets={TWO_GROUP_DATASETS} cap={POINT_CAP} />
 
       <div className="plot-square">
         <Plot2D
@@ -163,7 +169,7 @@ export function LogisticPlayground() {
 
       {model && shown.probeChance !== null && (
         <p className="playground-readout" role="status">
-          Score: z = {short(model.w[0])} × x₁ + {short(model.w[1])} × x₂ + ({short(model.b)})
+          Score: z = {short(model.w[0])} × x₁ {model.w[1] < 0 ? '−' : '+'} {short(Math.abs(model.w[1]))} × x₂ {model.b < 0 ? '−' : '+'} {short(Math.abs(model.b))}
           <br />
           The pink diamond at ({short(state.probe.x)}, {short(state.probe.y)}): chance of {className(state.data, 1)} ={' '}
           <strong>{percent(shown.probeChance)}</strong>. The model puts it in {probeGroup === 1 ? className(state.data, 1) : otherGroups}.

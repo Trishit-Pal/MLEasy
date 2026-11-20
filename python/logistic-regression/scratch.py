@@ -30,7 +30,7 @@ for step in range(5001):
     if step in (0, 1, 10, 100, 1000, 5000):
         print(f"{step:5d}  {w:6.3f}  {b:6.3f}  {log_loss(p):.4f}")
     error = p - passed                                   # predicted chance minus the right answer (0 or 1)
-    w -= learning_rate * np.mean(error * x)              # the same two lines as in linear regression
+    w -= learning_rate * np.mean(error * x)              # the same form as in linear regression
     b -= learning_rate * np.mean(error)
 
 # ---- 3. The same model, written for hours instead of the scaled input ----

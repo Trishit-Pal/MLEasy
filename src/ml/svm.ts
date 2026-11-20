@@ -103,7 +103,9 @@ export function fitSvm(points: Labelled[], kernel: Kernel, C: number, gamma: num
   }
 
   const b = Number.isFinite(high) && Number.isFinite(low) ? (high + low) / 2 : Number.isFinite(high) ? high : Number.isFinite(low) ? low : 0;
-  const supportVectors = alphas.flatMap((alpha, index) => (alpha > IS_SUPPORT ? [index] : []));
+  // "above 0" is judged against the largest alpha: with inputs in the thousands all the alphas are tiny numbers
+  const largest = Math.max(...alphas);
+  const supportVectors = alphas.flatMap((alpha, index) => (alpha > IS_SUPPORT * Math.max(largest, Number.MIN_VALUE) ? [index] : []));
 
   const decision = (p: Point) => supportVectors.reduce((sum, index) => sum + alphas[index] * side[index] * kernelValue(kernel, width, points[index], p), b);
   let w: [number, number] | null = null;

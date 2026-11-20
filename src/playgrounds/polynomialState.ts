@@ -121,7 +121,12 @@ function size(value: number): string {
   return positive >= 0.01 || positive === 0 ? short(positive) : plainNumber(positive);
 }
 
-function formulaOf(coefficients: number[]): string {
+/** Anything this many times smaller than the biggest number of the formula is rounding noise of the computer, and is shown as 0. */
+const NOISE = 1e-9;
+
+function formulaOf(found: number[]): string {
+  const biggest = Math.max(1, ...found.map(Math.abs));
+  const coefficients = found.map((c) => (Math.abs(c) < NOISE * biggest ? 0 : c));
   const terms = coefficients.map((c, power) => {
     const sign = power === 0 ? (c < 0 ? '−' : '') : c < 0 ? ' − ' : ' + ';
     return `${sign}${size(c)}${POWER_MARKS[power]}`;
@@ -146,7 +151,7 @@ export function view(state: State): View {
   if (all.length === 1) message = { tone: 'info', text: 'One point is not enough for a curve. Add more points.' };
   else if (hasOneX) message = { tone: 'info', text: 'All the points have the same x, so only a flat line can be fitted. Add a point further left or right.' };
   else if (model.degree < state.degree) {
-    message = { tone: 'info', text: `With ${all.length} points the degree cannot be higher than ${model.degree}, so degree ${model.degree} is used.` };
+    message = { tone: 'info', text: `With ${model.degree + 1} different x values the degree cannot be higher than ${model.degree}, so degree ${model.degree} is used.` };
   }
 
   // keep the curve's numbers sane: a wild curve is cut just outside the graph, where it is not drawn anyway
@@ -166,7 +171,8 @@ export function view(state: State): View {
     usedDegree: model.degree,
     loss: polyLoss(model, all),
     lineLoss: lineModel ? polyLoss(lineModel, all) : null,
-    formula: !hasOneX && model.degree <= MAX_FORMULA_DEGREE ? formulaOf(plainCoefficients(model)) : null,
+    // a degree of 0 (one point, or one x value only) is a flat line: its formula is just its height
+    formula: model.degree <= MAX_FORMULA_DEGREE ? formulaOf(plainCoefficients(model)) : null,
     prediction: polyPredict(model, state.probeX),
     isOutsideData: state.probeX < model.xMin || state.probeX > model.xMax,
     message,

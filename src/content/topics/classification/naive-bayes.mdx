@@ -140,8 +140,8 @@ the cross.
 3. **Where the fit comes from.** Look at the two graphs with bell curves. The thin grey line stands at the value
    of the cross. The height of each curve at this line is the fit. At a first input of 5, the curve of group B is
    higher than the curve of group A.
-4. **Move the cross.** Drag it to (4, 4). Now group A wins with 94%. Drag it far into a corner: one group gets
-   100%.
+4. **Move the cross.** Drag it to (4, 4). Now group A wins with 94%. Drag it into the bottom left corner:
+   group A gets 100%.
 5. **A curved border.** In **Data**, pick "A ring around a centre". The model is right for 100% of the points.
    The inner group has a small spread and the outer group a large one. Near the middle the narrow bell curve is
    higher, and further out the wide one is. So the border is a closed curve, not a straight line.
@@ -366,7 +366,9 @@ Most often, naive Bayes is used for texts. The inputs are then the counts of the
 
 - `CountVectorizer` turns each message into a row of counts, with one column for every different word. Here there
   are 20 words.
-- `MultinomialNB` is naive Bayes for counts. `alpha=1.0` is the smoothing from the math part.
+- `MultinomialNB` is naive Bayes for counts. `alpha=1.0` is the smoothing idea from the math part: 1 is added to
+  every count. This version counts how often a word appears in all the messages of a group, not in how many
+  messages it appears. So its numbers differ a little from the formula above.
 - A new message must go through the same `counter` before the model can read it.
 
 **Reading the output**

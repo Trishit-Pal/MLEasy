@@ -160,12 +160,20 @@ export function extractClasses(
   const missing = indexes.findIndex((index) => index < 0);
   if (missing >= 0) return fail(`The column "${[x1Name, x2Name, labelName][missing]}" is not in this file.`);
 
+  for (const name of [x1Name, x2Name]) {
+    if (table.columns.find((c) => c.name === name)?.kind !== 'number') {
+      return fail(`The column "${name}" does not hold numbers. Pick another column for this input.`);
+    }
+  }
+
   const classNames: string[] = [];
   const points: (Point & { label: number })[] = [];
   for (const row of table.rows) {
     const x = toNumber(row[indexes[0]]);
     const y = toNumber(row[indexes[1]]);
-    const name = (row[indexes[2]] ?? '').trim();
+    const cell = (row[indexes[2]] ?? '').trim();
+    const asNumber = toNumber(cell);
+    const name = asNumber === null ? cell : String(asNumber); // "1" and "1.0" are the same group
     if (x === null || y === null || name === '') continue;
     if (!classNames.includes(name)) classNames.push(name);
     points.push({ x, y, label: classNames.indexOf(name) });
@@ -184,4 +192,22 @@ export function defaultClassColumns(table: CsvTable): CsvResult<[string, string,
   const label = table.columns.find((c) => c.kind === 'text')?.name ?? third;
   if (!label) return fail('This file needs a third column that says which group each row belongs to.');
   return { ok: true, value: [x1, x2, label] };
+}
+
+/**
+ * The three chosen columns (first input, second input, group) after the learner picks `name` for one of them.
+ * If another slot held that column, the two swap. But an input must be a number column: when the swap would
+ * put a text column there, the first number column that is still free is used instead.
+ */
+export function pickClassColumn(table: CsvTable, current: [string, string, string], slot: 0 | 1 | 2, name: string): [string, string, string] {
+  const next = [...current] as [string, string, string];
+  const other = next.indexOf(name);
+  next[slot] = name;
+  if (other < 0 || other === slot) return next;
+
+  const numberColumns = table.columns.filter((c) => c.kind === 'number').map((c) => c.name);
+  const displaced = current[slot];
+  const fitsThere = other === 2 || numberColumns.includes(displaced);
+  next[other] = fitsThere ? displaced : (numberColumns.find((column) => !next.includes(column)) ?? displaced);
+  return next;
 }

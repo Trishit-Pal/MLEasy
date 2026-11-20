@@ -106,7 +106,7 @@ export function view(state: State): View {
   let message: PlaygroundMessage | null = null;
   if (range[0] === range[1]) {
     message = { tone: 'info', text: 'All the training points have the same x, so there is no curve to fit. Drag a point left or right.' };
-  } else if (zeroCount === DEGREE) {
+  } else if (zeroCount === DEGREE && state.penalty !== 'none') {
     message = { tone: 'info', text: 'The penalty is so strong that every weight is 0. The model is now a flat line at the average of the answers.' };
   }
 

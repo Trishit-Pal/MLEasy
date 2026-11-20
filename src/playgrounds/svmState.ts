@@ -65,6 +65,8 @@ export type View = {
   margin: number | null;
   /** linear kernel: true when the street is wider than the whole graph, so the model separates nothing */
   isTooWide: boolean;
+  /** true for an uploaded file: its inputs were scaled before fitting, and the width of the street is in scaled units */
+  isScaled: boolean;
   supportCount: number;
   accuracy: number | null;
   message: PlaygroundMessage | null;
@@ -78,7 +80,18 @@ export function view(state: State): View {
   const marks = (rings: Set<number>): PlotPoint[] => data.map((p, i) => ({ x: p.x, y: p.y, series: p.label, shape: CLASS_SHAPES[p.label], ring: rings.has(i) }));
   const common = { xDomain, yDomain, C, gamma };
 
-  const model = classCount(data) < 2 ? null : fitSvm(data, state.kernel, C, gamma);
+  // The numbers of an uploaded file can be of any size (an age next to a salary). An SVM works with distances, so such
+  // inputs are first scaled to mean 0 and spread 1, as the lesson advises. The built-in data is used as it is.
+  const isScaled = state.data.csv !== null;
+  const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / Math.max(1, values.length);
+  const spreadOf = (values: number[]) => Math.sqrt(mean(values.map((v) => (v - mean(values)) ** 2))) || 1;
+  const centre = isScaled ? { x: mean(data.map((p) => p.x)), y: mean(data.map((p) => p.y)) } : { x: 0, y: 0 };
+  const spread = isScaled ? { x: spreadOf(data.map((p) => p.x)), y: spreadOf(data.map((p) => p.y)) } : { x: 1, y: 1 };
+  const scaled = (p: Point): Point => ({ x: (p.x - centre.x) / spread.x, y: (p.y - centre.y) / spread.y });
+
+  const fitted = classCount(data) < 2 ? null : fitSvm(data.map((p) => ({ ...scaled(p), label: p.label })), state.kernel, C, gamma);
+  // the same model, asked with points in the units of the graph
+  const model = fitted && { ...fitted, decision: (p: Point) => fitted.decision(scaled(p)), predict: (p: Point) => fitted.predict(scaled(p)) };
   if (!model) {
     return {
       ...common,
@@ -88,6 +101,7 @@ export function view(state: State): View {
       margins: [null, null],
       margin: null,
       isTooWide: false,
+      isScaled: false,
       supportCount: 0,
       accuracy: null,
       message: { tone: 'info', text: 'The model needs examples of at least two groups.' },
@@ -95,9 +109,15 @@ export function view(state: State): View {
   }
 
   // the three lines of a linear model: decision value 0 (the border), +1 and -1 (the edges of the street)
-  const lineAt = (value: number): Segment => (model.w && model.margin !== null ? clipImplicitLine(model.w[0], model.w[1], model.b - value, xDomain, yDomain) : null);
+  // (w and b are for the scaled inputs; dividing by the spreads writes the same line for the units of the graph)
+  const lineAt = (value: number): Segment => {
+    if (!model.w || model.margin === null) return null;
+    const wx = model.w[0] / spread.x;
+    const wy = model.w[1] / spread.y;
+    return clipImplicitLine(wx, wy, model.b - wx * centre.x - wy * centre.y - value, xDomain, yDomain);
+  };
 
-  const graphSize = Math.hypot(xDomain[1] - xDomain[0], yDomain[1] - yDomain[0]);
+  const graphSize = Math.hypot((xDomain[1] - xDomain[0]) / spread.x, (yDomain[1] - yDomain[0]) / spread.y);
   const isTooWide = model.margin !== null && model.margin > graphSize;
 
   const groups = classesOf(state.data);
@@ -119,6 +139,7 @@ export function view(state: State): View {
     margins: [lineAt(1), lineAt(-1)],
     margin: isTooWide ? null : model.margin,
     isTooWide,
+    isScaled,
     supportCount: model.supportVectors.length,
     accuracy: data.filter((p) => model.predict(p) === (p.label === 1 ? 1 : 0)).length / data.length,
     message,

@@ -605,7 +605,7 @@ test.describe('polynomial regression lesson', () => {
       await clickInGraph(page, playground, places[i][0], places[i][1]);
       await expect(dots).toHaveCount(i + 2); // the clicked points so far, and the diamond of the prediction
     }
-    await expect(playground.locator('.playground-message')).toHaveText('With 3 points the degree cannot be higher than 2, so degree 2 is used.');
+    await expect(playground.locator('.playground-message')).toHaveText('With 3 different x values the degree cannot be higher than 2, so degree 2 is used.');
     await expect(playground.locator('.plot2d-box .plot-point')).toHaveCount(3 + 1);
   });
 });
@@ -917,5 +917,52 @@ test.describe('support vector machines lesson', () => {
     await playground.locator('#height-slider-input').fill('7.5');
     await expect(readout).toContainText('Points on the right side of the plane: 100%');
     await expect(readout).toContainText('a circle with a radius of 2.74');
+  });
+});
+
+test.describe('fixes after the Milestone 3 review', () => {
+  const pets = 'weight,height,kind\n4,25,cat\n5,28,cat\n30,60,dog\n28,55,dog\n35,65,dog\n6,30,cat\n';
+
+  for (const [name, url, index] of [
+    ['logistic regression', '/topics/classification/logistic-regression/', 1],
+    ['softmax regression', '/topics/classification/softmax-regression/', 1],
+    ['k-nearest neighbours', '/topics/classification/k-nearest-neighbours/', 0],
+    ['naive Bayes', '/topics/classification/naive-bayes/', 0],
+    ['support vector machines', '/topics/classification/support-vector-machines/', 0],
+  ] as const) {
+    test(`${name}: Reset also puts the data row back, with no file form left on the page`, async ({ page }) => {
+      const playground = await openNthPlayground(page, url, index);
+      const data = playground.getByLabel('Data', { exact: true });
+      const builtIn = await data.inputValue();
+      await data.selectOption('csv');
+      await playground.locator('input[type="file"]').setInputFiles({ name: 'pets.csv', mimeType: 'text/csv', buffer: Buffer.from(pets) });
+      await expect(playground.getByLabel('Group', { exact: true })).toHaveValue('kind');
+
+      await playground.getByRole('button', { name: 'Reset', exact: true }).click();
+      await expect(data).toHaveValue(builtIn);
+      await expect(playground.locator('.csv-upload')).toHaveCount(0);
+      await expect(playground.locator('input[type="file"]')).toHaveCount(0);
+    });
+  }
+
+  test('polynomial regression: a file with repeated x values stays sane at degree 10', async ({ page }) => {
+    const playground = await openPlayground(page, '/topics/regression/polynomial-regression/');
+    await playground.getByLabel('Data', { exact: true }).selectOption('csv');
+    const rows = ['hours,score', ...[1, 2, 3, 4, 5].flatMap((x) => [0, 1, 2, 3].map((k) => `${x},${40 + 8 * x + k}`))].join('\n');
+    await playground.locator('input[type="file"]').setInputFiles({ name: 'hours.csv', mimeType: 'text/csv', buffer: Buffer.from(rows) });
+    await playground.locator('#degree-slider-input').fill('10');
+    await expect(playground.locator('.playground-message')).toHaveText('With 5 different x values the degree cannot be higher than 4, so degree 4 is used.');
+    const readout = await playground.locator('.playground-readout').innerText();
+    expect(readout).not.toMatch(/\d{9,}/); // no number with nine or more digits in a row
+    expect(readout).not.toContain('NaN');
+  });
+
+  test('polynomial regression: the first clicked point gives a flat line, not a sentence about a formula that is too long', async ({ page }) => {
+    const playground = await openPlayground(page, '/topics/regression/polynomial-regression/');
+    await playground.getByLabel('Data', { exact: true }).selectOption('own');
+    await clickInGraph(page, playground, 0.4, 0.4);
+    const readout = playground.locator('.playground-readout');
+    await expect(readout).toContainText('y = 6');
+    await expect(readout).not.toContainText('too long to show');
   });
 });

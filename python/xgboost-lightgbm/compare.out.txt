@@ -1,0 +1,8 @@
+model                                        right on the training rows   right on the test rows
+one decision tree                                                 1.000                    0.796
+random forest                                                     1.000                    0.897
+AdaBoost (stumps)                                                 0.877                    0.839
+gradient boosting (scikit-learn)                                  0.957                    0.880
+gradient boosting with bins (scikit-learn)                        1.000                    0.896
+XGBoost                                                           1.000                    0.891
+LightGBM                                                          1.000                    0.900

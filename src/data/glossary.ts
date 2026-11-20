@@ -516,6 +516,14 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Early stopping',
     meaning: 'Stopping the training when the loss on data that was kept aside has not improved for some rounds.',
   },
+  gain: {
+    term: 'Gain',
+    meaning: 'A number that says how much a question of a tree helps. The tree asks the question with the biggest gain.',
+  },
+  bin: {
+    term: 'Bin',
+    meaning: 'One of a few ranges that the values of an input are sorted into, like the bars of a histogram. Boosting libraries try questions only at the borders between bins, which is fast.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

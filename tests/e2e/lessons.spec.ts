@@ -29,6 +29,7 @@ const LESSONS = [
   '/topics/trees/random-forest/',
   '/topics/trees/adaboost/',
   '/topics/trees/gradient-boosting/',
+  '/topics/trees/xgboost-lightgbm/',
 ];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
@@ -1173,5 +1174,60 @@ test.describe('gradient boosting lesson', () => {
     await expect(readout).toContainText('0 trees added up · loss: 784000');
     await playground.locator('#surface-trees-slider-input').fill('50');
     await expect(readout).toContainText('50 trees added up · loss: 2600');
+  });
+});
+
+test.describe('XGBoost and LightGBM lesson', () => {
+  const url = '/topics/trees/xgboost-lightgbm/';
+
+  test('lambda and gamma brake the overfitting of plain gradient boosting', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const readout = playground.locator('.playground-readout');
+    await expect(readout).toContainText('test loss: 25.9');
+    await expect(readout).toContainText('The test loss is lowest with 7 trees (20.9).');
+    await expect(readout).toContainText('All the trees together have 656 leaves. 0 trees ask no question at all.');
+    await expect(readout).toContainText('Plain gradient boosting (lambda 0, gamma 0): 661 leaves, and a test loss of 26.1 after 100 trees.');
+
+    await playground.locator('#gamma-slider-input').fill('10');
+    await expect(readout).toContainText('test loss: 21.3');
+    await expect(readout).toContainText('All the trees together have 132 leaves. 89 trees ask no question at all.');
+
+    await playground.getByRole('button', { name: 'Reset', exact: true }).click();
+    await playground.locator('#lambda-slider-input').fill('20');
+    await expect(readout).toContainText('test loss: 21.8');
+
+    await playground.locator('#lambda-slider-input').fill('0');
+    await expect(readout).toContainText('test loss: 26.1');
+    await expect(readout).toContainText('All the trees together have 661 leaves.');
+  });
+
+  test('the trees can be stepped through, and extreme settings give no broken numbers', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const label = playground.locator('.playback-label');
+    await expect(label).toHaveText('After 100 trees of 100');
+    await playground.getByRole('button', { name: 'First', exact: true }).click();
+    await expect(label).toHaveText('Before the first tree: the model is the mean of the answers');
+    await expect(playground.locator('.playground-readout')).toContainText('Training loss: 100 · test loss: 82.4');
+
+    await playground.locator('#gamma-slider-input').fill('100');
+    await playground.locator('#lambda-slider-input').fill('20');
+    await playground.locator('#xgb-depth-slider-input').fill('4');
+    await expect(label).toHaveText('After 100 trees of 100');
+    await expect(playground).not.toContainText('NaN');
+  });
+
+  test('the search with bins tries fewer places, and with as many bins as points it is the exact search', async ({ page }) => {
+    const playground = await openNthPlayground(page, url, 1);
+    const readout = playground.locator('.playground-readout');
+    await expect(readout).toContainText('8 bins: 7 places are tried instead of 29.');
+    await expect(readout).toContainText('Best place found: x ≤ 2.07 (gain 2120)');
+    await expect(readout).toContainText('The exact search finds: x ≤ 2.21 (gain 2270)');
+
+    await playground.locator('#bins-slider-input').fill('30');
+    await expect(readout).toContainText('30 bins: 29 places are tried instead of 29.');
+    await expect(readout).toContainText('Best place found: x ≤ 2.21 (gain 2270)');
+
+    await playground.locator('#bins-slider-input').fill('2');
+    await expect(readout).toContainText('2 bins: 1 place is tried instead of 29.');
   });
 });

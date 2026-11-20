@@ -1,0 +1,10 @@
+always guessing the mean: typical error 5.26
+LightGBM, stopped at 269 trees: typical error 1.24
+
+leaves per tree   trees used   typical error on the test rows
+              4          784   1.18
+             15          269   1.24
+             63          282   1.31
+
+questions asked about each of the 10 inputs: [596 598 606 454 484 194 229 226 196 183]
+with one cell in ten missing: typical error 2.17

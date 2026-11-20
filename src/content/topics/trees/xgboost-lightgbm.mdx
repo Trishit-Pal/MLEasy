@@ -1,0 +1,424 @@
+---
+title: XGBoost and LightGBM
+oneLine: Two fast and careful versions of gradient boosting. They are the usual first choice for tables of data.
+readFirst:
+  - trees/gradient-boosting
+  - regression/ridge-lasso
+  - core/overfitting-underfitting
+summary:
+  useWhen:
+    - Your data is a table with rows and columns, and you want high accuracy.
+    - The table is big. Tens of thousands of rows or more are no problem.
+    - The table has missing values, and you do not want to fill them by hand.
+  strengths:
+    - Usually the most accurate models for tables of data.
+    - Fast, also on very big tables, because they search with bins and use all the cores of the computer.
+    - Built-in brakes against overfitting - penalties, a price for questions, and early stopping.
+  weaknesses:
+    - Many settings. Good values need some tuning with data that is kept aside.
+    - On very small data they bring little, and their default settings can be wrong for it.
+    - The model is hard to read, and it cannot predict beyond the range of the training answers.
+  keySettings:
+    - name: Learning rate and number of trees
+      note: As in gradient boosting. Use a small learning rate and let early stopping choose the number of trees.
+    - name: Size of the trees
+      note: Depth in XGBoost, number of leaves in LightGBM. Bigger trees learn more and overfit sooner.
+    - name: Lambda and gamma
+      note: Lambda makes the leaf values smaller. Gamma removes questions that gain too little.
+quiz:
+  - q: What do XGBoost and LightGBM add to plain gradient boosting?
+    options:
+      - They replace the trees with straight lines.
+      - Brakes against overfitting, a much faster search for the questions, and practical things such as missing values.
+      - They need no training data.
+      - They always use exactly one tree.
+    answer: 1
+    why: The idea is still gradient boosting. The libraries add penalties, a search with bins, early stopping and more.
+  - q: A leaf holds two points with the errors −5 and −3. What is its value with lambda = 2?
+    options:
+      - "−4"
+      - "−2"
+      - "−8"
+      - "0"
+    answer: 1
+    why: The value is the sum of the errors divided by (count + lambda). −8 ÷ (2 + 2) = −2. Without lambda it would be the mean, −4.
+  - q: A question has a gain of 32. Gamma is 40. What happens to this question?
+    options:
+      - It is kept.
+      - It is taken away. The node stays one leaf.
+      - Its gain is doubled.
+      - The whole tree is thrown away.
+    answer: 1
+    why: A question must gain at least gamma. 32 is less than 40, so the question is not worth its price.
+  - q: Why is the search with bins fast?
+    options:
+      - It skips most of the rows.
+      - It tries only the borders between a few hundred bins instead of every gap between two values.
+      - It uses no trees.
+      - It only looks at one input.
+    answer: 1
+    why: With a million rows there are up to a million gaps for each input. With 255 bins there are only 254 places to try.
+  - q: Your table has 500,000 rows. You want to know how many trees to use. What is the usual way?
+    options:
+      - Always use 100 trees.
+      - Ask for many trees and use early stopping with data that is kept aside.
+      - Use as many trees as there are rows.
+      - Use one tree and a learning rate of 1.
+    answer: 1
+    why: Early stopping watches the loss on the kept-aside data and stops when it no longer improves.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - scikit-learn 1.8.0
+  - XGBoost 3.2.0
+  - LightGBM 4.7.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { XgbPlayground, BinsPlayground } from '../../../playgrounds/XgbPlayground';
+import xgboostCode from '../../../../python/xgboost-lightgbm/library_xgboost.py?raw';
+import xgboostOutput from '../../../../python/xgboost-lightgbm/library_xgboost.out.txt?raw';
+import lightgbmCode from '../../../../python/xgboost-lightgbm/library_lightgbm.py?raw';
+import lightgbmOutput from '../../../../python/xgboost-lightgbm/library_lightgbm.out.txt?raw';
+import compareCode from '../../../../python/xgboost-lightgbm/compare.py?raw';
+import compareOutput from '../../../../python/xgboost-lightgbm/compare.out.txt?raw';
+
+## In one line
+
+XGBoost and LightGBM are two libraries for gradient boosting. The idea is the one of the last lesson. They add
+brakes against overfitting and a much faster way to build the trees.
+
+**An everyday example.** Two cars can work in the same way: an engine turns the wheels. But one of them is
+built for racing. It has better brakes, a lighter body and many small improvements. XGBoost and LightGBM are
+gradient boosting built for racing.
+
+## The idea
+
+[Gradient boosting](/topics/trees/gradient-boosting/) starts from the mean and adds small trees. Each tree
+learns the errors that are left. In the last lesson we saw its weakness: with many trees it learns the noise,
+and the test loss rises again.
+
+The two libraries add four things.
+
+**1. A penalty on the leaf values (lambda).** In plain boosting a leaf answers with the mean of its errors. Here
+the leaf divides the sum of its errors by *the number of points plus lambda*. The answer becomes a little
+smaller, and much smaller for a leaf with few points. A leaf that rests on two points should not shout. This is
+the same idea as the penalty of [ridge regression](/topics/regression/ridge-lasso/).
+
+**2. A price for every question (gamma).** Every question makes a tree more complicated. So a question must be
+worth it: its <Term id="gain">gain</Term> must be at least gamma. Questions that gain less are taken away again.
+Late trees, which would only learn noise, often lose all their questions.
+
+**3. A fast search with bins.** To find the best question, plain boosting tries every gap between two values of
+every input. With a million rows that is a million places for each input. The libraries sort the values of each
+input into a few hundred <Term id="bin">bins</Term> first, and try only the borders between the bins.
+
+**4. Practical things.** Empty cells in the table are handled by the trees themselves. Training can stop by
+itself when data that is kept aside stops getting better. All the cores of the computer work at the same time.
+
+### How the two libraries grow a tree
+
+<figure>
+  <svg viewBox="0 0 540 250" role="img" aria-label="Two trees with four leaves each. The left tree is even: both nodes of the second row ask a question. The right tree is uneven: it always splits only one leaf, so it grows deep on one side." style="max-width: 36rem; width: 100%; height: auto;">
+    <g stroke="var(--muted)" stroke-width="2">
+      <line x1="130" y1="50" x2="70" y2="110" /><line x1="130" y1="50" x2="190" y2="110" />
+      <line x1="70" y1="110" x2="40" y2="170" /><line x1="70" y1="110" x2="100" y2="170" />
+      <line x1="190" y1="110" x2="160" y2="170" /><line x1="190" y1="110" x2="220" y2="170" />
+      <line x1="400" y1="50" x2="340" y2="110" /><line x1="400" y1="50" x2="460" y2="110" />
+      <line x1="460" y1="110" x2="430" y2="160" /><line x1="460" y1="110" x2="490" y2="160" />
+      <line x1="490" y1="160" x2="465" y2="210" /><line x1="490" y1="160" x2="515" y2="210" />
+    </g>
+    <g fill="var(--surface-strong)" stroke="var(--text)" stroke-width="2">
+      <rect x="116" y="36" width="28" height="28" rx="4" /><rect x="56" y="96" width="28" height="28" rx="4" /><rect x="176" y="96" width="28" height="28" rx="4" />
+      <rect x="386" y="36" width="28" height="28" rx="4" /><rect x="446" y="96" width="28" height="28" rx="4" /><rect x="476" y="146" width="28" height="28" rx="4" />
+    </g>
+    <g fill="var(--muted)">
+      <circle cx="40" cy="170" r="11" /><circle cx="100" cy="170" r="11" /><circle cx="160" cy="170" r="11" /><circle cx="220" cy="170" r="11" />
+      <circle cx="340" cy="110" r="11" /><circle cx="430" cy="160" r="11" /><circle cx="465" cy="210" r="11" /><circle cx="515" cy="210" r="11" />
+    </g>
+    <text x="130" y="20" text-anchor="middle" font-size="14" fill="var(--text)">level by level</text>
+    <text x="400" y="20" text-anchor="middle" font-size="14" fill="var(--text)">leaf by leaf</text>
+    <text x="130" y="240" text-anchor="middle" font-size="13" fill="var(--muted)">XGBoost (by default)</text>
+    <text x="400" y="240" text-anchor="middle" font-size="13" fill="var(--muted)">LightGBM</text>
+  </svg>
+  <figcaption>Squares are questions, circles are leaves. Both trees have four leaves.</figcaption>
+</figure>
+
+- **Level by level.** XGBoost, by default, asks questions row by row until the chosen depth is reached. The tree
+  is even. You set its size with the **depth**.
+- **Leaf by leaf.** LightGBM always splits the one leaf where a question gains the most. The tree can grow deep
+  on one side. You set its size with the **number of leaves**.
+
+Leaf-by-leaf trees reach a low loss with fewer questions, but on small data they overfit more easily.
+
+## Play with it
+
+This is the playground of the last lesson with the two new settings. The thin line in the last graph is the
+test loss of plain gradient boosting, to compare with.
+
+<XgbPlayground client:visible />
+
+### Try this
+
+1. **Plain boosting.** Set **Lambda** to 0. Both settings are now off. The test loss after 100 trees is 26.1,
+   although it was 20 after 7 trees. The 100 trees have 661 leaves together. The model has learned the training
+   points by heart: the training loss is 0.
+2. **A little lambda.** Set **Lambda** to 1, the default of XGBoost. Not much changes: 25.9.
+3. **More lambda.** Set **Lambda** to 10 and then to 20. The test loss after 100 trees falls to 23.2 and to 21.8.
+   Every leaf value is smaller, so every tree moves the model less. The number of leaves hardly changes: lambda
+   does not remove questions.
+4. **Gamma.** Press **Reset** and set **Gamma** to 10. Now the trees have only 132 leaves together, and 89 of
+   the 100 trees ask no question at all. The test loss ends at 21.3 and no longer rises: the two test curves in
+   the last graph move apart.
+5. **Watch it happen.** Press **First** and step through the first 15 trees. The early trees still ask
+   questions. Then the errors are small, no question gains 10 any more, and the model stops changing.
+6. **Too much gamma.** Set **Gamma** to 100. Now almost no question is worth its price. The training loss stays
+   at 13.1 and the test loss at 30.6: the model is too simple.
+7. **Depth.** Press **Reset** and set the **Depth** to 1 and then to 4. With stumps the 100 trees have 200
+   leaves and the test loss ends at 22.1. With a depth of 4 there are 947 leaves, and the test loss ends at
+   26.1.
+
+### The search with bins
+
+<BinsPlayground client:visible />
+
+- With **8 bins** only 7 places are tried instead of 29. The best of them, $x \le 2.07$, has a gain of 2120. The
+  exact search finds $x \le 2.21$ with a gain of 2270. That is close, for a quarter of the work.
+- With **2 bins** there is one place only, the middle of the points.
+- With **30 bins**, as many as there are points, every gap is tried: the search with bins is the exact search.
+- On 30 points the saving is small. On a million rows, 255 bins mean 254 places instead of up to a million, for
+  every input and every question. The loss of quality is usually tiny, because a good question is still good
+  when it is moved a little.
+
+## How it works, step by step
+
+1. **Sort every input into bins**, once, before the first tree.
+2. **Start** from one value for all the rows, for example the mean.
+3. **Calculate the errors** of the model so far.
+4. **Grow a tree on the errors.** For each possible question, calculate the gain with lambda. Try only the
+   borders of the bins.
+5. **Take away questions** that gain less than gamma.
+6. **Give every leaf its value:** the sum of its errors divided by (count + lambda).
+7. **Add a share** of the tree to the model (the learning rate).
+8. **Check the kept-aside data.** If its loss has not improved for some rounds, stop. Else go back to step 3.
+
+## The math, one step at a time
+
+The formulas here are for the squared error. $r_i$ is the error (residual) of point $i$: its answer minus the
+prediction so far.
+
+### 1. The value of a leaf
+
+$$
+w = \frac{\sum r_i}{n + \lambda}
+$$
+
+<div class="in-words">
+
+**In words:** add up the errors of the points in the leaf. Divide by the number of points plus lambda.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $w$ | the value of the leaf: what the tree answers for a point that lands there |
+| $\sum r_i$ | the sum of the errors of the points in the leaf |
+| $n$ | the number of points in the leaf |
+| $\lambda$ (lambda) | the penalty. With $\lambda = 0$ the value is the plain mean. |
+
+</div>
+
+**With numbers.** A leaf holds two points with the errors $-5$ and $-3$. Their sum is $-8$.
+
+- With $\lambda = 0$: $-8 \div 2 = -4$, the mean.
+- With $\lambda = 2$: $-8 \div (2 + 2) = -2$.
+
+A leaf with 200 points hardly feels $\lambda = 2$: it divides by 202 instead of 200. A leaf with 2 points is cut
+in half. So lambda quiets the leaves that rest on little data.
+
+### 2. The gain of a question
+
+First a score for a group of points:
+
+$$
+\text{score} = \frac{\left(\sum r_i\right)^2}{n + \lambda}
+$$
+
+A question cuts a group into a left part and a right part.
+
+$$
+\text{gain} = \text{score}_{\text{left}} + \text{score}_{\text{right}} - \text{score}_{\text{all}}
+$$
+
+<div class="in-words">
+
+**In words:** the score of the left part plus the score of the right part, minus the score of the group before
+it was cut. A big gain means that the question separates positive errors from negative errors well.
+
+</div>
+
+**With numbers.** Four points have the errors $-5$, $-3$, $3$ and $5$. A question puts the first two on the left
+and the last two on the right.
+
+- Left: the sum is $-8$, so the score is $64 \div 2 = 32$.
+- Right: the sum is $8$, so the score is $64 \div 2 = 32$.
+- All: the sum is $0$, so the score is $0$.
+- Gain: $32 + 32 - 0 = 64$.
+
+With $\lambda = 2$ the two scores are $64 \div 4 = 16$ each, and the gain is 32. Lambda makes every gain
+smaller, too.
+
+### 3. The price of a question
+
+$$
+\text{keep the question only if} \quad \text{gain} \ge \gamma
+$$
+
+<div class="in-words">
+
+**In words:** a question whose gain is smaller than gamma is taken away again.
+
+</div>
+
+In the example the gain is 64. With $\gamma = 60$ the question stays. With $\gamma = 70$ it is removed, and the
+four points stay in one leaf. We checked exactly this with XGBoost itself.
+
+Many books write the gain with a factor $\tfrac{1}{2}$ in front. XGBoost compares the number without the half to
+gamma, so this page does the same.
+
+### 4. Two notes
+
+- **Other losses.** For the squared error, every point counts as 1 in the formulas, which gives the $n$. For
+  other losses, such as the log loss for groups, each point counts with the curvature of its loss instead: how
+  fast the slope changes there. This lets the libraries choose a good step size for any loss.
+- **Missing values.** For every question the tree tries both ways: all the rows with an empty cell go left, or
+  they all go right. It keeps the way with the bigger gain.
+
+## Settings that matter
+
+The two libraries often use different names for the same thing.
+
+<div class="table-scroll">
+
+| What it does | XGBoost | LightGBM | Too small | Too big |
+| --- | --- | --- | --- | --- |
+| Number of trees | `n_estimators` | `n_estimators` | Underfitting. | Overfitting, unless early stopping is on. |
+| Share of every tree | `learning_rate` | `learning_rate` | Very many trees are needed. | Rough steps, worse model. |
+| Size of a tree | `max_depth` (default 6) | `num_leaves` (default 31) | Trees too simple. | Each tree overfits. |
+| Penalty on leaf values. [Try the slider](#lambda-slider). | `reg_lambda` (default 1) | `reg_lambda` (default 0) | No brake. | Every step is tiny. |
+| Price of a question. [Try the slider](#gamma-slider). | `gamma` | `min_split_gain` | No brake. | No questions are left. |
+| Fewest rows in a leaf | `min_child_weight` (default 1) | `min_child_samples` (default 20) | Leaves for single odd rows. | On small data, no question is possible. |
+| Share of the rows that each tree sees | `subsample` | `subsample` with `subsample_freq` | Each tree sees too little. | 1 means all rows: no randomness. |
+| Share of the inputs that each tree sees | `colsample_bytree` | `colsample_bytree` | Each tree sees too little. | 1 means all inputs. |
+| Number of bins. [Try the slider](#bins-slider). | `max_bin` (default 256) | `max_bin` (default 255) | Good questions are missed. | Slower. |
+| Stop when the kept-aside data stops improving | `early_stopping_rounds` | `early_stopping(...)` in `callbacks` | Stops too soon, by chance. | Trains longer than needed. |
+
+</div>
+
+The two rows about a "share" are the tricks of the [random forest](/topics/trees/random-forest/), used inside
+boosting: every tree sees a random part of the rows and of the inputs.
+
+## Code from scratch
+
+This page has no from-scratch code. Boosting itself was written by hand in the
+[last lesson](/topics/trees/gradient-boosting/). The two formulas that the libraries add are in the math part
+above, and the playground uses them. The playground was checked against XGBoost: with the same settings it gives
+the same numbers.
+
+## Code with a library: XGBoost
+
+<CodeBlock code={xgboostCode} output={xgboostOutput} title="library_xgboost.py" />
+
+**Reading the code**
+
+- `XGBRegressor` is used like a scikit-learn model: `fit`, then `predict`. For groups there is `XGBClassifier`.
+- `reg_lambda` is lambda and `gamma` is gamma.
+- `tree_method="exact"` tries every gap, as the playground does. Without it, XGBoost searches with bins.
+- `early_stopping_rounds=10` with `eval_set` is early stopping: training ends when the loss on `x_valid` has
+  not improved for 10 rounds. `best_iteration` counts from 0, so the number of trees is one more.
+
+**Reading the output**
+
+- The table has the numbers of the playground. Without the two settings the test loss is 26.08, with 661
+  leaves.
+- A bigger lambda lowers the test loss, to 21.85 with a lambda of 20. The number of leaves stays about the same.
+- A gamma of 10 leaves 132 leaves and a test loss of 21.29. A gamma of 100 is too much: 30.57.
+- With bins, the model on these 30 points is a little different (23.85 against 21.29). On so little data the
+  place of a question matters. On big data the difference is tiny.
+- With early stopping we asked for 500 trees, and the best model has 24.
+
+## Code with a library: LightGBM
+
+This example uses a bigger table: 3,000 rows and 10 inputs. Only the first 5 inputs matter.
+
+<CodeBlock code={lightgbmCode} output={lightgbmOutput} title="library_lightgbm.py" />
+
+**Reading the code**
+
+- `LGBMRegressor` also works like a scikit-learn model. For groups there is `LGBMClassifier`.
+- `num_leaves` sets the size of a tree, because LightGBM grows its trees leaf by leaf.
+- `min_child_samples=20` is the default: every leaf needs at least 20 rows. On a tiny data set, such as the 30
+  points of the playground, LightGBM could then ask no question at all. For small data, make this number
+  smaller.
+- `eval_X`, `eval_y` and the `early_stopping(50)` callback switch on early stopping.
+
+**Reading the output**
+
+- Always guessing the mean is wrong by about 5.26. LightGBM is wrong by about 1.24. The noise in this data is 1,
+  so no model can do much better than 1.
+- Small trees with 4 leaves need 784 rounds and give the best result, 1.18. Bigger trees need fewer rounds but
+  are a little worse here.
+- The trees asked about 450 to 600 questions about each of the first five inputs, and only about 200 about each
+  of the five noise inputs. The model has found out by itself which inputs matter.
+- With one cell in ten missing, nothing breaks. The error is higher, 2.17, because information is really lost.
+
+## All the tree models on one table
+
+One last experiment for this section: every model we have met, on a table with two groups, 20 inputs and some
+wrong labels.
+
+<CodeBlock code={compareCode} output={compareOutput} title="compare.py" />
+
+**Reading the output**
+
+- **One tree** is right for every training row and for only 79.6% of the test rows. It overfits.
+- **Every ensemble is clearly better** than one tree: between 83.9% and 90.0%.
+- **LightGBM, the random forest, scikit-learn's boosting with bins and XGBoost** are all within one percentage
+  point of each other. With other data or other settings the order changes.
+- Several models are right for 100% of the training rows and still differ on the test rows. The training score
+  says nothing here.
+
+So there is no single winner. On tables of data, a random forest is a strong start that needs little tuning.
+Boosting with XGBoost or LightGBM often gains a little more when you tune it with care.
+
+## Which one should I use?
+
+<div class="table-scroll">
+
+| Situation | A good choice |
+| --- | --- |
+| A first strong model with almost no tuning | Random forest |
+| A big table, and training time matters | LightGBM |
+| A middle-sized table, and you want a model that is hard to get wrong | XGBoost |
+| Only scikit-learn is installed | `HistGradientBoostingRegressor` or `HistGradientBoostingClassifier`: the same ideas, with bins |
+| A few hundred rows or fewer | A simpler model, or a forest. Boosting libraries bring little here. |
+| Pictures, sound or text | Neural networks, not trees |
+
+</div>
+
+## Common mistakes and when it fails
+
+- **Default settings on tiny data.** LightGBM wants 20 rows in every leaf by default. On 30 rows it cannot ask a
+  question, and it predicts the mean for everything.
+- **No early stopping.** A fixed, large number of trees overfits. Keep data aside and let the library stop.
+- **Stopping on the test data.** The data that decides when to stop is no longer a fair test. Use three parts:
+  training, validation (to stop), and test (to judge at the end).
+- **Tuning everything at once.** Start with the learning rate and early stopping, then the size of the trees,
+  then lambda, gamma and the sampling.
+- **Comparing gamma between projects.** The gain depends on the size of the answers and on the number of rows. A
+  good gamma for one data set means nothing for another.
+- **Expecting a win on every kind of data.** These libraries are for tables. For very small tables a simple
+  model is often as good, and it is easier to explain.

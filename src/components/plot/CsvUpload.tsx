@@ -101,10 +101,17 @@ type Props = {
   onData(data: CsvData): void;
   /** called when the file is removed or turns out to be unusable */
   onClear(): void;
+  /** the names shown for the two columns; by default an input and an answer */
+  labels?: [string, string];
+  /** which columns the file needs, in one sentence */
+  note?: string;
 };
 
-/** Lets a learner load their own CSV file and pick the input and answer columns (for predicting a number). */
-export function CsvUpload({ onData, onClear }: Props) {
+const XY_LABELS: [string, string] = ['Input (x)', 'Answer (y)'];
+const XY_NOTE = 'The file needs a column of numbers for the input and a column of numbers for the answer.';
+
+/** Lets a learner load their own CSV file and pick two number columns: an input and an answer, or two inputs. */
+export function CsvUpload({ onData, onClear, labels = XY_LABELS, note = XY_NOTE }: Props) {
   const id = useId();
   const [xName, setXName] = useState('');
   const [yName, setYName] = useState('');
@@ -128,9 +135,9 @@ export function CsvUpload({ onData, onClear }: Props) {
   const pickY = (name: string) => file.table && use(file.table, name === xName ? yName : xName, name);
 
   return (
-    <UploadFrame file={file} note="The file needs a column of numbers for the input and a column of numbers for the answer.">
-      <ColumnPicker id={`${id}-x`} label="Input (x)" value={xName} names={numberColumns} onPick={pickX} />
-      <ColumnPicker id={`${id}-y`} label="Answer (y)" value={yName} names={numberColumns} onPick={pickY} />
+    <UploadFrame file={file} note={note}>
+      <ColumnPicker id={`${id}-x`} label={labels[0]} value={xName} names={numberColumns} onPick={pickX} />
+      <ColumnPicker id={`${id}-y`} label={labels[1]} value={yName} names={numberColumns} onPick={pickY} />
     </UploadFrame>
   );
 }

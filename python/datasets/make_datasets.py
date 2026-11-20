@@ -96,6 +96,52 @@ def classes():
     }
 
 
+def clusters():
+    """Two-input datasets WITHOUT labels, for the unsupervised lessons.
+
+    "truth" says which group each point was made from (-1 = a planted outlier). It is never shown to a model;
+    tests and pictures use it to judge the result.
+    """
+    from sklearn.datasets import make_blobs, make_circles, make_moons
+
+    def rows(X, truth):
+        return {
+            "points": [{"x": round(float(a), 3), "y": round(float(b), 3)} for a, b in _rescale(X)],
+            "truth": [int(t) for t in truth],
+        }
+
+    blobs_X, blobs_t = make_blobs(n_samples=90, centers=[[-4, -2], [4, -2], [0, 4]], cluster_std=1.0, random_state=11)
+
+    rng = np.random.default_rng(12)                       # one small tight group, one middle group, one wide loose group
+    uneven_X = np.vstack([
+        rng.normal([-3.5, 2.5], 0.35, size=(40, 2)),
+        rng.normal([-2.5, -3.0], 0.8, size=(30, 2)),
+        rng.normal([3.0, 0.0], 1.9, size=(40, 2)),
+    ])
+    uneven_t = np.repeat([0, 1, 2], [40, 30, 40])
+
+    moons_X, moons_t = make_moons(n_samples=100, noise=0.06, random_state=13)
+    rings_X, rings_t = make_circles(n_samples=100, noise=0.05, factor=0.4, random_state=14)
+
+    round_X, stretched_t = make_blobs(n_samples=90, centers=[[-3, 3], [0, 0], [3, -3]], cluster_std=1.0, random_state=15)
+    stretched_X = round_X @ np.array([[1.6, 1.2], [-0.3, 0.35]])     # pull the round groups into long tilted shapes
+
+    rng = np.random.default_rng(16)                       # two groups and eight points that belong to neither
+    groups_X, groups_t = make_blobs(n_samples=72, centers=[[-3, -1], [3, 1.5]], cluster_std=0.9, random_state=16)
+    strange = np.array([[-6.5, 5.5], [6.5, -5.0], [0.0, 6.0], [0.2, -6.0], [-7.0, -5.5], [7.0, 6.0], [0.0, 0.3], [-6.8, 1.0]])
+    outliers_X = np.vstack([groups_X, strange])
+    outliers_t = np.concatenate([groups_t, -np.ones(len(strange), dtype=int)])
+
+    return {
+        "blobs": {"label": "Three round groups", **rows(blobs_X, blobs_t)},
+        "uneven": {"label": "Tight and loose groups", **rows(uneven_X, uneven_t)},
+        "moons": {"label": "Two half moons", **rows(moons_X, moons_t)},
+        "rings": {"label": "A ring around a centre", **rows(rings_X, rings_t)},
+        "stretched": {"label": "Three long tilted groups", **rows(stretched_X, stretched_t)},
+        "withOutliers": {"label": "Two groups and some strange points", **rows(outliers_X, outliers_t)},
+    }
+
+
 def write(name: str, data) -> None:
     path = OUT_DIR / name
     path.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
@@ -109,5 +155,6 @@ if __name__ == "__main__":
     write("scores.json", scores())
     write("age-salary.json", age_salary())
     write("classes.json", classes())
+    write("clusters.json", clusters())
     write("braking.json", braking())
     write("pass-fail.json", pass_fail())

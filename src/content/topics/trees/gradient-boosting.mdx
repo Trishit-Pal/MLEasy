@@ -1,0 +1,380 @@
+---
+title: Gradient boosting
+oneLine: Start with a rough guess. Then add many small trees, where each tree learns the errors that are still left.
+readFirst:
+  - trees/decision-tree
+  - trees/adaboost
+  - optimization/gradient-descent
+  - core/overfitting-underfitting
+summary:
+  useWhen:
+    - You have a table of data and want one of the most accurate models for it.
+    - The pattern is not a straight line, and the inputs work together in ways you do not know.
+    - You have time to tune a few settings and can keep some data aside to decide when to stop.
+  strengths:
+    - Often the most accurate method for tables of data.
+    - Works for numbers and for groups, and with any loss that has a slope.
+    - Needs no scaling of the inputs, like every tree model.
+  weaknesses:
+    - More settings to tune than a random forest, and the settings depend on each other.
+    - With too many trees it overfits. You must watch the test loss.
+    - The trees are built one after the other, so training cannot be split up as easily as for a forest.
+  keySettings:
+    - name: Learning rate
+      note: The share of every tree that is added. A small share needs more trees, but usually gives a better model.
+    - name: Number of trees
+      note: Too few underfit, too many overfit. Choose it with test data or with early stopping.
+    - name: Depth of each tree
+      note: Small trees, of depth 1 to 5, are usual. Deeper trees learn the noise faster.
+quiz:
+  - q: What does each new tree in gradient boosting learn?
+    options:
+      - The answers themselves, on a new random sample.
+      - The errors that the model so far still makes.
+      - The weights of the points.
+      - The mean of the answers.
+    answer: 1
+    why: Each tree is fitted to the residuals, the answers minus the predictions so far. Adding it makes these errors smaller.
+  - q: The answers are 2, 4, 10 and 12. What is the prediction for every point before the first tree?
+    options:
+      - "0"
+      - "7"
+      - "12"
+      - "28"
+    answer: 1
+    why: The model starts from the mean of the answers. (2 + 4 + 10 + 12) ÷ 4 = 7.
+  - q: The prediction for a point is 7 and the new tree answers −4 for it. The learning rate is 0.5. What is the new prediction?
+    options:
+      - "3"
+      - "5"
+      - "9"
+      - "11"
+    answer: 1
+    why: Only a share of the tree is added. 7 + 0.5 × (−4) = 5.
+  - q: You make the learning rate ten times smaller. What should you do with the number of trees?
+    options:
+      - Use fewer trees.
+      - Use more trees. Every tree now moves the model less.
+      - Nothing. The two settings have nothing to do with each other.
+      - Set it to 1.
+    answer: 1
+    why: Small steps need more steps. A small learning rate with many trees is slower, but it usually gives a better model.
+  - q: The training loss keeps falling, but the test loss has been rising for the last 60 trees. What is happening?
+    options:
+      - The model is underfitting.
+      - The model is overfitting. The new trees learn the noise of the training points.
+      - The learning rate is too small.
+      - Nothing. This is always fine.
+    answer: 1
+    why: A falling training loss with a rising test loss is the sign of overfitting. Stop at the number of trees where the test loss was lowest.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - scikit-learn 1.8.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { BoostingPlayground, BoostedSurfacePlayground } from '../../../playgrounds/BoostingPlayground';
+import scratchCode from '../../../../python/gradient-boosting/scratch.py?raw';
+import scratchOutput from '../../../../python/gradient-boosting/scratch.out.txt?raw';
+import libraryCode from '../../../../python/gradient-boosting/library.py?raw';
+import libraryOutput from '../../../../python/gradient-boosting/library.out.txt?raw';
+
+## In one line
+
+Gradient boosting starts with a rough guess and then adds many small trees. Each tree learns the errors that the
+model still makes.
+
+**An everyday example.** A golfer hits the ball towards the hole. The first shot is long and rough. The ball
+stops 20 metres short. The second shot only has to cover those 20 metres. It stops 3 metres too far. The third
+shot covers the 3 metres. Each shot aims at **what is still missing**, and each one is smaller than the one
+before.
+
+## The idea
+
+[AdaBoost](/topics/trees/adaboost/) repaired mistakes by making wrong points heavier. Gradient
+boosting does it in a more direct way: it looks at **how far off** every prediction is, and lets the next tree
+learn exactly that.
+
+1. **Start simple.** Predict the mean of all the answers, for every point.
+2. **Look at the errors.** For every training point, calculate *answer minus prediction*. This difference is
+   called the <Term id="residual">residual</Term>. It says how much is still missing, and in which direction.
+3. **Let a small tree learn the errors.** The tree does not predict the answer. It predicts the residual: "in
+   this region the model is about 8 too low, in that region about 5 too high".
+4. **Add a small share of the tree to the model.** Not the whole tree: only a share, for example a tenth. This
+   share is the <Term id="learning-rate">learning rate</Term>.
+5. **Repeat.** The errors are now a little smaller. The next tree learns the new errors.
+
+The final model is the start value plus a share of every tree.
+
+**Why only a share?** A tree that is added in full repairs the errors of the training points at once, with all
+their noise. Small careful steps, with many trees, find the real pattern better. It is the same reason as in
+gradient descent: small steps are slower but safer.
+
+**Why "gradient"?** The residual is the direction in which the prediction must move to make the loss smaller.
+That is what a gradient tells us too. Each tree is one step of gradient descent, but the step is taken by adding a
+tree. The math part shows this.
+
+This method is called <Term id="gradient-boosting">gradient boosting</Term>.
+
+## Play with it
+
+The circles are training points. The squares are test points, which the model never learns from. Press
+**First** and step through the trees.
+
+<BoostingPlayground client:visible />
+
+### Try this
+
+1. **The start.** Press **First**. The model is a flat line at 19.1, the mean of the training answers. The second
+   graph shows the errors: points on the left are far above the zero line, points on the right far below.
+2. **Tree 1.** Press **Next**. The second graph now shows the first small tree, fitted to the errors. It says
+   "about 7 to 12 too low on the left, about 10 too high on the right". A tenth of it is added, so the model
+   line moves only a little. The training loss falls from 100 to 83.
+3. **Go on.** Step to 5, 10 and 20 trees. The model bends more and more into the wavy shape. In the second
+   graph the errors move closer to the zero line.
+4. **Play.** Press **Play** and watch the whole run.
+5. **The loss curves.** Look at the last graph. The training loss falls all the time, down to 0.2. The test loss
+   falls to 20.5 at 40 trees. Then it **rises** again, to 23 at 100 trees. After 40 trees the new trees learn
+   only the noise of the training points.
+6. **A big learning rate.** Set the **Learning rate** to 1. Each tree is added in full. The test loss is best
+   after only 2 trees, at 25.8, and never gets as low as before. The model line has many sharp jumps.
+7. **A tiny learning rate.** Set it to 0.01. After 100 trees the test loss is still 31.3, and the page says it
+   is still falling. The steps are so small that 100 trees are not enough.
+8. **In between.** Set the learning rate to 0.05. The best number of trees is now 83, and the test loss there is
+   20.4: a little better than with 0.1, but it needs twice the trees.
+9. **Deeper trees.** Press **Reset** and set the **Depth** to 4. The best point comes earlier, at 16 trees, and
+   the test loss afterwards rises to 26. Bigger trees learn the noise faster.
+10. **An outlier.** Press **Reset**. Click high above the points, near the top of the graph. Step through the
+    trees: the model grows a spike to reach that single point.
+
+### Two inputs: staircases added up
+
+With two inputs, each small tree is a staircase over the floor. Their sum is a surface with finer and finer
+steps.
+
+<BoostedSurfacePlayground client:visible />
+
+- With **0 trees** the surface is flat: the mean.
+- With **1 tree** it has at most four flat boxes, and they are low, because only a share of the tree is added.
+- With **5, 20 and 50 trees** the steps get finer and the surface follows the dots more closely. The loss falls
+  from 784000 to 81600, to 19500 and to 2600.
+
+## How it works, step by step
+
+1. **Start:** set the prediction for every point to the mean of the answers.
+2. **Calculate the residuals:** answer minus prediction, for every training point.
+3. **Fit a small tree** to the residuals.
+4. **Update the predictions:** add the learning rate times the answer of the tree.
+5. **Repeat** steps 2 to 4 for the chosen number of trees.
+6. **Predict** for a new example: the start value plus the learning rate times the answer of every tree.
+
+## The math, one step at a time
+
+### 1. The model is a sum
+
+$$
+F_M(x) = F_0 + \eta \, h_1(x) + \eta \, h_2(x) + \dots + \eta \, h_M(x)
+$$
+
+<div class="in-words">
+
+**In words:** the prediction is the start value, plus a share of the answer of the first tree, plus a share of
+the answer of the second tree, and so on.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $F_M(x)$ | the prediction for the input $x$ after $M$ trees |
+| $F_0$ | the start value: the mean of the answers |
+| $h_m(x)$ | the answer of tree number $m$ |
+| $\eta$ (eta) | the learning rate, a number between 0 and 1 |
+| $M$ | the number of trees |
+
+</div>
+
+### 2. The residual
+
+$$
+r_i = y_i - F(x_i)
+$$
+
+<div class="in-words">
+
+**In words:** the residual of a point is its real answer minus the prediction of the model so far.
+
+</div>
+
+A positive residual means the prediction is too low. A negative one means it is too high.
+
+### 3. One round
+
+$$
+F_m(x) = F_{m-1}(x) + \eta \, h_m(x)
+$$
+
+<div class="in-words">
+
+**In words:** the new model is the old model plus a share of the new tree. The new tree $h_m$ was fitted to the
+residuals of the old model.
+
+</div>
+
+### 4. Two rounds by hand
+
+Four points. The learning rate is 0.5, and every tree is a stump (one question).
+
+<div class="table-scroll">
+
+| $x$ | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- |
+| Answer $y$ | 2 | 4 | 10 | 12 |
+
+</div>
+
+**Start.** The mean is $(2 + 4 + 10 + 12) \div 4 = 7$. Every prediction is 7.
+
+**Round 1.**
+
+- Residuals: $2 - 7 = -5$, $4 - 7 = -3$, $10 - 7 = 3$, $12 - 7 = 5$.
+- The stump asks "$x \le 2.5$?". On the yes side it answers with the mean of $-5$ and $-3$, which is $-4$. On
+  the no side with the mean of 3 and 5, which is $+4$.
+- Add half of it: $7 + 0.5 \times (-4) = 5$ for the first two points, and $7 + 0.5 \times 4 = 9$ for the last
+  two.
+
+**Round 2.**
+
+- Residuals: $2 - 5 = -3$, $4 - 5 = -1$, $10 - 9 = 1$, $12 - 9 = 3$. They are smaller than before.
+- The stump asks the same question and answers $-2$ and $+2$.
+- Add half of it: $5 - 1 = 4$ and $9 + 1 = 10$.
+
+<div class="table-scroll">
+
+| | Predictions | Loss (mean squared error) |
+| --- | --- | --- |
+| Start | 7, 7, 7, 7 | $(25 + 9 + 9 + 25) \div 4 = 17$ |
+| After tree 1 | 5, 5, 9, 9 | $(9 + 1 + 1 + 9) \div 4 = 5$ |
+| After tree 2 | 4, 4, 10, 10 | $(4 + 0 + 0 + 4) \div 4 = 2$ |
+
+</div>
+
+A stump can only give one value on each side, so a loss of 1 is the best this question can reach (predictions
+3, 3, 11, 11). The model moves towards it in steps that get smaller: 17, 5, 2, and so on.
+
+### 5. Why the residual is a gradient
+
+Take the squared error of one point, with a half in front to keep the result tidy:
+
+$$
+L = \tfrac{1}{2}\,\bigl(y - F\bigr)^2
+$$
+
+Its slope with respect to the prediction $F$ is
+
+$$
+\frac{\partial L}{\partial F} = -(y - F) = -r
+$$
+
+<div class="in-words">
+
+**In words:** the slope of the loss, seen from the prediction, is minus the residual. So the residual points
+exactly downhill.
+
+</div>
+
+[Gradient descent](/topics/optimization/gradient-descent/) says: move against the slope, by a small step. Here
+that means: move every prediction in the direction of its residual, by a share $\eta$. That is what adding
+$\eta \, h_m(x)$ does. The tree is needed because we also want the step for inputs that are **not** training
+points: the tree carries the residuals over to the whole range of inputs.
+
+For other losses the recipe stays the same. Each tree is fitted to minus the slope of that loss. This is how
+gradient boosting sorts examples into groups: it uses the
+<Term id="log-loss">log loss</Term>, and the "errors" are then *real group (0 or 1) minus predicted chance*.
+
+### 6. When to stop
+
+The training loss falls with every tree. The test loss falls first and rises later. The best number of trees is
+where the test loss is lowest.
+
+<Term id="early-stopping">Early stopping</Term> does this automatically. Keep a part of the data aside. After
+every tree, measure the loss on it. If it has not improved for some rounds, for example 10, stop.
+
+## Settings that matter
+
+<div class="table-scroll">
+
+| Name | Kind | What it does | Too small | Too big |
+| --- | --- | --- | --- | --- |
+| The trees | Learned from the data | The whole model, together with the start value. | — | — |
+| Learning rate | Hyperparameter (you choose) | The share of every tree that is added. [Try the slider](#boost-rate-slider). | Very many trees are needed. | Rough jumps. The model overfits after a few trees. |
+| Number of trees | Hyperparameter (you choose) | How many rounds are run. [Try the slider](#boost-trees-slider). | The model is still too simple (underfitting). | The model learns the noise (overfitting). |
+| Depth of each tree | Hyperparameter (you choose) | How complicated one step may be. [Try the slider](#boost-depth-slider). | Stumps cannot see how two inputs work together. | Every tree overfits. |
+
+</div>
+
+The learning rate and the number of trees belong together. A common way: choose a small learning rate, such as
+0.05 or 0.1, and let early stopping find the number of trees.
+
+## Code from scratch (NumPy)
+
+The small tree was written by hand in the decision tree lesson, so it comes from scikit-learn here. Boosting
+itself is written by hand.
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the code**
+
+- `prediction` starts as the mean for every training point.
+- `residual = y_train - prediction` are the errors that are left.
+- `DecisionTreeRegressor(max_depth=2).fit(x_train, residual)` fits a small tree **to the residuals**, not to the
+  answers.
+- `prediction += learning_rate * tree.predict(x_train)` adds a tenth of the tree.
+- `predict` does the same for new inputs: the start value plus a share of each tree.
+
+**Reading the output**
+
+- These are the numbers of the playground. The training loss falls from 100.23 to 0.20.
+- The test loss falls to 20.51 at 40 trees and is 23.03 at 100 trees. The last 60 trees made the model worse on
+  new points.
+- The predictions with 40 and with 100 trees differ only a little here. On bigger and noisier data the
+  difference can be large.
+
+## Code with a library (scikit-learn)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the code**
+
+- `GradientBoostingRegressor` has the three settings of this lesson: `n_estimators` (number of trees),
+  `learning_rate` and `max_depth`.
+- `staged_predict` gives the predictions after 1, 2, 3, … trees. With it, one trained model shows the test loss
+  for every number of trees.
+- `validation_fraction=0.25, n_iter_no_change=10` switches on early stopping: a quarter of the training data is
+  kept aside, and training stops when the loss on it has not improved for 10 rounds.
+- For groups there is `GradientBoostingClassifier`, with the same settings.
+
+**Reading the output**
+
+- The losses and the best number of trees are the same as in our own code.
+- The table shows how the learning rate and the number of trees work together. With 0.01, a hundred trees are
+  not enough. With 1.0 the best is reached after 2 trees, and it is the worst best value of all. The values 0.05
+  and 0.1 give the lowest test loss.
+- With early stopping we asked for 500 trees and got 37. The model stopped by itself, close to the best number
+  we found by hand.
+
+## Common mistakes and when it fails
+
+- **Too many trees without a check.** The training loss always looks better with more trees. Decide with test
+  data or early stopping, not with the training loss.
+- **A big learning rate to save time.** It needs fewer trees, but the model is rougher and usually worse.
+- **Tuning the test data to death.** If you choose the number of trees with the test points, these points are no
+  longer a fair test. Keep a third part of the data for the final check, or use cross-validation.
+- **Outliers.** With the squared error, one far-away point has a huge residual, and tree after tree works on
+  it. Check such points, or use a loss that is less sensitive.
+- **Predicting beyond the data.** Like every tree model, it cannot follow a trend past the range of the training
+  answers.
+- **Expecting a readable model.** A hundred trees added together cannot be read like one tree.

@@ -504,6 +504,18 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Stump',
     meaning: 'A decision tree that asks only one question. It cuts the data into two parts.',
   },
+  residual: {
+    term: 'Residual',
+    meaning: 'The real answer minus the prediction, for one example. It says how much is still missing, and in which direction.',
+  },
+  'gradient-boosting': {
+    term: 'Gradient boosting',
+    meaning: 'Boosting where each new small tree learns the errors (residuals) that the model so far still makes, and a share of it is added to the model.',
+  },
+  'early-stopping': {
+    term: 'Early stopping',
+    meaning: 'Stopping the training when the loss on data that was kept aside has not improved for some rounds.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

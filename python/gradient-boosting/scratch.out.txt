@@ -1,0 +1,14 @@
+start: every prediction is the mean, 19.1
+trees   training loss   test loss
+    0          100.23       82.38
+    1           83.10       69.95
+    2           69.22       59.99
+    5           41.31       42.07
+   10           19.74       31.02
+   20            5.94       21.34
+   40            1.67       20.51
+  100            0.20       23.03
+
+the test loss is lowest with 40 trees: 20.51
+predictions for x = 1 and x = 4 with all 100 trees: [34.57  9.03]
+predictions for x = 1 and x = 4 with 40 trees      : [33.62  9.21]

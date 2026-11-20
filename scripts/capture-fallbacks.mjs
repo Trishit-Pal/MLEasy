@@ -22,6 +22,7 @@ const SHOTS = [
   { url: '/topics/classification/naive-bayes/', out: 'naive-bayes-hills.png' },
   { url: '/topics/classification/support-vector-machines/', playground: 1, out: 'svm-lift.png' },
   { url: '/topics/trees/decision-tree/', playground: 2, out: 'tree-stairs.png' },
+  { url: '/topics/trees/gradient-boosting/', playground: 1, out: 'boosting-surface.png' },
 ];
 
 mkdirSync(OUT, { recursive: true });

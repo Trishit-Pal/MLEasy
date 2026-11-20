@@ -1,0 +1,13 @@
+training loss with 100 trees: 0.20
+test loss with 100 trees    : 23.03
+best number of trees        : 40  (test loss 20.51)
+
+learning rate   best number of trees   test loss there   test loss with 100 trees
+         0.01                    100             31.26                      31.26
+         0.05                     83             20.40                      20.47
+         0.10                     40             20.51                      23.03
+         0.30                      8             21.07                      25.83
+         1.00                      2             25.75                      26.10
+
+with early stopping: asked for 500 trees, stopped after 37
+test loss of that model: 19.99

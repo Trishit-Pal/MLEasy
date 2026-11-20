@@ -28,6 +28,7 @@ const LESSONS = [
   '/topics/trees/decision-tree/',
   '/topics/trees/random-forest/',
   '/topics/trees/adaboost/',
+  '/topics/trees/gradient-boosting/',
 ];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
@@ -1116,5 +1117,61 @@ test.describe('AdaBoost lesson', () => {
     await playground.getByRole('button', { name: 'Reset', exact: true }).click();
     await expect(playground.locator('.playback-label')).toHaveText('Round 10 of 10 · the stumps so far are right for 98% of the points');
     await expect(playground.locator('.playground-message[role="status"]')).toBeHidden();
+  });
+});
+
+test.describe('gradient boosting lesson', () => {
+  const url = '/topics/trees/gradient-boosting/';
+
+  test('the trees can be stepped through: the mean first, then one small tree after the other', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const label = playground.locator('.playback-label');
+    const readout = playground.locator('.playground-readout');
+    await expect(label).toHaveText('After 100 trees of 100');
+    await expect(readout).toContainText('Training loss: 0.203 · test loss: 23');
+    await expect(readout).toContainText('The test loss is lowest with 40 trees (20.5).');
+
+    await playground.getByRole('button', { name: 'First', exact: true }).click();
+    await expect(label).toHaveText('Before the first tree: the model is the mean of the answers');
+    await expect(readout).toContainText('Training loss: 100 · test loss: 82.4');
+    await expect(playground.getByRole('heading', { name: 'The errors of the start value' })).toBeVisible();
+
+    await playground.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(label).toHaveText('After 1 tree of 100');
+    await expect(readout).toContainText('Training loss: 83.1 · test loss: 70');
+    await expect(playground.getByRole('heading', { name: 'The errors that were left before tree 1' })).toBeVisible();
+  });
+
+  test('the learning rate at both ends: too small is still falling, too big is best after two trees', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const readout = playground.locator('.playground-readout');
+    await playground.locator('#boost-rate-slider-input').fill('0.01');
+    await expect(readout).toContainText('The test loss is lowest with 100 trees (31.3). It was still falling at the last tree');
+    await playground.locator('#boost-rate-slider-input').fill('1');
+    await expect(readout).toContainText('The test loss is lowest with 2 trees (25.8).');
+    await playground.locator('#boost-depth-slider-input').fill('4');
+    await expect(playground).not.toContainText('NaN');
+  });
+
+  test('a click adds a training point and Reset takes it away again', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    await clickInGraph(page, playground, 0.5, 0.1);
+    await expect(playground.locator('.plot-point--added')).toHaveCount(1);
+    await playground.getByRole('button', { name: 'Reset', exact: true }).click();
+    await expect(playground.locator('.plot-point--added')).toHaveCount(0);
+    await expect(playground.locator('.playground-readout')).toContainText('The test loss is lowest with 40 trees (20.5).');
+  });
+
+  test('the 3D picture adds up more or fewer trees', async ({ page }) => {
+    await page.goto(url);
+    const playground = page.locator('.playground').nth(1); // a 3D graph only, so the helper that looks for a 2D graph does not fit
+    await playground.scrollIntoViewIfNeeded();
+    await playground.locator('xpath=ancestor::astro-island[not(@ssr)]').waitFor();
+    const readout = playground.locator('.playground-readout');
+    await expect(readout).toContainText('5 trees added up · loss: 81600');
+    await playground.locator('#surface-trees-slider-input').fill('0');
+    await expect(readout).toContainText('0 trees added up · loss: 784000');
+    await playground.locator('#surface-trees-slider-input').fill('50');
+    await expect(readout).toContainText('50 trees added up · loss: 2600');
   });
 });

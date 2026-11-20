@@ -1,0 +1,388 @@
+---
+title: Decision tree
+oneLine: Sort an example by asking a chain of simple yes-or-no questions about its inputs.
+readFirst:
+  - starter/what-is-ml
+  - core/overfitting-underfitting
+  - core/train-test-split
+summary:
+  useWhen:
+    - You want a model that people can read and follow by hand.
+    - The inputs are a mix of numbers with very different sizes. A tree needs no scaling.
+    - The pattern has sharp borders, such as "above this age and below that salary".
+  strengths:
+    - Easy to explain. Every answer comes with the questions that led to it.
+    - Needs no scaling, and it can follow borders that are far from a straight line.
+    - Works for groups and for numbers, and is the building block of forests and boosting.
+  weaknesses:
+    - A deep tree learns the training data by memory and overfits.
+    - Unstable - a small change in the data can give a very different tree.
+    - Its borders are made of steps, so a smooth or slanted border needs many questions.
+  keySettings:
+    - name: Depth
+      note: The most questions in a row. The main brake against overfitting.
+    - name: Fewest points in a leaf
+      note: A question is not allowed if it would leave fewer points than this on one side.
+quiz:
+  - q: What does one question of a decision tree look like?
+    options:
+      - Is a weighted sum of all the inputs above 0?
+      - Is one input at most some value? For example - is the age at most 43?
+      - Which training point is closest?
+      - What is the average of the inputs?
+    answer: 1
+    why: Each question looks at one input and compares it with one value. That is why the regions of a tree are rectangles.
+  - q: A group of points has 5 of class A and 5 of class B. What is its Gini impurity?
+    options:
+      - "0"
+      - "0.25"
+      - "0.5"
+      - "1"
+    answer: 2
+    why: Both shares are 0.5. Gini is 1 − 0.5² − 0.5² = 0.5, the highest value for two classes.
+  - q: How does the tree choose its next question?
+    options:
+      - It picks a question at random.
+      - It tries every input and every place to cut, and takes the question that makes the two sides least mixed.
+      - It always cuts in the middle of the graph.
+      - It asks the learner.
+    answer: 1
+    why: The best question is the one with the biggest gain - the biggest drop in impurity, with the two sides weighted by their size.
+  - q: A tree of depth 8 is right for 100% of the training points and for 61% of the points kept aside. A tree of depth 1 gets 86% and 72%. What does this show?
+    options:
+      - The deep tree is the better model.
+      - The deep tree has overfitted. It learned the training points, not the pattern.
+      - Trees cannot be used for this data.
+      - The points kept aside are wrong.
+    answer: 1
+    why: A model must be judged on points it has not seen. There the simple tree does better.
+  - q: Why does a decision tree not need scaled inputs?
+    options:
+      - Because it only compares one input with a value at a time. Changing the unit of an input only changes that value.
+      - Because it scales them by itself with a hidden formula.
+      - Because it ignores all the inputs.
+      - It does need scaled inputs.
+    answer: 0
+    why: The questions "is the salary at most 28,000?" and "is the salary at most 28 thousand?" split the points in exactly the same way.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - scikit-learn 1.8.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { TreePlayground, NumberTreePlayground, StairsPlayground } from '../../../playgrounds/TreePlayground';
+import scratchCode from '../../../../python/decision-tree/scratch.py?raw';
+import scratchOutput from '../../../../python/decision-tree/scratch.out.txt?raw';
+import libraryCode from '../../../../python/decision-tree/library.py?raw';
+import libraryOutput from '../../../../python/decision-tree/library.out.txt?raw';
+
+## In one line
+
+A decision tree sorts an example by asking a chain of simple questions, such as "is the age at most 43?". Each
+answer leads to the next question, until the tree gives its answer.
+
+**An everyday example.** A doctor's first check works like this. "Is the temperature above 38 degrees?" If yes:
+"Is there a cough?" If yes again: "probably the flu". Each question depends on the answer before it. A decision
+tree learns such a chain of questions from examples.
+
+## The idea
+
+Draw the questions as a picture, from top to bottom. The first question is at the top. Each answer, yes or no,
+leads down to another question or to a final answer. The picture looks like a tree that is turned upside down,
+and it has its own words.
+
+<div class="table-scroll">
+
+| Word | Meaning |
+| --- | --- |
+| <Term id="node">Node</Term> | One box of the tree: a question or a final answer. |
+| Root | The first question, at the top. |
+| <Term id="leaf">Leaf</Term> | A box at the bottom with a final answer and no further question. |
+| <Term id="tree-depth">Depth</Term> | The most questions that are asked in a row. |
+
+</div>
+
+**Every question is simple.** It looks at one input and compares it with one value: "is $x_2$ at most 4.6?".
+On the graph, such a question is a straight cut, either upright or level. So a tree cuts the graph into boxes,
+and gives one answer for each box.
+
+**How does it find good questions?** At every step it looks at the points that have arrived, and it tries every
+possible question. It keeps the question that sorts the points best: after it, the two sides should each hold
+mostly one group. Then it does the same again on each side.
+
+"Mostly one group" is measured by a number called <Term id="impurity">impurity</Term>. It is 0 when all the
+points belong to one group, and it is high when the groups are evenly mixed.
+
+**The danger.** A tree can go on asking until every training point sits in its own small box. Then it is right
+for every training point, and often wrong for new points. So we must stop it early: by limiting the depth, or by
+demanding a few points in every leaf.
+
+**Trees can also predict a number.** Then every leaf answers with the average of the training answers that
+arrive there.
+
+## Play with it
+
+### Part 1: sorting into groups
+
+The pale colours show the answer of the tree at every place. The thin lines are its questions. The drawing below
+the graph is the same tree as boxes.
+
+<TreePlayground client:visible />
+
+#### Try this
+
+1. **Read the tree.** It asks at most 3 questions in a row. It has 5 questions and 6 leaves, and it is right for
+   93% of the data points. The first question is "$x_2 \le 4.6$?". On the graph this is the level line that cuts
+   the whole graph in two.
+2. **Follow one point.** The grey cross is at (5, 5). Its way through the tree has thick borders. "$x_2 \le 4.6$?
+   No." Then "$x_1 \le 7.62$? Yes." Then "$x_2 \le 6.47$? Yes." It ends in a leaf with 11 points of group A and
+   4 of group B, so it is put in group A. Drag the cross and watch the way change.
+3. **No question at all.** Set **Most questions in a row** to 0. The tree is one leaf. It says "group A" for every
+   point, and it is right for 50%.
+4. **Grow it step by step.** Raise the depth to 1 (85% right), to 2 (92%) and to 3 (93%). Each step cuts some of
+   the boxes again.
+5. **All the way.** Set the depth to 8. The tree is right for 100% of the data points. Look at the graph: some
+   boxes are thin strips around a single point. The tree has learned these points, not the shape of the moons.
+6. **The honest test.** Look at the last graph. The thin line is for the points the tree was built from: it climbs
+   to 100%. The thick line is for points that were kept aside: it stays at 89% from depth 1 to depth 5. More
+   questions help the training points much more than new points.
+7. **Another brake.** Keep the depth at 8 and set **Fewest points in a leaf** to 10. The tree now has only 4
+   leaves. It may not make a box for a few odd points.
+8. **A ring.** Press **Reset** and pick "A ring around a centre". With one question the tree is right for 67%.
+   With a depth of 4 it has cut out a box around the inner group, and it is right for 100%.
+9. **A hard case.** Pick "Four corners". With a depth of 1, 2 or 3 the tree is right for only 63% to 68%. No
+   single question helps here, and the tree only looks one question ahead. It needs a depth of 7 to get every
+   point right.
+10. **Trees are unstable.** Press **Reset**. Drag one point of a group deep into the area of the other group. The
+    questions change, sometimes the very first one.
+
+### Part 2: predicting a number
+
+The same idea works when the answer is a number. Each leaf answers with the average of its points, so the
+prediction is a staircase.
+
+<NumberTreePlayground client:visible />
+
+#### Try this
+
+1. **Two questions in a row.** The tree has 4 leaves, so the line has 4 steps. The loss is 13.5.
+2. **One question.** Set the depth to 1. The tree asks only "$x \le 2.28$?". Left of it the answer is 30.1, and
+   right of it 12.7. The loss is 19.2.
+3. **No question.** Set the depth to 0. The answer is 20.5 everywhere: the average of all the points. The loss is
+   93.8.
+4. **Many questions.** Set the depth to 6. The staircase has 31 steps and passes close to every point. The loss
+   is 0.944. The steps now follow the scatter of the points. This is overfitting again.
+
+### Part 3: two inputs and a number, in 3D
+
+With two inputs, the questions cut the floor into boxes. Each box gets one height.
+
+<StairsPlayground client:visible />
+
+#### Try this
+
+1. **Four boxes.** The tree first asks about the age (at most 43.4?). Then it asks about the salary for younger
+   people, and about the age again for older people. Each of the 4 boxes is flat.
+2. **More boxes.** Raise the depth. The floor is cut into more and smaller boxes, and the surface follows the dots
+   more closely.
+3. **One box.** Set the depth to 0. The surface is one flat floor at the average.
+
+## How it works, step by step
+
+1. **Start** with all the training points in one box.
+2. **Try every question:** for each input, try a cut between every two neighbouring values.
+3. **Measure** how mixed the two sides would be, and keep the question with the biggest gain.
+4. **Split** the points into the "yes" side and the "no" side.
+5. **Repeat** steps 2 to 4 on each side.
+6. **Stop** a side when all its points are of one group, when the depth limit is reached, or when a cut would
+   leave too few points.
+7. **Predict:** send a new point down the tree. In its leaf, answer with the biggest group (or with the average,
+   for a number).
+
+## The math, one step at a time
+
+### 1. How mixed is a group of points? The Gini impurity
+
+$$
+G = 1 - \left(p_1^2 + p_2^2 + \dots + p_K^2\right)
+$$
+
+<div class="in-words">
+
+**In words:** take the share of each group among the points, square it, and add the squares. Gini is 1 minus this
+sum.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $K$ | The number of groups. |
+| $p_1, \dots, p_K$ | The share of each group among the points in the box. The shares add up to 1. |
+| $G$ | The Gini impurity. 0 means "only one group". For two groups the highest value is 0.5. |
+
+</div>
+
+**With numbers.**
+
+<div class="table-scroll">
+
+| Points in the box | Shares | Gini |
+| --- | --- | --- |
+| 10 of A, 0 of B | 1 and 0 | $1 - (1 + 0) = 0$ |
+| 5 of A, 5 of B | 0.5 and 0.5 | $1 - (0.25 + 0.25) = 0.5$ |
+| 6 of A, 2 of B | 0.75 and 0.25 | $1 - (0.5625 + 0.0625) = 0.375$ |
+
+</div>
+
+### 2. Another measure: entropy
+
+$$
+H = -\left(p_1 \log_2 p_1 + p_2 \log_2 p_2 + \dots + p_K \log_2 p_K\right)
+$$
+
+<div class="in-words">
+
+**In words:** for each group, multiply its share by the logarithm (to the base 2) of its share. Add these up and
+change the sign.
+
+</div>
+
+$H$ is the <Term id="entropy">entropy</Term>. It is 0 for one group only, and 1 for two groups half and half. For
+6 of A and 2 of B it is 0.811.
+
+Gini and entropy nearly always choose the same questions. Gini is a little faster to calculate, and it is the
+usual choice.
+
+### 3. How good is a question? The gain
+
+A question sends some points to the "yes" side and the rest to the "no" side.
+
+$$
+\text{gain} = G_{\text{before}} - \left( \frac{n_{\text{yes}}}{n}\, G_{\text{yes}} + \frac{n_{\text{no}}}{n}\, G_{\text{no}} \right)
+$$
+
+<div class="in-words">
+
+**In words:** the impurity before the question, minus the impurity after it. "After" is the average of the two
+sides, where a side with more points counts more.
+
+</div>
+
+$n$ is the number of points that arrive at the question. $n_{\text{yes}}$ and $n_{\text{no}}$ are the numbers on
+the two sides.
+
+**With numbers: the first question of the playground.** 60 points arrive: 30 of group A and 30 of group B. So
+$G_{\text{before}} = 0.5$. The question "$x_2 \le 4.6$?" sends 23 points to "yes" and 37 to "no".
+
+<div class="table-scroll">
+
+| Side | Points | Shares | Gini |
+| --- | --- | --- | --- |
+| Yes | 1 of A, 22 of B | 0.043 and 0.957 | $1 - (0.002 + 0.915) = 0.083$ |
+| No | 29 of A, 8 of B | 0.784 and 0.216 | $1 - (0.614 + 0.047) = 0.339$ |
+
+</div>
+
+After the question: $\dfrac{23}{60} \times 0.083 + \dfrac{37}{60} \times 0.339 = 0.032 + 0.209 = 0.241$.
+
+The gain is $0.5 - 0.241 = 0.259$. No other question has a bigger gain, so the tree asks this one first.
+
+### 4. Where can a cut be?
+
+For one input, sort the values of the points. A cut between two neighbouring values sorts the points in the same
+way wherever exactly it lies, so the tree tries only the middle between each pair. With 60 points there are at
+most 59 places to try for each input.
+
+### 5. A tree for numbers
+
+When the answer is a number, a leaf answers with the mean of its points. "Mixed" is then measured by the
+<Term id="variance">variance</Term>: the average squared distance of the answers from their mean. The gain is the
+drop in variance, calculated in the same way as above.
+
+**With numbers.** In Part 2, all 40 points together have a variance of 93.8. After the question "$x \le 2.28$?"
+the weighted variance of the two sides is 19.2. The gain is $93.8 - 19.2 = 74.6$. These two numbers are also the
+losses for depth 0 and depth 1.
+
+### 6. Why a tree is called "greedy"
+
+At each step the tree takes the question that is best **right now**. It does not look ahead to see if a weaker
+question now would allow much better questions later. This keeps the method fast. It is also the reason for the
+slow start on "Four corners", where no single question helps.
+
+## Settings that matter
+
+A tree has no weights. What it learns are its questions.
+
+<div class="table-scroll">
+
+| Name | Kind | What it does | Too small | Too big |
+| --- | --- | --- | --- | --- |
+| The questions and the answers in the leaves | Learned from the data | The whole model. | — | — |
+| Depth | Hyperparameter (you choose) | The most questions in a row. [Try the slider](#depth-slider). | Too few boxes to follow the pattern (underfitting). | A box for every odd point (overfitting). |
+| Fewest points in a leaf | Hyperparameter (you choose) | Forbids questions that cut off very few points. [Try the slider](#leaf-slider). | No brake at all. | The tree cannot ask any question. |
+| Measure of "mixed" | Hyperparameter (you choose) | Gini or entropy. | — | — |
+
+</div>
+
+## Code from scratch (NumPy)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the code**
+
+- `gini` is the formula from the math part. `np.bincount` counts the points of each group.
+- `best_question` tries every input and every middle between two neighbouring values. For each it calculates the
+  gain, and it keeps the best.
+- `build_tree` calls itself for the "yes" side and for the "no" side. A function that calls itself is called
+  recursive. It stops when the depth limit is reached or the points are all of one group. Then it makes a leaf.
+- The tree is stored as nested dictionaries: a question holds two smaller trees, `"yes"` and `"no"`.
+- `predict` walks down from the top until it reaches a leaf.
+
+**Reading the output**
+
+- The first question is "is x2 at most 4.60?", with a gain of 0.259. This is the calculation from the math part.
+- On the "yes" side the tree asks one more question (gain 0.006). Both of its answers are "group 1". This
+  question changes no answer. It only makes the leaves a little less mixed.
+- With no question the tree is right for 30 of 60 points. With depth 2 it is right for 55, and with depth 8 for
+  all 60.
+
+## Code with a library (scikit-learn)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the code**
+
+- `DecisionTreeClassifier(max_depth=2)` makes the tree. `random_state=0` fixes its choice when two questions are
+  exactly equally good.
+- `export_text` prints the tree. `feature_importances_` tells how much each input helped: the gains of its
+  questions, added up and scaled so that they sum to 1.
+- `train_test_split` keeps 30% of the points aside, for the honest test.
+- `min_samples_leaf=5` is the setting "fewest points in a leaf".
+- `DecisionTreeRegressor` is the tree for numbers.
+
+**Reading the output**
+
+- The printed tree asks the same questions as our own code: x2 at 4.60, then x2 at 3.50 and x1 at 7.62.
+- The second input was used much more than the first: 0.74 against 0.26.
+- The accuracies on the training points (0.850, 0.917, 0.933, 1.000) are the same as in the from-scratch output.
+- The honest test tells another story. With depth 8 the tree is right for all the known points, but for only
+  0.611 of the points kept aside. With depth 1 it is right for 0.722. The deepest tree is the worst on new points.
+- The tree for numbers asks "x at most 2.28?" first. Its four leaves answer with 25.97, 30.87, 17.19 and 11.00:
+  the four steps of Part 2.
+
+## Common mistakes and when it fails
+
+- **Letting the tree grow without a limit.** It will reach 100% on the training data and do badly on new data.
+  Always limit the depth or the size of the leaves, and choose the limit with points kept aside.
+- **Trusting one tree too much.** Move a few points and the tree can look very different. Its questions are not
+  facts about the world. The next lessons fix this by using many trees together.
+- **Expecting a smooth border.** A tree can only cut upright and level. A slanted border becomes a staircase and
+  needs many questions.
+- **Predicting outside the data.** A tree for numbers answers with an average of training answers. It can never
+  predict a value higher than the highest it has seen.
+- **Reading the first question as "the most important fact".** It is only the best single cut for this data.
+- **Scaling the inputs.** It does no harm, but a tree does not need it.

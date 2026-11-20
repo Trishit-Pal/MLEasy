@@ -448,6 +448,30 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Hinge loss',
     meaning: 'The cost used by support vector machines. A point on its own side and outside the margin costs nothing. Other points cost more the further they are on the wrong side.',
   },
+  node: {
+    term: 'Node',
+    meaning: 'One box of a decision tree: either a question about one input, or a final answer.',
+  },
+  leaf: {
+    term: 'Leaf',
+    meaning: 'A node at the end of a decision tree. It holds a final answer and asks no further question.',
+  },
+  'tree-depth': {
+    term: 'Depth (of a tree)',
+    meaning: 'The largest number of questions that a decision tree asks in a row before it answers.',
+  },
+  impurity: {
+    term: 'Impurity',
+    meaning: 'A number that says how mixed a set of points is. It is 0 when all the points belong to one group.',
+  },
+  entropy: {
+    term: 'Entropy',
+    meaning: 'One way to measure how mixed a set of points is. It is 0 for one group only, and 1 for two groups that are half and half.',
+  },
+  variance: {
+    term: 'Variance',
+    meaning: 'The average squared distance of some numbers from their mean. It is the square of the standard deviation.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

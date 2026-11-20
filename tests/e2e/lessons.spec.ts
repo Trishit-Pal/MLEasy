@@ -25,6 +25,7 @@ const LESSONS = [
   '/topics/classification/k-nearest-neighbours/',
   '/topics/classification/naive-bayes/',
   '/topics/classification/support-vector-machines/',
+  '/topics/trees/decision-tree/',
 ];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
@@ -964,5 +965,71 @@ test.describe('fixes after the Milestone 3 review', () => {
     const readout = playground.locator('.playground-readout');
     await expect(readout).toContainText('y = 6');
     await expect(readout).not.toContainText('too long to show');
+  });
+});
+
+test.describe('decision tree lesson', () => {
+  const url = '/topics/trees/decision-tree/';
+
+  test('the tree is drawn as boxes, and the way of the new point is marked and spelled out', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const readout = playground.locator('.playground-readout');
+    await expect(readout).toContainText('The tree has 5 questions and 6 leaves. It is right for 93% of the data points.');
+    await expect(readout).toContainText('x₂ = 5 ≤ 4.6? No. x₁ = 5 ≤ 7.62? Yes. x₂ = 5 ≤ 6.47? Yes.');
+    await expect(readout).toContainText('It ends in a leaf with 11 of group A, 4 of group B, so it is put in group A (blue circles).');
+
+    const diagram = playground.locator('.tree-diagram').first();
+    await expect(diagram.locator('.tree-node')).toHaveCount(11);
+    await expect(diagram.locator('.tree-node.is-on-path')).toHaveCount(4);
+    await expect(diagram.locator('.tree-node--leaf')).toHaveCount(6);
+    await expect(diagram).toContainText('x₂ ≤ 4.6 ?');
+  });
+
+  test('depth 0 is one leaf with a message; depth 8 gets every training point right', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const readout = playground.locator('.playground-readout');
+    await playground.locator('#depth-slider-input').fill('0');
+    await expect(playground.locator('.playground-message[role="status"]')).toContainText('The tree has no question');
+    await expect(readout).toContainText('The tree has 0 questions and 1 leaf. It is right for 50% of the data points.');
+    await expect(playground.locator('.tree-diagram').first().locator('.tree-node')).toHaveCount(1);
+
+    await playground.locator('#depth-slider-input').fill('8');
+    await expect(readout).toContainText('It is right for 100% of the data points.');
+    await playground.locator('#leaf-slider-input').fill('10');
+    await expect(readout).toContainText('and 4 leaves');
+    await expect(playground).not.toContainText('NaN');
+  });
+
+  test('other data and entropy work, and Reset brings back the first tree', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    await playground.getByLabel('Data', { exact: true }).selectOption('three');
+    await expect(playground.locator('.playground-readout')).toContainText('group C');
+    await playground.getByLabel('Measure of "mixed"', { exact: true }).selectOption('entropy');
+    await expect(playground).not.toContainText('NaN');
+    await playground.getByRole('button', { name: 'Reset', exact: true }).click();
+    await expect(playground.locator('.playground-readout')).toContainText('The tree has 5 questions and 6 leaves.');
+    await expect(playground.getByLabel('Data', { exact: true })).toHaveValue('moons');
+  });
+
+  test('a tree for numbers is a staircase: more depth, more steps', async ({ page }) => {
+    const playground = await openNthPlayground(page, url, 1);
+    const readout = playground.locator('.playground-readout');
+    await expect(readout).toContainText('The tree has 4 leaves, so the line has 4 steps. Loss on these points: 13.5');
+    await playground.locator('#number-depth-slider-input').fill('0');
+    await expect(readout).toContainText('The tree has 1 leaf, so the line has 1 step. Loss on these points: 93.8');
+    await playground.locator('#number-depth-slider-input').fill('6');
+    await expect(readout).toContainText('31 leaves');
+    await expect(playground.locator('.tree-diagram')).toHaveCount(0); // too many boxes to draw
+  });
+
+  test('on a phone the tree diagram scrolls inside its own box and does not widen the page', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    const playground = await openPlayground(page, url);
+    await playground.locator('#depth-slider-input').fill('8');
+    const widths = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, screen: document.documentElement.clientWidth }));
+    expect(widths.page).toBeLessThanOrEqual(widths.screen);
+    const diagram = playground.locator('.tree-diagram').first();
+    const inner = await diagram.evaluate((element) => ({ scroll: element.scrollWidth, box: element.clientWidth }));
+    expect(inner.scroll).toBeGreaterThan(inner.box); // wider than its box: it scrolls there
   });
 });

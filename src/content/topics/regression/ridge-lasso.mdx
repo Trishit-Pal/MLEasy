@@ -47,7 +47,7 @@ quiz:
       - There is no difference.
       - Lasso only works for a degree of 1.
     answer: 1
-    why: Ridge divides the weights, so they get small but stay above 0. Lasso takes a fixed amount off each weight, so small weights reach 0.
+    why: Ridge divides the weights, so they get small but never reach 0. Lasso takes a fixed amount off each weight, so small weights reach 0.
   - q: You make alpha larger and larger. What happens to the training loss and to the model?
     options:
       - The training loss falls, and the model gets more flexible.
@@ -152,10 +152,10 @@ has degree 9, so it has nine weights.
 6. **Lasso.** Set the strength back to 0.01 and pick "Lasso". The curve looks much the same, and the test loss
    is 11.6. But look at the weights: 4 of the 9 are exactly 0. They have a dashed border in the list.
 7. **Lasso chooses.** Set the strength to 1. Now 7 weights are 0. Only two are left: $w_1 = -7.25$ and
-   $w_9 = 2.28$. The model uses only $x$ and $x^9$.
+   $w_9 = 2.28$. Only two of the nine columns are left.
 8. **Nothing left.** Set the strength to 10. Every weight is 0, and the page says that the model is now a flat
    line.
-9. **Elastic net.** Pick "Elastic net" and try the slider **Share of the lasso part**. A high share behaves like
+9. **Elastic net.** Set the strength back to 0.01. Pick "Elastic net" and try the slider **Share of the lasso part**. A high share behaves like
    lasso, with many weights at 0. A low share behaves more like ridge.
 
 <div class="callout">

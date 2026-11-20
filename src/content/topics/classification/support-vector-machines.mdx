@@ -103,7 +103,7 @@ The width of the street is called the <Term id="margin">margin</Term>.
 
 **Only a few points matter.** The street is held in place by the points that touch its edges. These points are
 called <Term id="support-vector">support vectors</Term>. All the other points could be moved or removed, and the
-border would stay where it is. This is where the method has its name from.
+border would stay where it is. This is where the name of the method comes from.
 
 **When the groups overlap,** no empty street exists. So the SVM allows some points inside the street or on the
 wrong side, but each one has a cost. A setting called **C** says how high this cost is.
@@ -221,7 +221,7 @@ $$
 So **small weights mean a wide street**.
 
 **With numbers.** In the playground the model starts with $w = (1.08, 0.991)$. The length is
-$\sqrt{1.08^2 + 0.991^2} = \sqrt{2.148} = 1.466$. The width is $2 \div 1.466 = 1.36$.
+$\sqrt{1.08^2 + 0.991^2} = \sqrt{2.148} = 1.466$. The width is $2 \div 1.466 = 1.36$. (The playground shows 1.37, because it calculates with more digits.)
 
 ### 3. The rule for every point
 
@@ -373,8 +373,8 @@ at the same border.)
 - After one step the street is 1.773 wide and 14 points break the rule. The search then trades width against
   mistakes, and settles at a width of 1.365.
 - The border is $w = (1.079, 0.991)$ and $b = -10.166$.
-- 12 points are inside the street or on its edge. These are the support vectors. (scikit-learn counts 13: one
-  more point lies exactly on the edge.)
+- 13 points are on the edge of the street, inside it, or on the wrong side. These are the support vectors.
+  scikit-learn counts 13 as well.
 - The model is right for 95% of the points.
 
 ## Code with a library (scikit-learn)
@@ -393,7 +393,8 @@ at the same border.)
 **Reading the output**
 
 - The table for C repeats the playground: 38 support vectors and a street of 4.721 for C = 0.01, 13 and 1.365
-  for C = 1, 10 and 0.798 for C = 100.
+  for C = 1, 10 and 0.798 for C = 100. (The playground shows 0.797 for the last one: the two programs stop their
+  search at slightly different moments.)
 - For C = 1, scikit-learn finds $w = (1.08, 0.991)$ and $b = -10.169$: the border of our own code.
 - On the ring, a straight border is right for 53.3% of the points. The RBF kernel with gamma = 1 gets all of
   them right, with 48 support vectors.

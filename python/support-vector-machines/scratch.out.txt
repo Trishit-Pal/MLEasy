@@ -7,5 +7,5 @@
 
 w = [1.079 0.991]   b = -10.166
 width of the street = 1.365
-points inside the street or on its edge = 12
+points on the edge, inside the street or on the wrong side = 13
 accuracy = 0.950

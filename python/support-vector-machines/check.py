@@ -23,7 +23,7 @@ def check(results: dict) -> None:
     assert np.mean(scratch["guesses"] == model.predict(scratch["points"])) >= 0.97, "the two models sort points differently"
     street = 2 / np.linalg.norm(model.coef_[0])
     assert abs(scratch["street"] - street) / street < 0.1, "the width of the street differs by more than 10%"
-    assert abs(scratch["near"] - model.n_support_.sum()) <= 1, "the number of support vectors differs"
+    assert scratch["near"] == model.n_support_.sum(), "the number of support vectors differs"
 
     # and both are the reference that the graph is tested against
     cases = json.loads((ROOT / "tests" / "fixtures" / "classification.json").read_text(encoding="utf-8"))["svm"]["cases"]

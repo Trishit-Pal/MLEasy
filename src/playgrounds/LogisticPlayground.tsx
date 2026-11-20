@@ -131,7 +131,7 @@ export function LogisticPlayground() {
 
   const paths: PlotPath[] = shown.boundary ? [{ id: 'boundary', points: shown.boundary, series: 5, label: 'The border: here the chance is exactly 50%' }] : [];
   const lossTop = Math.max(0.75, ...shown.lossCurve.map((p) => p.y)) * 1.05;
-  const probeGroup = shown.probeChance !== null && shown.probeChance > 0.5 ? 1 : 0;
+  const probeGroup = shown.probeChance !== null && shown.probeChance >= 0.5 ? 1 : 0; // "0.5 or more", as the lesson says
   const otherGroups = state.data.csv && state.data.csv.classNames.length > 2 ? 'one of the other groups' : className(state.data, 0);
 
   return (
@@ -169,7 +169,7 @@ export function LogisticPlayground() {
 
       {model && shown.probeChance !== null && (
         <p className="playground-readout" role="status">
-          Score: z = {short(model.w[0])} × x₁ + {short(model.w[1])} × x₂ + ({short(model.b)})
+          Score: z = {short(model.w[0])} × x₁ {model.w[1] < 0 ? '−' : '+'} {short(Math.abs(model.w[1]))} × x₂ {model.b < 0 ? '−' : '+'} {short(Math.abs(model.b))}
           <br />
           The pink diamond at ({short(state.probe.x)}, {short(state.probe.y)}): chance of {className(state.data, 1)} ={' '}
           <strong>{percent(shown.probeChance)}</strong>. The model puts it in {probeGroup === 1 ? className(state.data, 1) : otherGroups}.

@@ -1,6 +1,6 @@
 import { useId, useMemo, useReducer } from 'react';
 import { ClassControls, className } from '../components/plot/ClassControls';
-import { short } from '../components/plot/format';
+import { plainNumber, short } from '../components/plot/format';
 import { Plot2D, type PlotArrow } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
@@ -53,7 +53,8 @@ export function KnnPlayground() {
       {shown.votes && shown.probeLabel !== null && (
         <p className="playground-readout" role="status">
           The {shown.usedK} nearest {shown.usedK === 1 ? 'neighbour votes' : 'neighbours vote'}:{' '}
-          {shown.votes.map((vote, group) => `${className(state.data, group)} ${short(vote)}`).join(' · ')}
+          {shown.votes.map((vote, group) => `${className(state.data, group)} ${state.weighted ? plainNumber(vote, 3) : short(vote)}`).join(' · ')}
+          {state.weighted && ' (each vote counts 1 ÷ distance)'}
           <br />
           The new point is put in <strong>{className(state.data, shown.probeLabel)}</strong>.
           <br />

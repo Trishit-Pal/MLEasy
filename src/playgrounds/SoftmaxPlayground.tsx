@@ -65,7 +65,7 @@ export function ScoresPlayground() {
               <tr key={index} className={`series-${index}`}>
                 <th scope="row">
                   {SCORE_NAMES[index]}
-                  {index === shown.winner ? ' (highest)' : ''}
+                  {index === shown.winner && shown.chances.filter((chance) => chance === shown.chances[shown.winner]).length === 1 ? ' (highest)' : ''}
                 </th>
                 <td>{score.toFixed(1)}</td>
                 <td>{short(shown.powers[index])}</td>

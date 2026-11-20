@@ -134,7 +134,7 @@ would win at every place.
 7. **Noisy data.** Pick "Two groups that overlap". Here a larger k is better on the points kept aside: 83% for
    k = 1, and 94% for k = 25. When the groups overlap, more voters give a steadier answer.
 8. **Closer counts more.** Press **Reset** and set k to 25. Tick **Closer neighbours count more** and drag the
-   cross near a border. Far neighbours now have a weak voice, so a big k does less harm.
+   cross near a border. Neighbours that are far away now count for little, so a big k does less harm.
 9. **Another kind of distance.** In **Distance**, pick "City block". The borders change a little. The city-block
    distance measures the way along a grid of streets, not the direct way.
 10. **Three groups.** Pick "Three groups". Nothing changes in the method. The vote just has three sides.
@@ -273,7 +273,7 @@ K-nearest neighbours has no parameters that are learned. All its numbers are hyp
   so it is group 1. With k = 25 it is group 0 again, by 13 votes to 12. These are the votes that the playground
   shows.
 - On the 18 points kept aside, k = 3 and k = 5 are best: 17 of 18.
-- k = 42 uses every known point for every answer. It is right for only 7 of 18, less than a coin flip.
+- k = 42 uses every known point for every answer. It is right for only 7 of 18. Guessing would do better.
 
 ## Code with a library (scikit-learn)
 

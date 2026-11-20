@@ -472,6 +472,26 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Variance',
     meaning: 'The average squared distance of some numbers from their mean. It is the square of the standard deviation.',
   },
+  ensemble: {
+    term: 'Ensemble',
+    meaning: 'A model that is made of many models. Their answers are put together, for example by a vote or an average.',
+  },
+  bootstrap: {
+    term: 'Bootstrap sample',
+    meaning: 'A random sample of the data that is as big as the data itself, where a point can be drawn more than once. About 63% of the different points end up in it.',
+  },
+  bagging: {
+    term: 'Bagging',
+    meaning: 'Training many models, each on its own bootstrap sample, and putting their answers together by a vote or an average.',
+  },
+  'random-forest': {
+    term: 'Random forest',
+    meaning: 'Bagging of decision trees, where each question of a tree may only look at a few randomly chosen inputs.',
+  },
+  'out-of-bag': {
+    term: 'Out-of-bag score',
+    meaning: 'A test score for bagging. Every point is judged only by the models that did not have it in their sample.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

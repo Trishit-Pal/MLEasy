@@ -26,6 +26,7 @@ const LESSONS = [
   '/topics/classification/naive-bayes/',
   '/topics/classification/support-vector-machines/',
   '/topics/trees/decision-tree/',
+  '/topics/trees/random-forest/',
 ];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
@@ -1031,5 +1032,47 @@ test.describe('decision tree lesson', () => {
     const diagram = playground.locator('.tree-diagram').first();
     const inner = await diagram.evaluate((element) => ({ scroll: element.scrollWidth, box: element.clientWidth }));
     expect(inner.scroll).toBeGreaterThan(inner.box); // wider than its box: it scrolls there
+  });
+});
+
+test.describe('bagging and random forest lesson', () => {
+  const url = '/topics/trees/random-forest/';
+
+  test('the trees vote for the new point, and more trees give a steadier answer', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const readout = playground.locator('.playground-readout');
+    await expect(readout).toContainText('25 trees vote: group A (blue circles) 14 · group B (orange squares) 11');
+    await expect(readout).toContainText('The new point is put in group A (blue circles).');
+    await expect(readout).toContainText('Right for 100% of the data points · out-of-bag score: 88%');
+
+    await playground.locator('#trees-slider-input').fill('1');
+    await expect(readout).toContainText('1 tree votes: group A (blue circles) 1 · group B (orange squares) 0');
+    await expect(readout).toContainText('Right for 97% of the data points');
+
+    await playground.locator('#trees-slider-input').fill('100');
+    await expect(readout).toContainText('100 trees vote: group A (blue circles) 54 · group B (orange squares) 46');
+    await expect(readout).toContainText('out-of-bag score: 93%');
+  });
+
+  test('single trees are shown as small pictures, as many as there are trees but at most six', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    await expect(playground.locator('.region-thumb canvas')).toHaveCount(6);
+    await playground.locator('#trees-slider-input').fill('2');
+    await expect(playground.locator('.region-thumb canvas')).toHaveCount(2);
+    await expect(playground.getByRole('heading', { name: 'The first 2 trees alone' })).toBeVisible();
+  });
+
+  test('new random trees change the votes; plain bagging and small trees work; Reset brings everything back', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const readout = playground.locator('.playground-readout');
+    await playground.getByRole('button', { name: 'New random trees' }).click();
+    await expect(readout).toContainText('25 trees vote: group A (blue circles) 19 · group B (orange squares) 6');
+
+    await playground.getByLabel('Inputs a tree may look at for each question', { exact: true }).selectOption('2');
+    await playground.locator('#forest-depth-slider-input').fill('1');
+    await expect(playground).not.toContainText('NaN');
+
+    await playground.getByRole('button', { name: 'Reset', exact: true }).click();
+    await expect(readout).toContainText('25 trees vote: group A (blue circles) 14 · group B (orange squares) 11');
   });
 });

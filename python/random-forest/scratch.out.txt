@@ -1,0 +1,11 @@
+a bootstrap sample (the first 12 draws): [51 38 30 16 18  2  4  0 10 48 38 54]
+different points in it: 37 of 60
+
+trees   right answers on the 300 fresh points
+    1   0.857
+    5   0.933
+   25   0.940
+  100   0.957
+
+out-of-bag score with 100 trees: 0.933   (no points had to be kept aside for it)
+votes of the 100 trees for the point (5, 5): [53 47]

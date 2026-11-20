@@ -1,0 +1,313 @@
+---
+title: Bagging and random forest
+oneLine: Grow many different trees on random samples of the data and let them vote. The crowd is steadier than any single tree.
+readFirst:
+  - trees/decision-tree
+  - core/overfitting-underfitting
+  - starter/probability-basics
+summary:
+  useWhen:
+    - A single decision tree overfits or changes too much when the data changes a little.
+    - You want a strong model for a table of data without much tuning.
+    - You want to know which inputs matter most.
+  strengths:
+    - Much steadier than one tree, and usually more accurate on new data.
+    - Works well with its default settings. Adding more trees never makes it worse.
+    - Gives a fair test score for free, the out-of-bag score, without keeping points aside.
+  weaknesses:
+    - A hundred trees cannot be read like one tree. The model is harder to explain.
+    - Slower and bigger than a single tree.
+    - Like every tree model, it cannot predict beyond the range of the answers it has seen.
+  keySettings:
+    - name: Number of trees
+      note: More trees give a steadier vote. After some point more trees only cost time.
+    - name: Inputs per question
+      note: How many randomly chosen inputs a tree may look at for each question. Fewer inputs make the trees more different.
+quiz:
+  - q: What is a bootstrap sample of 60 points?
+    options:
+      - The first 60 points of the data.
+      - 60 draws from the points, where each point is put back after it is drawn. Some points appear several times and some not at all.
+      - Half of the points, chosen at random.
+      - The 60 points in a new order.
+    answer: 1
+    why: Drawing with putting back gives a sample of the same size that holds about 63% of the different points.
+  - q: Why does a forest grow each tree on a different random sample?
+    options:
+      - To save memory.
+      - So that the trees differ from each other. The votes of identical trees would add nothing.
+      - Because trees cannot use all the points.
+      - To make every tree smaller.
+    answer: 1
+    why: A vote only helps when the voters make different mistakes. Random samples, and random inputs for each question, make the trees different.
+  - q: Three trees are each right for 70% of new points, and they make their mistakes independently. How often is their majority vote right?
+    options:
+      - 70%
+      - About 78%
+      - 100%
+      - 34%
+    answer: 1
+    why: All three right - 0.343. Exactly two right - 3 × 0.7 × 0.7 × 0.3 = 0.441. Together 0.784.
+  - q: What is the out-of-bag score?
+    options:
+      - The accuracy on the training points.
+      - A score where every point is judged only by the trees that did not have it in their sample.
+      - The number of trees divided by the number of points.
+      - The accuracy of the best single tree.
+    answer: 1
+    why: About a third of the trees never saw a given point. For them it is a new point, so their vote is a fair test.
+  - q: You raise the number of trees from 100 to 1,000. What should you expect?
+    options:
+      - The forest overfits badly.
+      - Nearly the same accuracy, a slightly steadier vote, and ten times the work.
+      - The forest turns into one deep tree.
+      - The out-of-bag score falls to 0.
+    answer: 1
+    why: More trees never hurt the result. But after the vote has settled, extra trees only cost time and memory.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - scikit-learn 1.8.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { ForestPlayground } from '../../../playgrounds/ForestPlayground';
+import scratchCode from '../../../../python/random-forest/scratch.py?raw';
+import scratchOutput from '../../../../python/random-forest/scratch.out.txt?raw';
+import libraryCode from '../../../../python/random-forest/library.py?raw';
+import libraryOutput from '../../../../python/random-forest/library.out.txt?raw';
+
+## In one line
+
+A random forest grows many decision trees, each on its own random sample of the data, and lets them vote. The
+answer of the crowd is steadier and usually better than the answer of any single tree.
+
+**An everyday example.** At a fair, people guess the weight of an ox. Single guesses are far off, some too high
+and some too low. But the average of a few hundred guesses is often very close. The mistakes of many different
+people cancel out. A forest does the same with trees.
+
+## The idea
+
+The last lesson ended with a weakness: a single tree is unstable. Move a few points, and it asks different
+questions. A deep tree also makes a box for every odd point.
+
+**The idea: do not trust one tree. Ask many.** A model that is built from many models is called an
+<Term id="ensemble">ensemble</Term>.
+
+But there is a problem. We have only one set of data. If we grow a hundred trees on the same points, we get the
+same tree a hundred times, and a hundred equal votes are worth one. The trees must be **different**.
+
+**Trick 1: give every tree its own sample.** From our $n$ points we draw $n$ times at random, and we put each
+point back before the next draw. Some points are drawn two or three times, and some are not drawn at all. This
+is called a <Term id="bootstrap">bootstrap sample</Term>. Every tree gets a new one, so every tree sees a
+slightly different world.
+
+Growing trees on bootstrap samples and letting them vote is called
+<Term id="bagging">bagging</Term>. The name is short for "bootstrap aggregating": aggregating means putting
+the answers together.
+
+**Trick 2: hide some inputs.** For every question, a tree may only look at a few inputs that are chosen at
+random. Then two trees cannot both start with the same strong input. They become more different still. Bagging
+with this second trick is a <Term id="random-forest">random forest</Term>.
+
+**Voting.** For a new example every tree gives its answer. The group with the most votes wins. For a number, the
+forest takes the average of the answers.
+
+Each tree alone is allowed to grow deep and to overfit its own sample. The trees overfit in different ways, and
+the vote removes most of it.
+
+## Play with it
+
+The pale colours show the answer of the whole forest. The small pictures below show single trees.
+
+<ForestPlayground client:visible />
+
+### Try this
+
+1. **One tree.** Set **Number of trees** to 1. The regions have sharp, odd corners: one tree, grown on one random
+   sample. It is right for 97% of the data points.
+2. **Add trees one by one.** Go to 2, 3, 5 and 10 trees and watch the grey cross at (5, 5). It lies near the
+   border, and its answer keeps changing: group A with 1 tree, group B with 3, group A with 5, group B with 10.
+   A few voters are not a steady crowd.
+3. **A crowd.** Set the trees to 25, then 50, then 100. The votes for the cross are 14 to 11, then 28 to 22,
+   then 54 to 46: group A every time. The border between the regions also stops moving.
+4. **Look at single trees.** The small pictures show the first six trees alone. Each one is different, and each
+   has its own odd corners. The big graph has none of them: the others outvote them.
+5. **Other random trees.** Press **New random trees** a few times, with 1 tree and then with 100 trees. With
+   1 tree the picture changes a lot each time. With 100 trees it hardly changes. This is what "steadier" means.
+6. **The out-of-bag score.** Look at the last graph. For few trees the score jumps up and down. With more trees
+   it settles, here at about 93%. After that, more trees do not help.
+7. **A harder shape.** Pick "Four corners" in **Data**. With 1 tree the out-of-bag score is 78%. With 25 trees it
+   is 88%.
+8. **Bagging without the second trick.** Press **Reset**. In **Inputs a tree may look at**, pick "Both". The
+   single trees in the small pictures now look more alike.
+9. **Very small trees.** Press **Reset**. Set the depth to 1 and the number of trees to 100. Each tree asks one
+   question only. Even 100 of
+   them are right for only 90% of the points: a vote cannot repair trees that are all too simple.
+
+## How it works, step by step
+
+1. **Choose** the number of trees.
+2. For each tree, **draw a bootstrap sample** of the training points.
+3. **Grow a tree** on this sample. For every question, look only at a few randomly chosen inputs.
+4. **Repeat** steps 2 and 3 until all the trees are grown. The trees do not depend on each other, so a computer
+   can grow them at the same time.
+5. **Predict:** ask every tree, and take the group with the most votes (or the average, for a number).
+
+## The math, one step at a time
+
+### 1. How many different points are in a bootstrap sample?
+
+In one draw, a certain point is missed with a chance of $1 - \dfrac{1}{n}$. To stay out of the whole sample, it
+must be missed in all $n$ draws:
+
+$$
+P(\text{never drawn}) = \left(1 - \frac{1}{n}\right)^n
+$$
+
+<div class="in-words">
+
+**In words:** the chance to be missed once, multiplied by itself as many times as there are draws.
+
+</div>
+
+$n$ is the number of points, and also the number of draws.
+
+**With numbers.** For $n = 60$: $\left(\dfrac{59}{60}\right)^{60} = 0.365$. So about 36.5% of the points are left
+out, and about 63.5% are in the sample: 38 of 60. For large $n$ these shares settle at 36.8% and 63.2%.
+
+### 2. The vote
+
+$$
+\hat{y} = \text{the group that the most trees answer}
+$$
+
+<div class="in-words">
+
+**In words:** count the answers of all the trees. The group with the highest count is the prediction.
+
+</div>
+
+The share of the votes can be read as a chance. With 54 of 100 trees for group A, the forest gives group A a
+chance of 0.54.
+
+### 3. Why a vote is better than one voter
+
+Take three trees. Each one is right for 70% of new points. Suppose their mistakes have nothing to do with each
+other. The majority is right when at least two trees are right.
+
+<div class="table-scroll">
+
+| Case | Chance |
+| --- | --- |
+| All three right | $0.7 \times 0.7 \times 0.7 = 0.343$ |
+| Exactly two right (three ways to choose which one is wrong) | $3 \times 0.7 \times 0.7 \times 0.3 = 0.441$ |
+| The majority is right | $0.343 + 0.441 = 0.784$ |
+
+</div>
+
+Three voters of 70% give a vote of 78%. With more voters the number climbs further.
+
+**The catch.** This only works when the trees make **different** mistakes. Trees that are grown on the same data
+are similar, so the gain in real life is smaller. This is why a forest works so hard to make its trees
+different: random samples, and random inputs for each question.
+
+### 4. The out-of-bag score
+
+Every tree leaves out about a third of the points. For those points the tree is a fair judge: it has never seen
+them.
+
+1. Take one training point.
+2. Collect only the trees whose sample did not contain it.
+3. Let these trees vote, and check if the vote is right.
+4. Do this for every point. The share of right votes is the
+   <Term id="out-of-bag">out-of-bag score</Term>.
+
+It is a test on unseen data that needs no points to be kept aside.
+
+### 5. Which inputs matter?
+
+Every question in every tree lowers the impurity by its gain. Add up the gains of all the questions that used a
+certain input, over all the trees, and scale the sums so that they add up to 1. The result says how much the
+forest relied on each input. scikit-learn calls it `feature_importances_`.
+
+## Settings that matter
+
+A forest has no weights. What it learns are the questions of its trees.
+
+<div class="table-scroll">
+
+| Name | Kind | What it does | Too small | Too big |
+| --- | --- | --- | --- | --- |
+| The trees | Learned from the data | The whole model. | — | — |
+| Number of trees | Hyperparameter (you choose) | How many voters there are. [Try the slider](#trees-slider). | The vote is unsteady. | No harm to the result, but slow. |
+| Inputs per question | Hyperparameter (you choose) | How many randomly chosen inputs a tree may look at for a question. | Single trees are weak. | The trees become alike (plain bagging). |
+| Depth of each tree | Hyperparameter (you choose) | How many questions in a row a tree may ask. [Try the slider](#forest-depth-slider). | Every tree is too simple, and the vote cannot fix that. | Usually fine: the vote removes most of the overfitting. |
+
+</div>
+
+## Code from scratch (NumPy)
+
+The single tree was written by hand in the last lesson. Here it comes from scikit-learn, and the forest around
+it is written by hand.
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the code**
+
+- `rng.integers(0, n, size=n)` draws $n$ point numbers, and each number can come up again. This is the bootstrap
+  sample.
+- `grow_forest` gives every tree its own sample. `max_features=1` is the second trick: for each question the
+  tree looks at one randomly chosen input.
+- `count_votes` asks every tree and adds one vote to the group it answers. `argmax` picks the group with the
+  most votes.
+- Part 4 is the out-of-bag score. `np.setdiff1d` finds the points that are not in a tree's sample. Only for
+  those points does the tree get a vote.
+
+**Reading the output**
+
+- In the first 12 draws, point 38 appears twice. The whole sample holds 37 different points of 60, close to the
+  38 from the math part.
+- One tree is right for 85.7% of the 300 fresh points. Five trees reach 93.3%, and 100 trees 95.7%.
+- The out-of-bag score is 0.933. It was calculated from the 60 training points only, and it is close to the
+  score on the fresh points.
+- For the point (5, 5) the trees vote 53 to 47. It lies near the border, so the vote is close.
+
+## Code with a library (scikit-learn)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the code**
+
+- `BaggingClassifier` does bagging with any model. Here it gets a decision tree and makes 100 of them.
+- `RandomForestClassifier` is bagging of trees with random inputs for each question. `n_estimators` is the
+  number of trees and `max_features` the number of inputs per question.
+- `oob_score=True` asks for the out-of-bag score. After `fit` it is in `oob_score_`.
+- `predict_proba` gives the share for each group.
+
+**Reading the output**
+
+- All three models are right for every one of the 60 known points. That tells us nothing: they have all learned
+  these points.
+- On the 300 fresh points, the random forest is best with 0.957. One tree gets 0.940.
+- Plain bagging gets 0.930, a little **less** than one tree. On this small and clean data a single tree is
+  already good, and a difference of three points in 300 is chance. The gain from a forest is usually much bigger
+  on noisy data and on data with many inputs.
+- The out-of-bag score, 0.933, is an honest guess of the score on fresh points, made without any fresh points.
+- Both inputs were used about equally: 0.43 and 0.57.
+
+## Common mistakes and when it fails
+
+- **Judging a forest on its training points.** It is right for nearly all of them, always. Use the out-of-bag
+  score or points that were kept aside.
+- **Too few trees.** With 5 or 10 trees the vote is unsteady, and the answer near a border can change from one
+  run to the next. Use at least a hundred.
+- **Expecting more trees to fix everything.** If every tree is too simple, or the inputs do not hold the answer,
+  a thousand trees do not help.
+- **Reading a forest like a tree.** There is no single chain of questions to show. Use the importance of the
+  inputs to explain what the forest relies on.
+- **Trusting the importance numbers too much.** When two inputs carry the same information, they share the
+  importance, and both look weaker than they are.
+- **Predicting beyond the data.** A forest of regression trees answers with averages of training answers. It
+  cannot follow a trend past the highest value it has seen.

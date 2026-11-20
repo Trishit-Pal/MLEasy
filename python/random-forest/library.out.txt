@@ -1,0 +1,9 @@
+model            right on the 60 known points   right on the 300 fresh points
+one tree                                1.000   0.940
+bagging                                 1.000   0.930
+random forest                           1.000   0.957
+
+out-of-bag score of the forest: 0.933
+how much each input was used  : [0.43 0.57]
+share of the votes at (5, 5)  : [0.64 0.36]
+number of trees               : 100

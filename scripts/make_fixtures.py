@@ -425,7 +425,27 @@ def trees():
         model = DecisionTreeRegressor(max_depth=depth, random_state=0).fit(xs, ys)
         regression.append({"max_depth": depth, "tree": nested(model.tree_, 0, False), "predictions": [float(v) for v in model.predict(xs[:8])]})
 
-    return {"classification": cases, "regression": regression}
+    # ---- forests: 300 fresh points from the same half moons, and how well scikit-learn does on them ----
+    from sklearn.datasets import make_moons
+    from sklearn.ensemble import BaggingClassifier, RandomForestClassifier
+
+    raw, moons_y = make_moons(n_samples=60, noise=0.15, random_state=2)
+    low, high = raw.min(axis=0), raw.max(axis=0)
+    moons_X = (1 + 8 * (raw - low) / (high - low)).round(3)
+    fresh_raw, fresh_y = make_moons(n_samples=300, noise=0.15, random_state=7)
+    fresh_X = (1 + 8 * (fresh_raw - low) / (high - low)).round(3)          # the same move and stretch as the 60 points
+    single = DecisionTreeClassifier(random_state=0).fit(moons_X, moons_y)
+    bagging = BaggingClassifier(DecisionTreeClassifier(), n_estimators=100, random_state=0).fit(moons_X, moons_y)
+    forest = RandomForestClassifier(n_estimators=100, max_features=1, oob_score=True, random_state=0).fit(moons_X, moons_y)
+    forests = {
+        "fresh": [{"x": float(a), "y": float(b), "label": int(c)} for (a, b), c in zip(fresh_X, fresh_y)],
+        "singleTree": float(single.score(fresh_X, fresh_y)),
+        "bagging": float(bagging.score(fresh_X, fresh_y)),
+        "randomForest": float(forest.score(fresh_X, fresh_y)),
+        "randomForestOutOfBag": float(forest.oob_score_),
+    }
+
+    return {"classification": cases, "regression": regression, "forests": forests}
 
 
 def write(name: str, data: dict) -> None:

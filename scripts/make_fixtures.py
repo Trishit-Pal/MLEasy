@@ -445,7 +445,23 @@ def trees():
         "randomForestOutOfBag": float(forest.oob_score_),
     }
 
-    return {"classification": cases, "regression": regression, "forests": forests}
+    # ---- AdaBoost with stumps: the error and the weight of every round, and the training accuracy after each round ----
+    from sklearn.ensemble import AdaBoostClassifier
+
+    boosting = {}
+    for name in ("moons", "overlap", "circles"):
+        points = classes[name]["points"]
+        X = np.array([[p["x"], p["y"]] for p in points])
+        y = np.array([p["label"] for p in points])
+        model = AdaBoostClassifier(DecisionTreeClassifier(max_depth=1), n_estimators=12, random_state=0).fit(X, y)
+        boosting[name] = {
+            "errors": [float(v) for v in model.estimator_errors_[: len(model.estimators_)]],
+            "weights": [float(v) for v in model.estimator_weights_[: len(model.estimators_)]],
+            "stumps": [{"feature": int(e.tree_.feature[0]), "threshold": float(e.tree_.threshold[0])} for e in model.estimators_],
+            "stagedAccuracy": [float(v) for v in model.staged_score(X, y)],
+        }
+
+    return {"classification": cases, "regression": regression, "forests": forests, "adaboost": boosting}
 
 
 def write(name: str, data: dict) -> None:

@@ -55,7 +55,7 @@ export function inertia(points: Point[], centres: Point[], assignments: number[]
  * k-means++: the first centre is a random point. Every further centre is a point drawn with a chance that grows
  * with the squared distance to the closest centre so far, so the centres start far apart.
  */
-function plusPlusStart(points: Point[], k: number, seed: number): Point[] {
+export function plusPlusStart(points: Point[], k: number, seed: number): Point[] {
   const rand = mulberry32(seed);
   const chosen = [Math.floor(rand() * points.length)];
   while (chosen.length < k) {

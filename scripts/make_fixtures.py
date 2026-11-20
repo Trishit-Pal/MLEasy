@@ -567,7 +567,35 @@ def unsupervised():
             "core": [int(v) for v in model.core_sample_indices_],
         })
 
-    return {"kmeans": kmeans, "hierarchical": hierarchical, "hierarchicalByHand": by_hand, "dbscan": dbscan}
+    # ---- Gaussian mixtures: the model after a given number of EM rounds, from given starting values ----
+    # start: equal shares, the given points as means, and round bells with a spread of 1 (the identity matrix)
+    import warnings
+
+    from sklearn.exceptions import ConvergenceWarning
+    from sklearn.mixture import GaussianMixture
+
+    mixtures = []
+    for name, start in (("stretched", [0, 30, 60]), ("blobs", [0, 1, 2]), ("uneven", [0, 40, 70]), ("moons", [0, 1]), ("blobs", [5])):
+        X = points_of(name)
+        k = len(start)
+        rounds = {}
+        for count in (1, 2, 5, 20, 60):
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", ConvergenceWarning)     # the run is stopped on purpose after "count" rounds
+                model = GaussianMixture(
+                    n_components=k, covariance_type="full", tol=0.0, max_iter=count, reg_covar=1e-6,
+                    weights_init=np.full(k, 1 / k), means_init=X[start], precisions_init=np.array([np.eye(2)] * k),
+                ).fit(X)
+            rounds[str(count)] = {
+                "weights": [float(v) for v in model.weights_],
+                "means": [[float(a), float(b)] for a, b in model.means_],
+                "covariances": [[[float(v) for v in row] for row in matrix] for matrix in model.covariances_],
+                "meanLogLikelihood": float(model.score(X)),      # of the finished model, for every point on average
+                "responsibilities": [[float(v) for v in row] for row in model.predict_proba(X[:6])],
+            }
+        mixtures.append({"dataset": name, "start": start, "rounds": rounds})
+
+    return {"kmeans": kmeans, "hierarchical": hierarchical, "hierarchicalByHand": by_hand, "dbscan": dbscan, "mixtures": mixtures}
 
 
 def write(name: str, data: dict) -> None:

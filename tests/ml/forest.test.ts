@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { CLASS_DATASETS, type Labelled } from '../../src/ml/classData';
-import { bootstrapIndexes, buildForest, forestVotes, outOfBagAccuracy, predictForest } from '../../src/ml/forest';
+import { bootstrapIndexes, buildForest, forestVotes, outOfBagAccuracy, outOfBagCurve, predictForest } from '../../src/ml/forest';
 import { mulberry32 } from '../../src/ml/rng';
 import { buildClassTree, predictTree } from '../../src/ml/tree';
 import fixture from '../fixtures/trees.json';
@@ -124,5 +124,14 @@ describe('edge cases', () => {
     const forest = buildForest(three, 3, { trees: 30, maxDepth: 6, featuresPerSplit: 1, seed: 3 });
     expect(forestVotes(forest, { x: 5, y: 8 })).toHaveLength(3);
     expect(accuracy(three, (p) => predictForest(forest, p))).toBeGreaterThan(0.9);
+  });
+});
+
+describe('the out-of-bag score for every size of forest', () => {
+  test('entry m - 1 is the score of the first m trees', () => {
+    const forest = buildForest(MOONS, 2, { trees: 40, maxDepth: 8, featuresPerSplit: 1, seed: 4 });
+    const curve = outOfBagCurve(forest, MOONS);
+    expect(curve).toHaveLength(40);
+    for (const m of [1, 2, 5, 17, 40]) expect(curve[m - 1]).toBe(outOfBagAccuracy(forest, MOONS, m));
   });
 });

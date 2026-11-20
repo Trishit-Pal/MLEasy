@@ -83,3 +83,20 @@ export function outOfBagAccuracy(forest: Forest, points: Labelled[], upTo = fore
   });
   return judged === 0 ? null : right / judged;
 }
+
+/** The out-of-bag score of the first 1, 2, 3, ... trees: entry m - 1 belongs to a forest of m trees. */
+export function outOfBagCurve(forest: Forest, points: Labelled[]): (number | null)[] {
+  const votes = points.map(() => new Array<number>(forest.classes).fill(0));
+  const voters = points.map(() => 0);
+  return forest.trees.map((tree, t) => {
+    const seen = new Set(forest.samples[t]);
+    points.forEach((p, index) => {
+      if (seen.has(index)) return;
+      votes[index][predictTree(tree, p)]++;
+      voters[index]++;
+    });
+    const judged = voters.filter((count) => count > 0).length;
+    const right = points.filter((p, index) => voters[index] > 0 && winner(votes[index]) === p.label).length;
+    return judged === 0 ? null : right / judged;
+  });
+}

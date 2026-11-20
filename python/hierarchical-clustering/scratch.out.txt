@@ -1,0 +1,18 @@
+single linkage
+  join [0] and [1] at distance 1.00
+  join [3] and [4] at distance 1.20
+  join [2] and [0, 1] at distance 2.50
+  join [3, 4] and [2, 0, 1] at distance 3.50
+complete linkage
+  join [0] and [1] at distance 1.00
+  join [3] and [4] at distance 1.20
+  join [2] and [0, 1] at distance 3.50
+  join [3, 4] and [2, 0, 1] at distance 8.20
+average linkage
+  join [0] and [1] at distance 1.00
+  join [3] and [4] at distance 1.20
+  join [2] and [0, 1] at distance 3.00
+  join [3, 4] and [2, 0, 1] at distance 6.10
+
+cut into 3 clusters: [[0, 1], [2], [3, 4]]
+cut into 2 clusters: [[0, 1, 2], [3, 4]]

@@ -544,6 +544,14 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Silhouette score',
     meaning: 'A number between -1 and 1 that says how well the points sit in their clusters: close to their own cluster and far from the next one. Higher is better.',
   },
+  dendrogram: {
+    term: 'Dendrogram',
+    meaning: 'A tree picture of hierarchical clustering. Every bracket joins two clusters, and its height is the distance between them.',
+  },
+  linkage: {
+    term: 'Linkage',
+    meaning: 'The rule for the distance between two clusters, for example the distance of their two closest points (single) or of their two farthest points (complete).',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

@@ -1,0 +1,376 @@
+---
+title: Hierarchical clustering
+oneLine: Start with every point alone and join the two closest clusters, again and again. The result is a tree that you can cut into any number of clusters.
+readFirst:
+  - unsupervised/k-means
+  - core/feature-scaling
+summary:
+  useWhen:
+    - You do not know the number of clusters and want to see how the data groups at every level.
+    - The data is small enough to compare every point with every other point.
+    - You want a picture, the dendrogram, that shows which examples are close to which.
+  strengths:
+    - One run gives the clusters for every number of clusters. You choose afterwards.
+    - No random start. The same data always gives the same tree.
+    - With single linkage it can follow long and bent shapes.
+  weaknesses:
+    - Slow and memory-hungry for large data, because it needs all the distances between the points.
+    - A join is never taken back. An early bad join stays in the tree.
+    - The result depends a lot on the linkage you choose.
+  keySettings:
+    - name: Linkage
+      note: How the distance between two clusters is measured. It decides the shapes that can be found.
+    - name: Number of clusters, or the height of the cut
+      note: Where the finished tree is cut. A big jump in the join distances is a good place.
+quiz:
+  - q: How does hierarchical clustering begin?
+    options:
+      - With k random centres.
+      - With every point as its own cluster.
+      - With all the points in one cluster that is cut in two.
+      - With a straight line through the data.
+    answer: 1
+    why: The method of this lesson goes from the bottom up. Every point starts alone, and the two closest clusters are joined in each step.
+  - q: Two clusters hold the points 1 and 2, and the points 8 and 9.2, on a number line. What is their distance with single linkage?
+    options:
+      - "6"
+      - "7"
+      - "8.2"
+      - "1"
+    answer: 0
+    why: Single linkage takes the two closest points, one from each cluster. These are 2 and 8, so the distance is 6.
+  - q: In a dendrogram, a bracket lies very high above the brackets below it. What does this tell you?
+    options:
+      - The two clusters that it joins are far apart.
+      - The two clusters have the same size.
+      - The data has an error.
+      - The join happened first.
+    answer: 0
+    why: The height of a bracket is the distance of the join. A long way up without a join means clearly separate clusters, and a good place to cut.
+  - q: Which linkage can follow two long, bent groups such as the two half moons?
+    options:
+      - Complete linkage
+      - Ward linkage
+      - Single linkage
+      - None of the four
+    answer: 2
+    why: Single linkage only needs one close pair of points, so a cluster can grow along a chain of neighbours. The same property makes it fail on noisy data.
+  - q: You have run hierarchical clustering once. Now you want 5 clusters and not 3. What do you have to do?
+    options:
+      - Run the whole method again with other random numbers.
+      - Cut the same tree at a lower height.
+      - Collect more data.
+      - Change the linkage.
+    answer: 1
+    why: The tree holds the clusters for every number of clusters. A lower cut gives more clusters.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - SciPy 1.17.1
+  - scikit-learn 1.8.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { HierarchicalPlayground } from '../../../playgrounds/HierarchicalPlayground';
+import scratchCode from '../../../../python/hierarchical-clustering/scratch.py?raw';
+import scratchOutput from '../../../../python/hierarchical-clustering/scratch.out.txt?raw';
+import libraryCode from '../../../../python/hierarchical-clustering/library.py?raw';
+import libraryOutput from '../../../../python/hierarchical-clustering/library.out.txt?raw';
+
+## In one line
+
+Hierarchical clustering starts with every point alone and joins the two closest clusters, again and again. It
+builds a tree of clusters, and you choose afterwards where to cut it.
+
+**An everyday example.** Think of a family tree of animals. Lions and tigers are very similar, so they are
+joined first: the big cats. Dogs and wolves are joined too. Later the big cats and the dogs are joined: animals
+that eat meat. Much later these are joined with the horses: mammals. You can stop at any level and get
+groups: fine groups low in the tree, wide groups high in the tree.
+
+## The idea
+
+[K-means](/topics/unsupervised/k-means/) needs the number of clusters before it starts, and it depends on a
+random start. Hierarchical clustering needs neither.
+
+1. **Every point is its own cluster.** With 90 points there are 90 clusters.
+2. **Find the two clusters that are closest** to each other, and **join** them into one. Now there are 89.
+3. **Repeat** until only one cluster is left.
+
+Every join is written down, with the distance at which it happened. Together the joins form a tree. Its picture
+is called a <Term id="dendrogram">dendrogram</Term>.
+
+**Choosing the clusters.** The tree holds an answer for every number of clusters. Stop two joins before the end
+and you have three clusters. In the dendrogram this is a level line: everything that hangs together below the
+line is one cluster.
+
+### What is the distance between two clusters?
+
+Between two points the distance is clear. But a cluster has many points. The rule that turns many distances
+into one is called the <Term id="linkage">linkage</Term>.
+
+<figure>
+  <svg viewBox="0 0 560 170" role="img" aria-label="Three pictures of the same two groups of points. In the first, a line joins the two closest points of the groups. In the second, a line joins the two farthest points. In the third, lines join every point of one group with every point of the other." style="max-width: 40rem; width: 100%; height: auto;">
+    <g fill="var(--muted)">
+      <circle cx="40" cy="60" r="6" /><circle cx="65" cy="100" r="6" /><circle cx="30" cy="110" r="6" />
+      <circle cx="130" cy="70" r="6" /><circle cx="155" cy="105" r="6" />
+      <circle cx="230" cy="60" r="6" /><circle cx="255" cy="100" r="6" /><circle cx="220" cy="110" r="6" />
+      <circle cx="320" cy="70" r="6" /><circle cx="345" cy="105" r="6" />
+      <circle cx="420" cy="60" r="6" /><circle cx="445" cy="100" r="6" /><circle cx="410" cy="110" r="6" />
+      <circle cx="510" cy="70" r="6" /><circle cx="535" cy="105" r="6" />
+    </g>
+    <g stroke="var(--text)" stroke-width="2.5">
+      <line x1="65" y1="100" x2="130" y2="70" />
+      <line x1="220" y1="110" x2="345" y2="105" />
+    </g>
+    <g stroke="var(--text)" stroke-width="1.2">
+      <line x1="420" y1="60" x2="510" y2="70" /><line x1="420" y1="60" x2="535" y2="105" />
+      <line x1="445" y1="100" x2="510" y2="70" /><line x1="445" y1="100" x2="535" y2="105" />
+      <line x1="410" y1="110" x2="510" y2="70" /><line x1="410" y1="110" x2="535" y2="105" />
+    </g>
+    <text x="92" y="24" text-anchor="middle" font-size="14" fill="var(--text)">single</text>
+    <text x="282" y="24" text-anchor="middle" font-size="14" fill="var(--text)">complete</text>
+    <text x="472" y="24" text-anchor="middle" font-size="14" fill="var(--text)">average</text>
+    <text x="92" y="155" text-anchor="middle" font-size="13" fill="var(--muted)">the two closest points</text>
+    <text x="282" y="155" text-anchor="middle" font-size="13" fill="var(--muted)">the two farthest points</text>
+    <text x="472" y="155" text-anchor="middle" font-size="13" fill="var(--muted)">the mean of all the pairs</text>
+  </svg>
+  <figcaption>Three ways to measure the distance between the same two clusters.</figcaption>
+</figure>
+
+- **Single linkage:** the distance between the two closest points, one from each cluster.
+- **Complete linkage:** the distance between the two farthest points.
+- **Average linkage:** the mean of all the distances between a point of one cluster and a point of the other.
+- **Ward linkage:** how much the <Term id="inertia">inertia</Term> would grow if the two clusters were joined.
+  It joins the pair that keeps the clusters tightest, so it likes round clusters of similar size, as k-means
+  does.
+
+## Play with it
+
+The first graph shows the points with the colour and shape of their cluster. The second graph is the
+dendrogram. The level line in it is the cut.
+
+<HierarchicalPlayground client:visible />
+
+### Try this
+
+1. **From the start.** Press **First**. Every point is alone, and nothing is coloured. Press **Next**: the two
+   closest points are joined, at a distance of 0.02. In the dendrogram the first small bracket gets a colour.
+2. **Watch it grow.** Press **Play**. Small clusters appear everywhere and join into bigger ones. At the end, all
+   the points are in one cluster.
+3. **Three clusters.** Set **Number of clusters** to 3. Each cluster has 30 points. The last join was at a
+   distance of 1.78, and the next one would be at 5.51. That is a big jump. In the dendrogram you see it as a
+   long way up without any bracket: the three clusters are clearly separate.
+4. **Other cuts.** Set the number of clusters to 2: two of the groups are joined (60 and 30 points). Set it to
+   4: one group loses 3 points, which form a small cluster of their own. Nothing else changes, because every
+   cut uses the same tree.
+5. **Another linkage.** Pick "Single" and then "Ward", with 3 clusters. The clusters are the same, but the
+   heights in the dendrogram are very different: the jump is from 1.1 to 2.94 with single linkage, and from 4.94
+   to 29.7 with Ward.
+6. **Two half moons.** Pick "Two half moons" and 2 clusters. With **single** linkage each moon is one cluster,
+   50 and 50 points. With **average** linkage the clusters have 62 and 38 points: a moon is cut. With **Ward**
+   it is 54 and 46.
+7. **A ring.** Pick "A ring around a centre". Again only single linkage separates the ring from the middle.
+8. **Where single linkage fails.** Pick "Three long tilted groups", single linkage and 3 clusters. The clusters
+   have 62, 27 and 1 points: two groups are glued together, and one single point is a cluster. A few points
+   between two groups work like a bridge. Pick "Ward": 32, 31 and 27 points, close to the 30, 30 and 30 that the
+   data was made with.
+
+## How it works, step by step
+
+1. **Calculate the distance** between every two points.
+2. **Start** with every point as its own cluster.
+3. **Find the two closest clusters**, using the chosen linkage.
+4. **Join them**, and write down the join and its distance.
+5. **Repeat** steps 3 and 4 until one cluster is left. With $n$ points this takes $n - 1$ joins.
+6. **Cut the tree:** to get $k$ clusters, undo the last $k - 1$ joins.
+
+## The math, one step at a time
+
+The distance between two points $a$ and $b$ is the usual one,
+$d(a, b) = \sqrt{(a_1 - b_1)^2 + (a_2 - b_2)^2}$. $A$ and $B$ are two clusters.
+
+### 1. Single linkage
+
+$$
+D(A, B) = \min_{a \in A,\; b \in B} d(a, b)
+$$
+
+<div class="in-words">
+
+**In words:** look at every pair with one point from $A$ and one point from $B$. Take the smallest distance.
+
+</div>
+
+### 2. Complete linkage
+
+$$
+D(A, B) = \max_{a \in A,\; b \in B} d(a, b)
+$$
+
+<div class="in-words">
+
+**In words:** the same pairs, but take the biggest distance.
+
+</div>
+
+### 3. Average linkage
+
+$$
+D(A, B) = \frac{1}{|A| \cdot |B|} \sum_{a \in A} \sum_{b \in B} d(a, b)
+$$
+
+<div class="in-words">
+
+**In words:** add up the distances of all these pairs and divide by the number of pairs.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $D(A, B)$ | the distance between the clusters $A$ and $B$ |
+| $a \in A$ | $a$ is one of the points of cluster $A$ |
+| $\min$, $\max$ | the smallest and the biggest value |
+| $\lvert A \rvert$ | the number of points in $A$ |
+
+</div>
+
+### 4. A whole run by hand
+
+Five points on a number line: 1, 2, 4.5, 8 and 9.2. All the distances between them:
+
+<div class="table-scroll">
+
+| | 1 | 2 | 4.5 | 8 | 9.2 |
+| --- | --- | --- | --- | --- | --- |
+| **1** | 0 | 1 | 3.5 | 7 | 8.2 |
+| **2** | 1 | 0 | 2.5 | 6 | 7.2 |
+| **4.5** | 3.5 | 2.5 | 0 | 3.5 | 4.7 |
+| **8** | 7 | 6 | 3.5 | 0 | 1.2 |
+| **9.2** | 8.2 | 7.2 | 4.7 | 1.2 | 0 |
+
+</div>
+
+**Join 1.** The smallest distance in the table is 1, between the points 1 and 2. They become the cluster
+$\{1, 2\}$.
+
+**Join 2.** The next smallest is 1.2, between 8 and 9.2. They become $\{8, 9.2\}$.
+
+**Join 3.** Now the linkage matters. Where does the point 4.5 go?
+
+<div class="table-scroll">
+
+| Linkage | 4.5 to $\{1, 2\}$ | 4.5 to $\{8, 9.2\}$ | It joins |
+| --- | --- | --- | --- |
+| Single | the smaller of 3.5 and 2.5: **2.5** | the smaller of 3.5 and 4.7: 3.5 | $\{1, 2\}$ at 2.5 |
+| Complete | the bigger of 3.5 and 2.5: **3.5** | the bigger of 3.5 and 4.7: 4.7 | $\{1, 2\}$ at 3.5 |
+| Average | $(3.5 + 2.5) \div 2 =$ **3** | $(3.5 + 4.7) \div 2 = 4.1$ | $\{1, 2\}$ at 3 |
+
+</div>
+
+**Join 4.** The last two clusters, $\{1, 2, 4.5\}$ and $\{8, 9.2\}$, are joined.
+
+- Single: the closest pair is 4.5 and 8. Distance **3.5**.
+- Complete: the farthest pair is 1 and 9.2. Distance **8.2**.
+- Average: the six pairs have the distances 7, 8.2, 6, 7.2, 3.5 and 4.7. Their mean is $36.6 \div 6 =$ **6.1**.
+
+The order of the joins is the same here for all three. Only the heights differ. On bigger data the order
+differs too, as the half moons show.
+
+### 5. Reading the cut
+
+The join distances for single linkage are 1, 1.2, 2.5 and 3.5. To get $k$ clusters, undo the last $k - 1$ joins:
+
+- 2 clusters: undo the last join. $\{1, 2, 4.5\}$ and $\{8, 9.2\}$.
+- 3 clusters: undo the last two joins. $\{1, 2\}$, $\{4.5\}$ and $\{8, 9.2\}$.
+
+### 6. Ward linkage in one sentence
+
+Ward joins the two clusters for which the sum of squared distances to the cluster centres, the inertia, grows the
+least. The height of the join is a measure of that growth, so Ward heights are on another scale than the
+others.
+
+## Settings that matter
+
+There is nothing to learn in the sense of weights. The result is the tree.
+
+<div class="table-scroll">
+
+| Name | Kind | What it does | Too small | Too big |
+| --- | --- | --- | --- | --- |
+| The tree of joins | Calculated from the data | Holds the clusters for every number of clusters. | — | — |
+| Linkage | Hyperparameter (you choose) | How the distance between two clusters is measured. | — | — |
+| Number of clusters | Hyperparameter (you choose) | Where the tree is cut. [Try the slider](#clusters-slider). | Different groups are merged. | Real groups are cut into pieces. |
+
+</div>
+
+<div class="table-scroll">
+
+| Linkage | Good at | Weak point |
+| --- | --- | --- |
+| Single | Long, bent and ring shapes. | A few points between two groups glue them together (chaining). |
+| Complete | Compact clusters. | Sensitive to outliers; cuts big clusters. |
+| Average | A middle way between the two. | Still prefers round shapes. |
+| Ward | Round clusters of similar size. Often the best start. | Cannot follow long or bent shapes. |
+
+</div>
+
+## Code from scratch (NumPy)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the code**
+
+- A cluster is a list of point numbers. At the start there are five lists with one number each.
+- `distance_between` looks at every pair with one point from each cluster. `min`, `max` or the mean of these
+  distances gives the three linkages.
+- `cluster` tries every pair of clusters and keeps the pair with the smallest distance. Then it replaces the two
+  by one list that holds the points of both.
+- `cut` plays the joins again, but stops $k - 1$ joins before the end.
+- This short version calculates every distance again in every round. That is easy to read, but slow. Libraries
+  update the old distances instead.
+
+**Reading the output**
+
+- These are the joins of the example above. The points have the numbers 0 to 4.
+- The first two joins are the same for all three linkages: at 1.00 and at 1.20.
+- The third and the fourth join have the heights 2.50 and 3.50 (single), 3.50 and 8.20 (complete), 3.00 and 6.10
+  (average).
+- Cut into 3 clusters, the point number 2 (the value 4.5) is alone.
+
+## Code with a library (SciPy and scikit-learn)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the code**
+
+- SciPy's `linkage(points, method="average")` returns the whole tree: one row for every join.
+- `fcluster(tree, t=3, criterion="maxclust")` cuts the tree so that at most 3 clusters are left. It numbers the
+  clusters from 1.
+- scikit-learn's `AgglomerativeClustering(n_clusters=3, linkage="average")` gives the clusters directly.
+  "Agglomerative" means "joining together": it is the name of this bottom-up method.
+
+**Reading the output**
+
+- 90 points need 89 joins.
+- In a row, the first two numbers are the clusters that are joined. The numbers 0 to 89 are the single points,
+  and every join creates a new cluster with the next free number.
+- The last joins happen at 1.76, 1.78, 5.51 and 5.60. The jump from 1.78 to 5.51 is the one that the playground
+  shows: three clusters.
+- Both libraries find three clusters of 30 points.
+- On the two half moons, only single linkage puts every point in the right moon (100%). Complete and average
+  linkage are right for 88% of the points, and Ward for 96%.
+
+## Common mistakes and when it fails
+
+- **Not scaling the inputs.** As in k-means, everything rests on distances.
+- **Single linkage on noisy data.** A few points between two groups are enough to glue them together.
+- **Expecting the linkages to agree.** They agree on clearly separate round groups and differ everywhere else.
+  Choose the linkage by the shapes you expect.
+- **Too much data.** The method needs the distance between every two points. For 100,000 points that is five
+  billion distances. Use k-means or DBSCAN there, or a sample of the data.
+- **Reading too much into the order along the bottom.** The dendrogram only says which clusters are joined at
+  which height. Two points that are neighbours along the bottom are not always close.
+- **Forgetting that joins are final.** A point that was joined to the wrong cluster early stays there.

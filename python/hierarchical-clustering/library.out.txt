@@ -1,0 +1,14 @@
+the tree has 89 joins for 90 points
+the last 4 joins (cluster, cluster, distance, size):
+[[166.   172.     1.76  30.  ]
+ [170.   174.     1.78  30.  ]
+ [175.   176.     5.51  60.  ]
+ [173.   177.     5.6   90.  ]]
+points in the 3 clusters: [30 30 30]
+scikit-learn, points in the 3 clusters: [30 30 30]
+
+linkage     points in the 2 clusters   moons found
+single      [50 50]                    100%
+complete    [54 46]                    88%
+average     [62 38]                    88%
+ward        [54 46]                    96%

@@ -31,6 +31,7 @@ const LESSONS = [
   '/topics/trees/gradient-boosting/',
   '/topics/trees/xgboost-lightgbm/',
   '/topics/unsupervised/k-means/',
+  '/topics/unsupervised/hierarchical-clustering/',
 ];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
@@ -1323,5 +1324,47 @@ test.describe('after the Milestone 4 review', () => {
     await first.getByRole('button', { name: /In a forest the trees are grown independently/ }).click();
     await expect(first.locator('.quiz-why')).toContainText('Correct.');
     await expect(first.locator('.quiz-options button[data-state="right"]')).toHaveCount(1);
+  });
+});
+
+test.describe('hierarchical clustering lesson', () => {
+  const url = '/topics/unsupervised/hierarchical-clustering/';
+
+  test('the joins can be played back from "every point alone", and the readout shows the jump before the next join', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const label = playground.locator('.playback-label');
+    const readout = playground.locator('.playground-readout');
+    await expect(label).toHaveText('Join 87 of 89 · 3 clusters left · The two closest clusters were joined (distance 1.78).');
+    await expect(readout).toContainText('3 clusters · points in the biggest ones: 30, 30, 30');
+    await expect(readout).toContainText('Last join at a distance of 1.78 · the next join would be at 5.51');
+    await expect(playground.getByRole('heading', { name: 'The tree of joins (dendrogram)' })).toBeVisible();
+
+    await playground.getByRole('button', { name: 'First', exact: true }).click();
+    await expect(label).toHaveText('Join 0 of 89 · 90 clusters left · Every point is its own cluster. No join has been made.');
+    await expect(readout).toContainText('No join yet · the next join would be at 0.0212');
+
+    await playground.getByRole('button', { name: 'Last', exact: true }).click();
+    await expect(label).toHaveText('Join 89 of 89 · 1 cluster left · All the points are in one cluster.');
+    await expect(readout).toContainText('1 cluster · points in the biggest ones: 90');
+  });
+
+  test('the cut and the linkage change the clusters; single linkage finds the two half moons', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const readout = playground.locator('.playground-readout');
+    const linkage = playground.getByLabel('Distance between two clusters (linkage)', { exact: true });
+    await playground.locator('#clusters-slider-input').fill('2');
+    await expect(readout).toContainText('2 clusters · points in the biggest ones: 60, 30');
+
+    await playground.getByLabel('Data', { exact: true }).selectOption('moons');
+    await expect(readout).toContainText('points in the biggest ones: 62, 38');
+    await linkage.selectOption('single');
+    await expect(readout).toContainText('points in the biggest ones: 50, 50');
+    await linkage.selectOption('ward');
+    await expect(readout).toContainText('points in the biggest ones: 54, 46');
+    await expect(playground).not.toContainText('NaN');
+
+    await playground.getByRole('button', { name: 'Reset', exact: true }).click();
+    await expect(readout).toContainText('3 clusters · points in the biggest ones: 30, 30, 30');
+    await expect(linkage).toHaveValue('average');
   });
 });

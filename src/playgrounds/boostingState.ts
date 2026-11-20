@@ -99,7 +99,7 @@ export function computeRun(state: State): Run {
 }
 
 /** A model made of trees over one input, as a path of flat pieces with a jump at every question. */
-function stepPath(trees: TreeNode[], heightAt: (x: number) => number): Point[] {
+export function stepPath(trees: TreeNode[], heightAt: (x: number) => number): Point[] {
   const cuts = [...new Set(trees.flatMap(thresholdsOf))].filter((x) => x > WAVY_X_DOMAIN[0] && x < WAVY_X_DOMAIN[1]).sort((a, b) => a - b);
   const edges = [WAVY_X_DOMAIN[0], ...cuts, WAVY_X_DOMAIN[1]];
   const path: Point[] = [];

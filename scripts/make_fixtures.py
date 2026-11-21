@@ -652,6 +652,72 @@ def unsupervised():
     return {"kmeans": kmeans, "hierarchical": hierarchical, "hierarchicalByHand": by_hand, "dbscan": dbscan, "mixtures": mixtures, "pca": pca, "eigen": eigen, "anomaly": anomaly, "pictures": pictures}
 
 
+def neural():
+    """Reference answers for the neural network lessons: values, loss and every gradient, from PyTorch."""
+    import torch
+
+    torch.set_default_dtype(torch.float64)
+    rows = [[0.5, -1.0], [1.5, 2.0], [-1.0, 0.5], [2.0, -0.5], [0.0, 0.0], [-2.0, -1.5]]
+    labels = [1.0, 0.0, 1.0, 0.0, 1.0, 0.0]
+    X, y = torch.tensor(rows), torch.tensor(labels)
+    activations = {"sigmoid": torch.sigmoid, "tanh": torch.tanh, "relu": torch.relu}
+
+    def run(layers, x, hidden):
+        """The forward pass. Returns the sums (z) and the outputs (a) of every layer; the last layer uses the sigmoid."""
+        zs, outputs = [], [x]
+        for index, (weights, biases) in enumerate(layers):
+            z = outputs[-1] @ weights.T + biases
+            zs.append(z)
+            outputs.append(torch.sigmoid(z) if index == len(layers) - 1 else activations[hidden](z))
+        return zs, outputs
+
+    def loss_of(layers, x, target, hidden, decay=0.0):
+        chance = run(layers, x, hidden)[1][-1].reshape(-1)
+        loss = torch.nn.functional.binary_cross_entropy(chance, target)
+        return loss + 0.5 * decay * sum((weights ** 2).sum() for weights, _ in layers)
+
+    def as_lists(layers):
+        return [{"weights": weights.detach().tolist(), "biases": biases.detach().tolist()} for weights, biases in layers]
+
+    def gradients(layers, x, target, hidden, decay=0.0):
+        for weights, biases in layers:
+            weights.grad = None
+            biases.grad = None
+        loss_of(layers, x, target, hidden, decay).backward()
+        return [{"weights": weights.grad.tolist(), "biases": biases.grad.tolist()} for weights, biases in layers]
+
+    cases = []
+    rng = np.random.default_rng(41)
+    for sizes in ([2, 3, 1], [2, 3, 2, 1]):
+        start = [(rng.uniform(-1, 1, size=(sizes[i + 1], sizes[i])).round(2), rng.uniform(-0.5, 0.5, size=sizes[i + 1]).round(2)) for i in range(len(sizes) - 1)]
+        for hidden in activations:
+            layers = [(torch.tensor(w, requires_grad=True), torch.tensor(b, requires_grad=True)) for w, b in start]
+            zs, outputs = run(layers, X[:1], hidden)
+            case = {
+                "sizes": sizes,
+                "hidden": hidden,
+                "rows": rows,
+                "labels": labels,
+                "layers": as_lists(layers),
+                "firstRow": {"z": [z[0].tolist() for z in zs], "a": [a[0].tolist() for a in outputs]},
+                "chances": run(layers, X, hidden)[1][-1].reshape(-1).tolist(),
+                "loss": float(loss_of(layers, X, y, hidden)),
+                "meanGradients": gradients(layers, X, y, hidden),
+                "meanGradientsWithDecay": gradients(layers, X, y, hidden, decay=0.1),
+                "firstRowGradients": gradients(layers, X[:1], y[:1], hidden),
+            }
+            # 20 steps of plain gradient descent on all the rows, with a learning rate of 0.5
+            for _ in range(20):
+                grads = gradients(layers, X, y, hidden)
+                with torch.no_grad():
+                    for (weights, biases), grad in zip(layers, grads):
+                        weights -= 0.5 * torch.tensor(grad["weights"])
+                        biases -= 0.5 * torch.tensor(grad["biases"])
+            case["after20Steps"] = {"layers": as_lists(layers), "loss": float(loss_of(layers, X, y, hidden))}
+            cases.append(case)
+    return {"networks": cases}
+
+
 def write(name: str, data: dict) -> None:
     path = FIXTURES / name
     path.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
@@ -670,3 +736,4 @@ if __name__ == "__main__":
     write("classification.json", classification())
     write("trees.json", trees())
     write("unsupervised.json", unsupervised())
+    write("neural.json", neural())

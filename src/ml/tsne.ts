@@ -9,7 +9,7 @@ export const TSNE_ITERATIONS = 500;
 const FRAME_EVERY = 10;
 /** For the first iterations the pull between neighbours is made stronger, so that groups form early. */
 const EXAGGERATION = 4;
-const EXAGGERATION_ITERATIONS = 100;
+export const EXAGGERATION_ITERATIONS = 100;
 const LEARNING_RATE = 100;
 const TINY = 1e-12;
 

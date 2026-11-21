@@ -624,6 +624,18 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Perplexity',
     meaning: 'A setting of t-SNE: about how many neighbours each point looks at.',
   },
+  neuron: {
+    term: 'Neuron',
+    meaning: 'The small unit that neural networks are built from. It multiplies its inputs by weights, adds them up with a bias, and puts the sum through one function.',
+  },
+  perceptron: {
+    term: 'Perceptron',
+    meaning: 'A single neuron that answers 1 when its weighted sum is 0 or more, and 0 otherwise. It learns by changing its weights after every mistake.',
+  },
+  bias: {
+    term: 'Bias (of a neuron)',
+    meaning: 'A number that a neuron always adds to its weighted sum. It moves the border away from the point where all inputs are 0, like the intercept of a line.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

@@ -37,6 +37,7 @@ const LESSONS = [
   '/topics/unsupervised/pca/',
   '/topics/unsupervised/anomaly-detection/',
   '/topics/unsupervised/tsne-umap/',
+  '/topics/neural/perceptron/',
 ];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
@@ -1601,5 +1602,43 @@ test.describe('t-SNE and UMAP lesson', () => {
     await expect(block).toHaveCount(1);
     await expect(block.locator('.code-output')).toHaveCount(0);
     await expect(page.locator('main')).toContainText('This example was not run for this page');
+  });
+});
+
+test.describe('perceptron lesson', () => {
+  const url = '/topics/neural/perceptron/';
+
+  test('the rule can be stepped through point by point; on separable data it ends with a pass without mistakes', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const label = playground.locator('.playback-label');
+    const readout = playground.locator('.playground-readout');
+    await expect(label).toHaveText('Step 180 of 180 · Finished: pass 3 was made with no mistake. The line separates the two groups.');
+    await expect(readout).toContainText(/w₁ = 2\.09/);
+    await expect(readout).toContainText(/bias = [−-]11/);
+    await expect(playground.locator('.neuron-diagram')).toHaveCount(1);
+
+    await playground.getByRole('button', { name: 'First', exact: true }).click();
+    await expect(label).toHaveText('Step 0 of 180 · Start: all the weights are 0. There is no line yet.');
+    await expect(readout).toContainText('Weights after this step: w₁ = 0 · w₂ = 0 · bias = 0');
+    await playground.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(label).toContainText('Step 1 of 180 · Pass 1, point 1:');
+    await expect(readout).toContainText('The right answer is');
+  });
+
+  test('data that no line separates never settles, and the page says why; another order and Reset work', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const label = playground.locator('.playback-label');
+    await playground.getByLabel('Data', { exact: true }).selectOption('xor');
+    await expect(label).toContainText('Stopped after 30 passes.');
+    await expect(playground.locator('.playground-message')).toContainText('no straight line separates these two groups');
+    await playground.getByRole('button', { name: 'Another order of the points' }).click();
+    await expect(playground).not.toContainText('NaN');
+
+    await playground.getByRole('button', { name: 'Reset', exact: true }).click();
+    await expect(label).toHaveText('Step 180 of 180 · Finished: pass 3 was made with no mistake. The line separates the two groups.');
+    await expect(playground.locator('.playground-message[role="status"]')).toBeHidden();
+
+    await playground.getByRole('button', { name: 'Another order of the points' }).click();
+    await expect(label).toContainText('was made with no mistake');
   });
 });

@@ -1,0 +1,323 @@
+---
+title: Perceptron
+oneLine: One artificial neuron. It weighs its inputs, adds them up, and answers yes or no. A simple rule teaches it from its mistakes.
+readFirst:
+  - classification/logistic-regression
+  - starter/vectors-and-matrices
+summary:
+  useWhen:
+    - You want to understand the building block of every neural network.
+    - Two groups can be separated by a straight line, and you only need a yes or no.
+    - You want a very fast and simple model as a first try.
+  strengths:
+    - Very simple. The whole learning rule is one line.
+    - If a straight line can separate the two groups, the rule is sure to find one.
+    - It learns one example at a time, so it can learn from data that keeps arriving.
+  weaknesses:
+    - If no straight line separates the groups, it never comes to rest.
+    - It gives only yes or no, with no chance and no sign of how sure it is.
+    - It stops at the first line that works, which is often close to some points.
+  keySettings:
+    - name: Number of passes over the data
+      note: How often every example is looked at. On data that cannot be separated you must stop by this number.
+    - name: Order of the examples
+      note: Another order gives another line. Libraries shuffle the examples before every pass.
+quiz:
+  - q: What does a single neuron calculate?
+    options:
+      - The mean of its inputs.
+      - Each input times its weight, added up, plus a bias. Then one function decides the output.
+      - The distance to the closest point.
+      - A random number.
+    answer: 1
+    why: Weigh, add, decide. In the perceptron the deciding function is a step - 1 if the sum is 0 or more, else 0.
+  - q: The weights are (1, 1) and the bias is −1. What does the perceptron answer for the input (−2, 1)?
+    options:
+      - "1"
+      - "0"
+      - "−2"
+      - "2"
+    answer: 1
+    why: The sum is 1 × (−2) + 1 × 1 − 1 = −2. It is below 0, so the output is 0.
+  - q: The perceptron answers 1, but the right answer is 0. What does the rule do?
+    options:
+      - Nothing.
+      - It subtracts the input from the weights, and 1 from the bias.
+      - It adds the input to the weights.
+      - It sets all the weights to 0.
+    answer: 1
+    why: The error is answer minus output, here −1. The weights change by error times input. The sum for this point becomes smaller.
+  - q: The perceptron looks at a point and its answer is right. What happens to the weights?
+    options:
+      - They are doubled.
+      - Nothing. The rule only changes the weights after a mistake.
+      - They are set to 0.
+      - They move a little towards the point.
+    answer: 1
+    why: The error is 0, so error times input is 0. This is different from logistic regression, which also learns from points that are right.
+  - q: Why can a single perceptron never learn the "four corners" (XOR) data?
+    options:
+      - It has too few weights for 60 points.
+      - Its border is one straight line, and no straight line has the two groups on different sides.
+      - The data has too many inputs.
+      - The learning rate is too small.
+    answer: 1
+    why: Opposite corners belong to the same group. Whatever line you draw, some corner is on the wrong side. This is why networks need more than one neuron.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - scikit-learn 1.8.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { PerceptronPlayground } from '../../../playgrounds/PerceptronPlayground';
+import scratchCode from '../../../../python/perceptron/scratch.py?raw';
+import scratchOutput from '../../../../python/perceptron/scratch.out.txt?raw';
+import libraryCode from '../../../../python/perceptron/library.py?raw';
+import libraryOutput from '../../../../python/perceptron/library.out.txt?raw';
+
+## In one line
+
+A perceptron is one artificial neuron. It multiplies each input by a weight, adds everything up, and answers 1
+if the sum is 0 or more, else 0.
+
+**An everyday example.** Should you go to the picnic? Three things matter to you. Sunshine is very important:
+weight 3. A friend who comes along is important too: weight 2. A long way there counts against it: weight −1.
+You go if the points add up to at least 4. With sun (1), a friend (1) and a long way (1) you get
+$3 + 2 - 1 = 4$: you go. A neuron decides in exactly this way. Learning means finding good weights.
+
+## The idea
+
+A <Term id="neural-network">neural network</Term> is built from many small units that all work in the same
+way. One unit is called a <Term id="neuron">neuron</Term>. This lesson is about a single neuron, the oldest
+one: the <Term id="perceptron">perceptron</Term>.
+
+A neuron does three things:
+
+1. **Weigh:** multiply every input by its own weight.
+2. **Add:** add up the results, plus one more number, the <Term id="bias">bias</Term>.
+3. **Decide:** put the sum through one function. For the perceptron this is a step: the output is 1 if the sum
+   is 0 or more, and 0 if it is below 0.
+
+With two inputs, the places where the sum is exactly 0 form a straight line. On one side the neuron answers 1,
+on the other side 0. So a perceptron draws a line, like
+[logistic regression](/topics/classification/logistic-regression/).
+
+**How it learns.** Start with all weights at 0. Then look at the training examples one after the other:
+
+- If the answer of the neuron is **right**, change nothing.
+- If the neuron says 0 and the right answer is 1, **add** the inputs of this example to the weights, and 1 to
+  the bias. The sum for this example gets bigger.
+- If the neuron says 1 and the right answer is 0, **subtract** the inputs from the weights, and 1 from the bias.
+  The sum gets smaller.
+
+Go through all the examples again and again. Stop when one whole pass is made without a mistake.
+
+## Play with it
+
+The point with a ring is the one the neuron looks at. The picture below the graph shows its numbers. Press
+**First**, then **Next** a few times.
+
+<PerceptronPlayground client:visible />
+
+### Try this
+
+1. **The start.** Press **First**. All the weights are 0 and there is no line.
+2. **Point by point.** Press **Next** several times. For each point the neuron picture shows the two inputs,
+   the weights, the sum and the output. While the answers are right, nothing changes. At the first wrong point
+   the weights change, and the line appears.
+3. **A whole run.** Press **Play**. In the first pass the line jumps 25 times. In the second pass only 4 points
+   are still wrong. The third pass has no mistake, and the rule stops. The bars below show 25, 4 and 0.
+4. **The final line.** It separates the two groups, but it runs close to some points. The perceptron stops at
+   the first line that works. It does not look for the best one.
+5. **Another order.** Press **Another order of the points**. The neuron looks at the same points in another
+   order. It takes another way and ends at another line, again with no mistake.
+6. **Groups that overlap.** Pick "Two groups that overlap". No line can get every point right. The rule never
+   comes to rest: it makes between 10 and 29 mistakes in every pass, and the line keeps jumping. After 30
+   passes the page stops it.
+7. **Four corners.** Pick "Four corners (XOR)". About 30 of the 60 points are wrong in every pass. One line can
+   do no better than guessing here.
+8. **Break it yourself.** Press **Reset**. Drag one blue point into the middle of the orange group. Now the
+   groups cannot be separated, and the rule never stops.
+
+## How it works, step by step
+
+1. **Start** with all weights and the bias at 0.
+2. **Take the next example.** Calculate the sum: each input times its weight, plus the bias.
+3. **Output:** 1 if the sum is 0 or more, else 0.
+4. **Compare** with the right answer. The error is *answer minus output*: 0, +1 or −1.
+5. **Update:** add *error × input* to every weight, and the error to the bias. If the error is 0, nothing
+   changes.
+6. **Repeat** steps 2 to 5 for every example. That is one pass over the data.
+7. **Stop** after a pass with no mistake, or after a fixed number of passes.
+
+## The math, one step at a time
+
+### 1. The neuron
+
+$$
+z = w_1 x_1 + w_2 x_2 + b, \qquad \hat{y} = \begin{cases} 1 & \text{if } z \ge 0 \\ 0 & \text{if } z < 0 \end{cases}
+$$
+
+<div class="in-words">
+
+**In words:** multiply the first input by the first weight and the second input by the second weight. Add them,
+and add the bias. If the result is 0 or more, the output is 1. Else it is 0.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $x_1, x_2$ | the two inputs of one example |
+| $w_1, w_2$ | the weights: one for each input |
+| $b$ | the bias: a number that is always added. It moves the line away from the point (0, 0). |
+| $z$ | the weighted sum |
+| $\hat{y}$ ("y hat") | the output of the neuron: 0 or 1 |
+
+</div>
+
+**With numbers.** The weights are $(1, 1)$ and the bias is $-1$. For the input $(1, 2)$:
+$z = 1 \times 1 + 1 \times 2 - 1 = 2$, so the output is 1. For the input $(-2, 1)$: $z = -2 + 1 - 1 = -2$, so
+the output is 0.
+
+### 2. The learning rule
+
+$$
+w_1 \leftarrow w_1 + (y - \hat{y}) \, x_1, \qquad w_2 \leftarrow w_2 + (y - \hat{y}) \, x_2, \qquad b \leftarrow b + (y - \hat{y})
+$$
+
+<div class="in-words">
+
+**In words:** the arrow means "is replaced by". Take the right answer minus the output. Multiply it by the
+input, and add the result to the weight of that input. Add the same error to the bias.
+
+</div>
+
+$y$ is the right answer, 0 or 1. The error $y - \hat{y}$ is 0 when the neuron is right, $+1$ when it said 0
+but should say 1, and $-1$ the other way round.
+
+### 3. A whole run by hand
+
+Four points. The right answer is 1 for the first and the third.
+
+<div class="table-scroll">
+
+| Point | $(x_1, x_2)$ | Answer | Weights before | Sum $z$ | Output | Error | Weights and bias after |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | $(2, 1)$ | 1 | $(0, 0)$, bias 0 | 0 | 1 | 0 | no change |
+| 2 | $(-1, -1)$ | 0 | $(0, 0)$, bias 0 | 0 | 1 | −1 | $(0, 0) - (-1, -1) = (1, 1)$, bias $-1$ |
+| 3 | $(1, 2)$ | 1 | $(1, 1)$, bias −1 | 2 | 1 | 0 | no change |
+| 4 | $(-2, 1)$ | 0 | $(1, 1)$, bias −1 | −2 | 0 | 0 | no change |
+
+</div>
+
+The first pass had one mistake. In the second pass the sums are 2, −3, 2 and −2, and all four outputs are
+right. The rule stops with the weights $(1, 1)$ and the bias $-1$. The line is $x_1 + x_2 - 1 = 0$.
+
+### 4. Why the update helps
+
+Take a point that should give 1 but gave 0. The rule adds the inputs to the weights and 1 to the bias. For this
+same point, the new sum is
+
+$$
+z_{\text{new}} = z_{\text{old}} + x_1^2 + x_2^2 + 1
+$$
+
+<div class="in-words">
+
+**In words:** the sum for this point grows by the squares of its inputs, plus 1. It always gets bigger.
+
+</div>
+
+So the point moves towards the right side. It may still be wrong after one update, and other points may become
+wrong. But there is a proof that this ends well: **if a straight line can separate the two groups, the rule
+finds such a line after a limited number of mistakes.**
+
+### 5. A note on the learning rate
+
+Many books write the rule with a learning rate $\eta$ in front of the error. If the weights start at 0, the
+learning rate changes nothing that matters: all the weights and the bias are $\eta$ times as big, and the line
+is the same. So this page leaves it out.
+
+## Settings that matter
+
+<div class="table-scroll">
+
+| Name | Kind | What it does | Too small | Too big |
+| --- | --- | --- | --- | --- |
+| Weights and bias | Learned from the data | The line. | — | — |
+| Number of passes | Hyperparameter (you choose) | How often all the examples are looked at. | The rule is stopped before it has found a line. | On data that cannot be separated it only costs time. |
+| Order of the examples | Chance, or your choice | Which example is looked at when. | — | — |
+
+</div>
+
+## How it differs from logistic regression
+
+<div class="table-scroll">
+
+| | Perceptron | Logistic regression |
+| --- | --- | --- |
+| The last step of the neuron | A hard step: 0 or 1 | A smooth S-curve: a chance between 0 and 1 |
+| Learns from | Mistakes only | Every example, also the ones that are right |
+| When the groups can be separated | Stops at the first line that works | Keeps improving the line |
+| When they cannot | Never comes to rest | Settles on the best compromise |
+| Output | Yes or no | A chance |
+
+</div>
+
+Replace the hard step by the S-curve, and the perceptron becomes logistic regression. The S-curve has a slope
+everywhere, so gradient descent can be used. This matters in the next lessons: networks of many neurons are
+trained with gradient descent, so they need such smooth functions.
+
+## Code from scratch (NumPy)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the code**
+
+- `weights @ x + bias` is the weighted sum for one example.
+- `error = answer - output` is 0, +1 or −1.
+- The two lines after `if error != 0` are the whole learning rule.
+- The outer loop is one pass over the data. It ends early when a pass had no mistake.
+
+**Reading the output**
+
+- The four points behave as in the table above: one mistake, at the point $(-1, -1)$, and the final weights
+  $(1, 1)$ with the bias $-1$.
+- The two separate groups need three passes: 25 mistakes, then 4, then 0. These are the bars of the playground.
+  All 60 points are on the right side at the end.
+- The four corners never come to rest. Every one of the 30 passes has 3 or 4 mistakes.
+
+## Code with a library (scikit-learn)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the code**
+
+- `Perceptron()` is used like every scikit-learn model: `fit`, then `predict`.
+- `coef_` holds the weights and `intercept_` the bias.
+- `LogisticRegression` is trained on the same points, to compare. `predict_proba` gives its chances.
+- `max_iter=1000, tol=None` lets the perceptron make 1,000 passes over the four corners.
+
+**Reading the output**
+
+- scikit-learn finds other weights than our code: $(4.08, 0.66)$ and a bias of $-28$. It shuffles the points
+  before every pass, and it has its own rule for when to stop. Many lines separate these groups, and both codes
+  find one of them: all 60 points are on the right side.
+- Logistic regression gives chances: 0.01 for the point (2, 5), 0.97 for (8, 5), and 0.32 for (5, 5) near the
+  line. The perceptron can only say 0 or 1.
+- On the four corners, 1,000 passes do not help: 2 of the 4 points are right.
+
+## Common mistakes and when it fails
+
+- **Data that a line cannot separate.** The rule never stops by itself. Set a number of passes, and expect an
+  unsteady result.
+- **Expecting the best line.** The perceptron stops at the first line without a mistake. A support vector
+  machine looks for the line with the widest margin.
+- **Reading the sum as a chance.** A big sum does not mean "very sure". For chances, use logistic regression.
+- **Not scaling the inputs.** With inputs of very different sizes, the rule needs many more passes.
+- **Thinking that one neuron is a neural network.** One neuron draws one line. The next lesson puts many
+  neurons together.

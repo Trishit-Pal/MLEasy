@@ -1,0 +1,10 @@
+four points:
+  pass 1: point [-1. -1.] was wrong -> weights [1. 1.], bias -1.0
+weights [1. 1.]  bias -1.0  mistakes in each pass: [1, 0]
+
+two separate groups:
+mistakes in each pass: [25, 4, 0]
+weights [2.09 0.02]  bias -11.0
+points on the right side of the line: 60 of 60
+
+four corners, mistakes in each of 30 passes: [3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]

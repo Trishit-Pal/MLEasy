@@ -1,0 +1,8 @@
+weights: [4.08 0.66]  bias: [-28.]
+passes over the data: 9
+share of the points on the right side: 1.0
+groups for the points (2, 5) and (8, 5): [0 1]
+
+logistic regression, chance of group 1 for (2, 5), (5, 5) and (8, 5): [0.01 0.32 0.97]
+
+four corners: right for 2 of 4 points after 1000 passes

@@ -1,0 +1,324 @@
+---
+title: Anomaly detection
+oneLine: Find the examples that do not look like the others, without anyone telling the model what "strange" means.
+readFirst:
+  - starter/probability-basics
+  - unsupervised/gaussian-mixtures
+  - unsupervised/dbscan
+  - trees/random-forest
+summary:
+  useWhen:
+    - You look for rare, unusual examples - a broken machine, a wrong entry, a fraud.
+    - You have few or no examples of the strange cases, so you cannot train a classifier.
+    - You want to clean data before training another model.
+  strengths:
+    - Needs no labels.
+    - Gives a score, so you can look at the strangest examples first.
+    - The isolation forest is fast and works with many inputs.
+  weaknesses:
+    - A strange example is not always a wrong or an important one. A person must look at what was found.
+    - You must choose where the border lies, which is how many points are flagged.
+    - Each method has its own idea of normal and misses what does not fit that idea.
+  keySettings:
+    - name: The border (share of points to flag)
+      note: Too low misses strange points. Too high gives many false alarms.
+    - name: The method
+      note: One bell for round data, random cuts for many inputs, a local method for strange points between groups.
+quiz:
+  - q: Why is anomaly detection usually done without labels?
+    options:
+      - Labels would make the result worse.
+      - Strange cases are rare and new kinds keep appearing, so there are few or no examples of them to learn from.
+      - Labels are not allowed.
+      - Because the data has no inputs.
+    answer: 1
+    why: You cannot collect a thousand examples of a failure that has happened twice. So the model learns what is normal and flags what is different.
+  - q: Ten trips to work take about 30 minutes, with a spread of 2 minutes. One day it takes 38 minutes. What is the z-score of that day?
+    options:
+      - "2"
+      - "4"
+      - "8"
+      - "19"
+    answer: 1
+    why: The z-score is the distance from the mean in spreads. (38 − 30) ÷ 2 = 4.
+  - q: In an isolation forest, which points get a high score?
+    options:
+      - Points that need many random cuts to be alone.
+      - Points that are alone after only a few random cuts.
+      - Points near the mean.
+      - Points with the biggest numbers.
+    answer: 1
+    why: A point far from the others is cut off quickly. A point in a crowd needs many cuts.
+  - q: A strange point lies exactly between two normal groups, near the mean of all the data. Which method is most likely to find it?
+    options:
+      - The distance from the mean in spreads.
+      - A local method that compares each point with its own neighbours, such as the local outlier factor or DBSCAN.
+      - The z-score of each input.
+      - None can find it.
+    answer: 1
+    why: The point is close to the mean, so one bell calls it normal. But its neighbourhood is empty, and a local method sees that.
+  - q: You move the border so that more points are flagged. What do you get?
+    options:
+      - Fewer missed strange points, and more false alarms.
+      - Fewer false alarms, and more missed strange points.
+      - Nothing changes.
+      - The scores change.
+    answer: 0
+    why: The scores stay the same. Only the border moves. It is the same trade as between recall and precision in the lesson on metrics.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - scikit-learn 1.8.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { AnomalyPlayground } from '../../../playgrounds/AnomalyPlayground';
+import scratchCode from '../../../../python/anomaly-detection/scratch.py?raw';
+import scratchOutput from '../../../../python/anomaly-detection/scratch.out.txt?raw';
+import libraryCode from '../../../../python/anomaly-detection/library.py?raw';
+import libraryOutput from '../../../../python/anomaly-detection/library.out.txt?raw';
+
+## In one line
+
+Anomaly detection gives every example a score for how strange it is, and flags the examples with the highest
+scores.
+
+**An everyday example.** Your bank knows how you usually pay: small amounts, in your town, during the day. One
+night a large payment is made from another country. Nobody told the bank that this exact payment is a fraud.
+It only sees that the payment does not look like your others, and it sends you a message.
+
+## The idea
+
+An <Term id="anomaly">anomaly</Term> is an example that does not fit the pattern of the others. It is also
+called an <Term id="outlier">outlier</Term>.
+
+Why not train a classifier with the two groups "normal" and "strange"? Because the strange cases are rare, and
+tomorrow's strange case may look like nothing we have seen. So we turn the question around:
+
+1. **Learn what normal looks like**, from all the data, without labels.
+2. **Give every example a score:** how badly does it fit this picture of normal?
+3. **Choose a border.** Everything with a score above it is flagged, and a person looks at it.
+
+Methods differ in their picture of normal. This lesson shows two.
+
+**Method 1: far from the mean.** Normal data forms a cloud. The score of a point is its distance from the middle
+of the cloud, measured in **spreads**. A cloud that is wide in one direction and narrow in another is measured
+with its own shape: three steps along the wide direction are less strange than three steps along the narrow
+one. This is fitting one bell to the data, as in the lesson on Gaussian mixtures.
+
+**Method 2: easy to cut off.** Cut the graph at a random place, level or upright. Keep the side with our
+point, and cut again. How many cuts until the point is alone? A point far from all the others is alone after
+one or two cuts. A point in a crowd needs many. An <Term id="isolation-forest">isolation forest</Term> grows
+many trees of such random cuts and takes the mean number of cuts for each point. **Few cuts mean a high
+score.**
+
+## Play with it
+
+The data has two groups and eight strange points that were added by hand. Bright places have a high score.
+
+<AnomalyPlayground client:visible />
+
+### Try this
+
+1. **One bell.** With the first method, 8 of the 80 points are flagged: those that lie 1.71 spreads or more
+   from the mean. The bright ring around the data shows where a point would be strange.
+2. **Count the planted points.** The page says that 7 of the 8 planted points are flagged. Find the eighth: it
+   lies in the middle, between the two groups. Drag the diamond onto it. The score there is close to 0: this is
+   the mean of the data, the most normal place of all for one bell.
+3. **The corners.** Drag the diamond into the bottom right corner. The score rises above 5 spreads.
+4. **Move the border.** Set **Share of the points to flag** to 5%: only the 4 farthest points are flagged, and
+   4 planted points are missed. Set it to 20%: 16 points are flagged, so at least 9 normal points with them. The
+   scores did not change, only the border.
+5. **Random cuts.** Pick "Random cuts (isolation forest)". Again 7 of the 8 planted points are flagged. The
+   lines around the diamond are the cuts of one tree. Drag the diamond into a corner: it is alone after about 3
+   cuts on average, and its score is near 0.74. Inside a group it needs more than 9 cuts and scores about 0.42.
+6. **Other trees.** Press **Another tree** a few times. Every tree cuts in other places. One tree alone says
+   little; the mean over 100 trees is steady.
+7. **Add your own strange point.** Click far away from the groups. The new point is flagged at once, with
+   either method.
+8. **A shape that one bell cannot describe.** Pick "Two half moons" and the first method. Drag the diamond into
+   the empty middle between the moons: the score is almost 0, although no point is anywhere near. One bell
+   thinks that the middle of the data is the most normal place. The points it flags are simply the ones farthest
+   from that middle, and they are perfectly normal parts of the moons.
+
+## How it works, step by step
+
+**Far from the mean**
+
+1. Calculate the mean of every input, and the covariance matrix: the shape of the cloud.
+2. For every point, calculate its distance from the mean in spreads.
+3. Flag the points with the biggest distances.
+
+**Isolation forest**
+
+1. Take a random sample of the points.
+2. Choose an input at random, and a random place between its smallest and its biggest value. Cut there.
+3. Do the same again for each side, until every point is alone or the tree has reached its depth limit.
+4. Repeat steps 1 to 3 for many trees.
+5. For every point, take the mean number of cuts on its way down the trees, and turn it into a score.
+
+## The math, one step at a time
+
+### 1. One input: the z-score
+
+$$
+z = \frac{x - \mu}{\sigma}
+$$
+
+<div class="in-words">
+
+**In words:** subtract the mean from the value and divide by the spread. The result says how many spreads the
+value lies away from the mean.
+
+</div>
+
+$\mu$ (mu) is the mean and $\sigma$ (sigma) is the spread (the standard deviation) of the input. This number is
+called the <Term id="z-score">z-score</Term>.
+
+**With numbers.** Ten trips to work: nine take between 28 and 33 minutes, and one takes 58. The mean is 33.1 and
+the spread 8.88. The z-score of the slow day is $(58 - 33.1) \div 8.88 = 2.8$. All the others lie within 0.6. A
+common border is 2 or 3.
+
+Note that the slow day has pulled the mean up and made the spread much bigger. Strange values disturb the very
+numbers that are used to find them.
+
+### 2. Several inputs: distance in spreads
+
+$$
+d(x) = \sqrt{(x - \mu)^{\top} \, \Sigma^{-1} \, (x - \mu)}
+$$
+
+<div class="in-words">
+
+**In words:** take the point as seen from the mean. Measure its distance, but in the units of the cloud: along
+each direction, a step counts as "how many spreads of the cloud in that direction". Then take the square root.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $x$ | a point, with all its inputs |
+| $\mu$ | the mean of the data, also with one number for each input |
+| $\Sigma$ (a capital sigma) | the covariance matrix: the shape of the cloud |
+| $\Sigma^{-1}$ | its inverse: the table that "divides by the spread" in every direction |
+| $d(x)$ | the distance of $x$ from the mean in spreads. Its usual name is Mahalanobis distance. |
+
+</div>
+
+With one input this is exactly the size of the z-score. With a round cloud of spread 1 it is the usual
+distance.
+
+### 3. The isolation forest: why few cuts mean "strange"
+
+Six values on a number line: 1, 2, 3, 4, 5 and 20. A cut is made at a random place between 1 and 20.
+
+- The value 20 is alone as soon as the cut falls between 5 and 20. That is 15 of the 19 units, so the chance is
+  $15 \div 19 = 79\%$ at the first cut.
+- The value 3 is alone only after a cut between 2 and 3 **and** a cut between 3 and 4. Each of these gaps is 1
+  unit of 19 at the start. It takes several cuts.
+
+The Python code below tries this 2,000 times: the value 20 needs 1.25 cuts on average, and the value 3 needs
+3.89.
+
+### 4. From cuts to a score
+
+$$
+s(x) = 2^{-\frac{\text{mean number of cuts for } x}{c(n)}}
+$$
+
+<div class="in-words">
+
+**In words:** divide the mean number of cuts of the point by the usual number of cuts for a point in data of
+this size. Put a minus sign in front and raise 2 to this power.
+
+</div>
+
+$c(n)$ is the usual number of cuts for $n$ points. For 64 points it is about 7.5.
+
+<div class="table-scroll">
+
+| Mean number of cuts | Much fewer than usual | As many as usual | Many more than usual |
+| --- | --- | --- | --- |
+| Score | near 1: strange | 0.5 | below 0.5: normal |
+
+</div>
+
+**With numbers.** A point needs 3.3 cuts on average, and the usual number is 7.5. Its score is
+$2^{-3.3 \div 7.5} = 2^{-0.44} = 0.74$.
+
+## Settings that matter
+
+<div class="table-scroll">
+
+| Name | Kind | What it does | Too small | Too big |
+| --- | --- | --- | --- | --- |
+| Share of the points to flag | Hyperparameter (you choose) | Where the border lies. [Try the slider](#share-slider). In scikit-learn: `contamination`. | Strange points are missed. | Many false alarms. |
+| Number of trees | Hyperparameter (you choose) | How many random trees the forest has. | The scores are unsteady. | Costs time only. |
+| Points for each tree | Hyperparameter (you choose) | The size of the random sample of a tree. Small samples work well: 256 is the usual value. | Too little to see the shape of the data. | Strange points hide among many normal ones. |
+
+</div>
+
+## Code from scratch (NumPy)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the code**
+
+- Part 1 is the z-score: subtract the mean, divide by the spread.
+- In part 2, `covariance` is the shape of the cloud. The line with `np.linalg.inv` measures every point's
+  distance from the mean in the units of that shape. It is the same line as in the lesson on Gaussian mixtures.
+- `np.argsort(distance)[::-1][:8]` gives the row numbers of the 8 biggest distances.
+- In part 3, `cuts_until_alone` cuts at a random place, keeps the side with the target value, and counts the
+  cuts until nothing else is left.
+
+**Reading the output**
+
+- The slow trip has a z-score of 2.81. Every other trip is within 0.6 of the mean.
+- With two inputs, the 8 strangest rows are 72 to 77, 79 and row 42. Seven of the eight planted points are
+  found. Row 42 is a normal point at the edge of its group.
+- Row 78 is the planted point between the two groups. Its distance is 0.02 spreads: for one bell it is the most
+  normal point of all.
+- The value 20 is alone after 1.25 random cuts on average. The values 5 and 3 need 3.06 and 3.89.
+
+## Code with a library (scikit-learn)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the code**
+
+- All three detectors are used in the same way. `fit_predict` returns −1 for a strange row and 1 for a normal
+  one.
+- `contamination=0.1` tells each detector to flag 10% of the rows.
+- `EllipticEnvelope` fits one bell, in a way that is less disturbed by the strange points themselves.
+- `IsolationForest` is the forest of random cuts.
+- `LocalOutlierFactor` is a third idea: it compares how dense the neighbourhood of a point is with how dense
+  the neighbourhoods of its neighbours are. A point whose neighbours live in a much denser place is strange.
+- `score_samples` gives scores. In scikit-learn a **lower** number means stranger.
+
+**Reading the output**
+
+- The bell and the isolation forest each find 7 of the 8 planted points. Both miss row 78, the point between
+  the groups, and flag one normal point instead.
+- The local outlier factor finds all 8. It looks at the neighbourhood of each point, and the neighbourhood of
+  row 78 is empty.
+- The scores of the forest for the three places are −0.404 (inside a group), −0.499 (between the groups) and
+  −0.745 (in a corner). The corner is the strangest.
+
+No method is the best everywhere. A local method needs a good number of neighbours and is slow on big data.
+
+## Common mistakes and when it fails
+
+- **Believing that flagged means wrong.** A flagged example is only unusual. It may be an error, a fraud, or
+  your best customer.
+- **Flagging a fixed share without looking.** If you ask for 10%, you get 10%, also from data with no strange
+  points at all.
+- **One bell for data that is not one cloud.** With two groups, moons or rings, the middle of the data can be
+  empty, and one bell calls it the most normal place.
+- **Not scaling.** The isolation forest does not need it, but distances do.
+- **Strange points in the training data.** They move the mean and widen the spread, and hide themselves. Robust
+  methods, or the isolation forest, suffer less.
+- **Judging without any labels at all.** To know how well a detector works, you need at least a few examples
+  that a person has checked.

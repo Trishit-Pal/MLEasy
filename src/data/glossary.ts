@@ -600,6 +600,18 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Explained variance ratio',
     meaning: 'The share of the total spread of the data that lies along one principal component.',
   },
+  anomaly: {
+    term: 'Anomaly',
+    meaning: 'An example that does not fit the pattern of the other examples. Also called an outlier.',
+  },
+  'isolation-forest': {
+    term: 'Isolation forest',
+    meaning: 'A method that finds strange examples with many trees of random cuts. An example that is alone after only a few cuts gets a high score.',
+  },
+  'z-score': {
+    term: 'Z-score',
+    meaning: 'How many spreads (standard deviations) a value lies away from the mean: the value minus the mean, divided by the spread.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

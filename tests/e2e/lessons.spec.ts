@@ -35,6 +35,7 @@ const LESSONS = [
   '/topics/unsupervised/dbscan/',
   '/topics/unsupervised/gaussian-mixtures/',
   '/topics/unsupervised/pca/',
+  '/topics/unsupervised/anomaly-detection/',
 ];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
@@ -1504,5 +1505,54 @@ test.describe('PCA lesson', () => {
     await playground.locator('#kept-slider-input').fill('3');
     await expect(readout).toContainText('3 of 3 directions kept: 100.0% of the spread');
     await expect(playground).not.toContainText('NaN');
+  });
+});
+
+test.describe('anomaly detection lesson', () => {
+  const url = '/topics/unsupervised/anomaly-detection/';
+
+  test('one bell flags the points far from the mean and finds seven of the eight planted points', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const readout = playground.locator('.playground-readout');
+    await expect(readout).toContainText('8 of 80 points flagged (score 1.71 or more)');
+    await expect(readout).toContainText('Of the 8 planted strange points, 7 are flagged.');
+    await expect(readout).toContainText('Score at the diamond: 0.144 spreads from the mean');
+
+    await playground.locator('#share-slider-input').fill('0.05');
+    await expect(readout).toContainText('4 of 80 points flagged');
+    await expect(readout).toContainText('Of the 8 planted strange points, 4 are flagged.');
+    await playground.locator('#share-slider-input').fill('0');
+    await expect(readout).toContainText('0 of 80 points flagged');
+    await playground.locator('#share-slider-input').fill('0.3');
+    await expect(readout).toContainText('24 of 80 points flagged');
+  });
+
+  test('the isolation forest shows the cuts of one tree around the diamond; other trees and new trees can be asked for', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const readout = playground.locator('.playground-readout');
+    await expect(playground.getByRole('button', { name: 'Another tree' })).toHaveCount(0); // only for the forest
+    await playground.getByLabel('Method', { exact: true }).selectOption('isolation');
+    await expect(readout).toContainText('Of the 8 planted strange points, 7 are flagged.');
+    await expect(readout).toContainText('Score at the diamond: 0.485 (near 1 = strange, below 0.5 = normal)');
+    await expect(readout).toContainText('In tree 1 the diamond is alone after 6 cuts. Over all 100 trees: 7.8 cuts on average. A usual point needs about 7.47.');
+
+    await playground.getByRole('button', { name: 'Another tree' }).click();
+    await expect(readout).toContainText('In tree 2 the diamond is alone after 5 cuts.');
+    await playground.getByRole('button', { name: 'New random trees' }).click();
+    await expect(readout).toContainText('In tree 1 the diamond is alone after');
+  });
+
+  test('other data works without broken numbers; Reset brings back the first method and data', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const readout = playground.locator('.playground-readout');
+    await playground.getByLabel('Data', { exact: true }).selectOption('moons');
+    await expect(readout).toContainText('10 of 100 points flagged');
+    await expect(readout).not.toContainText('planted');
+    await playground.getByLabel('Method', { exact: true }).selectOption('isolation');
+    await playground.getByLabel('Data', { exact: true }).selectOption('rings');
+    await expect(playground).not.toContainText('NaN');
+    await playground.getByRole('button', { name: 'Reset', exact: true }).click();
+    await expect(readout).toContainText('8 of 80 points flagged (score 1.71 or more)');
+    await expect(playground.getByLabel('Method', { exact: true })).toHaveValue('spreads');
   });
 });

@@ -1,0 +1,7 @@
+detector                       planted points found   flagged rows
+one bell (EllipticEnvelope)    7 of 8                 [25, 72, 73, 74, 75, 76, 77, 79]
+isolation forest               7 of 8                 [42, 72, 73, 74, 75, 76, 77, 79]
+local outlier factor           8 of 8                 [72, 73, 74, 75, 76, 77, 78, 79]
+
+score_samples (lower = stranger) for a place in a group, between the groups, and in a corner:
+[-0.404 -0.499 -0.745]

@@ -1,0 +1,12 @@
+mean: 33.1   spread: 8.88
+z-scores: [-0.24 -0.46 -0.01 -0.35 -0.57 -0.12 -0.35 -0.24 -0.46  2.81]
+values more than 2 spreads from the mean: [58.]
+
+the 8 strangest rows: [42, 72, 73, 74, 75, 76, 77, 79]
+their distances in spreads: [1.71 4.21 4.22 3.07 3.39 2.81 2.79 2.38]
+row 78 (a strange point BETWEEN the two groups): 0.02 spreads from the mean
+
+mean number of random cuts until a value is alone (2,000 tries each):
+  the value   20: 1.25 cuts
+  the value    5: 3.06 cuts
+  the value    3: 3.89 cuts

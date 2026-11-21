@@ -16,8 +16,8 @@ function after(...actions: ClusterDataAction[]): ClusterDataState {
 const IDS = Object.keys(CLUSTER_DATASETS) as ClusterDatasetId[];
 
 describe('the built-in datasets without labels', () => {
-  test('six datasets, each with a name, 80 to 110 points inside the graph, and a hidden truth for every point', () => {
-    expect(IDS).toEqual(['blobs', 'uneven', 'moons', 'rings', 'stretched', 'withOutliers']);
+  test('seven datasets, each with a name, 80 to 110 points inside the graph, and a hidden truth for every point', () => {
+    expect(IDS).toEqual(['blobs', 'uneven', 'moons', 'rings', 'stretched', 'withOutliers', 'stripes']);
     for (const id of IDS) {
       const { label, points, truth } = CLUSTER_DATASETS[id];
       expect(label.length).toBeGreaterThan(5);

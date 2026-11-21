@@ -575,7 +575,7 @@ def unsupervised():
     from sklearn.mixture import GaussianMixture
 
     mixtures = []
-    for name, start in (("stretched", [0, 30, 60]), ("blobs", [0, 1, 2]), ("uneven", [0, 40, 70]), ("moons", [0, 1]), ("blobs", [5])):
+    for name, start in (("stretched", [0, 30, 60]), ("blobs", [0, 1, 2]), ("uneven", [0, 40, 70]), ("moons", [0, 1]), ("blobs", [5]), ("stripes", [0, 50])):
         X = points_of(name)
         k = len(start)
         rounds = {}

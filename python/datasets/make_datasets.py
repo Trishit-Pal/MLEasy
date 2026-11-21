@@ -132,6 +132,13 @@ def clusters():
     outliers_X = np.vstack([groups_X, strange])
     outliers_t = np.concatenate([groups_t, -np.ones(len(strange), dtype=int)])
 
+    rng = np.random.default_rng(17)                       # two long thin groups that lie side by side, turned by 45 degrees
+    long_a = rng.normal(0, 1, size=(50, 2)) * [2.2, 0.35]
+    long_b = rng.normal(0, 1, size=(50, 2)) * [2.2, 0.35] + [0, 2.4]
+    turn = np.array([[np.cos(np.pi / 4), np.sin(np.pi / 4)], [-np.sin(np.pi / 4), np.cos(np.pi / 4)]])
+    stripes_X = np.vstack([long_a, long_b]) @ turn
+    stripes_t = np.repeat([0, 1], 50)
+
     return {
         "blobs": {"label": "Three round groups", **rows(blobs_X, blobs_t)},
         "uneven": {"label": "Tight and loose groups", **rows(uneven_X, uneven_t)},
@@ -139,6 +146,7 @@ def clusters():
         "rings": {"label": "A ring around a centre", **rows(rings_X, rings_t)},
         "stretched": {"label": "Three long tilted groups", **rows(stretched_X, stretched_t)},
         "withOutliers": {"label": "Two groups and some strange points", **rows(outliers_X, outliers_t)},
+        "stripes": {"label": "Two long groups side by side", **rows(stripes_X, stripes_t)},
     }
 
 

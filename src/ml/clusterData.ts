@@ -4,7 +4,7 @@ import type { PointShape } from '../components/plot/Plot2D';
 import clusters from '../data/datasets/clusters.json';
 import type { Point } from './linearRegression';
 
-export type ClusterDatasetId = 'blobs' | 'uneven' | 'moons' | 'rings' | 'stretched' | 'withOutliers';
+export type ClusterDatasetId = 'blobs' | 'uneven' | 'moons' | 'rings' | 'stretched' | 'withOutliers' | 'stripes';
 export type ClusterDataset = {
   label: string;
   points: Point[];

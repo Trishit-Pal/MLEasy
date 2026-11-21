@@ -40,7 +40,7 @@ export type Action =
   | { type: 'setRegions'; regions: RegionChoice }
   | { type: 'setStepIndex'; i: number };
 
-export const INITIAL: State = { data: { ...INITIAL_CLUSTER_DATA, dataset: 'stretched' }, k: 3, seed: 1, probe: { x: 5, y: 5.5 }, regions: 'mixture', stepIndex: SHOW_LAST };
+export const INITIAL: State = { data: { ...INITIAL_CLUSTER_DATA, dataset: 'stripes' }, k: 2, seed: 1, probe: { x: 4.7, y: 5.6 }, regions: 'mixture', stepIndex: SHOW_LAST };
 
 export function reduce(state: State, action: Action): State {
   switch (action.type) {

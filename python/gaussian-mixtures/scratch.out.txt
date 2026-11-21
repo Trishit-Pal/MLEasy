@@ -1,0 +1,22 @@
+point   share of bell 1   share of bell 2
+    1              0.97              0.03
+    2              0.88              0.12
+    3              0.66              0.34
+    5              0.12              0.88
+    6              0.03              0.97
+    7              0.01              0.99
+
+after one round:
+  points held by each bell: [2.67 3.33]
+  weights: [0.45 0.55]   middles: [2.09 5.53]   spreads: [1.14 1.45]
+
+two bells on the two long groups, started on the points 0 and 50
+  round  1: log-likelihood -3.7560   weights [0.366 0.634]
+  round  2: log-likelihood -3.5900   weights [0.355 0.645]
+  round  5: log-likelihood -3.4014   weights [0.435 0.565]
+  round 20: log-likelihood -3.2693   weights [0.5 0.5]
+  round 60: log-likelihood -3.2693   weights [0.5 0.5]
+middles: [[5.15, 4.53], [4.0, 6.79]]
+shape of the first bell (covariance matrix): [[3.12, 2.98], [2.98, 3.04]]
+points in each group (biggest share): [50 50]
+points with no share above 90%: 0

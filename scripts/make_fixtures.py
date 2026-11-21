@@ -619,7 +619,23 @@ def unsupervised():
         values, vectors = np.linalg.eigh(np.array(matrix))
         eigen.append({"matrix": matrix, "values": [float(v) for v in values[::-1]], "vectors": [[float(v) for v in vectors[:, i]] for i in range(len(values) - 1, -1, -1)]})
 
-    return {"kmeans": kmeans, "hierarchical": hierarchical, "hierarchicalByHand": by_hand, "dbscan": dbscan, "mixtures": mixtures, "pca": pca, "eigen": eigen}
+    # ---- anomaly detection ----
+    from sklearn.ensemble import IsolationForest
+
+    anomaly = []
+    for name in ("withOutliers", "blobs", "moons", "stripes"):
+        X = points_of(name)
+        centred = X - X.mean(axis=0)
+        inverse = np.linalg.inv(np.cov(X, rowvar=False))                 # the covariance matrix with n - 1 below the line
+        spreads = np.sqrt(np.sum(centred @ inverse * centred, axis=1))   # the distance from the mean, measured in spreads
+        forest = IsolationForest(n_estimators=300, max_samples=min(64, len(X)), random_state=0).fit(X)
+        anomaly.append({
+            "dataset": name,
+            "distanceInSpreads": [float(v) for v in spreads],
+            "isolationScore": [float(v) for v in -forest.score_samples(X)],      # scikit-learn gives minus the score of the paper
+        })
+
+    return {"kmeans": kmeans, "hierarchical": hierarchical, "hierarchicalByHand": by_hand, "dbscan": dbscan, "mixtures": mixtures, "pca": pca, "eigen": eigen, "anomaly": anomaly}
 
 
 def write(name: str, data: dict) -> None:

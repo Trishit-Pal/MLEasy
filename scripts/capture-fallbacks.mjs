@@ -24,6 +24,7 @@ const SHOTS = [
   { url: '/topics/trees/decision-tree/', playground: 2, out: 'tree-stairs.png' },
   { url: '/topics/trees/gradient-boosting/', playground: 1, out: 'boosting-surface.png' },
   { url: '/topics/unsupervised/gaussian-mixtures/', out: 'mixture-hills.png' },
+  { url: '/topics/unsupervised/pca/', playground: 1, out: 'pca-sheet.png' },
 ];
 
 mkdirSync(OUT, { recursive: true });

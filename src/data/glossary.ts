@@ -584,6 +584,22 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Likelihood',
     meaning: 'A number that says how well a model fits the data: how likely the model makes the data that we really saw. Its logarithm is called the log-likelihood.',
   },
+  'dimensionality-reduction': {
+    term: 'Dimensionality reduction',
+    meaning: 'Describing every example with fewer numbers than before, while losing as little as possible.',
+  },
+  'principal-component': {
+    term: 'Principal component',
+    meaning: 'One of the new directions that PCA finds. The first one is the direction in which the data spreads most; each next one is at a right angle to all the earlier ones.',
+  },
+  eigenvector: {
+    term: 'Eigenvector',
+    meaning: 'A direction that a table of numbers (a matrix) only stretches and does not turn. The factor of the stretch is called the eigenvalue.',
+  },
+  'explained-variance': {
+    term: 'Explained variance ratio',
+    meaning: 'The share of the total spread of the data that lies along one principal component.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

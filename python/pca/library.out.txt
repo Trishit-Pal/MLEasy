@@ -1,0 +1,11 @@
+shares of the spread along the two kept directions: [0.799 0.192]
+together: 0.991
+first row: [5.383 5.632 5.366]  -> two numbers: [0.692 0.396]  -> rebuilt: [5.46 5.64 5.21]
+mean squared distance between the rows and their rebuilt copies: 0.0447
+
+the digits table: (1797, 64)
+share of the spread kept by 2 directions: 0.285
+directions needed to keep 90% of the spread: 21 of 64
+
+first direction, raw numbers   : [0.0007 1.    ]   share: 1.0
+first direction, scaled numbers: [0.7071 0.7071]   share: 0.895

@@ -34,6 +34,7 @@ const LESSONS = [
   '/topics/unsupervised/hierarchical-clustering/',
   '/topics/unsupervised/dbscan/',
   '/topics/unsupervised/gaussian-mixtures/',
+  '/topics/unsupervised/pca/',
 ];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
@@ -1462,5 +1463,46 @@ test.describe('Gaussian mixtures lesson', () => {
     await expect(readout).toContainText('Shares of the bells: blue bell 50% · orange bell 50%');
     await expect(tint).toHaveValue('mixture');
     await expect(playground.locator('.surface3d')).toHaveCount(1);
+  });
+});
+
+test.describe('PCA lesson', () => {
+  const url = '/topics/unsupervised/pca/';
+
+  test('turning the line changes the share of the spread that is kept; the button finds the best direction', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const readout = playground.locator('.playground-readout');
+    await expect(readout).toContainText('The line at 0° keeps 60.5% of the spread (5.81 of 9.6) and loses 3.79.');
+    await expect(readout).toContainText('The best direction is 38.6°. It keeps 97.5%.');
+
+    await playground.locator('#angle-slider-input').fill('129');
+    await expect(readout).toContainText('The line at 129° keeps 2.5% of the spread');
+    await playground.getByRole('button', { name: 'Turn the line to the best direction' }).click();
+    await expect(readout).toContainText('The line at 39° keeps 97.5% of the spread');
+  });
+
+  test('round data has no good single direction; Reset brings the level line and the first data back', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const readout = playground.locator('.playground-readout');
+    await playground.getByLabel('Data', { exact: true }).selectOption('blobs');
+    await expect(readout).toContainText('It keeps 52.0%.');
+    await playground.locator('#angle-slider-input').fill('180');
+    await playground.getByLabel('Data', { exact: true }).selectOption('rings');
+    await expect(playground).not.toContainText('NaN');
+    await playground.getByRole('button', { name: 'Reset', exact: true }).click();
+    await expect(readout).toContainText('The line at 0° keeps 60.5% of the spread');
+  });
+
+  test('three inputs kept as one, two or three numbers', async ({ page }) => {
+    const playground = await openNthPlayground(page, url, 1);
+    const readout = playground.locator('.playground-readout');
+    await expect(readout).toContainText('2 of 3 directions kept: 99.1% of the spread');
+    await expect(readout).toContainText('Mean squared distance between a point and its rebuilt copy: 0.0447');
+    await playground.locator('#kept-slider-input').fill('1');
+    await expect(readout).toContainText('1 of 3 directions kept: 79.9% of the spread');
+    await expect(readout).toContainText('rebuilt copy: 0.974');
+    await playground.locator('#kept-slider-input').fill('3');
+    await expect(readout).toContainText('3 of 3 directions kept: 100.0% of the spread');
+    await expect(playground).not.toContainText('NaN');
   });
 });

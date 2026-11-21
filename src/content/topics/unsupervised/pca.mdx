@@ -1,0 +1,352 @@
+---
+title: Principal component analysis (PCA)
+oneLine: Describe every example with fewer numbers, and keep as much of the spread of the data as possible.
+readFirst:
+  - starter/vectors-and-matrices
+  - core/feature-scaling
+  - unsupervised/gaussian-mixtures
+summary:
+  useWhen:
+    - The data has many inputs and you want to draw it in two or three dimensions.
+    - Several inputs say nearly the same thing, and you want fewer, tidier inputs for another model.
+    - You want to remove a little noise by dropping the directions with almost no spread.
+  strengths:
+    - Simple and fast, with an exact answer and no random start.
+    - It says how much of the spread each new direction keeps.
+    - The new numbers do not rise and fall together, which helps some models.
+  weaknesses:
+    - It only finds straight directions. Bent shapes, such as a ring, are not untangled.
+    - It keeps spread, not meaning. The direction with the most spread need not separate your groups.
+    - The new numbers are mixtures of all the inputs and are hard to explain.
+  keySettings:
+    - name: Number of directions kept
+      note: Fewer directions give a smaller table and lose more. Choose it from the share of the spread that is kept.
+    - name: Scaling
+      note: Scale the inputs first. Else the input with the biggest numbers becomes the first direction.
+quiz:
+  - q: What does PCA look for?
+    options:
+      - The direction along which the data has the most spread, then the next one at a right angle to it, and so on.
+      - The centres of the clusters.
+      - The line that predicts an answer best.
+      - The points that are noise.
+    answer: 0
+    why: PCA uses no answers. It only looks at how the inputs spread, and keeps the directions with the most spread.
+  - q: The spread along the first direction is 6 and along the second 0.67. What share of the spread does the first direction keep?
+    options:
+      - "0.10"
+      - "0.67"
+      - "0.90"
+      - "6.67"
+    answer: 2
+    why: Divide the spread along the direction by the total spread. 6 ÷ (6 + 0.67) = 0.90.
+  - q: You keep 2 of 3 directions and build the points up again. Where do the rebuilt points lie?
+    options:
+      - Exactly where the original points were.
+      - On the flat sheet through the mean that holds the two kept directions.
+      - All at the mean.
+      - On a ring.
+    answer: 1
+    why: Each point is replaced by its closest place on the sheet. What is lost is its small distance from the sheet.
+  - q: One input is an age in years and another an income in dollars. You run PCA without scaling. What happens?
+    options:
+      - Both inputs count the same.
+      - The first direction is almost only the income, because its numbers are much bigger.
+      - PCA refuses to run.
+      - The first direction is the age.
+    answer: 1
+    why: PCA looks for spread, and spread depends on the unit. Scale the inputs first so that every input has the same spread.
+  - q: PCA keeps 97% of the spread with one direction. Does this mean that the one number separates your two groups of customers well?
+    options:
+      - Yes, always.
+      - Not necessarily. PCA keeps spread and knows nothing about groups; the groups can differ along a direction that was dropped.
+      - Yes, if the data was scaled.
+      - No, because PCA only works with three inputs.
+    answer: 1
+    why: The direction of the most spread and the direction that separates groups can be different. The playground shows such a case.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - scikit-learn 1.8.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { PcaPlayground, CloudPlayground } from '../../../playgrounds/PcaPlayground';
+import scratchCode from '../../../../python/pca/scratch.py?raw';
+import scratchOutput from '../../../../python/pca/scratch.out.txt?raw';
+import libraryCode from '../../../../python/pca/library.py?raw';
+import libraryOutput from '../../../../python/pca/library.out.txt?raw';
+
+## In one line
+
+PCA describes every example with fewer numbers. It chooses the new numbers so that as much as possible of the
+spread of the data is kept.
+
+**An everyday example.** You want one photo of a bicycle. A photo is flat, so one dimension is lost. From the
+front, the bicycle is a thin line with handlebars, and almost everything is lost. From the side, you see the
+wheels, the frame and the saddle. You choose the side from which the object is spread out the most. PCA
+makes this choice for data.
+
+## The idea
+
+Data often has many inputs: 64 numbers for a small picture, hundreds of answers in a survey. Many of these
+inputs say nearly the same thing. Height and shoe size both say "a big person".
+
+Making a table narrower, with fewer numbers for each example, is called
+<Term id="dimensionality-reduction">dimensionality reduction</Term>. PCA is the classic way to do it.
+
+**The idea with two inputs.** Draw the examples as points. Put a line through the middle of the cloud. Now
+replace every point by its closest place on the line. Each point is then described by **one** number: how far
+along the line it lies. Something is lost: the distance from the point to the line.
+
+Which line loses the least? The one along which the points are **spread out the most**. Then the points are far
+apart along the line and close to it, and little is lost. This line is the first
+<Term id="principal-component">principal component</Term>.
+
+**More directions.** The second principal component is the direction with the most spread among all the
+directions at a right angle to the first. The third is at a right angle to both, and so on. There are as many
+as there are inputs. Together they are only a new way to look at the same data, turned around its middle.
+Nothing is lost yet.
+
+**The saving.** The first directions hold most of the spread, and the last ones very little. Drop the last
+ones, and each example needs fewer numbers.
+
+PCA uses no answers and no groups. It is unsupervised: it only looks at the inputs.
+
+## Play with it
+
+Turn the line with the slider. The short lines from the points to the line show what is lost.
+
+<PcaPlayground client:visible />
+
+### Try this
+
+1. **A level line.** At 0° the line keeps 60.5% of the spread. The short lines to it are long: much is lost.
+2. **Turn it.** Move the slider slowly. At 20° the line keeps 87.8%. At 39° it keeps 97.5%, and the short lines
+   are tiny. At 45° it is 96.3% again: you are past the best direction.
+3. **The worst line.** Set the direction to 129°. The line now stands at a right angle to the best one and
+   keeps only 2.5%. All the points fall onto almost the same place of the line.
+4. **Let PCA do it.** Press **Turn the line to the best direction**. The line lies on the first arrow. The
+   arrows were calculated directly, without trying any angles.
+5. **The curve.** The last graph shows the share kept for every direction: one hill and one valley, 90 degrees
+   apart. The top of the hill is the first principal component, and the bottom of the valley is the second.
+6. **Round data.** Pick "Three round groups". The best direction keeps only 52%. The cloud is about as wide as
+   it is high, so no line can stand for it. One number is not enough here.
+7. **Spread is not the same as groups.** Pick "Two long groups side by side" and press the button. The best
+   line runs along the two groups and keeps 76.9% of the spread. But look at the places on the line: the two
+   groups fall on top of each other. The direction that would separate them is the **other** one, with little
+   spread. PCA does not know about groups.
+8. **One far point.** Press **Reset** and drag one point far into a corner. The arrows turn towards it. A single
+   outlier can change the directions a lot.
+
+### Three numbers that really hold two
+
+<CloudPlayground client:visible />
+
+- With **2 directions** kept, 99.1% of the spread is kept. The orange squares lie on the sheet, very close to
+  the blue circles. The flat picture below shows the same examples with two numbers each.
+- With **1 direction**, 79.9% is kept. The squares now lie on one line through the cloud.
+- With **3 directions**, nothing is dropped: every square lies exactly on its circle.
+
+The third direction holds only 0.9% of the spread. Dropping it loses almost nothing, and it may even remove a
+little noise.
+
+## How it works, step by step
+
+1. **Scale** the inputs if they have different units.
+2. **Centre:** subtract the mean of every input, so that the middle of the cloud is at zero.
+3. **Calculate the covariance matrix.** It says how much the spread of every input is, and how much every two
+   inputs rise and fall together.
+4. **Find its eigenvectors.** These are the principal components. The eigenvalue of each one is the spread of
+   the data along it.
+5. **Sort** them from the biggest spread to the smallest, and **keep** the first few.
+6. **Project:** for every example, calculate how far it lies along each kept direction. These are its new
+   numbers.
+
+## The math, one step at a time
+
+### 1. The covariance matrix
+
+For two inputs $x_1$ and $x_2$, with their means already subtracted:
+
+$$
+C = \frac{1}{n - 1}
+\begin{pmatrix}
+\sum x_1^2 & \sum x_1 x_2 \\
+\sum x_1 x_2 & \sum x_2^2
+\end{pmatrix}
+$$
+
+<div class="in-words">
+
+**In words:** the top left number is the spread (variance) of the first input, and the bottom right number the
+spread of the second. The other two numbers are equal. They are positive when the two inputs rise together, and
+negative when one falls while the other rises.
+
+</div>
+
+$n$ is the number of examples, and $\sum$ means "add up over all the examples". This table is the
+<Term id="covariance">covariance matrix</Term> that also gave the bells of the last lesson their shape.
+
+### 2. The directions
+
+A direction is a vector $v$ of length 1. PCA looks for the directions that the covariance matrix only stretches
+and does not turn:
+
+$$
+C \, v = \lambda \, v
+$$
+
+<div class="in-words">
+
+**In words:** multiply the table by the direction. For most directions the result points somewhere else. For a
+few special directions the result points the same way, only longer or shorter. These special directions are the
+principal components.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $C$ | the covariance matrix |
+| $v$ | a special direction. It is called an <Term id="eigenvector">eigenvector</Term> of $C$. |
+| $\lambda$ (lambda) | the factor by which $v$ is stretched, called its eigenvalue. It is exactly the spread of the data along $v$. |
+
+</div>
+
+### 3. A small example by hand
+
+Four points: $(5, 4)$, $(4, 5)$, $(1, 2)$ and $(2, 1)$.
+
+**Centre.** Both means are 3. After subtracting them the points are $(2, 1)$, $(1, 2)$, $(-2, -1)$ and
+$(-1, -2)$.
+
+**Covariance matrix.**
+
+- Spread of the first input: $(4 + 1 + 4 + 1) \div 3 = 3.33$. The second input gives the same.
+- Together: $(2 \times 1 + 1 \times 2 + (-2)(-1) + (-1)(-2)) \div 3 = 8 \div 3 = 2.67$.
+
+$$
+C = \begin{pmatrix} 3.33 & 2.67 \\ 2.67 & 3.33 \end{pmatrix}
+$$
+
+**The directions.** Try the diagonal direction $(1, 1)$:
+
+$$
+C \begin{pmatrix} 1 \\ 1 \end{pmatrix} = \begin{pmatrix} 3.33 + 2.67 \\ 2.67 + 3.33 \end{pmatrix} = \begin{pmatrix} 6 \\ 6 \end{pmatrix} = 6 \begin{pmatrix} 1 \\ 1 \end{pmatrix}
+$$
+
+The result points the same way, 6 times as long. So $(1, 1)$ is a special direction, and the spread along it
+is 6. In the same way, $(1, -1)$ gives $0.67 \times (1, -1)$: the spread along the other diagonal is 0.67.
+Divided by their length $\sqrt{2}$, the two directions are $(0.707, 0.707)$ and $(0.707, -0.707)$.
+
+**The new numbers.** How far does the point $(2, 1)$ lie along the first direction?
+$2 \times 0.707 + 1 \times 0.707 = 2.12$. Along the second: $2 \times 0.707 - 1 \times 0.707 = 0.71$.
+
+### 4. How much is kept
+
+$$
+\text{share of direction } i = \frac{\lambda_i}{\lambda_1 + \lambda_2 + \dots}
+$$
+
+<div class="in-words">
+
+**In words:** the spread along one direction divided by the total spread.
+
+</div>
+
+In the example: $6 \div (6 + 0.67) = 0.90$. One number for each point keeps 90% of the spread. This share is
+called the <Term id="explained-variance">explained variance ratio</Term>.
+
+### 5. Going back
+
+To build a point up again from its new numbers, start at the mean and walk along each kept direction:
+
+$$
+\text{rebuilt point} = \text{mean} + z_1 v_1 + z_2 v_2 + \dots
+$$
+
+<div class="in-words">
+
+**In words:** multiply each kept direction by the point's number for that direction, add them up, and add the
+mean.
+
+</div>
+
+$z_i$ is the new number of the point for direction $i$. With all the directions, the rebuilt point is the
+original point. With fewer, it is the closest place on the kept line or sheet. The mean squared distance
+between the points and their rebuilt copies is the spread of the directions that were dropped.
+
+## Settings that matter
+
+<div class="table-scroll">
+
+| Name | Kind | What it does | Too small | Too big |
+| --- | --- | --- | --- | --- |
+| The directions and their spreads | Calculated from the data | The new axes. | — | — |
+| Number of directions kept | Hyperparameter (you choose) | How many numbers each example keeps. [Try the slider](#kept-slider). | Too much is lost. | No saving, and the noise stays. |
+| Scaling | A step before PCA | Gives every input the same spread. | — | — |
+
+</div>
+
+**How many directions?** For a picture: 2 or 3. For another model: enough to keep a chosen share of the spread,
+often 90% or 95%. Add up the shares from the first direction on, until the sum is reached.
+
+## Code from scratch (NumPy)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the code**
+
+- `pca` is the whole method in four lines: centre, covariance matrix, eigenvectors, sort.
+- `np.linalg.eigh` finds the special directions of a symmetric table and the stretch for each one. It gives the
+  smallest first, so the code turns the order around.
+- `centred @ directions.T` calculates, for every point, how far it lies along each direction.
+- In part 2, `one_number` is the place of every point along the first direction. `rebuilt` walks from the mean
+  along that direction by this number.
+
+**Reading the output**
+
+- Part 1 is the example by hand: covariance 3.33 and 2.67, spreads 6 and 0.67, a share of 0.9, and the new
+  numbers 2.12 and −0.71 for the first point. (The second direction is printed as $(-0.707, 0.707)$. A direction
+  and its opposite describe the same line, so the sign of the new number is free.)
+- Part 2 is the playground: spreads 9.358 and 0.239, shares 97.5% and 2.5%, and an angle of 38.6 degrees.
+- The first point $(1.813, 3.545)$ becomes one number, 3.84, and is rebuilt as $(2.11, 3.17)$: close to the
+  original.
+- The mean squared distance to the rebuilt points is 0.237. That is the spread of the dropped direction.
+
+## Code with a library (scikit-learn)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the code**
+
+- `PCA(n_components=2)` keeps two directions. `fit_transform` gives the new numbers, and `inverse_transform`
+  builds the rows up again.
+- `explained_variance_ratio_` holds the share of the spread for each kept direction.
+- `PCA(n_components=0.90)` keeps as many directions as are needed for 90% of the spread.
+- `StandardScaler` scales every input before PCA.
+
+**Reading the output**
+
+- The three inputs of the 3D picture keep 99.1% of their spread in two numbers. The first row is rebuilt almost
+  exactly.
+- The hand-written digits have 64 inputs. Two directions keep only 28.5% of the spread: enough for a first
+  picture, not for much more. For 90% you need 21 directions. That is still only a third of the 64 numbers.
+- Without scaling, the first direction is $(0.0007, 1)$: it is the income alone, and its share is 1.0. With
+  scaling, age and income count the same, $(0.7071, 0.7071)$, and the first direction keeps 89.5%.
+
+## Common mistakes and when it fails
+
+- **Not scaling.** The input with the biggest numbers becomes the first direction, whatever it means.
+- **Thinking that spread is importance.** A direction with little spread can be the one that separates your
+  groups or predicts your answer.
+- **Bent shapes.** PCA only turns the data. It cannot unroll a ring or a spiral. The next lesson shows methods
+  for that.
+- **Outliers.** A few far points create a lot of spread and pull the directions towards them.
+- **Explaining the new numbers.** A principal component mixes all the inputs. "Component 1" is rarely a thing
+  with a simple name.
+- **Fitting PCA on all the data before a test.** Like scaling, the directions must be found from the training
+  data only, and then applied to the test data.

@@ -11,7 +11,7 @@ const MAX_SWEEPS = 60;
 export function symmetricEigen(matrix: number[][]): { values: number[]; vectors: number[][] } {
   const n = matrix.length;
   const a = matrix.map((row) => row.slice());
-  const v = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (__, j) => (i === j ? 1 : 0))); // columns become the vectors
+  const v: number[][] = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (__, j) => (i === j ? 1 : 0))); // columns become the vectors
 
   for (let sweep = 0; sweep < MAX_SWEEPS; sweep++) {
     let off = 0;

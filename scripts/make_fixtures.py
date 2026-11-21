@@ -635,7 +635,21 @@ def unsupervised():
             "isolationScore": [float(v) for v in -forest.score_samples(X)],      # scikit-learn gives minus the score of the paper
         })
 
-    return {"kmeans": kmeans, "hierarchical": hierarchical, "hierarchicalByHand": by_hand, "dbscan": dbscan, "mixtures": mixtures, "pca": pca, "eigen": eigen, "anomaly": anomaly}
+    # ---- how well a flat picture keeps the neighbours ("trustworthiness"), for the PCA picture of data with many inputs ----
+    from sklearn.manifold import trustworthiness
+
+    many = json.loads((DATASETS / "many-inputs.json").read_text(encoding="utf-8"))
+    pictures = []
+    for name, table in many.items():
+        X = np.array(table["rows"], dtype=float)
+        flat = PCA(n_components=2).fit_transform(X)
+        pictures.append({
+            "dataset": name,
+            "pcaTrustworthiness": {str(k): float(trustworthiness(X, flat, n_neighbors=k)) for k in (5, 10)},
+            "pcaShare": float(PCA(n_components=2).fit(X).explained_variance_ratio_.sum()),
+        })
+
+    return {"kmeans": kmeans, "hierarchical": hierarchical, "hierarchicalByHand": by_hand, "dbscan": dbscan, "mixtures": mixtures, "pca": pca, "eigen": eigen, "anomaly": anomaly, "pictures": pictures}
 
 
 def write(name: str, data: dict) -> None:

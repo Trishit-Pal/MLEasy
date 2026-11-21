@@ -163,6 +163,25 @@ def cloud3d():
     return [{"x": round(float(a), 3), "y": round(float(b), 3), "z": round(float(c), 3)} for a, b, c in X]
 
 
+def many_inputs():
+    """Two small tables with many inputs, for the lesson on t-SNE: pictures of data that cannot be drawn directly."""
+    from sklearn.datasets import load_digits, make_blobs
+
+    groups_X, groups_t = make_blobs(n_samples=150, n_features=8, centers=3, cluster_std=2.0, random_state=31)
+
+    digits = load_digits()
+    rows, truth = [], []
+    for digit in range(6):                                 # the first 25 pictures of each of the digits 0 to 5
+        chosen = np.where(digits.target == digit)[0][:25]
+        rows.extend(digits.data[chosen].astype(int).tolist())
+        truth.extend([digit] * len(chosen))
+
+    return {
+        "groups8": {"label": "Three groups, 8 inputs", "rows": [[round(float(v), 2) for v in row] for row in groups_X], "truth": [int(t) for t in groups_t]},
+        "digits": {"label": "Hand-written digits 0 to 5, 64 inputs", "rows": rows, "truth": truth},
+    }
+
+
 def write(name: str, data) -> None:
     path = OUT_DIR / name
     path.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
@@ -178,5 +197,6 @@ if __name__ == "__main__":
     write("classes.json", classes())
     write("clusters.json", clusters())
     write("cloud3d.json", cloud3d())
+    write("many-inputs.json", many_inputs())
     write("braking.json", braking())
     write("pass-fail.json", pass_fail())

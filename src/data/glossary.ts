@@ -564,6 +564,26 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Noise (in clustering)',
     meaning: 'In DBSCAN: a point in a thin region, which belongs to no cluster.',
   },
+  'gaussian-mixture': {
+    term: 'Gaussian mixture',
+    meaning: 'A model that describes data as a sum of bell-shaped hills. Each bell has a weight, a middle and a shape.',
+  },
+  responsibility: {
+    term: 'Responsibility',
+    meaning: 'The share of a point that belongs to one bell of a mixture. The shares of a point add up to 1.',
+  },
+  'em-algorithm': {
+    term: 'EM algorithm',
+    meaning: 'A way to fit a mixture by taking turns: share the points out between the bells (E step), then fit the bells to their shares (M step).',
+  },
+  covariance: {
+    term: 'Covariance matrix',
+    meaning: 'A small table of numbers for the shape of a bell with several inputs: the spread along each input, and how much two inputs rise and fall together.',
+  },
+  likelihood: {
+    term: 'Likelihood',
+    meaning: 'A number that says how well a model fits the data: how likely the model makes the data that we really saw. Its logarithm is called the log-likelihood.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

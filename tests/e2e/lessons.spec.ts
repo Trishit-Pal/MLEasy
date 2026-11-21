@@ -33,6 +33,7 @@ const LESSONS = [
   '/topics/unsupervised/k-means/',
   '/topics/unsupervised/hierarchical-clustering/',
   '/topics/unsupervised/dbscan/',
+  '/topics/unsupervised/gaussian-mixtures/',
 ];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
@@ -1414,5 +1415,52 @@ test.describe('DBSCAN lesson', () => {
     await playground.getByRole('button', { name: 'Reset', exact: true }).click();
     await expect(readout).toContainText('2 clusters · points in them: 50, 50 · 0 noise points');
     await expect(playground.locator('.playground-message[role="status"]')).toBeHidden();
+  });
+});
+
+test.describe('Gaussian mixtures lesson', () => {
+  const url = '/topics/unsupervised/gaussian-mixtures/';
+
+  test('two long groups get one bell each, a place between them is shared, and the steps can be played back', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const label = playground.locator('.playback-label');
+    const readout = playground.locator('.playground-readout');
+    await expect(label).toHaveText('Step 108 of 108 · Finished: another round would change almost nothing.');
+    await expect(readout).toContainText('Shares of the bells: blue bell 50% · orange bell 50%');
+    await expect(readout).toContainText('The diamond belongs to: blue bell 52% · orange bell 48%');
+    await expect(readout).toContainText('Points with a ring (no bell above 90%): 0');
+    await expect(readout).toContainText(/log-likelihood: [−-]3\.27/);
+
+    await playground.getByRole('button', { name: 'First', exact: true }).click();
+    await expect(label).toHaveText('Step 0 of 108 · Start: round bells on points of the data, with equal shares.');
+    await playground.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(label).toHaveText('Step 1 of 108 · E step: every point is shared out between the bells.');
+    await expect(readout).toContainText('Points with a ring (no bell above 90%): 19');
+    await playground.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(label).toHaveText('Step 2 of 108 · M step: every bell is fitted to its share of the points.');
+  });
+
+  test('other numbers of bells, the k-means tint and hard shapes work; Reset restores everything', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const readout = playground.locator('.playground-readout');
+    const tint = playground.getByLabel('Pale colours show', { exact: true });
+    await playground.locator('#bells-slider-input').fill('1');
+    await expect(readout).toContainText('Shares of the bells: blue bell 100%');
+    await playground.locator('#bells-slider-input').fill('3');
+    await expect(readout).toContainText('Points with a ring (no bell above 90%): 22');
+    await tint.selectOption('kmeans');
+    await tint.selectOption('none');
+    await playground.locator('#bells-slider-input').fill('5');
+    await playground.getByLabel('Data', { exact: true }).selectOption('rings');
+    await expect(playground.locator('.playback-label')).toContainText('Finished');
+    await playground.locator('#bells-slider-input').fill('2'); // two bells cannot describe a ring: the run uses all its rounds
+    await expect(playground.locator('.playback-label')).toContainText('Stopped after 100 rounds.');
+    await playground.getByRole('button', { name: 'New random start' }).click();
+    await expect(playground).not.toContainText('NaN');
+
+    await playground.getByRole('button', { name: 'Reset', exact: true }).click();
+    await expect(readout).toContainText('Shares of the bells: blue bell 50% · orange bell 50%');
+    await expect(tint).toHaveValue('mixture');
+    await expect(playground.locator('.surface3d')).toHaveCount(1);
   });
 });

@@ -13,8 +13,8 @@ import { INITIAL, K_RANGE, POINT_CAP, computeHills, computeKMeans, computeRun, r
 const DATASETS: ClusterDatasetId[] = ['stripes', 'stretched', 'blobs', 'uneven', 'moons', 'rings'];
 const COLOUR_NAMES = ['blue', 'orange', 'green', 'pink', 'yellow'];
 const percent = (share: number) => `${Math.round(share * 100)}%`;
-/** Seen from the side of the diagonal, so that two long hills along the diagonal do not hide each other. */
-const HILLS_VIEW = { x: 1.7, y: -1.5, z: 1.1 };
+/** Seen along the diagonal and from above: two long hills that run along the diagonal then stand side by side. */
+const HILLS_VIEW = { x: -1.3, y: -1.3, z: 1.5 };
 
 /** A Gaussian mixture fitted with EM: the E and M steps played back, the bells as ellipses, and the mixture as hills. */
 export function GmmPlayground() {

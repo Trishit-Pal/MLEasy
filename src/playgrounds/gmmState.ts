@@ -13,7 +13,7 @@ import { INITIAL_CLUSTER_DATA, clusterDomainsOf, clusterPointsOf, reduceClusterD
 
 export const K_RANGE: Domain = [1, 5];
 export const POINT_CAP = 200;
-export const HILLS_GRID = 41;
+export const HILLS_GRID = 81;
 /** A point whose biggest share is below this carries a ring: the model is not sure where it belongs. */
 const SURE_SHARE = 0.9;
 const SHOW_LAST = 9999;

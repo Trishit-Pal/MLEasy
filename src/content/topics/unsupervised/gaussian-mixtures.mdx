@@ -1,0 +1,380 @@
+---
+title: Gaussian mixtures (EM)
+oneLine: Describe the data as a sum of bell-shaped hills. Every point belongs to every hill a little, with shares that add up to 1.
+readFirst:
+  - unsupervised/k-means
+  - starter/probability-basics
+  - starter/vectors-and-matrices
+summary:
+  useWhen:
+    - The clusters are stretched or tilted, or they overlap.
+    - You want to know how sure the model is about each point, not only its cluster.
+    - You want a model of where data is likely to be, for example to notice strange points.
+  strengths:
+    - Clusters can be long, tilted and of different size.
+    - Gives shares (probabilities) for every point, not only one hard answer.
+    - The number of clusters can be compared with a score, the BIC.
+  weaknesses:
+    - Like k-means, it depends on the start and can stop at a worse answer.
+    - Every cluster must look roughly like a bell. Moons and rings do not.
+    - Many numbers to learn. With many inputs and few points it becomes unstable.
+  keySettings:
+    - name: Number of bells
+      note: Too few merge different groups. Too many split a group, or sit on a few single points.
+    - name: Shape of the bells
+      note: Free shapes fit best but need the most data. Libraries also offer round bells or one shared shape.
+quiz:
+  - q: What is the main difference between k-means and a Gaussian mixture?
+    options:
+      - K-means needs labels and a mixture does not.
+      - K-means gives every point to exactly one cluster. A mixture gives every point a share of every cluster.
+      - A mixture cannot find more than two clusters.
+      - K-means is slower.
+    answer: 1
+    why: The shares are called responsibilities. They say how strongly a point belongs to each bell, and they add up to 1.
+  - q: What happens in the E step?
+    options:
+      - The bells are moved to new places.
+      - For every point, the share of every bell is calculated with the bells as they are now.
+      - A bell is added.
+      - The points are sorted.
+    answer: 1
+    why: E stands for expectation. The bells stay where they are, and the points are shared out between them.
+  - q: What happens in the M step?
+    options:
+      - Every bell gets a new weight, middle and shape from its share of the points.
+      - The shares of the points are calculated.
+      - The number of bells is chosen.
+      - The points are scaled.
+    answer: 0
+    why: M stands for maximization. The bells are fitted to the points, where every point counts with its share.
+  - q: Two bells have the same weight. At a certain point the first bell is three times as high as the second. What is the share of the first bell for this point?
+    options:
+      - "0.25"
+      - "0.5"
+      - "0.75"
+      - "1"
+    answer: 2
+    why: The share is the height of the bell divided by the sum of both heights. 3 ÷ (3 + 1) = 0.75.
+  - q: Why can a mixture find two long groups that lie side by side, when k-means cuts across them?
+    options:
+      - It uses labels.
+      - Each bell has its own shape, so it can be long and tilted. K-means only looks at the distance to a centre.
+      - It uses more random numbers.
+      - It ignores half of the points.
+    answer: 1
+    why: The shape of a bell is learned from the data. A point is compared with a bell in units of that bell's spread in each direction.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - scikit-learn 1.8.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { GmmPlayground } from '../../../playgrounds/GmmPlayground';
+import scratchCode from '../../../../python/gaussian-mixtures/scratch.py?raw';
+import scratchOutput from '../../../../python/gaussian-mixtures/scratch.out.txt?raw';
+import libraryCode from '../../../../python/gaussian-mixtures/library.py?raw';
+import libraryOutput from '../../../../python/gaussian-mixtures/library.out.txt?raw';
+
+## In one line
+
+A Gaussian mixture describes the data as a sum of bell-shaped hills. Every point belongs to every hill a
+little, and the shares of a point add up to 1.
+
+**An everyday example.** Measure the height of many adults and draw how often each height appears. You do not
+get one clean bell curve. You get two bells that overlap: one for women and one for men. A person of 172 cm
+could belong to either bell. The honest answer is not "woman" or "man" but "about 40% and 60%". A Gaussian
+mixture finds such bells without being told who belongs where.
+
+## The idea
+
+[K-means](/topics/unsupervised/k-means/) has two limits. It gives every point to exactly one cluster, also a
+point that lies right between two clusters. And it only knows the distance to a centre, so its clusters are
+round.
+
+A <Term id="gaussian-mixture">Gaussian mixture</Term> drops both limits. It assumes that the data comes from a
+few bells. "Gaussian" is another name for the
+<Term id="normal-distribution">normal distribution</Term>, the bell curve. Each bell has three things:
+
+- a **middle** (its mean): where it sits;
+- a **shape**: how wide it is in each direction, and how it is tilted. With two inputs, the lines of equal
+  height of a bell are ellipses;
+- a **weight**: the share of all the points that belongs to it.
+
+For every point and every bell there is a share, called the
+<Term id="responsibility">responsibility</Term>. It answers the question: "if this point came from one of the
+bells, how likely is it that it came from this one?"
+
+**How the bells are found.** There is a problem like the one of the chicken and the egg. If we knew the shares
+of every point, we could fit each bell to its points. If we knew the bells, we could calculate the shares. We
+know neither. The <Term id="em-algorithm">EM algorithm</Term> simply starts somewhere and takes turns:
+
+1. **Start** with some bells, for example round ones on a few points of the data.
+2. **E step:** keep the bells. For every point, calculate its share for every bell.
+3. **M step:** keep the shares. Fit every bell to the points, where each point counts with its share.
+4. **Repeat** steps 2 and 3 until almost nothing changes.
+
+This is k-means with soft shares. In k-means a point counts fully for one centre. Here it counts a little for
+every bell, and the bells also learn their shape.
+
+## Play with it
+
+The two closed lines around a bell show its place and shape. The diamond is not a data point: drag it to see
+how a place is shared between the bells.
+
+<GmmPlayground client:visible />
+
+### Try this
+
+1. **Two long groups.** The finished mixture has one long, tilted bell on each group. Each bell holds 50% of the
+   points, and no point carries a ring: the model is sure about all of them.
+2. **Compare with k-means.** In **Pale colours show**, pick "The closest centre (k-means)". The border of
+   k-means runs **across** both groups. It would put only about 65% of the points with the group they were made
+   from. Switch back to the mixture: its border runs between the two groups.
+3. **A shared place.** The diamond lies between the two bells. It belongs to the blue bell for 52% and to the
+   orange bell for 48%. Drag it a little towards one group: the share of that bell quickly goes to 100%.
+4. **From the start.** Press **First**. The bells are two small circles, and no point has a colour. Press
+   **Next**: the E step gives every point the colour of its bigger share, and 19 points get a ring because no
+   bell holds them to 90%. Press **Next** again: the M step moves and stretches the bells.
+5. **Watch the whole run.** Press **Play**. For a while the bells lie across the groups and little happens:
+   the log-likelihood stays near −3.83. Then the bells turn, each one finds its group, and the log-likelihood
+   rises to −3.27. Look at the curve below the sliders: it never falls.
+6. **Too few and too many bells.** Set **Number of bells** to 1: one wide bell over everything, log-likelihood
+   −3.85. Set it to 3: one of the groups is cut into two bells, and 22 points carry a ring. The log-likelihood is
+   a little higher, −3.23. More bells always fit a little better, so this number alone cannot choose the number
+   of bells. The math part shows a fairer score.
+7. **Overlapping groups.** Pick "Three long tilted groups" and 3 bells. Seven points carry a ring. They lie
+   where two bells meet. K-means would not tell you that these points are uncertain.
+8. **The hills.** Scroll down to the 3D picture. Each bell is a hill, and the data points lie on the floor under
+   the hills. Change the data or the number of bells and look again.
+9. **Its limit.** Pick "Two half moons" or "A ring around a centre". A moon is not a bell. The mixture needs
+   very many rounds and still cuts the shapes in the wrong places.
+
+## How it works, step by step
+
+1. **Choose** the number of bells, $k$.
+2. **Start:** place $k$ round bells on points of the data, each with the weight $1 \div k$.
+3. **E step:** for every point and every bell, multiply the weight of the bell by the height of the bell at the
+   point. Divide by the sum of these numbers over all the bells. The result is the share of the bell.
+4. **M step:** for every bell,
+   - the new weight is the sum of its shares divided by the number of points;
+   - the new middle is the mean of the points, where each point counts with its share;
+   - the new shape is the spread of the points around that middle, counted in the same way.
+5. **Check:** calculate the log-likelihood. If it has grown by almost nothing, stop. Else go back to step 3.
+
+## The math, one step at a time
+
+### 1. One bell
+
+With one input, the height of a bell at the place $x$ is
+
+$$
+N(x \mid \mu, \sigma) = \frac{1}{\sigma \sqrt{2\pi}} \; e^{-\frac{1}{2}\left(\frac{x - \mu}{\sigma}\right)^2}
+$$
+
+<div class="in-words">
+
+**In words:** measure how far $x$ is from the middle, in units of the spread. Square it, halve it, and put a
+minus sign in front. $e$ to the power of this number is 1 at the middle and falls quickly on both sides. The
+fraction in front makes the area under the bell equal to 1.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $\mu$ (mu) | the middle of the bell (its mean) |
+| $\sigma$ (sigma) | the spread of the bell (its standard deviation) |
+| $N(x \mid \mu, \sigma)$ | the height of the bell with this middle and spread at the place $x$ |
+| $e$ | the number 2.718…, as in the lesson on logistic regression |
+
+</div>
+
+With two inputs the idea is the same. The middle is a point. The spread becomes a small table of four numbers,
+the <Term id="covariance">covariance matrix</Term> $\Sigma$. It holds the spread along each input, and how much
+the two inputs rise and fall together. That last number is what tilts the bell.
+
+### 2. The mixture
+
+$$
+p(x) = \pi_1 \, N_1(x) + \pi_2 \, N_2(x) + \dots + \pi_k \, N_k(x)
+$$
+
+<div class="in-words">
+
+**In words:** the height of the mixture at a place is the sum of the heights of the bells, each multiplied by
+the weight of its bell.
+
+</div>
+
+$\pi_j$ (pi) is the weight of bell $j$. Here $\pi$ is only a name, not the number 3.14. The weights add up
+to 1.
+
+### 3. The E step: the share of a point
+
+$$
+r_{ij} = \frac{\pi_j \, N_j(x_i)}{\pi_1 \, N_1(x_i) + \dots + \pi_k \, N_k(x_i)}
+$$
+
+<div class="in-words">
+
+**In words:** the share of bell $j$ for point $i$ is "weight times height of this bell at the point", divided by
+the same thing added up over all the bells.
+
+</div>
+
+**With numbers.** Two bells have the same weight, 0.5. At a point, the first bell is 0.12 high and the second
+0.04. The shares are $\dfrac{0.5 \times 0.12}{0.5 \times 0.12 + 0.5 \times 0.04} = \dfrac{0.06}{0.08} = 0.75$
+and 0.25.
+
+### 4. The M step: fitting the bells
+
+$$
+n_j = \sum_i r_{ij}, \qquad
+\pi_j = \frac{n_j}{n}, \qquad
+\mu_j = \frac{\sum_i r_{ij} \, x_i}{n_j}
+$$
+
+<div class="in-words">
+
+**In words:** add up the shares of a bell over all the points. This is how many points the bell holds, counting
+shares. Its new weight is this amount divided by the number of points. Its new middle is a mean of the points in
+which every point counts with its share.
+
+</div>
+
+The new spread is calculated in the same way: the mean of the squared distances from the new middle, again with
+every point counted by its share.
+
+### 5. One round by hand
+
+Six points on a number line: 1, 2, 3, 5, 6 and 7. Two bells start at 2 and at 5, both with a spread of 1.5 and
+a weight of 0.5.
+
+**E step.** The shares of the first bell:
+
+<div class="table-scroll">
+
+| Point | 1 | 2 | 3 | 5 | 6 | 7 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Share of bell 1 | 0.97 | 0.88 | 0.66 | 0.12 | 0.03 | 0.01 |
+| Share of bell 2 | 0.03 | 0.12 | 0.34 | 0.88 | 0.97 | 0.99 |
+
+</div>
+
+The point 3 lies nearer to the middle of bell 1, but bell 2 is not far: it is shared 0.66 to 0.34.
+
+**M step.**
+
+- Bell 1 holds $0.97 + 0.88 + 0.66 + 0.12 + 0.03 + 0.01 = 2.67$ points. Bell 2 holds the other $3.33$.
+- New weights: $2.67 \div 6 = 0.45$ and $3.33 \div 6 = 0.55$.
+- New middle of bell 1:
+  $(0.97 \times 1 + 0.88 \times 2 + 0.66 \times 3 + 0.12 \times 5 + 0.03 \times 6 + 0.01 \times 7) \div 2.67 = 2.09$.
+  (The shares in the table are rounded to two digits. With them you get 2.08; the exact shares give 2.09.)
+- In the same way, the new middle of bell 2 is 5.53.
+- The new spreads are 1.14 and 1.45.
+
+Bell 2 has moved from 5 towards 6, the middle of the points 5, 6 and 7. More rounds move the bells further, in
+smaller and smaller steps. The Python code below prints these numbers.
+
+### 6. How good is a mixture?
+
+$$
+\text{log-likelihood} = \frac{1}{n} \sum_{i=1}^{n} \ln p(x_i)
+$$
+
+<div class="in-words">
+
+**In words:** take the height of the mixture at every data point. Take the logarithm, and take the mean over
+all the points.
+
+</div>
+
+A good mixture is high where the points are. The number is called the
+<Term id="likelihood">likelihood</Term> of the data, and we use its logarithm because the numbers are easier to
+handle. Higher is better. Every round of EM makes it bigger or leaves it as it is. This is why the curve in the
+playground never falls.
+
+**Choosing the number of bells.** More bells always raise the log-likelihood a little, as more groups always
+lower the inertia of k-means. A fairer score is the BIC. It starts from the log-likelihood and adds a penalty
+for every number that the model has to learn. **A lower BIC is better.** The library code below uses it.
+
+## Settings that matter
+
+<div class="table-scroll">
+
+| Name | Kind | What it does | Too small | Too big |
+| --- | --- | --- | --- | --- |
+| Weights, middles and shapes of the bells | Learned from the data | The whole model. | — | — |
+| Number of bells $k$ | Hyperparameter (you choose) | How many bells are fitted. [Try the slider](#bells-slider). | Different groups share one wide bell. | Groups are split; a bell can shrink onto a few points. |
+| Shape of the bells | Hyperparameter (you choose) | In scikit-learn `covariance_type`: `full` (any ellipse), `diag` (not tilted), `spherical` (round) or `tied` (all bells the same shape). | Round bells cannot follow long groups. | Free shapes need more data to be reliable. |
+| Number of starts | Hyperparameter (you choose) | How many runs are made; the best one is kept. | An unlucky start decides the result. | Costs time only. |
+
+</div>
+
+## Code from scratch (NumPy)
+
+Part 1 is the example with one input from the math part. Part 2 fits two bells to the data of the playground.
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the code**
+
+- In part 1, `height` holds "weight times height of the bell" for every point and both bells. Dividing each row
+  by its sum gives the shares.
+- `amount` is the number of points that each bell holds, counting shares. Weight, middle and spread follow
+  from it.
+- In part 2, `bell` is the same formula for two inputs. `np.linalg.inv(cov)` and `np.linalg.det(cov)` are the
+  two things that a 2 × 2 table needs in place of "divide by the spread". You do not have to follow this line
+  in detail: it measures the distance from the middle in units of the bell's spread in each direction.
+- `em` is the loop: E step, M step, and so on. The bells start round (`np.eye(2)` is the table for a round
+  bell with a spread of 1).
+- A tiny number is added to the shape of every bell. Without it, a bell that sits on a single point could shrink
+  to nothing, and the formula would divide by zero.
+
+**Reading the output**
+
+- The table and the numbers "after one round" are the ones from the example by hand.
+- With two inputs, the log-likelihood rises in every round: −3.7560, −3.5900, −3.4014 and then −3.2693. After 20
+  rounds nothing changes any more.
+- Each bell ends with a weight of 0.5 and 50 points, and no point is uncertain.
+- The covariance matrix of the first bell is `[[3.12, 2.98], [2.98, 3.04]]`. The two big numbers outside the
+  diagonal say that the two inputs rise together: the bell is long and tilted.
+
+## Code with a library (scikit-learn)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the code**
+
+- `GaussianMixture(n_components=2, n_init=5)` fits two bells, starting 5 times.
+- After `fit`: `weights_`, `means_` and `covariances_` are the bells.
+- `predict_proba` gives the shares of new points. `predict` gives the bell with the biggest share.
+- `score` is the mean log-likelihood, and `bic` is the BIC.
+
+**Reading the output**
+
+- scikit-learn finds the same two bells, with the same log-likelihood, −3.269. The order of the bells is
+  different, which has no meaning.
+- The point (4.7, 5.6) lies between the bells: its shares are 0.48 and 0.52. The point (3, 3) belongs to one bell
+  completely.
+- The mixture puts 100% of the points with the group they were made from. K-means gets 64%.
+- The BIC is lowest for 2 bells (704.5). The log-likelihood keeps rising with more bells, but the BIC says that
+  the extra bells are not worth their cost.
+
+## Common mistakes and when it fails
+
+- **Trusting one start.** EM only climbs from where it starts. Use several starts, as with k-means.
+- **Choosing the number of bells by the log-likelihood.** It always rises. Use the BIC, or data that is kept
+  aside.
+- **Too many bells for the data.** A bell can shrink onto one or two points. Its height there becomes huge, and
+  the log-likelihood looks wonderful for the wrong reason.
+- **Shapes that are not bells.** Moons, rings and other bent shapes need many bells or another method, such as
+  DBSCAN.
+- **Not scaling the inputs.** Free shapes can make up for different scales, but the round start and the tiny
+  added number cannot. Scale first.
+- **Reading a share as a certain fact.** A share of 0.9 means: if the data really came from these bells, this
+  bell is the likely one. If the bells are a poor picture of the data, the shares are too.

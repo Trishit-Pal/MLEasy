@@ -150,6 +150,19 @@ def clusters():
     }
 
 
+def cloud3d():
+    """80 points with three inputs that lie close to a tilted flat sheet: for the PCA lesson (three numbers that really hold two)."""
+    rng = np.random.default_rng(21)
+    along = rng.normal(0, 2.2, size=80)                   # most of the spread: one direction on the sheet
+    across = rng.normal(0, 1.0, size=80)                  # less spread: the second direction on the sheet
+    off = rng.normal(0, 0.25, size=80)                    # very little spread: away from the sheet
+    first = np.array([0.7, 0.6, 0.39])
+    second = np.array([-0.5, 0.75, -0.26])
+    third = np.cross(first, second)
+    X = 5 + np.outer(along, first / np.linalg.norm(first)) + np.outer(across, second / np.linalg.norm(second)) + np.outer(off, third / np.linalg.norm(third))
+    return [{"x": round(float(a), 3), "y": round(float(b), 3), "z": round(float(c), 3)} for a, b, c in X]
+
+
 def write(name: str, data) -> None:
     path = OUT_DIR / name
     path.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
@@ -164,5 +177,6 @@ if __name__ == "__main__":
     write("age-salary.json", age_salary())
     write("classes.json", classes())
     write("clusters.json", clusters())
+    write("cloud3d.json", cloud3d())
     write("braking.json", braking())
     write("pass-fail.json", pass_fail())

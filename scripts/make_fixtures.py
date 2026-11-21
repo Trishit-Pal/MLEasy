@@ -595,7 +595,31 @@ def unsupervised():
             }
         mixtures.append({"dataset": name, "start": start, "rounds": rounds})
 
-    return {"kmeans": kmeans, "hierarchical": hierarchical, "hierarchicalByHand": by_hand, "dbscan": dbscan, "mixtures": mixtures}
+    # ---- PCA: the mean, the directions, and the spread along each direction ----
+    from sklearn.decomposition import PCA
+
+    cloud = json.loads((DATASETS / "cloud3d.json").read_text(encoding="utf-8"))
+    tables = {name: points_of(name) for name in ("stretched", "stripes", "blobs", "rings")}
+    tables["cloud3d"] = np.array([[p["x"], p["y"], p["z"]] for p in cloud])
+    pca = []
+    for name, X in tables.items():
+        model = PCA().fit(X)
+        pca.append({
+            "dataset": name,
+            "mean": [float(v) for v in model.mean_],
+            "components": [[float(v) for v in row] for row in model.components_],
+            "variances": [float(v) for v in model.explained_variance_],
+            "ratios": [float(v) for v in model.explained_variance_ratio_],
+            "projected": [[float(v) for v in row] for row in model.transform(X[:5])],
+            "rebuiltFromOne": [[float(v) for v in row] for row in PCA(n_components=1).fit(X).inverse_transform(PCA(n_components=1).fit_transform(X))[:5]],
+        })
+    symmetric = [[[2.0, 1.0], [1.0, 2.0]], [[4.0, 0.0], [0.0, 1.0]], [[3.0, 1.0, 0.5], [1.0, 2.0, 0.2], [0.5, 0.2, 1.0]], [[1.0, 1.0], [1.0, 1.0]], [[5.0, 0.0, 0.0], [0.0, 5.0, 0.0], [0.0, 0.0, 5.0]]]
+    eigen = []
+    for matrix in symmetric:
+        values, vectors = np.linalg.eigh(np.array(matrix))
+        eigen.append({"matrix": matrix, "values": [float(v) for v in values[::-1]], "vectors": [[float(v) for v in vectors[:, i]] for i in range(len(values) - 1, -1, -1)]})
+
+    return {"kmeans": kmeans, "hierarchical": hierarchical, "hierarchicalByHand": by_hand, "dbscan": dbscan, "mixtures": mixtures, "pca": pca, "eigen": eigen}
 
 
 def write(name: str, data: dict) -> None:

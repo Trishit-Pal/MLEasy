@@ -612,6 +612,18 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Z-score',
     meaning: 'How many spreads (standard deviations) a value lies away from the mean: the value minus the mean, divided by the spread.',
   },
+  't-sne': {
+    term: 't-SNE',
+    meaning: 'A method that draws data with many inputs as a flat picture in which neighbours stay neighbours. Distances between far-apart groups in the picture mean little.',
+  },
+  umap: {
+    term: 'UMAP',
+    meaning: 'A method with the same goal as t-SNE: a flat picture that keeps neighbours. It is faster on large data and can place new examples in a finished picture.',
+  },
+  perplexity: {
+    term: 'Perplexity',
+    meaning: 'A setting of t-SNE: about how many neighbours each point looks at.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

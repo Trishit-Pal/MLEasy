@@ -1,0 +1,6 @@
+t-SNE on 150 rows with 8 inputs
+  iteration   1: cost 1.541
+  iteration 100: cost 0.733
+  iteration 250: cost 0.230
+  iteration 500: cost 0.227
+points whose closest neighbour in the picture is from the same group: 100%

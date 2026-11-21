@@ -1,0 +1,364 @@
+---
+title: t-SNE and UMAP
+oneLine: Draw data with many inputs as a flat picture in which examples that are similar lie close together.
+readFirst:
+  - unsupervised/pca
+  - optimization/gradient-descent
+  - unsupervised/k-means
+summary:
+  useWhen:
+    - You want to look at data with many inputs, to see whether it has groups.
+    - PCA gives a picture in which everything lies on top of everything else.
+    - You want to check by eye what a model or a clustering method has found.
+  strengths:
+    - Shows groups that straight directions, as in PCA, cannot separate.
+    - Needs no labels.
+    - UMAP is fast, also on large data, and can place new examples in a finished picture.
+  weaknesses:
+    - Only neighbours can be trusted. The size of a group and the distance between two groups mean little.
+    - Another random start or another setting gives another picture.
+    - It is a picture for people. Do not feed its two numbers into another model without care.
+  keySettings:
+    - name: Perplexity (t-SNE) or number of neighbours (UMAP)
+      note: About how many neighbours each point looks at. Small values show fine detail, big values show the larger shape.
+    - name: The random start
+      note: Run it several times. Trust only what all the pictures show.
+quiz:
+  - q: What do t-SNE and UMAP try to keep when they make a flat picture?
+    options:
+      - The exact distances between all the points.
+      - The neighbours. Points that are close in the data should be close in the picture.
+      - The mean of every input.
+      - The direction of the biggest spread.
+    answer: 1
+    why: Keeping all the distances is impossible on a flat sheet. These methods keep who is a neighbour of whom.
+  - q: In a t-SNE picture, group A is drawn twice as far from group B as from group C. What does this tell you?
+    options:
+      - A is twice as different from B as from C.
+      - Almost nothing. Distances between groups are not kept reliably.
+      - B has twice as many points.
+      - The data has an error.
+    answer: 1
+    why: The method cares about neighbours. How far apart two separate groups land depends on the settings and on the random start.
+  - q: What does the perplexity control?
+    options:
+      - The number of groups in the picture.
+      - About how many neighbours each point looks at.
+      - The number of inputs.
+      - The size of the dots.
+    answer: 1
+    why: A perplexity of 30 means that each point treats roughly 30 other points as its neighbours.
+  - q: You run t-SNE twice with different random starts. The two pictures look different. What should you do?
+    options:
+      - Throw the method away. It is broken.
+      - Look at what both pictures agree on, such as which points form a group together.
+      - Take the mean of the two pictures.
+      - Always use the first picture.
+    answer: 1
+    why: The places and the rotation change from run to run. Which points stay together is the part that can be trusted.
+  - q: Which of these is a good use of a t-SNE picture?
+    options:
+      - Measuring how far apart two customers are.
+      - Looking for groups before you choose a clustering method.
+      - Predicting a price.
+      - Replacing the scaling of the inputs.
+    answer: 1
+    why: It is a tool for looking. It gives ideas that you then check with other methods.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - scikit-learn 1.8.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { TsnePlayground } from '../../../playgrounds/TsnePlayground';
+import scratchCode from '../../../../python/tsne-umap/scratch.py?raw';
+import scratchOutput from '../../../../python/tsne-umap/scratch.out.txt?raw';
+import libraryCode from '../../../../python/tsne-umap/library.py?raw';
+import libraryOutput from '../../../../python/tsne-umap/library.out.txt?raw';
+import umapCode from '../../../../python/tsne-umap/umap_example.txt?raw';
+
+## In one line
+
+t-SNE and UMAP draw data with many inputs as a flat picture. Examples that are similar in the data are drawn
+close together.
+
+**An everyday example.** A map of the world is flat, but the earth is round. No flat map can keep all the
+distances right. A good map keeps what matters: towns that are neighbours on the earth are neighbours on the
+map. But Greenland looks as big as Africa, which it is not. A map is useful when you know what it keeps and
+what it bends. The pictures of this lesson are maps of your data.
+
+## The idea
+
+A small picture of a hand-written digit has 64 numbers. We cannot draw a point with 64 coordinates.
+[PCA](/topics/unsupervised/pca/) can make it flat, but PCA only **turns** the data and looks from the best
+side. For the digits, its two directions hold only 41.5% of the spread, and the groups lie on top of each
+other.
+
+<Term id="t-sne">t-SNE</Term> gives up on directions. It only asks: **who is a neighbour of whom?**
+
+1. **In the data.** For every point, the other points get a share as its neighbours. Close points get a big
+   share, and far points almost none. The <Term id="perplexity">perplexity</Term> says about how many
+   neighbours each point should have.
+2. **On paper.** Put all the points on a flat sheet, at random places, close together.
+3. **Move the points.** Two points that are neighbours in the data **pull** each other together. All the other
+   points **push** each other apart a little, so that the picture does not shrink to a dot.
+4. **Repeat** a few hundred times. This is gradient descent, with the places of the points as the numbers that
+   are learned.
+
+At the end, points with the same neighbours as in the data sit in the same small region of the picture.
+
+<Term id="umap">UMAP</Term> has the same goal and uses other mathematics. It joins every point to its closest
+neighbours, which gives a net of connections. Then it lays this net out flat, with connected points close
+together. UMAP is much faster on large data, it usually keeps a little more of the large shape, and it can add
+new examples to a finished picture.
+
+**The warning that belongs to both.** Such a picture keeps neighbours. It does **not** keep:
+
+- the **distance between groups**: two groups that are far apart in the picture need not be very different;
+- the **size of a group**: a dense group and a loose group are drawn about equally big;
+- the **places**: another random start turns and reorders the whole picture.
+
+## Play with it
+
+The data is 150 small pictures of the hand-written digits 0 to 5. Each one has 64 inputs. Press **First** and
+then **Play** to watch the picture form.
+
+<TsnePlayground client:visible />
+
+### Try this
+
+1. **The finished picture.** Each digit forms its own island. The picture keeps about 99% of the neighbours. The
+   colours were not used: the method only saw 64 numbers for each point.
+2. **Compare with PCA.** Scroll to the second picture. The same rows drawn with PCA overlap much more. PCA
+   keeps 91.3% of the neighbours, with only 41.5% of the spread in its two directions.
+3. **Watch it form.** Press **First**. All 150 points lie in one tiny random dot, and only about half of the
+   neighbours are right, which is what chance gives. Press **Play**. In the first phase the neighbours pull
+   strongly and the groups form: after 50 iterations about 95% of the neighbours are kept. Then the groups move
+   apart and settle.
+4. **Another start.** Press **New random start**. The islands are the same digits, but they lie in other
+   places. The picture again keeps about 99% of the neighbours. Only "who is next to whom" is the
+   same in both pictures.
+5. **A tiny perplexity.** Set the **Perplexity** to 2. Each point looks at only two neighbours. The islands
+   break into small chains and crumbs, and only about 92% of the neighbours are kept.
+6. **A big perplexity.** Set it to 45. The islands are round and compact, and about 99% of the neighbours are kept.
+   For data of this size, values between 5 and 45 all give a useful picture.
+7. **Data where PCA is enough.** Pick "Three groups, 8 inputs". The PCA picture already shows the three groups:
+   its two directions hold 90.9% of the spread. t-SNE keeps a few more neighbours (about 97% against 92.4%), but the
+   message is the same. Always try PCA first.
+
+The t-SNE numbers on your screen may differ a little from the ones on this page. The method takes 500 small
+steps, and tiny rounding differences between browsers grow on the way. The picture changes slightly, and what
+it shows stays the same. The PCA numbers are the same everywhere.
+
+## How it works, step by step
+
+**t-SNE**
+
+1. **Measure** the distance between every two rows of the data.
+2. **Neighbour shares in the data:** for each row, put a bell around it. Every other row gets a share by the
+   height of the bell at its distance. The width of each bell is chosen so that the row has about "perplexity"
+   neighbours.
+3. **Start** with random places on a flat sheet.
+4. **Neighbour shares in the picture:** calculate the same kind of shares from the distances on the sheet.
+5. **Move** every point a small step so that the shares of the picture become more like the shares of the data.
+6. **Repeat** steps 4 and 5 a few hundred times.
+
+**UMAP**
+
+1. **Find** the closest neighbours of every row.
+2. **Build a net:** join each row to its neighbours. Closer neighbours get stronger connections.
+3. **Lay the net out flat:** start with a rough layout, then pull connected points together and push
+   unconnected points apart, step by step.
+
+## The math, one step at a time
+
+The formulas are those of t-SNE. $x_i$ is row number $i$ of the data, and $y_i$ is its place in the picture.
+
+### 1. Neighbours in the data
+
+$$
+p_{j \mid i} = \frac{e^{-d(x_i, x_j)^2 / 2\sigma_i^2}}{\text{the same thing, added up over all the other rows}}
+$$
+
+<div class="in-words">
+
+**In words:** put a bell around row $i$. The share of row $j$ is the height of that bell at the distance of $j$,
+divided by the sum of the heights for all the other rows. The shares of one row add up to 1.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $p_{j \mid i}$ | how much row $j$ counts as a neighbour of row $i$ |
+| $d(x_i, x_j)$ | the distance between the two rows in the data |
+| $\sigma_i$ (sigma) | the width of the bell around row $i$. A row in a dense region gets a narrow bell. |
+
+</div>
+
+The two shares $p_{j \mid i}$ and $p_{i \mid j}$ are then averaged, so that "neighbour" means the same in both
+directions. The result is called $p_{ij}$.
+
+**The perplexity** fixes the widths. For each row, the width is searched so that the row has a chosen number of
+"real" neighbours. With a perplexity of 30, a row shares its attention between roughly 30 others.
+
+### 2. Neighbours in the picture
+
+$$
+q_{ij} = \frac{1 / (1 + d(y_i, y_j)^2)}{\text{the same thing, added up over all the pairs}}
+$$
+
+<div class="in-words">
+
+**In words:** for two points of the picture, take 1 divided by (1 plus their squared distance). Divide by the
+sum of this number over all the pairs of points.
+
+</div>
+
+This curve is not a bell. It falls much more slowly:
+
+<div class="table-scroll">
+
+| Distance | 0 | 1 | 2 | 3 |
+| --- | --- | --- | --- | --- |
+| Bell: $e^{-d^2}$ | 1 | 0.37 | 0.02 | 0.0001 |
+| Curve of the picture: $1 / (1 + d^2)$ | 1 | 0.5 | 0.2 | 0.1 |
+
+</div>
+
+A flat sheet has much less room than a space with 64 directions. With the slow curve, points that are only
+"fairly close" in the data may sit far apart in the picture at little cost. This gives the groups room to
+separate. The curve is called Student's t, which is the "t" in t-SNE.
+
+### 3. The cost
+
+$$
+\text{cost} = \sum_{i \ne j} p_{ij} \, \ln \frac{p_{ij}}{q_{ij}}
+$$
+
+<div class="in-words">
+
+**In words:** for every pair of points, compare the share in the data with the share in the picture. A pair
+that is a neighbour in the data ($p$ is big) but far apart in the picture ($q$ is small) costs a lot. Add up
+over all the pairs.
+
+</div>
+
+The cost is 0 when the two tables are equal. Gradient descent moves the points of the picture to make it
+smaller. A pair that is far apart in the data ($p$ close to 0) costs almost nothing, wherever it is drawn. That
+is why the method keeps neighbours well and far distances badly.
+
+### 4. The pull and the push
+
+For one point of the picture, the step comes from every other point:
+
+- If $p_{ij}$ is bigger than $q_{ij}$, the two are neighbours in the data but too far apart in the picture:
+  they **pull** each other.
+- If $p_{ij}$ is smaller than $q_{ij}$, they are too close in the picture: they **push** each other.
+
+In the first 100 iterations, all the $p_{ij}$ are multiplied by 4. The pull is then much stronger than the
+push, and the groups form quickly. The playground calls this the first phase.
+
+## Settings that matter
+
+<div class="table-scroll">
+
+| Name | Kind | What it does | Too small | Too big |
+| --- | --- | --- | --- | --- |
+| The places of the points | Learned | The picture itself. | — | — |
+| Perplexity (t-SNE) | Hyperparameter (you choose) | About how many neighbours each point has. [Try the slider](#perplexity-slider). | Crumbs and chains: groups fall apart. | Groups melt together. It must be well below the number of rows. |
+| Number of neighbours (UMAP, `n_neighbors`) | Hyperparameter (you choose) | The same role as the perplexity. | Many small pieces. | Fine detail is lost. |
+| Smallest distance (UMAP, `min_dist`) | Hyperparameter (you choose) | How tightly points may be packed in the picture. | Tight clumps. | An even cloud without clear groups. |
+| Number of iterations | Hyperparameter (you choose) | How long the points are moved. | The picture has not settled. | Costs time only. |
+| The random start | Chance | Where the points begin. | — | — |
+
+</div>
+
+## Code from scratch (NumPy)
+
+This is t-SNE in about forty lines, on the second data set of the playground: 150 rows with 8 inputs.
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the code**
+
+- `neighbour_shares` makes the table $p$. For each row it searches the width of the bell: if the row has too
+  many neighbours, the bell is made narrower, and the other way round. The last line averages the two
+  directions.
+- In `t_sne`, `closeness` is the slow curve $1 / (1 + d^2)$ for every pair of points of the picture, and `q` is
+  the table of the picture.
+- `force` is positive where two points should come closer and negative where they should move apart.
+- `speed` is a step of gradient descent with momentum, as in the lesson on momentum.
+- The lines with `[:, None, :]` calculate something for every pair of rows at once. You can read them as "for
+  every row i and every row j".
+
+**Reading the output**
+
+- The cost falls from 1.541 to 0.733 in the first phase, and to 0.227 at the end.
+- For every one of the 150 points, the closest point in the picture belongs to the same group. The three
+  groups stayed together.
+
+## Code with a library (scikit-learn)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the code**
+
+- `TSNE(n_components=2, perplexity=30)` makes a flat picture. `fit_transform` returns two numbers for every row.
+  There is no `transform` for new rows: t-SNE only draws the data it was given.
+- `trustworthiness` measures how well a picture keeps the 10 closest neighbours of every row. 1 is perfect.
+- By default, scikit-learn does not start from random places. It starts from the PCA picture, which gives the
+  same result every time. `init="random"` asks for a random start.
+
+**Reading the output**
+
+- These are the 150 digits of the playground. PCA keeps 0.913 of the neighbours, and t-SNE 0.993.
+- The perplexity changes the picture, but the score stays high between 5 and 45.
+- With three random starts, the first row lands at three quite different places. The picture is turned and
+  reordered each time.
+
+### UMAP
+
+UMAP is not part of scikit-learn. It comes in its own library, `umap-learn`, and is used in the same way:
+
+<CodeBlock code={umapCode} title="umap_example.py" />
+
+**This example was not run for this page**, so no output is shown under it.
+
+- `n_neighbors` plays the role of the perplexity, and `min_dist` says how tightly the points may be packed.
+- `fit_transform` gives the picture. A fitted UMAP model also has `transform`, which places new rows in the same
+  picture. t-SNE cannot do that.
+
+## Which one, and when?
+
+<div class="table-scroll">
+
+| | PCA | t-SNE | UMAP |
+| --- | --- | --- | --- |
+| What it keeps | The directions of the biggest spread | Neighbours | Neighbours, and a little more of the large shape |
+| Same result every time | Yes | No (random start) | No (random start) |
+| Can place new examples | Yes | No | Yes |
+| Speed on large data | Very fast | Slow | Fast |
+| Distances in the picture | Mean something | Only between close points | Only between close points |
+| Good for | A first look; fewer inputs for another model | A careful look at a few thousand rows | A look at large data |
+
+</div>
+
+A good habit: PCA first. If its picture shows nothing, try UMAP or t-SNE, with several settings and several
+starts.
+
+## Common mistakes and when it fails
+
+- **Reading distances between groups.** Far apart in the picture does not mean very different.
+- **Reading sizes.** A big island is not a big or a loose group.
+- **Trusting one picture.** Change the perplexity and the random start. Believe only what stays.
+- **Seeing groups that are not there.** With a small perplexity, even data without any groups breaks into
+  clumps.
+- **Forgetting to scale.** Both methods start from distances between rows.
+- **Using the picture as data.** The two numbers are made for the eye. For fewer inputs for another model, PCA
+  is usually the safer choice.
+- **Too many rows for t-SNE.** The exact method compares every pair of rows. Libraries use shortcuts, but for
+  hundreds of thousands of rows UMAP is the practical choice.

@@ -36,6 +36,7 @@ const LESSONS = [
   '/topics/unsupervised/gaussian-mixtures/',
   '/topics/unsupervised/pca/',
   '/topics/unsupervised/anomaly-detection/',
+  '/topics/unsupervised/tsne-umap/',
 ];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
@@ -1554,5 +1555,51 @@ test.describe('anomaly detection lesson', () => {
     await playground.getByRole('button', { name: 'Reset', exact: true }).click();
     await expect(readout).toContainText('8 of 80 points flagged (score 1.71 or more)');
     await expect(playground.getByLabel('Method', { exact: true })).toHaveValue('spreads');
+  });
+});
+
+test.describe('t-SNE and UMAP lesson', () => {
+  const url = '/topics/unsupervised/tsne-umap/';
+
+  test('the picture keeps more neighbours than PCA, and its forming can be played back', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const label = playground.locator('.playback-label');
+    const readout = playground.locator('.playground-readout');
+    await expect(label).toHaveText('Iteration 500 of 500 · Finished. Points that were close in the data lie close in the picture.');
+    // t-SNE amplifies tiny rounding differences between JavaScript engines, so its score is checked as a range
+    await expect(readout).toContainText(/Neighbours kept by this picture: 9[89]\.\d%/);
+    await expect(readout).toContainText('Neighbours kept by the PCA picture below: 91.3% (its two directions hold 41.5% of the spread)');
+
+    await playground.getByRole('button', { name: 'First', exact: true }).click();
+    await expect(label).toHaveText('Iteration 0 of 500 · The start: all the points lie in one tiny random dot.');
+    await playground.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(label).toHaveText('Iteration 10 of 500 · First phase: neighbours pull each other strongly, so that groups form.');
+  });
+
+  test('the perplexity, a new start and the other data change the picture; Reset brings the digits back', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const readout = playground.locator('.playground-readout');
+    await playground.locator('#perplexity-slider-input').fill('2');
+    await expect(readout).toContainText(/Neighbours kept by this picture: (8[89]|9[0-5])\.\d%/);
+    await playground.locator('#perplexity-slider-input').fill('45');
+    await expect(readout).toContainText(/Neighbours kept by this picture: 9[89]\.\d%/);
+    await playground.getByRole('button', { name: 'New random start' }).click();
+    await expect(playground).not.toContainText('NaN');
+
+    await playground.getByRole('button', { name: 'Reset', exact: true }).click();
+    await playground.getByLabel('Data', { exact: true }).selectOption('groups8');
+    await expect(readout).toContainText(/Neighbours kept by this picture: 9[5-8]\.\d%/);
+    await expect(readout).toContainText('PCA picture below: 92.4% (its two directions hold 90.9% of the spread)');
+    await playground.getByRole('button', { name: 'Reset', exact: true }).click();
+    await expect(readout).toContainText(/Neighbours kept by this picture: 9[89]\.\d%/);
+    await expect(playground.getByLabel('Data', { exact: true })).toHaveValue('digits');
+  });
+
+  test('the UMAP code is shown without an output, and the page says that it was not run', async ({ page }) => {
+    await page.goto(url);
+    const block = page.locator('.code-block', { hasText: 'umap_example.py' });
+    await expect(block).toHaveCount(1);
+    await expect(block.locator('.code-output')).toHaveCount(0);
+    await expect(page.locator('main')).toContainText('This example was not run for this page');
   });
 });

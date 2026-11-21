@@ -1,0 +1,14 @@
+the table: (150, 64)
+neighbours kept by PCA  : 0.913
+neighbours kept by t-SNE: 0.993
+
+perplexity   neighbours kept
+         2   0.981
+         5   0.987
+        30   0.993
+        45   0.994
+
+the place of the first row for three random starts:
+  start 0: (  -7.9,   -4.6)
+  start 1: (   6.0,   -6.3)
+  start 2: (  11.7,   -5.4)

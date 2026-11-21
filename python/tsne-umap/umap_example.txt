@@ -1,0 +1,16 @@
+# This example needs one more library:   pip install umap-learn
+import umap
+from sklearn.datasets import load_digits
+
+digits = load_digits()                     # 1,797 small pictures of hand-written digits, 64 inputs each
+
+model = umap.UMAP(
+    n_components=2,        # a flat picture
+    n_neighbors=15,        # how many neighbours every point looks at (the role of the perplexity in t-SNE)
+    min_dist=0.1,          # how tightly points may be packed together in the picture
+    random_state=0,
+)
+flat = model.fit_transform(digits.data)    # two numbers for every picture
+
+# Unlike t-SNE, a fitted UMAP model can place new rows in the same picture:
+new_places = model.transform(digits.data[:5])

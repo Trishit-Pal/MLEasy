@@ -14,12 +14,13 @@ flat_pca = PCA(n_components=2).fit_transform(pictures)
 model = TSNE(n_components=2, perplexity=30, random_state=0)
 flat_tsne = model.fit_transform(pictures)
 
-# trustworthiness: how well a picture keeps the 10 closest neighbours of every row (1 = perfectly)
-print(f"neighbours kept by PCA  : {trustworthiness(pictures, flat_pca, n_neighbors=10):.3f}")
-print(f"neighbours kept by t-SNE: {trustworthiness(pictures, flat_tsne, n_neighbors=10):.3f}")
+# trustworthiness: a score from 0 to 1. Are the 10 closest points of every row in the picture also close to it
+# in the data? 1 = yes, for every row. Random places give about 0.5.
+print(f"neighbour score of PCA  : {trustworthiness(pictures, flat_pca, n_neighbors=10):.3f}")
+print(f"neighbour score of t-SNE: {trustworthiness(pictures, flat_tsne, n_neighbors=10):.3f}")
 
 # ---- 3. The perplexity: how many neighbours every point looks at ----
-print("\nperplexity   neighbours kept")
+print("\nperplexity   neighbour score")
 kept = {}
 for perplexity in (2, 5, 30, 45):
     flat = TSNE(n_components=2, perplexity=perplexity, random_state=0).fit_transform(pictures)

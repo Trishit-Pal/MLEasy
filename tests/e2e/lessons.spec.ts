@@ -1535,12 +1535,13 @@ test.describe('anomaly detection lesson', () => {
     await playground.getByLabel('Method', { exact: true }).selectOption('isolation');
     await expect(readout).toContainText('Of the 8 planted strange points, 7 are flagged.');
     await expect(readout).toContainText('Score at the diamond: 0.485 (near 1 = strange, below 0.5 = normal)');
-    await expect(readout).toContainText('In tree 1 the diamond is alone after 6 cuts. Over all 100 trees: 7.8 cuts on average. A usual point needs about 7.47.');
+    await expect(readout).toContainText('In tree 1 the cuts stop after 6, the limit of a tree.');
+    await expect(readout).toContainText(/points are still in the box around the diamond, so this tree counts as [0-9.]+ cuts\. Over all 100 trees: 7\.8 cuts on average\. A usual point needs about 7\.47\./);
 
     await playground.getByRole('button', { name: 'Another tree' }).click();
-    await expect(readout).toContainText('In tree 2 the diamond is alone after 5 cuts.');
+    await expect(readout).toContainText('In tree 2 the diamond is alone after 5 cuts. Over all 100 trees: 7.8 cuts on average.');
     await playground.getByRole('button', { name: 'New random trees' }).click();
-    await expect(readout).toContainText('In tree 1 the diamond is alone after');
+    await expect(readout).toContainText(/In tree 1 (the diamond is alone after|the cuts stop after)/);
   });
 
   test('other data works without broken numbers; Reset brings back the first method and data', async ({ page }) => {
@@ -1567,8 +1568,8 @@ test.describe('t-SNE and UMAP lesson', () => {
     const readout = playground.locator('.playground-readout');
     await expect(label).toHaveText('Iteration 500 of 500 · Finished. Points that were close in the data lie close in the picture.');
     // t-SNE amplifies tiny rounding differences between JavaScript engines, so its score is checked as a range
-    await expect(readout).toContainText(/Neighbours kept by this picture: 9[89]\.\d%/);
-    await expect(readout).toContainText('Neighbours kept by the PCA picture below: 91.3% (its two directions hold 41.5% of the spread)');
+    await expect(readout).toContainText(/Neighbour score of this picture: 0\.9[89] /);
+    await expect(readout).toContainText('Neighbour score of the PCA picture below: 0.91 (its two directions hold 41.5% of the spread)');
 
     await playground.getByRole('button', { name: 'First', exact: true }).click();
     await expect(label).toHaveText('Iteration 0 of 500 · The start: all the points lie in one tiny random dot.');
@@ -1580,18 +1581,18 @@ test.describe('t-SNE and UMAP lesson', () => {
     const playground = await openPlayground(page, url);
     const readout = playground.locator('.playground-readout');
     await playground.locator('#perplexity-slider-input').fill('2');
-    await expect(readout).toContainText(/Neighbours kept by this picture: (8[89]|9[0-5])\.\d%/);
+    await expect(readout).toContainText(/Neighbour score of this picture: 0\.(8[89]|9[0-6]) /);
     await playground.locator('#perplexity-slider-input').fill('45');
-    await expect(readout).toContainText(/Neighbours kept by this picture: 9[89]\.\d%/);
+    await expect(readout).toContainText(/Neighbour score of this picture: 0\.9[89] /);
     await playground.getByRole('button', { name: 'New random start' }).click();
     await expect(playground).not.toContainText('NaN');
 
     await playground.getByRole('button', { name: 'Reset', exact: true }).click();
     await playground.getByLabel('Data', { exact: true }).selectOption('groups8');
-    await expect(readout).toContainText(/Neighbours kept by this picture: 9[5-8]\.\d%/);
-    await expect(readout).toContainText('PCA picture below: 92.4% (its two directions hold 90.9% of the spread)');
+    await expect(readout).toContainText(/Neighbour score of this picture: 0\.9[5-8] /);
+    await expect(readout).toContainText('PCA picture below: 0.92 (its two directions hold 90.9% of the spread)');
     await playground.getByRole('button', { name: 'Reset', exact: true }).click();
-    await expect(readout).toContainText(/Neighbours kept by this picture: 9[89]\.\d%/);
+    await expect(readout).toContainText(/Neighbour score of this picture: 0\.9[89] /);
     await expect(playground.getByLabel('Data', { exact: true })).toHaveValue('digits');
   });
 
@@ -1601,5 +1602,66 @@ test.describe('t-SNE and UMAP lesson', () => {
     await expect(block).toHaveCount(1);
     await expect(block.locator('.code-output')).toHaveCount(0);
     await expect(page.locator('main')).toContainText('This example was not run for this page');
+  });
+});
+
+test.describe('Milestone 5 review fixes', () => {
+  const base = '/topics/unsupervised/';
+  const twoColumns = ['height,weight', ...Array.from({ length: 12 }, (_, i) => `${150 + 3 * i},${50 + ((i * 7) % 11) * 2}`)].join('\n');
+
+  for (const slug of ['k-means', 'hierarchical-clustering', 'dbscan', 'gaussian-mixtures', 'pca', 'anomaly-detection']) {
+    test(`${slug}: a file with two columns of numbers is used and stretched; Reset puts the data row back`, async ({ page }) => {
+      const playground = await openPlayground(page, `${base}${slug}/`);
+      const data = playground.getByLabel('Data', { exact: true });
+      const builtIn = await data.inputValue();
+      await data.selectOption('csv');
+      await playground.locator('input[type="file"]').setInputFiles({ name: 'people.csv', mimeType: 'text/csv', buffer: Buffer.from(twoColumns) });
+      await expect(playground.getByLabel('First input', { exact: true })).toHaveValue('height');
+      await expect(playground.getByLabel('Second input', { exact: true })).toHaveValue('weight');
+      await expect(playground.locator('.playground-note').filter({ hasText: 'stretched to the same range, 1 to 9' })).toHaveCount(1);
+      await expect(playground).not.toContainText('NaN');
+
+      await playground.getByRole('button', { name: 'Reset', exact: true }).click();
+      await expect(data).toHaveValue(builtIn);
+      await expect(playground.locator('.csv-upload')).toHaveCount(0);
+      await expect(playground.locator('input[type="file"]')).toHaveCount(0);
+      await expect(playground.locator('.playground-note').filter({ hasText: 'stretched to the same range' })).toHaveCount(0);
+    });
+  }
+
+  test('k-means: a long file is thinned to 200 points, and the page says so', async ({ page }) => {
+    const playground = await openPlayground(page, `${base}k-means/`);
+    await playground.getByLabel('Data', { exact: true }).selectOption('csv');
+    const long = ['a,b', ...Array.from({ length: 500 }, (_, i) => `${i % 23},${(i * 7) % 31}`)].join('\n');
+    await playground.locator('input[type="file"]').setInputFiles({ name: 'long.csv', mimeType: 'text/csv', buffer: Buffer.from(long) });
+    await expect(playground.locator('.playground-note').filter({ hasText: 'This graph uses 200 of the rows, taken evenly from the whole file.' })).toHaveCount(1);
+    await expect(playground).not.toContainText('NaN');
+  });
+
+  test('hierarchical clustering: a click adds a point, and Reset while the playback runs stops it at the start picture', async ({ page }) => {
+    const playground = await openPlayground(page, `${base}hierarchical-clustering/`);
+    const label = playground.locator('.playback-label');
+    await expect(label).toContainText('Join 87 of 89 · 3 clusters left');
+    await clickInGraph(page, playground, 0.5, 0.5);
+    await expect(label).toContainText('Join 88 of 90 · 3 clusters left');
+
+    await playground.getByRole('button', { name: 'Reset', exact: true }).click();
+    await playground.getByRole('button', { name: 'First', exact: true }).click();
+    await playground.getByRole('button', { name: 'Play', exact: true }).click();
+    await expect(label).not.toContainText('Join 0 of 89');
+    await playground.getByRole('button', { name: 'Reset', exact: true }).click();
+    await expect(label).toContainText('Join 87 of 89 · 3 clusters left');
+    await page.waitForTimeout(1500); // a playback that was still running would have moved on to 1 cluster by now
+    await expect(label).toContainText('Join 87 of 89 · 3 clusters left');
+    await expect(playground.getByRole('button', { name: 'Play', exact: true })).toHaveCount(1);
+  });
+
+  test('anomaly detection: a file whose columns are exactly related flags no point', async ({ page }) => {
+    const playground = await openPlayground(page, `${base}anomaly-detection/`);
+    await playground.getByLabel('Data', { exact: true }).selectOption('csv');
+    const related = ['celsius,fahrenheit', ...Array.from({ length: 30 }, (_, i) => `${i},${32 + 1.8 * i}`)].join('\n');
+    await playground.locator('input[type="file"]').setInputFiles({ name: 'degrees.csv', mimeType: 'text/csv', buffer: Buffer.from(related) });
+    await expect(playground.locator('.playground-message')).toContainText('no point can be called strange');
+    await expect(playground.locator('.playground-readout')).toContainText('0 of 30 points flagged');
   });
 });

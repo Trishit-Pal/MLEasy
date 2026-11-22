@@ -14,7 +14,7 @@ summary:
     - No random start. The same data always gives the same tree.
     - With single linkage it can follow long and bent shapes.
   weaknesses:
-    - Slow and memory-hungry for large data, because it needs all the distances between the points.
+    - Slow for large data, and it needs much memory, because it needs all the distances between the points.
     - A join is never taken back. An early bad join stays in the tree.
     - The result depends a lot on the linkage you choose.
   keySettings:
@@ -311,7 +311,7 @@ There is nothing to learn in the sense of weights. The result is the tree.
 | Linkage | Good at | Weak point |
 | --- | --- | --- |
 | Single | Long, bent and ring shapes. | A few points between two groups glue them together (chaining). |
-| Complete | Compact clusters. | Sensitive to outliers; cuts big clusters. |
+| Complete | Compact clusters. | Sensitive to far-away points (outliers); cuts big clusters. |
 | Average | A middle way between the two. | Still prefers round shapes. |
 | Ward | Round clusters of similar size. Often the best start. | Cannot follow long or bent shapes. |
 
@@ -365,7 +365,7 @@ There is nothing to learn in the sense of weights. The result is the tree.
 
 ## Common mistakes and when it fails
 
-- **Not scaling the inputs.** As in k-means, everything rests on distances.
+- **Not scaling the inputs.** As in k-means, everything depends on distances.
 - **Single linkage on noisy data.** A few points between two groups are enough to glue them together.
 - **Expecting the linkages to agree.** They agree on clearly separate round groups and differ everywhere else.
   Choose the linkage by the shapes you expect.

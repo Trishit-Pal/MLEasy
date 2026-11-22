@@ -8,14 +8,14 @@ readFirst:
 summary:
   useWhen:
     - The data has many inputs and you want to draw it in two or three dimensions.
-    - Several inputs say nearly the same thing, and you want fewer, tidier inputs for another model.
+    - Several inputs say nearly the same thing, and you want fewer inputs that do not repeat each other, for another model.
     - You want to remove a little noise by dropping the directions with almost no spread.
   strengths:
     - Simple and fast, with an exact answer and no random start.
     - It says how much of the spread each new direction keeps.
     - The new numbers do not rise and fall together, which helps some models.
   weaknesses:
-    - It only finds straight directions. Bent shapes, such as a ring, are not untangled.
+    - It only finds straight directions. Bent shapes, such as a ring, are not made straight.
     - It keeps spread, not meaning. The direction with the most spread need not separate your groups.
     - The new numbers are mixtures of all the inputs and are hard to explain.
   keySettings:
@@ -104,6 +104,9 @@ Which line loses the least? The one along which the points are **spread out the 
 apart along the line and close to it, and little is lost. This line is the first
 <Term id="principal-component">principal component</Term>.
 
+In this lesson, "spread" always means the <Term id="variance">variance</Term>: the mean squared distance from
+the mean. It is the standard deviation squared.
+
 **More directions.** The second principal component is the direction with the most spread among all the
 directions at a right angle to the first. The third is at a right angle to both, and so on. There are as many
 as there are inputs. Together they are only a new way to look at the same data, turned around its middle.
@@ -124,7 +127,7 @@ Turn the line with the slider. The short lines from the points to the line show 
 
 1. **A level line.** At 0° the line keeps 60.5% of the spread. The short lines to it are long: much is lost.
 2. **Turn it.** Move the slider slowly. At 20° the line keeps 87.8%. At 39° it keeps 97.5%, and the short lines
-   are tiny. At 45° it is 96.3% again: you are past the best direction.
+   are tiny. At 45° it has fallen to 96.3%: you are past the best direction.
 3. **The worst line.** Set the direction to 129°. The line now stands at a right angle to the best one and
    keeps only 2.5%. All the points fall onto almost the same place of the line.
 4. **Let PCA do it.** Press **Turn the line to the best direction**. The line lies on the first arrow. The
@@ -132,13 +135,13 @@ Turn the line with the slider. The short lines from the points to the line show 
 5. **The curve.** The last graph shows the share kept for every direction: one hill and one valley, 90 degrees
    apart. The top of the hill is the first principal component, and the bottom of the valley is the second.
 6. **Round data.** Pick "Three round groups". The best direction keeps only 52%. The cloud is about as wide as
-   it is high, so no line can stand for it. One number is not enough here.
+   it is high, so no line can describe it. One number is not enough here.
 7. **Spread is not the same as groups.** Pick "Two long groups side by side" and press the button. The best
    line runs along the two groups and keeps 76.9% of the spread. But look at the places on the line: the two
    groups fall on top of each other. The direction that would separate them is the **other** one, with little
    spread. PCA does not know about groups.
 8. **One far point.** Press **Reset** and drag one point far into a corner. The arrows turn towards it. A single
-   outlier can change the directions a lot.
+   <Term id="outlier">outlier</Term> can change the directions a lot.
 
 ### Three numbers that really hold two
 
@@ -156,9 +159,9 @@ little noise.
 
 1. **Scale** the inputs if they have different units.
 2. **Centre:** subtract the mean of every input, so that the middle of the cloud is at zero.
-3. **Calculate the covariance matrix.** It says how much the spread of every input is, and how much every two
-   inputs rise and fall together.
-4. **Find its eigenvectors.** These are the principal components. The eigenvalue of each one is the spread of
+3. **Calculate the <Term id="covariance">covariance matrix</Term>.** It says how big the spread of every input
+   is, and how much every two inputs rise and fall together.
+4. **Find its <Term id="eigenvector">eigenvectors</Term>.** These are the principal components. The eigenvalue of each one is the spread of
    the data along it.
 5. **Sort** them from the biggest spread to the smallest, and **keep** the first few.
 6. **Project:** for every example, calculate how far it lies along each kept direction. These are its new
@@ -242,7 +245,7 @@ The result points the same way, 6 times as long. So $(1, 1)$ is a special direct
 is 6. In the same way, $(1, -1)$ gives $0.67 \times (1, -1)$: the spread along the other diagonal is 0.67.
 Divided by their length $\sqrt{2}$, the two directions are $(0.707, 0.707)$ and $(0.707, -0.707)$.
 
-**The new numbers.** How far does the point $(2, 1)$ lie along the first direction?
+**The new numbers.** How far does the first point lie along the first direction? After centring it is $(2, 1)$:
 $2 \times 0.707 + 1 \times 0.707 = 2.12$. Along the second: $2 \times 0.707 - 1 \times 0.707 = 0.71$.
 
 ### 4. How much is kept
@@ -277,7 +280,7 @@ mean.
 
 $z_i$ is the new number of the point for direction $i$. With all the directions, the rebuilt point is the
 original point. With fewer, it is the closest place on the kept line or sheet. The mean squared distance
-between the points and their rebuilt copies is the spread of the directions that were dropped.
+between the points and their rebuilt copies is the spread of the directions that were dropped (almost exactly: see the output of the code below).
 
 ## Settings that matter
 
@@ -315,7 +318,9 @@ often 90% or 95%. Add up the shares from the first direction on, until the sum i
 - Part 2 is the playground: spreads 9.358 and 0.239, shares 97.5% and 2.5%, and an angle of 38.6 degrees.
 - The first point $(1.813, 3.545)$ becomes one number, 3.84, and is rebuilt as $(2.11, 3.17)$: close to the
   original.
-- The mean squared distance to the rebuilt points is 0.237. That is the spread of the dropped direction.
+- The mean squared distance to the rebuilt points is 0.237. That is almost the spread of the dropped direction,
+  which the output shows as 0.239. The spread divides by 89 (the number of points minus 1), and the mean divides
+  by 90.
 
 ## Code with a library (scikit-learn)
 

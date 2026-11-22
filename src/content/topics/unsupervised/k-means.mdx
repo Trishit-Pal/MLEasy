@@ -139,9 +139,9 @@ The ringed marks are the centres. The pale colours show which centre is closest 
    3 groups.
 8. **The elbow.** Look at the last graph. From 1 to 3 groups the inertia falls from 984 to 518 to 78.4. Then it
    falls slowly: 67.7, 57.5, 48.3. The bend at 3 says that three groups describe this data well.
-9. **Tight and loose groups.** Press **Reset** and pick "Tight and loose groups". The data was made with 40, 30
-   and 40 points. K-means finds 34, 35 and 41: it gives points of the loose group to its neighbours, because it
-   only looks at the distance to the centres.
+9. **Tight and loose groups.** Press **Reset** and pick "Tight and loose groups". The data was made with 40 points
+   in the tight group, 30 in the middle one and 40 in the loose one. K-means finds 41, 34 and 35: the loose group
+   loses 5 points to its neighbours, because k-means only looks at the distance to the centres.
 10. **Shapes that are not round.** Pick "Two half moons" and set **k** to 2. The border between the two centres
     is a straight line, and it cuts through both moons. Pick "A ring around a centre": k-means cannot separate
     the ring from the middle at all.
@@ -245,7 +245,7 @@ and 2.
 - **Move** never raises it: of all places, the mean is the one with the smallest sum of squared distances to a
   set of points.
 
-So the inertia can only go down, and there are only so many ways to sort the points into groups. The run must
+So the inertia can only go down, and there is only a limited number of ways to sort the points into groups. The run must
 stop.
 
 But it stops at the first grouping that these two moves cannot improve. That need not be the best grouping of
@@ -343,6 +343,6 @@ Often the best guide is the use: a shop that can make three kinds of adverts wan
   show methods for such shapes.
 - **Groups of very different size or tightness.** K-means tends to cut pieces off a wide group and give them to
   its neighbours.
-- **Outliers.** A far-away point pulls a centre towards it, because the mean is sensitive to extreme values.
+- **<Term id="outlier">Outliers</Term>.** A far-away point pulls a centre towards it, because the mean is sensitive to extreme values.
 - **Reading the group numbers as an order.** Group 2 is not "more" than group 1. Another run may swap the
   numbers.

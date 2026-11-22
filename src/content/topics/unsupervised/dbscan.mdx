@@ -109,7 +109,7 @@ Draw a circle with this radius around every point, and count the points inside. 
 **Building the clusters.** Take a core point that has no cluster yet. It starts a new cluster. Every point in
 its circle joins. If one of these is a core point too, the points in **its** circle join as well, and so on. The
 cluster spreads from core point to core point, like a fire through dry grass, until it reaches the edge of the
-dense region. Border points join, but they do not pass the cluster on. Then the next free core point starts the
+dense region. Border points join, but the cluster does not spread further from them. Then the next free core point starts the
 next cluster.
 
 So a cluster can have any shape: it simply follows the dense region. And the number of clusters is a result, not
@@ -144,8 +144,8 @@ lie inside.
 9. **Strange points.** Pick "Two groups and some strange points" and set the radius to 1. DBSCAN finds two
    clusters of 36 points, and 8 crosses: exactly the eight points that were added far away from the groups.
 10. **Its weak point.** Pick "Tight and loose groups". With a radius of 0.5 the tight group is found (40
-    points), but the loose groups are torn apart and 41 points are noise. With a radius of 2 the two loose
-    groups melt into one cluster of 70 points. One radius must serve the whole data.
+    points), but the other two groups are torn apart and 41 points are noise. With a radius of 2 the middle
+    group and the loose group join into one cluster of 70 points. One radius must serve the whole data.
 
 ## How it works, step by step
 

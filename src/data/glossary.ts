@@ -578,7 +578,7 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
   },
   covariance: {
     term: 'Covariance matrix',
-    meaning: 'A small table of numbers for the shape of a bell with several inputs: the spread along each input, and how much two inputs rise and fall together.',
+    meaning: 'A small table of numbers for the shape of a cloud of points with several inputs: the variance (the spread, squared) of each input, and how much two inputs rise and fall together.',
   },
   likelihood: {
     term: 'Likelihood',
@@ -598,7 +598,7 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
   },
   'explained-variance': {
     term: 'Explained variance ratio',
-    meaning: 'The share of the total spread of the data that lies along one principal component.',
+    meaning: 'The share of the total variance (the spread, squared) of the data that lies along one principal component.',
   },
   anomaly: {
     term: 'Anomaly',
@@ -623,6 +623,18 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
   perplexity: {
     term: 'Perplexity',
     meaning: 'A setting of t-SNE: about how many neighbours each point looks at.',
+  },
+  'neighbour-score': {
+    term: 'Neighbour score (trustworthiness)',
+    meaning: 'A number between 0 and 1 for a flat picture of data with many inputs. It asks whether the closest points of each point in the picture are also close to it in the data. 1 is perfect, and random places give about 0.5.',
+  },
+  'log-likelihood': {
+    term: 'Log-likelihood',
+    meaning: 'A number that says how well a model with chances fits the data: the logarithm of the chance (or height of the bells) that the model gives to each data point, as a mean over the points. Higher is better.',
+  },
+  bic: {
+    term: 'BIC (Bayesian information criterion)',
+    meaning: 'A score for choosing between models. It starts from the log-likelihood and adds a penalty for every number that the model has to learn. Lower is better.',
   },
   dataset: {
     term: 'Dataset',

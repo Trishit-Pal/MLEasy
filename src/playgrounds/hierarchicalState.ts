@@ -5,7 +5,7 @@ import type { Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotPath, PlotPoint } from '../components/plot/Plot2D';
 import { MAX_CLUSTERS, clusterLook } from '../ml/clusterData';
-import { agglomerate, cutTree, dendrogramLayout, type Linkage, type Merge } from '../ml/hierarchical';
+import { agglomerate, dendrogramLayout, type Linkage, type Merge } from '../ml/hierarchical';
 import { INITIAL_CLUSTER_DATA, clusterDomainsOf, clusterPointsOf, reduceClusterData, type ClusterDataAction, type ClusterDataState } from './clusterDataState';
 
 export const POINT_CAP = 120;
@@ -81,18 +81,7 @@ export function view(state: State, merges: Merge[] = computeMerges(state)): View
   const n = data.length;
   const clusters = Math.max(Math.min(1, n), Math.min(n, state.clusters));
   const step = n - clusters;
-  const labels = cutTree(merges, n, clusters);
-
-  // which clusters get a colour: all of them when there are few; else the six biggest that hold two or more points
-  const sizeOf = new Map<number, number>();
-  for (const label of labels) sizeOf.set(label, (sizeOf.get(label) ?? 0) + 1);
-  const bySize = [...sizeOf.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0]);
-  const slotOf = new Map<number, number>();
-  bySize
-    .filter(([, size]) => size >= 2 || clusters <= MAX_CLUSTERS)
-    .slice(0, MAX_CLUSTERS)
-    .sort((a, b) => a[0] - b[0])
-    .forEach(([label], slot) => slotOf.set(label, slot));
+  const { clusterOf, sizeOf, slotOf } = clustersAfter(merges, n, step);
 
   // the smaller of the two parts that the last join put together carries a ring
   const ringed = new Set<number>();
@@ -109,8 +98,9 @@ export function view(state: State, merges: Merge[] = computeMerges(state)): View
   const nextDistance = step < merges.length ? merges[step].distance : null;
   const dendrogram: PlotPath[] = layout.brackets.map((bracket, i) => {
     const isDone = i < step;
-    const slot = isDone ? slotOf.get(labels[firstLeaf(merges, n, n + i)]) : undefined;
-    return { id: `join-${i}`, points: bracket, series: slot ?? PLAIN_SERIES, label: '', thin: !isDone || slot === undefined };
+    const slot = isDone ? slotOf.get(clusterOf[firstLeaf(merges, n, n + i)]) : undefined;
+    // the bracket of the last join is always drawn thick, so that every step of the playback can be seen
+    return { id: `join-${i}`, points: bracket, series: slot ?? PLAIN_SERIES, label: '', thin: !isDone || (slot === undefined && i !== step - 1) };
   });
   if (merges.length > 0) {
     const height = ((lastDistance ?? 0) + (nextDistance ?? top)) / 2;
@@ -129,8 +119,8 @@ export function view(state: State, merges: Merge[] = computeMerges(state)): View
   const { xDomain, yDomain } = clusterDomainsOf(state.data);
   return {
     points: data.map((p, i): PlotPoint => {
-      const slot = slotOf.get(labels[i]);
-      return slot === undefined ? { x: p.x, y: p.y, shape: 'circle' } : { x: p.x, y: p.y, ...clusterLook(slot), ring: ringed.has(i) };
+      const slot = slotOf.get(clusterOf[i]);
+      return slot === undefined ? { x: p.x, y: p.y, shape: 'circle', ring: ringed.has(i) } : { x: p.x, y: p.y, ...clusterLook(slot), ring: ringed.has(i) };
     }),
     pointCount: n,
     xDomain,
@@ -139,13 +129,58 @@ export function view(state: State, merges: Merge[] = computeMerges(state)): View
     step,
     lastStep: merges.length,
     stepText,
-    sizes: bySize.map(([, size]) => size).slice(0, 8),
+    sizes: [...sizeOf.values()].sort((a, b) => b - a).slice(0, 8),
     lastDistance,
     nextDistance,
     dendrogram,
     dendrogramTop: top,
     message: n < 2 ? { tone: 'info', text: 'The method needs at least two points.' } : null,
   };
+}
+
+/**
+ * The clusters after `step` joins (numbered as in the list of joins: a point alone has its own number, join i makes
+ * cluster n + i), and which of them carry a colour: all of them when there are few, else the six biggest that hold
+ * two or more points. The colours are handed out join by join, so a cluster keeps its colour for as long as it has
+ * one, and a joined cluster takes over the colour of its bigger part.
+ */
+function clustersAfter(merges: Merge[], n: number, step: number): { clusterOf: number[]; sizeOf: Map<number, number>; slotOf: Map<number, number> } {
+  const clusterOf = Array.from({ length: n }, (_, i) => i);
+  const sizeOf = new Map<number, number>(clusterOf.map((id) => [id, 1]));
+  const slotOf = new Map<number, number>();
+  const dealColours = () => {
+    const showAll = sizeOf.size <= MAX_CLUSTERS;
+    const chosen = [...sizeOf.entries()]
+      .filter(([, size]) => size >= 2 || showAll)
+      .sort((a, b) => b[1] - a[1] || Number(slotOf.has(b[0])) - Number(slotOf.has(a[0])) || a[0] - b[0])
+      .slice(0, MAX_CLUSTERS)
+      .map(([id]) => id);
+    for (const id of [...slotOf.keys()]) if (!chosen.includes(id)) slotOf.delete(id);
+    const taken = new Set(slotOf.values());
+    for (const id of chosen) {
+      if (slotOf.has(id)) continue;
+      let slot = 0;
+      while (taken.has(slot)) slot++;
+      slotOf.set(id, slot);
+      taken.add(slot);
+    }
+  };
+  dealColours();
+  for (let s = 0; s < Math.min(step, merges.length); s++) {
+    const { a, b } = merges[s];
+    const id = n + s;
+    const [sizeA, sizeB] = [sizeOf.get(a) ?? 0, sizeOf.get(b) ?? 0];
+    const inherited = sizeA >= sizeB ? (slotOf.get(a) ?? slotOf.get(b)) : (slotOf.get(b) ?? slotOf.get(a));
+    for (const old of [a, b]) {
+      sizeOf.delete(old);
+      slotOf.delete(old);
+    }
+    sizeOf.set(id, sizeA + sizeB);
+    if (inherited !== undefined) slotOf.set(id, inherited);
+    for (let i = 0; i < n; i++) if (clusterOf[i] === a || clusterOf[i] === b) clusterOf[i] = id;
+    dealColours();
+  }
+  return { clusterOf, sizeOf, slotOf };
 }
 
 /** One of the points inside a cluster (to find the cluster's colour). */

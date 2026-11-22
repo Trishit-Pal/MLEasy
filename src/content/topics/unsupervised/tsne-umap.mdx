@@ -9,7 +9,7 @@ summary:
   useWhen:
     - You want to look at data with many inputs, to see whether it has groups.
     - PCA gives a picture in which everything lies on top of everything else.
-    - You want to check by eye what a model or a clustering method has found.
+    - You want to see for yourself what a model or a clustering method has found.
   strengths:
     - Shows groups that straight directions, as in PCA, cannot separate.
     - Needs no labels.
@@ -93,10 +93,10 @@ what it bends. The pictures of this lesson are maps of your data.
 
 A small picture of a hand-written digit has 64 numbers. We cannot draw a point with 64 coordinates.
 [PCA](/topics/unsupervised/pca/) can make it flat, but PCA only **turns** the data and looks from the best
-side. For the digits, its two directions hold only 41.5% of the spread, and the groups lie on top of each
-other.
+side. For the 150 digits of the playground below, its two directions hold only 41.5% of the spread, and the
+groups lie on top of each other.
 
-<Term id="t-sne">t-SNE</Term> gives up on directions. It only asks: **who is a neighbour of whom?**
+<Term id="t-sne">t-SNE</Term> does not look for directions. It only asks: **who is a neighbour of whom?**
 
 1. **In the data.** For every point, the other points get a share as its neighbours. Close points get a big
    share, and far points almost none. The <Term id="perplexity">perplexity</Term> says about how many
@@ -104,7 +104,7 @@ other.
 2. **On paper.** Put all the points on a flat sheet, at random places, close together.
 3. **Move the points.** Two points that are neighbours in the data **pull** each other together. All the other
    points **push** each other apart a little, so that the picture does not shrink to a dot.
-4. **Repeat** a few hundred times. This is gradient descent, with the places of the points as the numbers that
+4. **Repeat** a few hundred times. This is <Term id="gradient-descent">gradient descent</Term>, with the places of the points as the numbers that
    are learned.
 
 At the end, points with the same neighbours as in the data sit in the same small region of the picture.
@@ -125,27 +125,31 @@ new examples to a finished picture.
 The data is 150 small pictures of the hand-written digits 0 to 5. Each one has 64 inputs. Press **First** and
 then **Play** to watch the picture form.
 
+The readout gives every picture a <Term id="neighbour-score">neighbour score</Term> between 0 and 1. It asks: are
+the 10 closest points of each point in the picture also close to it in the data? A score of 1 means yes, for
+every point. A picture with random places scores about 0.5.
+
 <TsnePlayground client:visible />
 
 ### Try this
 
-1. **The finished picture.** Each digit forms its own island. The picture keeps about 99% of the neighbours. The
+1. **The finished picture.** Each digit forms its own island. Its neighbour score is about 0.99. The
    colours were not used: the method only saw 64 numbers for each point.
-2. **Compare with PCA.** Scroll to the second picture. The same rows drawn with PCA overlap much more. PCA
-   keeps 91.3% of the neighbours, with only 41.5% of the spread in its two directions.
-3. **Watch it form.** Press **First**. All 150 points lie in one tiny random dot, and only about half of the
-   neighbours are right, which is what chance gives. Press **Play**. In the first phase the neighbours pull
-   strongly and the groups form: after 50 iterations about 95% of the neighbours are kept. Then the groups move
+2. **Compare with PCA.** Scroll to the second picture. The same rows drawn with PCA overlap much more. The
+   neighbour score of the PCA picture is 0.91, with only 41.5% of the spread in its two directions.
+3. **Watch it form.** Press **First**. All 150 points lie in one tiny random dot, and the neighbour score is
+   about 0.5, the score of random places. Press **Play**. In the first phase the neighbours pull
+   strongly and the groups form: after 50 iterations the neighbour score is about 0.95. Then the groups move
    apart and settle.
 4. **Another start.** Press **New random start**. The islands are the same digits, but they lie in other
-   places. The picture again keeps about 99% of the neighbours. Only "who is next to whom" is the
+   places. The neighbour score is again about 0.99. Only "who is next to whom" is the
    same in both pictures.
 5. **A tiny perplexity.** Set the **Perplexity** to 2. Each point looks at only two neighbours. The islands
-   break into small chains and crumbs, and only about 92% of the neighbours are kept.
-6. **A big perplexity.** Set it to 45. The islands are round and compact, and about 99% of the neighbours are kept.
+   break into small chains and pieces, and the neighbour score falls to about 0.92.
+6. **A big perplexity.** Set it to 45. The islands are round and compact, and the neighbour score is about 0.99.
    For data of this size, values between 5 and 45 all give a useful picture.
 7. **Data where PCA is enough.** Pick "Three groups, 8 inputs". The PCA picture already shows the three groups:
-   its two directions hold 90.9% of the spread. t-SNE keeps a few more neighbours (about 97% against 92.4%), but the
+   its two directions hold 90.9% of the spread. The neighbour score of t-SNE is a little higher (about 0.96 against 0.92), but the
    message is the same. Always try PCA first.
 
 The t-SNE numbers on your screen may differ a little from the ones on this page. The method takes 500 small
@@ -199,8 +203,13 @@ divided by the sum of the heights for all the other rows. The shares of one row 
 
 </div>
 
+**With numbers.** Row $i$ has three other rows, at the distances 1, 2 and 3, and the width $\sigma_i$ is 1. The
+bell gives $e^{-1/2} = 0.607$, $e^{-4/2} = 0.135$ and $e^{-9/2} = 0.011$. Their sum is 0.753. So the three
+shares are $0.607 \div 0.753 = 0.81$, then $0.18$ and $0.01$. The closest row gets most of the attention.
+
 The two shares $p_{j \mid i}$ and $p_{i \mid j}$ are then averaged, so that "neighbour" means the same in both
-directions. The result is called $p_{ij}$.
+directions. The result is divided by the number of rows, so that the whole table adds up to 1. It is called
+$p_{ij}$.
 
 **The perplexity** fixes the widths. For each row, the width is searched so that the row has a chosen number of
 "real" neighbours. With a perplexity of 30, a row shares its attention between roughly 30 others.
@@ -230,7 +239,7 @@ This curve is not a bell. It falls much more slowly:
 </div>
 
 A flat sheet has much less room than a space with 64 directions. With the slow curve, points that are only
-"fairly close" in the data may sit far apart in the picture at little cost. This gives the groups room to
+"fairly close" in the data may sit far apart in the picture, and this costs little. This gives the groups room to
 separate. The curve is called Student's t, which is the "t" in t-SNE.
 
 ### 3. The cost
@@ -241,11 +250,18 @@ $$
 
 <div class="in-words">
 
-**In words:** for every pair of points, compare the share in the data with the share in the picture. A pair
-that is a neighbour in the data ($p$ is big) but far apart in the picture ($q$ is small) costs a lot. Add up
-over all the pairs.
+**In words:** for every pair of points, divide the share in the data by the share in the picture. Take the
+logarithm of the result, and multiply it by the share in the data. Add up over all the pairs. A pair that is a
+neighbour in the data ($p$ is big) but far apart in the picture ($q$ is small) costs a lot.
 
 </div>
+
+$\ln$ is the natural logarithm. It is 0 for the number 1, positive for bigger numbers and negative for smaller
+ones.
+
+**With numbers.** A pair has $p = 0.01$ in the data but only $q = 0.001$ in the picture: two neighbours that
+were drawn far apart. This pair costs $0.01 \times \ln 10 = 0.023$. The opposite pair, with $p = 0.001$ and
+$q = 0.01$, costs $0.001 \times \ln 0.1 = -0.0023$: almost nothing.
 
 The cost is 0 when the two tables are equal. Gradient descent moves the points of the picture to make it
 smaller. A pair that is far apart in the data ($p$ close to 0) costs almost nothing, wherever it is drawn. That
@@ -259,7 +275,8 @@ For one point of the picture, the step comes from every other point:
   they **pull** each other.
 - If $p_{ij}$ is smaller than $q_{ij}$, they are too close in the picture: they **push** each other.
 
-In the first 100 iterations, all the $p_{ij}$ are multiplied by 4. The pull is then much stronger than the
+In the first 100 iterations, the code of this page and the playground multiply all the $p_{ij}$ by 4
+(libraries use other numbers). The pull is then much stronger than the
 push, and the groups form quickly. The playground calls this the first phase.
 
 ## Settings that matter
@@ -269,7 +286,7 @@ push, and the groups form quickly. The playground calls this the first phase.
 | Name | Kind | What it does | Too small | Too big |
 | --- | --- | --- | --- | --- |
 | The places of the points | Learned | The picture itself. | — | — |
-| Perplexity (t-SNE) | Hyperparameter (you choose) | About how many neighbours each point has. [Try the slider](#perplexity-slider). | Crumbs and chains: groups fall apart. | Groups melt together. It must be well below the number of rows. |
+| Perplexity (t-SNE) | Hyperparameter (you choose) | About how many neighbours each point has. [Try the slider](#perplexity-slider). | Small pieces and chains: groups fall apart. | Groups join into one. It must be well below the number of rows. |
 | Number of neighbours (UMAP, `n_neighbors`) | Hyperparameter (you choose) | The same role as the perplexity. | Many small pieces. | Fine detail is lost. |
 | Smallest distance (UMAP, `min_dist`) | Hyperparameter (you choose) | How tightly points may be packed in the picture. | Tight clumps. | An even cloud without clear groups. |
 | Number of iterations | Hyperparameter (you choose) | How long the points are moved. | The picture has not settled. | Costs time only. |
@@ -291,7 +308,7 @@ This is t-SNE in about forty lines, on the second data set of the playground: 15
 - In `t_sne`, `closeness` is the slow curve $1 / (1 + d^2)$ for every pair of points of the picture, and `q` is
   the table of the picture.
 - `force` is positive where two points should come closer and negative where they should move apart.
-- `speed` is a step of gradient descent with momentum, as in the lesson on momentum.
+- `speed` is a step of gradient descent with <Term id="momentum">momentum</Term>, as in the lesson on momentum.
 - The lines with `[:, None, :]` calculate something for every pair of rows at once. You can read them as "for
   every row i and every row j".
 
@@ -309,14 +326,18 @@ This is t-SNE in about forty lines, on the second data set of the playground: 15
 
 - `TSNE(n_components=2, perplexity=30)` makes a flat picture. `fit_transform` returns two numbers for every row.
   There is no `transform` for new rows: t-SNE only draws the data it was given.
-- `trustworthiness` measures how well a picture keeps the 10 closest neighbours of every row. 1 is perfect.
+- `trustworthiness` is the neighbour score of the playground. It asks whether the 10 closest points of every row in
+  the picture are also close to it in the data. 1 is perfect, and random places give about 0.5.
 - By default, scikit-learn does not start from random places. It starts from the PCA picture, which gives the
   same result every time. `init="random"` asks for a random start.
 
 **Reading the output**
 
-- These are the 150 digits of the playground. PCA keeps 0.913 of the neighbours, and t-SNE 0.993.
-- The perplexity changes the picture, but the score stays high between 5 and 45.
+- These are the 150 digits of the playground. The neighbour score of the PCA picture is 0.913, and that of the t-SNE
+  picture is 0.993.
+- The perplexity changes the picture, but the score stays high between 5 and 45. With a perplexity of 2 it is
+  0.981 here, and about 0.92 in the playground. scikit-learn runs 1,000 iterations and uses other settings, so
+  its picture of the same data is not the same as the one of the playground.
 - With three random starts, the first row lands at three quite different places. The picture is turned and
   reordered each time.
 
@@ -339,7 +360,7 @@ UMAP is not part of scikit-learn. It comes in its own library, `umap-learn`, and
 | | PCA | t-SNE | UMAP |
 | --- | --- | --- | --- |
 | What it keeps | The directions of the biggest spread | Neighbours | Neighbours, and a little more of the large shape |
-| Same result every time | Yes | No (random start) | No (random start) |
+| Same result every time | Yes | No (it uses random numbers) | No (it uses random numbers) |
 | Can place new examples | Yes | No | Yes |
 | Speed on large data | Very fast | Slow | Fast |
 | Distances in the picture | Mean something | Only between close points | Only between close points |

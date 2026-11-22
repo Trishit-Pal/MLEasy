@@ -59,8 +59,10 @@ export function AnomalyPlayground() {
         {shown.cuts && (
           <>
             <br />
-            In tree {shown.cuts.tree} the diamond is alone after {plural(shown.cuts.inThisTree, 'cut', 'cuts')}. Over all {TREES} trees: {short(shown.cuts.average)}{' '}
-            cuts on average. A usual point needs about {short(shown.cuts.usual)}.
+            {shown.cuts.leftInBox > 1
+              ? `In tree ${shown.cuts.tree} the cuts stop after ${shown.cuts.inThisTree}, the limit of a tree. ${shown.cuts.leftInBox} points are still in the box around the diamond, so this tree counts as ${short(shown.cuts.countsAs)} cuts.`
+              : `In tree ${shown.cuts.tree} the diamond is alone after ${plural(shown.cuts.inThisTree, 'cut', 'cuts')}.`}{' '}
+            Over all {TREES} trees: {short(shown.cuts.average)} cuts on average. A usual point needs about {short(shown.cuts.usual)}.
           </>
         )}
       </p>

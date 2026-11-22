@@ -23,7 +23,9 @@ export function effectivePerplexity(n: number, perplexity: number): number {
 }
 
 function squaredDistances(rows: number[][]): number[][] {
-  return rows.map((a) => rows.map((b) => a.reduce((sum, value, k) => sum + (value - b[k]) ** 2, 0)));
+  // squares are written as plain multiplications: the power operator can differ in its last digit between slow and optimised
+  // code, and t-SNE magnifies that until the same seed gives another picture
+  return rows.map((a) => rows.map((b) => a.reduce((sum, value, k) => sum + (value - b[k]) * (value - b[k]), 0)));
 }
 
 /**
@@ -76,6 +78,39 @@ export function pairwiseAffinities(rows: number[][], perplexity: number): number
   return conditional.map((row, i) => row.map((value, j) => (n > 0 ? (value + conditional[j][i]) / (2 * n) : 0)));
 }
 
+// The two loops below run over every pair of points in every iteration. They are plain functions of the module,
+// not functions made anew inside every run: in tests under load, the same loops written inside runTsne sometimes
+// gave a part of the sum for the very first frame of a run (seen with Node 24; the picture itself was never wrong).
+
+/** Fills `closeness` with 1 ÷ (1 + squared distance in the picture) for every pair of points. Returns the sum over all pairs. */
+function measureCloseness(y: number[][], closeness: Float64Array[]): number {
+  const n = y.length;
+  let total = 0;
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      const dx = y[i][0] - y[j][0];
+      const dy = y[i][1] - y[j][1];
+      const value = 1 / (1 + dx * dx + dy * dy);
+      closeness[i][j] = value;
+      closeness[j][i] = value;
+      total += 2 * value;
+    }
+  }
+  return total;
+}
+
+/** How badly the picture fits the neighbours of the data: the shares of the data compared with the shares of the picture. */
+function costOf(p: number[][], closeness: Float64Array[], total: number): number {
+  const n = p.length;
+  let cost = 0;
+  for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) {
+      if (i !== j && p[i][j] > TINY) cost += p[i][j] * Math.log(p[i][j] / Math.max(closeness[i][j] / total, TINY));
+    }
+  }
+  return cost;
+}
+
 /** Moves the points of the picture step by step, so that neighbours in the data become neighbours in the picture. */
 export function runTsne(rows: number[][], options: { perplexity: number; seed: number }): TsneFrame[] {
   const n = rows.length;
@@ -89,22 +124,8 @@ export function runTsne(rows: number[][], options: { perplexity: number; seed: n
   const gains = y.map(() => [1, 1]);
   const closeness = Array.from({ length: n }, () => new Float64Array(n)); // 1 ÷ (1 + squared distance in the picture)
 
-  const measure = () => {
-    let total = 0;
-    for (let i = 0; i < n; i++) {
-      for (let j = i + 1; j < n; j++) {
-        const value = 1 / (1 + (y[i][0] - y[j][0]) ** 2 + (y[i][1] - y[j][1]) ** 2);
-        closeness[i][j] = closeness[j][i] = value;
-        total += 2 * value;
-      }
-    }
-    return total;
-  };
-  const frame = (iteration: number, total: number): TsneFrame => {
-    let cost = 0;
-    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (i !== j && p[i][j] > TINY) cost += p[i][j] * Math.log(p[i][j] / Math.max(closeness[i][j] / total, TINY));
-    return { iteration, layout: y.map(([px, py]) => ({ x: px, y: py })), cost };
-  };
+  const measure = () => measureCloseness(y, closeness);
+  const frame = (iteration: number, total: number): TsneFrame => ({ iteration, layout: y.map(([px, py]) => ({ x: px, y: py })), cost: costOf(p, closeness, total) });
 
   const frames = [frame(0, measure())];
   for (let iteration = 1; iteration <= TSNE_ITERATIONS; iteration++) {
@@ -158,7 +179,7 @@ export function trustworthiness(rows: number[][], layout: Point[], k: number): n
     const others = rows.map((_, j) => j).filter((j) => j !== i);
     const byData = others.slice().sort((a, b) => data[i][a] - data[i][b] || a - b);
     const rank = new Map(byData.map((j, position) => [j, position + 1])); // 1 = the closest in the data
-    const flat = (j: number) => (layout[i].x - layout[j].x) ** 2 + (layout[i].y - layout[j].y) ** 2;
+    const flat = (j: number) => (layout[i].x - layout[j].x) * (layout[i].x - layout[j].x) + (layout[i].y - layout[j].y) * (layout[i].y - layout[j].y);
     const byPicture = others.slice().sort((a, b) => flat(a) - flat(b) || a - b).slice(0, k);
     for (const j of byPicture) penalty += Math.max(0, rank.get(j)! - k);
   }

@@ -64,7 +64,7 @@ quiz:
       - Nothing changes.
       - The scores change.
     answer: 0
-    why: The scores stay the same. Only the border moves. It is the same trade as between recall and precision in the lesson on metrics.
+    why: The scores stay the same. Only the border moves. It is the same choice as between recall and precision in the lesson on metrics.
 libraries:
   - Python 3.11
   - NumPy 1.26.4
@@ -107,7 +107,7 @@ of the cloud, measured in **spreads**. A cloud that is wide in one direction and
 with its own shape: three steps along the wide direction are less strange than three steps along the narrow
 one. This is fitting one bell to the data, as in the lesson on Gaussian mixtures.
 
-**Method 2: easy to cut off.** Cut the graph at a random place, level or upright. Keep the side with our
+**Method 2: easy to cut off.** Cut the graph at a random place, horizontal or vertical. Keep the side with our
 point, and cut again. How many cuts until the point is alone? A point far from all the others is alone after
 one or two cuts. A point in a crowd needs many. An <Term id="isolation-forest">isolation forest</Term> grows
 many trees of such random cuts and takes the mean number of cuts for each point. **Few cuts mean a high
@@ -128,11 +128,13 @@ The data has two groups and eight strange points that were added by hand. Bright
    the mean of the data, the most normal place of all for one bell.
 3. **The corners.** Drag the diamond into the bottom right corner. The score rises above 5 spreads.
 4. **Move the border.** Set **Share of the points to flag** to 5%: only the 4 farthest points are flagged, and
-   4 planted points are missed. Set it to 20%: 16 points are flagged, so at least 9 normal points with them. The
+   4 planted points are missed. Set it to 20%: 16 points are flagged, so 9 normal points are flagged with them. The
    scores did not change, only the border.
 5. **Random cuts.** Pick "Random cuts (isolation forest)". Again 7 of the 8 planted points are flagged. The
    lines around the diamond are the cuts of one tree. Drag the diamond into a corner: it is alone after about 3
    cuts on average, and its score is near 0.74. Inside a group it needs more than 9 cuts and scores about 0.42.
+   A tree stops at a limit (6 cuts for this data). If several points are still in the box around the diamond
+   then, the number of cuts that such a box usually still needs is added.
 6. **Other trees.** Press **Another tree** a few times. Every tree cuts in other places. One tree alone says
    little; the mean over 100 trees is steady.
 7. **Add your own strange point.** Click far away from the groups. The new point is flagged at once, with
@@ -146,7 +148,7 @@ The data has two groups and eight strange points that were added by hand. Bright
 
 **Far from the mean**
 
-1. Calculate the mean of every input, and the covariance matrix: the shape of the cloud.
+1. Calculate the mean of every input, and the <Term id="covariance">covariance matrix</Term>: the shape of the cloud.
 2. For every point, calculate its distance from the mean in spreads.
 3. Flag the points with the biggest distances.
 
@@ -202,6 +204,7 @@ each direction, a step counts as "how many spreads of the cloud in that directio
 | --- | --- |
 | $x$ | a point, with all its inputs |
 | $\mu$ | the mean of the data, also with one number for each input |
+| $(x - \mu)^{\top}$ | the same numbers as $x - \mu$, written as a row instead of a column. The sign $\top$ means "transpose". |
 | $\Sigma$ (a capital sigma) | the covariance matrix: the shape of the cloud |
 | $\Sigma^{-1}$ | its inverse: the table that "divides by the spread" in every direction |
 | $d(x)$ | the distance of $x$ from the mean in spreads. Its usual name is Mahalanobis distance. |
@@ -210,6 +213,10 @@ each direction, a step counts as "how many spreads of the cloud in that directio
 
 With one input this is exactly the size of the z-score. With a round cloud of spread 1 it is the usual
 distance.
+
+**With numbers.** A cloud has a spread of 2 from left to right and a spread of 1 from bottom to top, and it is
+not tilted. A point lies 4 to the right of the mean and 1 above it. That is $4 \div 2 = 2$ spreads to the right
+and $1 \div 1 = 1$ spread up. So $d = \sqrt{2^2 + 1^2} = 2.24$.
 
 ### 3. The isolation forest: why few cuts mean "strange"
 
@@ -317,8 +324,9 @@ No method is the best everywhere. A local method needs a good number of neighbou
   points at all.
 - **One bell for data that is not one cloud.** With two groups, moons or rings, the middle of the data can be
   empty, and one bell calls it the most normal place.
-- **Not scaling.** The isolation forest does not need it, but distances do.
-- **Strange points in the training data.** They move the mean and widen the spread, and hide themselves. Robust
-  methods, or the isolation forest, suffer less.
+- **Not scaling.** The isolation forest and the distance in spreads do not need it. Methods that use plain
+  distances, such as the local outlier factor, do.
+- **Strange points in the training data.** They move the mean and widen the spread, and hide themselves. Methods
+  that are built to ignore a few extreme points (they are called robust), or the isolation forest, suffer less.
 - **Judging without any labels at all.** To know how well a detector works, you need at least a few examples
   that a person has checked.

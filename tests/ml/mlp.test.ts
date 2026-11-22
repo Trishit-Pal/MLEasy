@@ -230,3 +230,45 @@ describe('when things go wrong (Review Focus 1, 2, 3)', () => {
     expect(trainNetwork(network, rows, labels, { learningRate: 0.5, steps: 5, seed: 1, batchSize: 0 }).frames).toHaveLength(6);
   });
 });
+
+describe('for the lesson on networks of several layers', () => {
+  test('"identity" is no activation at all: the sum goes on unchanged, with a slope of 1', () => {
+    expect(activate('identity', -2.5)).toBe(-2.5);
+    expect(slopeOf('identity', 7)).toBe(1);
+  });
+
+  test('without an activation function the layers collapse: the output sum is one straight-line formula of the inputs', () => {
+    const network = createNetwork([2, 6, 5, 1], 'identity', 3);
+    const sumAt = (x: number[]) => forward(network, x).z.at(-1)![0];
+    const [u, v] = [[1.3, -0.4], [-2.1, 0.9]];
+    // for a straight-line formula f: f(u + v) = f(u) + f(v) - f(0)
+    expect(sumAt([u[0] + v[0], u[1] + v[1]])).toBeCloseTo(sumAt(u) + sumAt(v) - sumAt([0, 0]), 10);
+    const bent = createNetwork([2, 6, 5, 1], 'tanh', 3);
+    const bentAt = (x: number[]) => forward(bent, x).z.at(-1)![0];
+    expect(Math.abs(bentAt([u[0] + v[0], u[1] + v[1]]) - (bentAt(u) + bentAt(v) - bentAt([0, 0])))).toBeGreaterThan(0.01);
+  });
+
+  test('the worked example of the lesson: 2·x₁ + x₂ and x₁ − x₂ + 1, combined as h₁ − 2·h₂ + 3, is the single line 3·x₂ + 1', () => {
+    const network: Network = { hidden: 'identity', layers: [{ weights: [[2, 1], [1, -1]], biases: [0, 1] }, { weights: [[1, -2]], biases: [3] }] };
+    for (const [x1, x2] of [[0, 0], [1, 2], [-3, 0.5], [10, -4]]) expect(forward(network, [x1, x2]).z[1][0]).toBeCloseTo(3 * x2 + 1, 10);
+  });
+
+  test('two hidden step neurons with hand-set weights solve the four corners (XOR), which one neuron cannot', () => {
+    // h1 = "at least one input is 1", h2 = "both inputs are 1"; the output says yes for h1 without h2
+    const network: Network = { hidden: 'step', layers: [{ weights: [[1, 1], [1, 1]], biases: [-0.5, -1.5] }, { weights: [[1, -1]], biases: [-0.5] }] };
+    const corners = [[0, 0], [0, 1], [1, 0], [1, 1]];
+    expect(corners.map((x) => forward(network, x).a[1])).toEqual([[0, 0], [1, 0], [1, 0], [1, 1]]);
+    expect(corners.map((x) => forward(network, x).z[1][0])).toEqual([-0.5, 0.5, 0.5, -0.5]);
+    expect(corners.map((x) => (predictChance(network, x) >= 0.5 ? 1 : 0))).toEqual([0, 1, 1, 0]);
+  });
+
+  test('keeping only every 10th step changes nothing in the steps that are kept', () => {
+    const rows = fixture.networks[0].rows;
+    const labels = fixture.networks[0].labels;
+    const start = createNetwork([2, 4, 1], 'tanh', 1);
+    const all = trainNetwork(start, rows, labels, { learningRate: 0.5, steps: 45, seed: 1 });
+    const some = trainNetwork(start, rows, labels, { learningRate: 0.5, steps: 45, seed: 1, keepEvery: 10 });
+    expect(some.frames.map((frame) => frame.step)).toEqual([0, 10, 20, 30, 40, 45]);
+    for (const frame of some.frames) expect(frame).toEqual(all.frames[frame.step]);
+  });
+});

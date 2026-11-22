@@ -5,7 +5,8 @@
 import { gaussian, mulberry32 } from './rng';
 import { shuffledIndexes } from './split';
 
-export type Activation = 'step' | 'sigmoid' | 'tanh' | 'relu';
+/** 'identity' means no activation function: the neuron sends on its sum unchanged. It is there to show why one is needed. */
+export type Activation = 'step' | 'sigmoid' | 'tanh' | 'relu' | 'identity';
 
 /** One layer: weights[j][i] leads from input i to neuron j, and biases[j] belongs to neuron j. */
 export type Layer = { weights: number[][]; biases: number[] };
@@ -28,6 +29,8 @@ export function activate(kind: Activation, z: number): number {
       return z > 0 ? z : 0;
     case 'step':
       return z >= 0 ? 1 : 0;
+    case 'identity':
+      return z;
   }
 }
 
@@ -44,6 +47,8 @@ export function slopeOf(kind: Activation, z: number): number {
       return z > 0 ? 1 : 0;
     case 'step':
       return 0;
+    case 'identity':
+      return 1;
   }
 }
 
@@ -199,10 +204,14 @@ export function trainNetwork(start: Network, rows: number[][], labels: number[],
         biases: layer.biases.map((bias, j) => bias - learningRate * gradients[l].biases[j]),
       })),
     };
-    const loss = logLossOf(next, rows, labels);
-    if (!isFiniteNetwork(next) || !Number.isFinite(loss)) return { frames, blewUp: true };
+    if (!isFiniteNetwork(next)) return { frames, blewUp: true };
     network = next;
-    if (step % keepEvery === 0 || step === steps) frames.push({ step, network, loss });
+    if (step % keepEvery === 0 || step === steps) {
+      // the loss is only calculated for the steps that are kept: it costs as much as half a step
+      const loss = logLossOf(network, rows, labels);
+      if (!Number.isFinite(loss)) return { frames, blewUp: true };
+      frames.push({ step, network, loss });
+    }
   }
   return { frames, blewUp: false };
 }

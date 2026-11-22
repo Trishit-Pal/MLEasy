@@ -50,7 +50,9 @@ export function HierarchicalPlayground() {
         />
       </div>
 
+      {/* The start is not the last frame here, so a playback that is running must be stopped by Reset: a new key builds it again. */}
       <Playback
+        key={`playback-${resets}`}
         length={shown.lastStep + 1}
         index={shown.step}
         onIndex={(step) => dispatch({ type: 'setStep', step })}

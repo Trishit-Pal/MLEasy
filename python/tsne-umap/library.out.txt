@@ -1,8 +1,8 @@
 the table: (150, 64)
-neighbours kept by PCA  : 0.913
-neighbours kept by t-SNE: 0.993
+neighbour score of PCA  : 0.913
+neighbour score of t-SNE: 0.993
 
-perplexity   neighbours kept
+perplexity   neighbour score
          2   0.981
          5   0.987
         30   0.993

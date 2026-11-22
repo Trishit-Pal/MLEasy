@@ -118,6 +118,13 @@ export function isolationPath(tree: IsoNode, p: Point): { feature: 0 | 1; value:
   return cuts;
 }
 
+/** How many points of the tree's sample lie in the last box that the cuts leave around the point (1 = it is alone). */
+export function pointsLeftInBox(tree: IsoNode, p: Point): number {
+  let node = tree;
+  while (node.kind === 'split') node = (node.feature === 0 ? p.x : p.y) < node.value ? node.low : node.high;
+  return node.size;
+}
+
 /** The number of cuts until the point is alone in one tree. If the tree stopped early, the usual rest is added. */
 export function pathLength(tree: IsoNode, p: Point): number {
   let node = tree;

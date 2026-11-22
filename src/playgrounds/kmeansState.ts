@@ -124,7 +124,8 @@ export function view(state: State, steps: KMeansStep[] = computeRun(state), elbo
   else if (shown.phase === 'assign') stepText = wasCutOff ? `Stopped after ${MAX_KMEANS_MOVES} moves.` : 'Finished: no point changed its group.';
 
   const elbowHead = Math.max(0, Math.min(groups, elbowValues.length) - 1);
-  const bestInertia = elbowValues[elbowHead] ?? end.inertia;
+  // the careful starts of the elbow curve are not sure to find the best answer: this run can be better than all of them
+  const bestInertia = Math.min(elbowValues[elbowHead] ?? end.inertia, end.inertia);
   const different = new Set(data.map((p) => `${p.x},${p.y}`)).size;
 
   let message: PlaygroundMessage | null = null;

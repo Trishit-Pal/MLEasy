@@ -4,7 +4,7 @@
 import { clamp, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotHeatmap, PlotPath, PlotPoint } from '../components/plot/Plot2D';
-import { averagePathLength, buildIsolationForest, distancesInSpreads, isolationPath, isolationScore, pathLength, type IsolationForest } from '../ml/anomaly';
+import { averagePathLength, buildIsolationForest, distancesInSpreads, isolationPath, isolationScore, pathLength, pointsLeftInBox, type IsolationForest } from '../ml/anomaly';
 import { CLUSTER_DATASETS } from '../ml/clusterData';
 import type { Point } from '../ml/linearRegression';
 import { INITIAL_CLUSTER_DATA, clusterDomainsOf, clusterPointsOf, reduceClusterData, type ClusterDataAction, type ClusterDataState } from './clusterDataState';
@@ -96,6 +96,10 @@ export type View = {
     /** which tree (counted from 1) */
     tree: number;
     inThisTree: number;
+    /** how many points are still in the last box around the diamond (more than 1 = the tree stopped at its limit) */
+    leftInBox: number;
+    /** what this tree counts for in the average: its cuts, plus the usual rest when several points are left */
+    countsAs: number;
     /** the mean number of cuts over all the trees, and the usual number for a point in the middle of the data */
     average: number;
     usual: number;
@@ -107,7 +111,14 @@ export function view(state: State, model: Model = computeModel(state)): View {
   const data = clusterPointsOf(state.data);
   const { xDomain, yDomain } = clusterDomainsOf(state.data);
   const n = data.length;
-  const flaggedCount = Math.min(n, Math.round(state.share * n));
+  let message: PlaygroundMessage | null = null;
+  const allAtOnePlace = data.every((p) => p.x === data[0].x && p.y === data[0].y);
+  const hasSpread = !allAtOnePlace && (state.method === 'isolation' || model.scores.some((score) => score > 0));
+  if (n < MIN_POINTS) message = { tone: 'info', text: `The method needs at least ${MIN_POINTS} points.` };
+  else if (!hasSpread) message = { tone: 'info', text: 'The points have no spread in some direction (they all lie at one place or on one line), so no point can be called strange.' };
+
+  // while the page says that the method cannot judge, no point is flagged
+  const flaggedCount = message ? 0 : Math.min(n, Math.round(state.share * n));
   const order = model.scores.map((score, i) => [score, i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
   const flagged = new Set(order.slice(0, flaggedCount).map(([, i]) => i));
 
@@ -146,16 +157,12 @@ export function view(state: State, model: Model = computeModel(state)): View {
       lines,
       tree: treeIndex + 1,
       inThisTree: lines.length,
+      leftInBox: pointsLeftInBox(forest.trees[treeIndex], state.probe),
+      countsAs: pathLength(forest.trees[treeIndex], state.probe),
       average: forest.trees.reduce((sum, tree) => sum + pathLength(tree, state.probe), 0) / forest.trees.length,
       usual: averagePathLength(forest.sampleSize),
     };
   }
-
-  let message: PlaygroundMessage | null = null;
-  const allAtOnePlace = data.every((p) => p.x === data[0].x && p.y === data[0].y);
-  const hasSpread = !allAtOnePlace && (state.method === 'isolation' || model.scores.some((score) => score > 0));
-  if (n < MIN_POINTS) message = { tone: 'info', text: `The method needs at least ${MIN_POINTS} points.` };
-  else if (!hasSpread) message = { tone: 'info', text: 'The points have no spread in some direction (they all lie at one place or on one line), so no point can be called strange.' };
 
   return {
     points: [

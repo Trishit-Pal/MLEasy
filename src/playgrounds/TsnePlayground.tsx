@@ -6,7 +6,7 @@ import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { INITIAL, MANY_DATASETS, PERPLEXITY_RANGE, computePca, computeRun, reduce, view, type ManyDatasetId } from './tsneState';
 
-const LOOK_NAMES = ['blue circles', 'orange squares', 'green triangles', 'pink diamonds', 'yellow circles', 'grey squares'];
+const LOOK_NAMES = ['blue circles', 'orange squares', 'green triangles', 'pink diamonds', 'yellow triangles that point down', 'grey stars'];
 const percent = (share: number) => `${(Math.round(share * 1000) / 10).toFixed(1)}%`;
 
 /** t-SNE forming a flat picture of data with many inputs, with the flat picture of PCA beside it. */
@@ -57,9 +57,9 @@ export function TsnePlayground() {
       />
 
       <p className="playground-readout" role="status">
-        Neighbours kept by this picture: <strong>{percent(shown.trust)}</strong> · cost: {short(shown.cost)}
+        Neighbour score of this picture: <strong>{shown.trust.toFixed(2)}</strong> (1 = perfect, about 0.5 = random places) · cost: {short(shown.cost)}
         <br />
-        Neighbours kept by the PCA picture below: {percent(shown.pcaTrust)} (its two directions hold {percent(shown.pcaShare)} of the spread)
+        Neighbour score of the PCA picture below: {shown.pcaTrust.toFixed(2)} (its two directions hold {percent(shown.pcaShare)} of the spread)
       </p>
 
       <div className="playground-controls">

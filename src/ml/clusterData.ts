@@ -19,7 +19,7 @@ export const CLUSTER_DATASETS = clusters as Record<ClusterDatasetId, ClusterData
 export const NOISE = -1;
 export const MAX_CLUSTERS = 6;
 
-const SHAPES: PointShape[] = ['circle', 'square', 'triangle', 'diamond', 'circle', 'square'];
+const SHAPES: PointShape[] = ['circle', 'square', 'triangle', 'diamond', 'triangle-down', 'star'];
 
 /**
  * The colour number and the marker shape for a cluster. Clusters differ by shape as well as by colour.

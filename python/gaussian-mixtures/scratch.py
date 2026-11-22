@@ -59,7 +59,7 @@ def log_likelihood(points, weights, means, covs):
 
 def em(points, means, rounds, show=()):
     k, n = len(means), len(points)
-    weights = np.full(k, 1 / k)                      # equal shares at the start
+    weights = np.full(k, 1 / k)                      # equal weights at the start
     covs = [np.eye(2) for _ in range(k)]             # round bells with a spread of 1 at the start
     for number in range(1, rounds + 1):
         # ---- E step: the share of every point for every bell ----

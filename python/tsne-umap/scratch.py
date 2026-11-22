@@ -18,11 +18,12 @@ def neighbour_shares(table, perplexity):
             row = np.exp(-squared[i] * narrowness)
             row[i] = 0                                       # a row is not its own neighbour
             row = row / row.sum()
+            # the entropy says over how many rows the shares are spread: exp(entropy) is that number of neighbours
             entropy = -np.sum(row[row > 0] * np.log(row[row > 0]))
             if abs(entropy - np.log(perplexity)) < 1e-6:
                 break
             if entropy > np.log(perplexity):                 # too many neighbours: make the bell narrower
-                low, narrowness = narrowness, narrowness * 2 if high == np.inf else (narrowness + high) / 2
+                low, narrowness = narrowness, (narrowness * 2 if high == np.inf else (narrowness + high) / 2)
             else:                                            # too few neighbours: make the bell wider
                 high, narrowness = narrowness, (narrowness + low) / 2
         shares[i] = row

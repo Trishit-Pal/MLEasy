@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import manyInputs from '../../src/data/datasets/many-inputs.json';
 import { pca, project } from '../../src/ml/pca';
@@ -109,6 +110,13 @@ describe('t-SNE', () => {
     const { layout } = last(frames);
     expect(sum(layout.map((p) => p.x)) / layout.length).toBeCloseTo(0, 6);
     expect(sum(layout.map((p) => p.y)) / layout.length).toBeCloseTo(0, 6);
+  });
+
+  test('squares are written as plain multiplications', () => {
+    // "x ** 2" can differ in its last digit between slow and optimised code of the same engine. t-SNE magnifies
+    // such a difference over 500 iterations, and then the same seed gives another picture.
+    const source = readFileSync('src/ml/tsne.ts', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(source).not.toMatch(/\*\*\s*\d|Math\.pow/);
   });
 
   test('the same seed gives the same picture; another seed gives another one', () => {

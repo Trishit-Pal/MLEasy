@@ -98,7 +98,7 @@ A <Term id="gaussian-mixture">Gaussian mixture</Term> drops both limits. It assu
 few bells. "Gaussian" is another name for the
 <Term id="normal-distribution">normal distribution</Term>, the bell curve. Each bell has three things:
 
-- a **middle** (its mean): where it sits;
+- a **middle** (its mean): where it sits. It plays the role of the centre in k-means;
 - a **shape**: how wide it is in each direction, and how it is tilted. With two inputs, the lines of equal
   height of a bell are ellipses;
 - a **weight**: the share of all the points that belongs to it.
@@ -107,7 +107,7 @@ For every point and every bell there is a share, called the
 <Term id="responsibility">responsibility</Term>. It answers the question: "if this point came from one of the
 bells, how likely is it that it came from this one?"
 
-**How the bells are found.** There is a problem like the one of the chicken and the egg. If we knew the shares
+**How the bells are found.** There is a problem: each of two things is needed to find the other. If we knew the shares
 of every point, we could fit each bell to its points. If we knew the bells, we could calculate the shares. We
 know neither. The <Term id="em-algorithm">EM algorithm</Term> simply starts somewhere and takes turns:
 
@@ -115,6 +115,10 @@ know neither. The <Term id="em-algorithm">EM algorithm</Term> simply starts some
 2. **E step:** keep the bells. For every point, calculate its share for every bell.
 3. **M step:** keep the shares. Fit every bell to the points, where each point counts with its share.
 4. **Repeat** steps 2 and 3 until almost nothing changes.
+
+After every round, one number says how well the bells fit the points: the
+<Term id="log-likelihood">log-likelihood</Term>. Higher is better. The math part below shows how it is
+calculated.
 
 This is k-means with soft shares. In k-means a point counts fully for one centre. Here it counts a little for
 every bell, and the bells also learn their shape.
@@ -137,7 +141,7 @@ how a place is shared between the bells.
    orange bell for 48%. Drag it a little towards one group: the share of that bell quickly goes to 100%.
 4. **From the start.** Press **First**. The bells are two small circles, and no point has a colour. Press
    **Next**: the E step gives every point the colour of its bigger share, and 19 points get a ring because no
-   bell holds them to 90%. Press **Next** again: the M step moves and stretches the bells.
+   bell has a share of 90% or more for them. Press **Next** again: the M step moves and stretches the bells.
 5. **Watch the whole run.** Press **Play**. For a while the bells lie across the groups and little happens:
    the log-likelihood stays near −3.83. Then the bells turn, each one finds its group, and the log-likelihood
    rises to −3.27. Look at the curve below the sliders: it never falls.
@@ -187,7 +191,7 @@ fraction in front makes the area under the bell equal to 1.
 | Symbol | Meaning |
 | --- | --- |
 | $\mu$ (mu) | the middle of the bell (its mean) |
-| $\sigma$ (sigma) | the spread of the bell (its standard deviation) |
+| $\sigma$ (sigma) | the spread of the bell (its <Term id="standard-deviation">standard deviation</Term>) |
 | $N(x \mid \mu, \sigma)$ | the height of the bell with this middle and spread at the place $x$ |
 | $e$ | the number 2.718…, as in the lesson on logistic regression |
 
@@ -246,8 +250,8 @@ which every point counts with its share.
 
 </div>
 
-The new spread is calculated in the same way: the mean of the squared distances from the new middle, again with
-every point counted by its share.
+The new spread is calculated in the same way. Take the mean of the squared distances from the new middle, again
+with every point counted by its share. The spread is the square root of this number.
 
 ### 5. One round by hand
 
@@ -293,13 +297,13 @@ all the points.
 
 </div>
 
-A good mixture is high where the points are. The number is called the
-<Term id="likelihood">likelihood</Term> of the data, and we use its logarithm because the numbers are easier to
-handle. Higher is better. Every round of EM makes it bigger or leaves it as it is. This is why the curve in the
+A good mixture is high where the points are. The heights at all the data points, multiplied together, are
+called the <Term id="likelihood">likelihood</Term> of the data. We use the mean of their logarithms instead,
+because these numbers are easier to handle. Higher is better. Every round of EM makes it bigger or leaves it as it is. This is why the curve in the
 playground never falls.
 
 **Choosing the number of bells.** More bells always raise the log-likelihood a little, as more groups always
-lower the inertia of k-means. A fairer score is the BIC. It starts from the log-likelihood and adds a penalty
+lower the inertia of k-means. A fairer score is the <Term id="bic">BIC</Term> (Bayesian information criterion). It starts from the log-likelihood and adds a penalty
 for every number that the model has to learn. **A lower BIC is better.** The library code below uses it.
 
 ## Settings that matter
@@ -363,7 +367,7 @@ Part 1 is the example with one input from the math part. Part 2 fits two bells t
   completely.
 - The mixture puts 100% of the points with the group they were made from. K-means gets 64%.
 - The BIC is lowest for 2 bells (704.5). The log-likelihood keeps rising with more bells, but the BIC says that
-  the extra bells are not worth their cost.
+  the extra bells do not improve the fit enough for the extra numbers that they need.
 
 ## Common mistakes and when it fails
 
@@ -374,7 +378,7 @@ Part 1 is the example with one input from the math part. Part 2 fits two bells t
   the log-likelihood looks wonderful for the wrong reason.
 - **Shapes that are not bells.** Moons, rings and other bent shapes need many bells or another method, such as
   DBSCAN.
-- **Not scaling the inputs.** Free shapes can make up for different scales, but the round start and the tiny
+- **Not scaling the inputs.** Free shapes can adjust to different scales, but the round start and the tiny
   added number cannot. Scale first.
 - **Reading a share as a certain fact.** A share of 0.9 means: if the data really came from these bells, this
   bell is the likely one. If the bells are a poor picture of the data, the shares are too.

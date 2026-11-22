@@ -748,3 +748,12 @@
   height: auto;
   margin: 0.5rem 0;
 }
+
+/* ---------- A picture of a whole network (circles and weighted lines) ---------- */
+.network-diagram {
+  display: block;
+  width: 100%;
+  max-width: 40rem;
+  height: auto;
+  margin: 0.5rem 0;
+}

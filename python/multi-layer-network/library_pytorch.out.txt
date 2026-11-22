@@ -1,0 +1,8 @@
+step    0: loss 0.636
+step  200: loss 0.329
+step  400: loss 0.327
+step  600: loss 0.324
+step  800: loss 0.163
+step 1000: loss 0.048
+right on the 60 points: 100%
+numbers that were learned: 17

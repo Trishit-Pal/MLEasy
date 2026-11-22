@@ -127,13 +127,32 @@ const zerosLike = (network: Network): Layer[] => network.layers.map((layer) => (
 export function meanGradients(network: Network, rows: number[][], labels: number[], weightDecay = 0): Layer[] {
   const sum = zerosLike(network);
   if (rows.length === 0) return sum;
-  rows.forEach((row, r) => {
-    const { gradients } = backward(network, row, labels[r]);
-    gradients.forEach((layer, l) => {
-      layer.weights.forEach((weights, j) => weights.forEach((value, i) => (sum[l].weights[j][i] += value / rows.length)));
-      layer.biases.forEach((value, j) => (sum[l].biases[j] += value / rows.length));
-    });
-  });
+  // The same calculation as backward(), row after row, but added straight into the sums: training calls this very often.
+  const last = network.layers.length - 1;
+  const share = 1 / rows.length;
+  for (let r = 0; r < rows.length; r++) {
+    const { z, a } = forward(network, rows[r]);
+    let deltas = [a[last + 1][0] - labels[r]];
+    for (let l = last; l >= 0; l--) {
+      const input = a[l];
+      const layerSum = sum[l];
+      for (let j = 0; j < deltas.length; j++) {
+        const delta = deltas[j] * share;
+        const weights = layerSum.weights[j];
+        for (let i = 0; i < input.length; i++) weights[i] += delta * input[i];
+        layerSum.biases[j] += delta;
+      }
+      if (l === 0) break;
+      const here = network.layers[l].weights;
+      const before = new Array<number>(z[l - 1].length);
+      for (let i = 0; i < before.length; i++) {
+        let total = 0;
+        for (let k = 0; k < deltas.length; k++) total += here[k][i] * deltas[k];
+        before[i] = total * slopeOf(network.hidden, z[l - 1][i]);
+      }
+      deltas = before;
+    }
+  }
   if (weightDecay > 0) sum.forEach((layer, l) => layer.weights.forEach((weights, j) => weights.forEach((_, i) => (weights[i] += weightDecay * network.layers[l].weights[j][i]))));
   return sum;
 }

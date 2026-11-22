@@ -1,0 +1,13 @@
+hidden layers   right on the 60 points, for five random starts
+(1,)             87%   87%   87%   87%   87%
+(2,)             87%   87%  100%   83%   87%
+(4,)             90%  100%  100%  100%  100%
+(8, 8)          100%  100%  100%  100%  100%
+
+shapes of the weight tables: [(2, 4), (4, 1)]
+numbers that were learned: 17
+answers for the first eight points: [1 0 1 1 0 1 1 0]
+their right answers:                [1 0 1 1 0 1 1 0]
+chance of group 1 for the same points: [1. 0. 1. 1. 0. 1. 1. 0.]
+
+no activation function, (8, 8):   88%   88%   88%   88%   88%

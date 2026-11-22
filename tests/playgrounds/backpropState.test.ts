@@ -167,7 +167,8 @@ describe('the extremes (Review Focus 4)', () => {
   });
 
   test('an input of 0: nothing came in through its weights, so their gradients are 0, and the page says so', () => {
-    const v = show({ type: 'setInput', index: 0, value: 0 }, { type: 'setStage', stage: 2 });
+    // with tanh, because with x₁ = 0 both ReLU neurons of the example give 0 and then every gradient of the first layer is 0
+    const v = show({ type: 'setActivation', activation: 'tanh' }, { type: 'setInput', index: 0, value: 0 }, { type: 'setStage', stage: 2 });
     expect(v.params[0].gradient).toBe(0);
     expect(v.params[3].gradient).toBe(0);
     expect(v.params[1].gradient).not.toBe(0);

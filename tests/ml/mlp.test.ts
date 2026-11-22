@@ -4,8 +4,11 @@ import {
   backward,
   createNetwork,
   deadShare,
+  dropoutMasks,
   forward,
+  forwardMasked,
   logLossOf,
+  maskedGradients,
   meanGradients,
   predictChance,
   slopeOf,
@@ -14,6 +17,7 @@ import {
   type Layer,
   type Network,
 } from '../../src/ml/mlp';
+import { mulberry32 } from '../../src/ml/rng';
 import fixture from '../fixtures/neural.json';
 
 const flatten = (layers: Layer[]) => layers.flatMap((layer) => [...layer.weights.flat(), ...layer.biases]);
@@ -270,5 +274,73 @@ describe('for the lesson on networks of several layers', () => {
     const some = trainNetwork(start, rows, labels, { learningRate: 0.5, steps: 45, seed: 1, keepEvery: 10 });
     expect(some.frames.map((frame) => frame.step)).toEqual([0, 10, 20, 30, 40, 45]);
     for (const frame of some.frames) expect(frame).toEqual(all.frames[frame.step]);
+  });
+});
+
+describe('dropout: some hidden neurons are switched off during a training step', () => {
+  const network = createNetwork([2, 5, 4, 1], 'tanh', 5);
+  const x = [0.7, -1.1];
+
+  test('masks of 1 change nothing: the same values and the same gradients as without dropout', () => {
+    const ones = [new Array(5).fill(1), new Array(4).fill(1)];
+    expect(forwardMasked(network, x, ones)).toEqual(forward(network, x));
+    expectLayers(maskedGradients(network, x, 1, ones), backward(network, x, 1).gradients, 12);
+  });
+
+  test('a neuron with mask 0 sends nothing on, and its weights get a gradient of 0', () => {
+    const masks = [[1, 0, 1, 1, 1], [1, 1, 1, 1]];
+    const { a } = forwardMasked(network, x, masks);
+    expect(a[1][1]).toBe(0);
+    const gradients = maskedGradients(network, x, 1, masks);
+    expect(gradients[0].weights[1]).toEqual([0, 0]);
+    expect(gradients[0].biases[1]).toBe(0);
+    expect(gradients[1].weights.every((row) => row[1] === 0)).toBe(true); // nothing came in through the lines from that neuron
+  });
+
+  test('with masks, the gradient is still the slope of the loss of the masked network', () => {
+    const masks = [[2, 0, 2, 0, 2], [0, 2, 2, 2]];
+    const lossOf = (net: Network) => {
+      const chance = forwardMasked(net, x, masks).a.at(-1)![0];
+      return -Math.log(chance);
+    };
+    const gradients = maskedGradients(network, x, 1, masks);
+    const nudge = 1e-6;
+    network.layers.forEach((layer, l) => {
+      layer.weights.forEach((row, j) => {
+        row.forEach((_, i) => {
+          const copy: Network = JSON.parse(JSON.stringify(network));
+          copy.layers[l].weights[j][i] += nudge;
+          expect(gradients[l].weights[j][i]).toBeCloseTo((lossOf(copy) - lossOf(network)) / nudge, 4);
+        });
+      });
+    });
+  });
+
+  test('random masks: one for every hidden layer, each neuron is off with the chosen chance, and the kept ones are made bigger', () => {
+    const rand = mulberry32(3);
+    const masks = Array.from({ length: 400 }, () => dropoutMasks(network, 0.25, rand));
+    expect(masks[0].map((mask) => mask.length)).toEqual([5, 4]);
+    const all = masks.flat(2);
+    expect(new Set(all)).toEqual(new Set([0, 1 / 0.75]));
+    expect(all.filter((value) => value === 0).length / all.length).toBeGreaterThan(0.21);
+    expect(all.filter((value) => value === 0).length / all.length).toBeLessThan(0.29);
+    expect(all.reduce((sum, value) => sum + value, 0) / all.length).toBeCloseTo(1, 1); // on average nothing is lost
+    expect(dropoutMasks(network, 0, rand).flat().every((value) => value === 1)).toBe(true);
+  });
+
+  test('training: a dropout of 0 is exactly the run without dropout; with dropout the run is another one, repeats with the same seed, and stays finite', () => {
+    const rows = fixture.networks[0].rows;
+    const labels = fixture.networks[0].labels;
+    const start = createNetwork([2, 6, 1], 'tanh', 1);
+    const plain = trainNetwork(start, rows, labels, { learningRate: 0.5, steps: 60, seed: 1 });
+    expect(trainNetwork(start, rows, labels, { learningRate: 0.5, steps: 60, seed: 1, dropout: 0 })).toEqual(plain);
+    const dropped = trainNetwork(start, rows, labels, { learningRate: 0.5, steps: 60, seed: 1, dropout: 0.5 });
+    expect(dropped).not.toEqual(plain);
+    expect(trainNetwork(start, rows, labels, { learningRate: 0.5, steps: 60, seed: 1, dropout: 0.5 })).toEqual(dropped);
+    expect(dropped.frames.every((frame) => Number.isFinite(frame.loss))).toBe(true);
+    expect(dropped.frames.at(-1)!.loss).toBeLessThan(dropped.frames[0].loss);
+    // a share that is not a number, or that would switch off everything, is brought back into 0 … 0.9
+    expect(trainNetwork(start, rows, labels, { learningRate: 0.5, steps: 5, seed: 1, dropout: NaN })).toEqual(trainNetwork(start, rows, labels, { learningRate: 0.5, steps: 5, seed: 1 }));
+    expect(trainNetwork(start, rows, labels, { learningRate: 0.5, steps: 20, seed: 1, dropout: 5 }).frames.every((frame) => Number.isFinite(frame.loss))).toBe(true);
   });
 });

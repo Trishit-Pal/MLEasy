@@ -157,6 +157,57 @@ export function meanGradients(network: Network, rows: number[][], labels: number
   return sum;
 }
 
+// ---------- Dropout ----------
+// During one training step, each hidden neuron is switched off with a chosen chance. The neurons that stay are made
+// bigger by the same factor, so that on average the next layer receives as much as before.
+
+/** The forward pass with masks: masks[l][j] multiplies the output of hidden neuron j of layer l (0 = switched off). */
+export function forwardMasked(network: Network, x: number[], masks: number[][]): { z: number[][]; a: number[][] } {
+  const z: number[][] = [];
+  const a: number[][] = [x];
+  const last = network.layers.length - 1;
+  network.layers.forEach((layer, l) => {
+    const input = a[l];
+    const sums = layer.weights.map((row, j) => row.reduce((sum, weight, i) => sum + weight * input[i], layer.biases[j]));
+    z.push(sums);
+    a.push(sums.map((sum, j) => activate(kindOf(network, l), sum) * (l < last ? masks[l][j] : 1)));
+  });
+  return { z, a };
+}
+
+/** The gradients for one example when the hidden neurons are masked. A neuron that is switched off gets no gradient. */
+export function maskedGradients(network: Network, x: number[], label: number, masks: number[][]): Layer[] {
+  const { z, a } = forwardMasked(network, x, masks);
+  const last = network.layers.length - 1;
+  const deltas: number[][] = new Array(network.layers.length);
+  deltas[last] = [a[last + 1][0] - label];
+  for (let l = last - 1; l >= 0; l--) {
+    const next = network.layers[l + 1];
+    deltas[l] = z[l].map((sum, j) => next.weights.reduce((total, row, k) => total + row[j] * deltas[l + 1][k], 0) * slopeOf(network.hidden, sum) * masks[l][j] + 0);
+  }
+  return network.layers.map((_, l) => ({ weights: deltas[l].map((delta) => a[l].map((input) => delta * input + 0)), biases: deltas[l].slice() }));
+}
+
+/** One random mask for every hidden layer: 0 with the chance `dropout`, else 1 ÷ (1 − dropout). */
+export function dropoutMasks(network: Network, dropout: number, rand: () => number): number[][] {
+  const kept = dropout > 0 ? 1 / (1 - dropout) : 1;
+  return network.layers.slice(0, -1).map((layer) => layer.biases.map(() => (dropout > 0 && rand() < dropout ? 0 : kept)));
+}
+
+/** The mean gradient over the rows, with a fresh random mask for every row. */
+function meanGradientsWithDropout(network: Network, rows: number[][], labels: number[], weightDecay: number, dropout: number, rand: () => number): Layer[] {
+  const sum = zerosLike(network);
+  rows.forEach((row, r) => {
+    const gradients = maskedGradients(network, row, labels[r], dropoutMasks(network, dropout, rand));
+    gradients.forEach((layer, l) => {
+      layer.weights.forEach((weights, j) => weights.forEach((value, i) => (sum[l].weights[j][i] += value / rows.length)));
+      layer.biases.forEach((value, j) => (sum[l].biases[j] += value / rows.length));
+    });
+  });
+  if (weightDecay > 0) sum.forEach((layer, l) => layer.weights.forEach((weights, j) => weights.forEach((_, i) => (weights[i] += weightDecay * network.layers[l].weights[j][i]))));
+  return sum;
+}
+
 /** The share of the hidden ReLU neurons that give 0 for every row: such a neuron gets no gradient and can never learn again. */
 export function deadShare(network: Network, rows: number[][]): number {
   if (network.hidden !== 'relu' || rows.length === 0 || network.layers.length < 2) return 0;
@@ -179,6 +230,8 @@ export type TrainingOptions = {
   /** how many rows each step looks at; by default all of them */
   batchSize?: number;
   weightDecay?: number;
+  /** the chance (0 … 0.9) that a hidden neuron is switched off in a training step; the loss of a frame is always measured without it */
+  dropout?: number;
   /** keep only every n-th step for playback (the start and the last step are always kept) */
   keepEvery?: number;
 };
@@ -198,6 +251,9 @@ export function trainNetwork(start: Network, rows: number[][], labels: number[],
   const frames: TrainingFrame[] = [{ step: 0, network: start, loss: logLossOf(start, rows, labels) }];
   if (rows.length === 0) return { frames, blewUp: false };
 
+  const dropout = Number.isFinite(options.dropout) ? Math.min(0.9, Math.max(0, options.dropout ?? 0)) : 0;
+  const maskRandom = mulberry32(options.seed + 7919);
+
   let network = start;
   let order = shuffledIndexes(rows.length, options.seed);
   let cursor = 0;
@@ -215,7 +271,10 @@ export function trainNetwork(start: Network, rows: number[][], labels: number[],
       batchRows = chosen.map((i) => rows[i]);
       batchLabels = chosen.map((i) => labels[i]);
     }
-    const gradients = meanGradients(network, batchRows, batchLabels, options.weightDecay ?? 0);
+    const gradients =
+      dropout > 0
+        ? meanGradientsWithDropout(network, batchRows, batchLabels, options.weightDecay ?? 0, dropout, maskRandom)
+        : meanGradients(network, batchRows, batchLabels, options.weightDecay ?? 0);
     const next: Network = {
       hidden: network.hidden,
       layers: network.layers.map((layer, l) => ({

@@ -668,6 +668,22 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'PyTorch',
     meaning: 'A Python library for building and training neural networks. It works out the gradients by itself.',
   },
+  backpropagation: {
+    term: 'Backpropagation',
+    meaning: 'The way to calculate the gradient of every weight of a network: the error at the output is passed back through the layers, one layer at a time.',
+  },
+  'chain-rule': {
+    term: 'Chain rule',
+    meaning: 'A rule for slopes: when one thing depends on a second and the second on a third, the effects are multiplied along the chain.',
+  },
+  'error-signal': {
+    term: 'Error signal (delta)',
+    meaning: 'A number for each neuron during backpropagation: how much the loss changes when the weighted sum of this neuron changes a little.',
+  },
+  'vanishing-gradient': {
+    term: 'Vanishing gradient',
+    meaning: 'A problem of deep networks: the error signal is multiplied by a small slope in every layer, so the early layers get almost no gradient and learn very slowly.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

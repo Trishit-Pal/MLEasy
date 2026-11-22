@@ -1,0 +1,385 @@
+---
+title: Backpropagation
+oneLine: The way a network finds the gradient of every weight. The error at the output is passed back through the layers, one layer at a time.
+readFirst:
+  - neural/multi-layer-network
+  - starter/slopes-derivatives-gradients
+  - optimization/gradient-descent
+summary:
+  useWhen:
+    - You train any neural network. Every library uses backpropagation to get the gradients.
+    - You want to understand why a network learns slowly or not at all.
+    - You write a new kind of layer and must give its gradient.
+  strengths:
+    - It gives the exact gradient of every weight.
+    - One backward pass costs about as much as one forward pass, however many weights there are.
+    - The same four steps work for any number of layers.
+  weaknesses:
+    - It needs activation functions with a slope. A hard step cannot be trained.
+    - In deep networks the error signal can shrink to almost nothing, or grow without limit.
+    - It only gives the gradients. A bad learning rate or a bad start can still spoil the training.
+  keySettings:
+    - name: Learning rate
+      note: How far every weight moves against its gradient in one step.
+    - name: Activation function
+      note: Its slope is a factor in every error signal. A flat function passes almost nothing back.
+quiz:
+  - q: What does backpropagation calculate?
+    options:
+      - The best number of hidden layers.
+      - For every weight, how much the loss changes when that weight changes a little.
+      - The answers for new examples.
+      - The learning rate.
+    answer: 1
+    why: It gives the gradient of the loss for every weight and bias. Gradient descent then uses these gradients to change the weights.
+  - q: The output neuron gives a chance of 0.8, and the right answer is 1. What is its error signal δ?
+    options:
+      - "0.8"
+      - "−0.2"
+      - "0.2"
+      - "1.8"
+    answer: 1
+    why: For a sigmoid output with the log loss, the error signal is chance minus answer, here 0.8 − 1 = −0.2.
+  - q: The error signal of a neuron is 0.5. The value that came in through one of its weights was 3. What is the gradient of that weight?
+    options:
+      - "0.5"
+      - "1.5"
+      - "3.5"
+      - "0.17"
+    answer: 1
+    why: The gradient of a weight is the error signal of its neuron times what came in through the weight, here 0.5 × 3 = 1.5.
+  - q: A hidden ReLU neuron has a negative sum for an example. What gradient do its weights get from this example?
+    options:
+      - A very large one.
+      - 0, because the slope of ReLU is 0 there and no error signal passes.
+      - The same as the output neuron.
+      - A random one.
+    answer: 1
+    why: The error signal of a hidden neuron is multiplied by the slope of its activation function. With a slope of 0, nothing comes through.
+  - q: Why is the backward pass so much cheaper than nudging every weight and running the network again?
+    options:
+      - It uses a smaller network.
+      - Each error signal is calculated once and used again for all the weights of that neuron and for the layer before it.
+      - It skips most of the weights.
+      - It guesses the gradients.
+    answer: 1
+    why: Nudging needs one extra forward pass for every weight. Backpropagation gets all the gradients in one pass by sharing the work.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - PyTorch 2.15.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { BackpropPlayground } from '../../../playgrounds/BackpropPlayground';
+import scratchCode from '../../../../python/backpropagation/scratch.py?raw';
+import scratchOutput from '../../../../python/backpropagation/scratch.out.txt?raw';
+import torchCode from '../../../../python/backpropagation/library_pytorch.py?raw';
+import torchOutput from '../../../../python/backpropagation/library_pytorch.out.txt?raw';
+
+## In one line
+
+<Term id="backpropagation">Backpropagation</Term> finds out, for every weight of a network, how the loss
+changes when that weight changes a little. It starts with the error at the output and passes it back, layer by
+layer.
+
+**An everyday example.** A meal in a restaurant arrives too salty. The waiter tells the cook. The cook asks:
+was it my sauce, or the stock that I was given? He passes a part of the blame to the person who made the stock,
+and so on, back along the kitchen. Each person gets the share of the blame that belongs to their own work, and
+changes their own recipe a little. Backpropagation does this with numbers.
+
+## The idea
+
+To train a network with [gradient descent](/topics/optimization/gradient-descent/), we need the gradient of
+the loss for **every** weight. A weight in an early layer does not touch the loss directly. It changes the sum
+of its neuron. That changes the output of the neuron. That changes the sums in the next layer, and so on until
+the loss.
+
+**A chain of effects.** When one thing depends on a second, and the second on a third, the effects multiply.
+This is the <Term id="chain-rule">chain rule</Term>.
+
+A small example with prices. If the price of wheat rises by 1 coin, the price of flour rises by 2 coins. If the
+price of flour rises by 1 coin, the price of bread rises by 3 coins. So if wheat rises by 1 coin, bread rises
+by $2 \times 3 = 6$ coins. To get the effect of the first thing on the last, **multiply the effects along the
+chain**.
+
+**Going backward saves work.** Many weights share the same last links of the chain. So we start at the loss and
+go backward, and calculate each link only once:
+
+1. **Forward pass:** calculate the answer of the network, and keep every sum and every output on the way.
+2. **Loss:** compare the answer with the right answer.
+3. **Backward pass:** give every neuron an <Term id="error-signal">error signal</Term>: how much the loss
+   changes when the sum of this neuron changes. Start at the output neuron and go back one layer at a time.
+4. **Gradients:** the gradient of a weight is the error signal of its neuron, times the value that came in
+   through that weight.
+
+After that, gradient descent changes every weight a little, and the next round starts.
+
+## Play with it
+
+The picture shows a small network: 2 inputs, 2 hidden neurons with ReLU, 1 output neuron. There is one training
+example: the input $(2, 1)$ with the right answer 1. The buttons **Next** and **Back** go through the four
+stages of one training step.
+
+<BackpropPlayground client:visible />
+
+### Try this
+
+1. **Forward pass.** Read the boxes from left to right. Hidden neuron 1 has the sum $1 \times 2 - 1 \times 1 +
+   0 = 1$. Hidden neuron 2 has the sum 0.5. The output neuron has the sum 0.5, and the chance is 0.622.
+2. **Loss.** Press **Next**. The right answer is 1, but the chance is only 0.622. The loss is 0.474.
+3. **Backward pass.** Press **Next**. A line "δ" appears in every box. The output neuron has δ = −0.378: the
+   chance is too low, so its sum should grow. Hidden neuron 1 gets −0.378 and hidden neuron 2 gets 0.755. The
+   table shows a gradient for each of the nine numbers.
+4. **Update.** Press **Next**. Every number moves against its gradient: $w_{11}$ goes from 1 to 1.08. With the
+   new numbers the loss would be 0.165.
+5. **Take the step.** Press **Take this step**. The new numbers are now in the picture, and the forward pass
+   gives a chance of 0.848. Go through the stages again and take a few more steps. The loss falls: 0.474,
+   0.165, 0.133, 0.119. The small graph shows it.
+6. **A neuron goes silent.** After the second step, the sum of hidden neuron 2 is negative, so ReLU gives 0.
+   A note appears: no error signal passes through this neuron, and its numbers no longer change.
+7. **Check a gradient.** Press **Reset**. In "Check one gradient with a small nudge", choose $v_2$. The page
+   makes $v_2$ a little bigger and a little smaller and looks at the loss. The slope that it finds, −0.189, is
+   the gradient from the backward pass.
+8. **The other answer.** Set **Right answer** to 0. Now the chance of 0.622 is too high. The error signal of
+   the output is $0.622 - 0 = 0.622$, and every gradient has the opposite sign.
+9. **A flatter activation function.** Press **Reset** and choose "Sigmoid". Go to the backward pass. The
+   error signals of the hidden neurons are only −0.099 and 0.237. The slope of the sigmoid is never more than
+   0.25, so less of the error comes through.
+10. **The kink of ReLU.** Press **Reset** and set $w_{12}$ to −2. The sum of hidden neuron 1 is now exactly 0.
+    Check the gradient of $w_{11}$: the nudge and the formula do not agree, and the page says why.
+
+## How it works, step by step
+
+1. **Forward pass.** For each layer, from the first to the last: calculate the sums $z$ and the outputs $a$.
+   Keep them all.
+2. **Loss.** Calculate the log loss from the chance and the right answer.
+3. **Error signal of the output:** chance minus answer.
+4. **Go back one layer.** For each neuron of the layer before: take the error signals of the neurons that it
+   feeds, each times the weight on the line to it, and add them up. Multiply by the slope of this neuron's
+   activation function at its sum.
+5. **Repeat** step 4 until the first hidden layer is reached.
+6. **Gradients.** For every weight: the error signal of its neuron times the value that came in through the
+   weight. For every bias: the error signal of its neuron.
+7. **Update.** Subtract the learning rate times the gradient from every weight and bias.
+
+With many training examples, steps 1 to 6 are done for every example (or for a small batch), and the mean of
+the gradients is used in step 7.
+
+## The math, one step at a time
+
+The names are those of the playground: $w_{11}, w_{12}, b_1$ belong to hidden neuron 1, $w_{21}, w_{22}, b_2$
+to hidden neuron 2, and $v_1, v_2, c$ to the output neuron.
+
+### 1. The chain rule
+
+$$
+\frac{\partial L}{\partial x} = \frac{\partial L}{\partial u} \times \frac{\partial u}{\partial x}
+$$
+
+<div class="in-words">
+
+**In words:** $L$ depends on $u$, and $u$ depends on $x$. How much $L$ changes with $x$ is: how much $L$
+changes with $u$, times how much $u$ changes with $x$.
+
+</div>
+
+The sign $\partial$ means "a small change of". In the price example: bread changes by 3 for each coin of
+flour, and flour changes by 2 for each coin of wheat, so bread changes by $3 \times 2 = 6$ for each coin of
+wheat.
+
+### 2. The error signal of the output neuron
+
+$$
+\delta_{\text{out}} = \hat{p} - y
+$$
+
+<div class="in-words">
+
+**In words:** the error signal of the output neuron is the chance that the network gave, minus the right
+answer.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $\delta$ (delta) | the error signal of a neuron: how much the loss changes when the sum $z$ of this neuron changes |
+| $\hat{p}$ ("p hat") | the chance at the output |
+| $y$ | the right answer, 0 or 1 |
+
+</div>
+
+This short formula holds for a sigmoid output with the log loss, the same pair as in
+[logistic regression](/topics/classification/logistic-regression/). **With numbers:** $0.622 - 1 = -0.378$.
+The minus sign says: a bigger sum would make the loss smaller.
+
+### 3. The gradients of the output neuron's weights
+
+$$
+\frac{\partial L}{\partial v_j} = \delta_{\text{out}} \times h_j, \qquad \frac{\partial L}{\partial c} = \delta_{\text{out}}
+$$
+
+<div class="in-words">
+
+**In words:** the gradient of a weight is the error signal of its neuron, times the value that came in through
+this weight. Here that value is the output $h_j$ of hidden neuron $j$. The bias always "receives" a 1, so its
+gradient is the error signal itself.
+
+</div>
+
+**With numbers:** $v_1$: $-0.378 \times 1 = -0.378$. $v_2$: $-0.378 \times 0.5 = -0.189$. $c$: $-0.378$.
+
+### 4. The error signal of a hidden neuron
+
+$$
+\delta_j = v_j \times \delta_{\text{out}} \times g'(z_j)
+$$
+
+<div class="in-words">
+
+**In words:** take the error signal of the output neuron. Multiply it by the weight on the line from hidden
+neuron $j$ to the output. Multiply by the slope of the activation function at the sum of hidden neuron $j$.
+
+</div>
+
+$g'(z_j)$ is the slope of the activation function at $z_j$. For ReLU it is 1 when the sum is positive, and 0
+otherwise. **With numbers:** hidden neuron 1: $1 \times (-0.378) \times 1 = -0.378$. Hidden neuron 2:
+$(-2) \times (-0.378) \times 1 = 0.755$.
+
+If the next layer has several neurons, the products for all of them are added up before the slope is applied.
+
+### 5. The gradients of the hidden weights
+
+$$
+\frac{\partial L}{\partial w_{ji}} = \delta_j \times x_i, \qquad \frac{\partial L}{\partial b_j} = \delta_j
+$$
+
+<div class="in-words">
+
+**In words:** again the error signal of the neuron times what came in through the weight. For the first hidden
+layer, what comes in is the input $x_i$.
+
+</div>
+
+<div class="table-scroll">
+
+| Number | Calculation | Gradient |
+| --- | --- | --- |
+| $w_{11}$ | $-0.378 \times 2$ | $-0.755$ |
+| $w_{12}$ | $-0.378 \times 1$ | $-0.378$ |
+| $b_1$ | $-0.378$ | $-0.378$ |
+| $w_{21}$ | $0.755 \times 2$ | $1.51$ |
+| $w_{22}$ | $0.755 \times 1$ | $0.755$ |
+| $b_2$ | $0.755$ | $0.755$ |
+
+</div>
+
+Follow the chain for $w_{11}$ in one line: input 2, times the slope 1, times the weight $v_1 = 1$, times the
+error signal $-0.378$ of the output. Four links, multiplied: $-0.755$.
+
+### 6. The update
+
+$$
+w \leftarrow w - \eta \times \frac{\partial L}{\partial w}
+$$
+
+<div class="in-words">
+
+**In words:** the arrow means "is replaced by". Every weight moves against its gradient. The learning rate
+$\eta$ (eta) sets how far.
+
+</div>
+
+**With numbers,** for a learning rate of 0.1: $w_{11}$: $1 - 0.1 \times (-0.755) = 1.08$. $w_{21}$:
+$0.5 - 0.1 \times 1.51 = 0.349$. After all nine numbers have moved, the loss is 0.165 instead of 0.474.
+
+### 7. Why this is cheap
+
+One way to find a gradient is to nudge a weight and run the network again. This network has 9 numbers, so
+that would be 9 more forward passes. A network with a million weights would need a million forward passes for
+one single step.
+
+Backpropagation needs **one** backward pass. The error signal of a neuron is calculated once, and then it is
+used for all the weights of that neuron and for the error signals of the layer before.
+
+### 8. When the signal fades
+
+Every layer that the error passes multiplies it by a slope. The slope of the sigmoid is at most 0.25. After
+5 layers of sigmoid neurons, the signal is at most $0.25^5 \approx 0.001$ of what it was. The early layers
+then learn almost nothing. This is called the
+<Term id="vanishing-gradient">vanishing gradient</Term>. ReLU has a slope of 1 for positive sums, which is one
+reason why it is used so much. The next lesson shows more ways to keep the signal alive.
+
+## Settings that matter
+
+<div class="table-scroll">
+
+| Name | Kind | What it does | Too small | Too big |
+| --- | --- | --- | --- | --- |
+| Weights and biases | Learned from the data | The numbers that backpropagation gives gradients for. | — | — |
+| Learning rate | Hyperparameter (you choose) | The size of the update. [Try the slider](#backprop-rate-slider). | Many steps are needed. | The step goes too far, and the loss can rise. |
+| Activation function | Hyperparameter (you choose) | Its slope is a factor in every hidden error signal. | — | — |
+
+</div>
+
+Backpropagation itself has no settings. It is a way to calculate, not a way to learn: the learning is done by
+gradient descent, or by one of the other optimizers of the
+[Optimization section](/topics/optimization/adam/).
+
+## Code from scratch (NumPy)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the code**
+
+- Part 1 is the example of this page, line by line: forward pass, error signals, gradients, a check by
+  nudging, and the update.
+- `np.outer(delta1, x)` multiplies every hidden error signal by every input. This gives all four gradients of
+  the hidden weights at once.
+- `train` does the same for all the examples together. Every row of `A1` holds the hidden outputs for one
+  example.
+- `1 - A1 ** 2` is the slope of tanh.
+- The four update lines use the mean gradient over the examples.
+
+**Reading the output**
+
+- The numbers of part 1 are those of the playground and of the tables above: the chance 0.6225, the error
+  signals −0.3775 and 0.7551, and the new loss 0.1651.
+- Nudging the first weight gives the slope −0.755081, the same as the formula.
+- On the two half moons the loss falls from 0.716 to 0.013, and all 60 points are right. This is a complete
+  neural network, trained with about twenty lines of NumPy.
+
+## The same gradients from PyTorch
+
+Libraries do the backward pass for you. They remember every calculation of the forward pass, and
+`loss.backward()` goes through this record in reverse.
+
+<CodeBlock code={torchCode} output={torchOutput} title="library_pytorch.py" />
+
+**Reading the code**
+
+- `requires_grad=True` marks the numbers that should get a gradient.
+- `loss.backward()` is backpropagation. Afterwards every marked tensor has its gradient in `.grad`.
+- The update is inside `torch.no_grad()`, because the update itself is not a part of the network.
+
+**Reading the output**
+
+- PyTorch finds exactly the gradients that we calculated by hand.
+- After one step with a learning rate of 0.1, the loss is 0.1651, as above.
+
+## Common mistakes and when it fails
+
+- **Mixing up the forward values.** The backward pass needs the sums and outputs of the **same** forward pass.
+  Update the weights only after all the gradients are calculated.
+- **Forgetting the slope of the activation function.** Without this factor the hidden gradients are wrong.
+- **Not checking.** When you write a backward pass yourself, compare a few gradients with the slope found by
+  nudging, as the playground does.
+- **Dead ReLU neurons.** A neuron whose sum is negative for every example gets no gradient and never changes
+  again.
+- **Fading or exploding signals in deep networks.** Many small slopes multiplied give almost 0. Many big
+  weights multiplied give huge numbers.
+- **Forgetting to clear old gradients in PyTorch.** `backward()` adds to the gradients that are already there.
+  A training loop calls `optimizer.zero_grad()` before each backward pass.

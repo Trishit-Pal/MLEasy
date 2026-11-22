@@ -39,6 +39,7 @@ const LESSONS = [
   '/topics/unsupervised/tsne-umap/',
   '/topics/neural/perceptron/',
   '/topics/neural/multi-layer-network/',
+  '/topics/neural/backpropagation/',
 ];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
@@ -47,7 +48,9 @@ async function openPlayground(page: Page, url: string): Promise<Locator> {
   const playground = page.locator('.playground').first();
   await playground.scrollIntoViewIfNeeded();
   await page.waitForSelector('.playground >> xpath=ancestor::astro-island[not(@ssr)]');
-  await playground.locator('.plot2d-box').first().evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  // a playground without a graph at the start (backpropagation) is left where it is
+  const graph = playground.locator('.plot2d-box').first();
+  if ((await graph.count()) > 0) await graph.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
   return playground;
 }
 
@@ -1761,5 +1764,70 @@ test.describe('multi-layer network lesson', () => {
     await expect(row('ReLU').locator('td')).toHaveText(['0', '0']);
     await playground.getByRole('button', { name: 'Reset', exact: true }).click();
     await expect(row('Tanh')).toContainText('0.762');
+  });
+});
+
+test.describe('backpropagation lesson', () => {
+  const url = '/topics/neural/backpropagation/';
+
+  test('the four stages of one training step show the numbers of the worked example', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const label = playground.locator('.playback-label');
+    const calc = playground.locator('.playground-readout').first();
+    const diagram = playground.locator('.backprop-diagram');
+    const row = (name: string) => playground.locator('tbody tr').filter({ has: page.getByRole('rowheader', { name, exact: true }) });
+
+    await expect(label).toContainText('1. Forward pass');
+    await expect(calc).toContainText('Hidden neuron 1: z = 1 × 2 + (-1) × 1 + 0 = 1, and ReLU gives 1');
+    await expect(diagram).toContainText('chance = 0.622');
+    await expect(diagram).not.toContainText('δ');
+    await expect(row('w₁₁').locator('td')).toHaveText(['weight from x₁ to hidden neuron 1', '1', '—', '—']);
+
+    await playground.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(label).toContainText('2. Loss');
+    await expect(calc).toContainText('Loss = −ln(0.622) = 0.474');
+
+    await playground.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(label).toContainText('3. Backward pass');
+    await expect(diagram).toContainText('δ = -0.378');
+    await expect(diagram).toContainText('δ = 0.755');
+    await expect(row('w₂₁').locator('td')).toHaveText(['weight from x₁ to hidden neuron 2', '0.5', '1.51', '—']);
+
+    await playground.getByRole('button', { name: 'Next', exact: true }).click();
+    await expect(label).toContainText('4. Update');
+    await expect(row('w₁₁').locator('td')).toHaveText(['weight from x₁ to hidden neuron 1', '1', '-0.755', '1.08']);
+    await expect(calc).toContainText('With the new numbers the loss is 0.165. Before it was 0.474.');
+
+    await playground.getByRole('button', { name: 'Take this step' }).click();
+    await expect(label).toContainText('1. Forward pass');
+    await expect(diagram).toContainText('chance = 0.848');
+    await expect(playground).toContainText('Steps taken: 1');
+    await expect(playground.getByRole('heading', { name: 'The loss after every step that you took' })).toBeVisible();
+  });
+
+  test('the check by nudging agrees with the gradient, and says why not at the kink of ReLU; Reset restores the example', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const check = playground.locator('.playground-readout').nth(1);
+    await expect(check).toContainText('Slope by nudging = difference ÷ 0.0002 = -0.755');
+    await expect(check).toContainText('Gradient from the backward pass = -0.755 · The two agree.');
+    await playground.getByLabel('Number to nudge').selectOption('7');
+    await expect(check).toContainText('Gradient from the backward pass = -0.189 · The two agree.');
+
+    await playground.getByLabel('Number to nudge').selectOption('0');
+    await playground.locator('#backprop-param-1-slider-input').fill('-2');
+    await expect(check).toContainText('The two do not agree.');
+    await expect(playground).toContainText('the kink of ReLU');
+    await expect(playground).toContainText('Hidden neuron 1 gives 0');
+    await expect(playground).not.toContainText('NaN');
+
+    await playground.getByLabel('Activation function of the hidden neurons').selectOption('sigmoid');
+    await expect(check).toContainText('The two agree.');
+    await playground.getByLabel('Right answer').selectOption('0');
+    await playground.getByRole('button', { name: 'Last', exact: true }).click();
+    await expect(playground).not.toContainText('NaN');
+
+    await playground.getByRole('button', { name: 'Reset', exact: true }).click();
+    await expect(playground.locator('.playback-label')).toContainText('1. Forward pass');
+    await expect(playground.locator('.backprop-diagram')).toContainText('chance = 0.622');
   });
 });

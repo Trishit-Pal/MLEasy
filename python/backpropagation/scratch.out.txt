@@ -1,0 +1,15 @@
+forward:  z1 = [1.  0.5]  a1 = [1.  0.5]  chance = 0.6225  loss = 0.4741
+backward: delta2 = -0.3775  delta1 = [-0.3775  0.7551]
+gradients of W2: [-0.3775 -0.1888]  of b2: -0.3775
+gradients of W1: [[-0.7551, -0.3775], [1.5102, 0.7551]]  of b1: [-0.3775  0.7551]
+first weight: gradient -0.755081  slope by nudging -0.755081
+update:   new W1 = [[1.0755, -0.9622], [0.349, 0.4245]]  new loss = 0.1651
+
+training on the two half moons:
+  step    0: loss 0.716
+  step  200: loss 0.140
+  step  400: loss 0.051
+  step  600: loss 0.028
+  step  800: loss 0.018
+  step 1000: loss 0.013
+right on the 60 points: 100%

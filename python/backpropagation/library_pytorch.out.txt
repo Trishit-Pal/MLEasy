@@ -1,0 +1,7 @@
+loss: 0.4741
+gradients of W1: tensor([[-0.7551, -0.3775],
+        [ 1.5102,  0.7551]])
+gradients of b1: tensor([-0.3775,  0.7551])
+gradients of W2: tensor([-0.3775, -0.1888])
+gradient of b2:  tensor(-0.3775)
+loss after one step: 0.1651

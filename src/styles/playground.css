@@ -757,3 +757,12 @@
   height: auto;
   margin: 0.5rem 0;
 }
+
+/* ---------- The small network of the backpropagation lesson, with its numbers ---------- */
+.backprop-diagram {
+  display: block;
+  width: 100%;
+  max-width: 44rem;
+  height: auto;
+  margin: 0.5rem 0;
+}

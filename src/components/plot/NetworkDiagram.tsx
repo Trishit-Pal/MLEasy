@@ -34,17 +34,18 @@ export function NetworkDiagram({ network, inputNames, outputName, ariaLabel }: P
             y2={edge.y2}
             stroke={weight < 0 ? 'var(--s1)' : 'var(--s0)'}
             strokeWidth={lineWidthOf(weight, biggest)}
-            strokeDasharray={weight < 0 ? '6 4' : undefined}
-            strokeLinecap="round"
+            strokeDasharray={weight < 0 ? '9 7' : undefined}
+            strokeLinecap={weight < 0 ? 'butt' : 'round'}
           >
-            <title>weight {short(weight)}</title>
+            {/* one single string: React does not accept several pieces inside a title */}
+            <title>{`weight ${short(weight)}`}</title>
           </line>
         );
       })}
       {nodes.map((node) => (
         <g key={`${node.layer}-${node.index}`}>
           <circle cx={node.x} cy={node.y} r={radius} fill="var(--surface-strong)" stroke="var(--text)" strokeWidth="2">
-            {node.layer > 0 && <title>bias {short(network.layers[node.layer - 1].biases[node.index])}</title>}
+            {node.layer > 0 && <title>{`bias ${short(network.layers[node.layer - 1].biases[node.index])}`}</title>}
           </circle>
           {node.layer === 0 && (
             <text x={node.x - radius - 6} y={node.y + 5} textAnchor="end" fontSize="14" fill="var(--text)">

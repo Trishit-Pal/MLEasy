@@ -6,7 +6,7 @@ export type NetworkEdge = { layer: number; from: number; to: number; x1: number;
 export type NetworkLayout = { nodes: NetworkNode[]; edges: NetworkEdge[]; radius: number };
 
 const MAX_RADIUS = 16;
-const SIDE_SPACE = 60; // room for the names of the inputs on the left and for the output on the right
+const SIDE_SPACE = 78; // room for the names of the inputs on the left and for the output on the right
 const THINNEST = 0.75;
 const THICKEST = 6;
 

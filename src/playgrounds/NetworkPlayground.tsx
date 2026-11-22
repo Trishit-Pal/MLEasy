@@ -32,7 +32,7 @@ const ACTIVATION_LABELS: Record<HiddenChoice, string> = {
 };
 const percent = (share: number) => `${Math.round(share * 100)}%`;
 /** The surface rises where the second group lies. This view looks at it from the front left, a little from above. */
-const SURFACE_VIEW = { x: -1.4, y: -1.6, z: 1.2 };
+const SURFACE_VIEW = { x: -1.2, y: -1.5, z: 1.9 };
 
 /** A small network is trained on two groups. The learner chooses its size and its activation function. */
 export function NetworkPlayground() {

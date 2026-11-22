@@ -38,6 +38,7 @@ const LESSONS = [
   '/topics/unsupervised/anomaly-detection/',
   '/topics/unsupervised/tsne-umap/',
   '/topics/neural/perceptron/',
+  '/topics/neural/multi-layer-network/',
 ];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
@@ -1702,5 +1703,63 @@ test.describe('perceptron lesson', () => {
 
     await playground.getByRole('button', { name: 'Another order of the points' }).click();
     await expect(label).toContainText('was made with no mistake');
+  });
+});
+
+test.describe('multi-layer network lesson', () => {
+  const url = '/topics/neural/multi-layer-network/';
+
+  test('the finished training is shown; the start, and a network of one neuron, are worse', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const label = playground.locator('.playback-label');
+    await expect(label).toContainText(/Training step 1000 · loss = 0\.013\d · right for 100% of the points · Finished after 1000 steps\./);
+    await expect(playground.locator('.network-diagram')).toHaveCount(1);
+    await expect(playground.locator('.network-diagram circle')).toHaveCount(7); // 2 inputs, 4 hidden neurons, 1 output
+    await expect(playground.locator('.network-diagram line')).toHaveCount(12);
+    await expect(playground.locator('.network-diagram line title').first()).toHaveText(/^weight [−-]?[0-9.]+$/);
+
+    await playground.getByRole('button', { name: 'First', exact: true }).click();
+    await expect(label).toContainText('Training step 0 · loss = 0.681 · right for 43% of the points · Start: the weights are small random numbers.');
+
+    await playground.locator('#neurons-slider-input').fill('1');
+    await expect(label).toContainText(/right for 8[78]% of the points/);
+    await expect(playground.locator('.network-diagram circle')).toHaveCount(4);
+    await playground.locator('#layers-slider-input').fill('2');
+    await playground.locator('#neurons-slider-input').fill('8');
+    await expect(playground.locator('.network-diagram circle')).toHaveCount(19);
+    await expect(label).toContainText('right for 100% of the points');
+    await expect(playground).not.toContainText('NaN');
+  });
+
+  test('without an activation function the page says that the border is one straight line; Reset restores the start', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const label = playground.locator('.playback-label');
+    await playground.getByLabel('Activation function of the hidden neurons').selectOption('identity');
+    await expect(playground.locator('.playground-message')).toContainText('The border is one straight line, however many neurons there are.');
+    await expect(label).toContainText('right for 88% of the points');
+
+    await playground.getByLabel('Activation function of the hidden neurons').selectOption('relu');
+    await expect(playground.locator('.playground-readout')).toContainText('ReLU neurons that give 0 for every point (they cannot learn any more): 0 of 4');
+    await playground.getByRole('button', { name: 'New random start' }).click();
+    await expect(playground).not.toContainText('NaN');
+
+    await playground.getByRole('button', { name: 'Reset', exact: true }).click();
+    await expect(label).toContainText(/Training step 1000 · loss = 0\.013\d · right for 100%/);
+    await expect(playground.locator('.playground-message[role="status"]')).toBeHidden();
+  });
+
+  test('the table of the activation functions follows the slider', async ({ page }) => {
+    const playground = await openNthPlayground(page, url, 1);
+    const row = (name: string) => playground.locator('tbody tr').filter({ hasText: name });
+    await expect(row('Sigmoid')).toContainText('0.731');
+    await expect(row('Sigmoid')).toContainText('0.197');
+    await playground.locator('#activation-input-slider-input').fill('6');
+    await expect(row('Sigmoid')).toContainText('0.00247');
+    await expect(row('ReLU').locator('td')).toHaveText(['6', '1']);
+    await expect(row('Step').locator('td')).toHaveText(['1', '0']);
+    await playground.locator('#activation-input-slider-input').fill('-3');
+    await expect(row('ReLU').locator('td')).toHaveText(['0', '0']);
+    await playground.getByRole('button', { name: 'Reset', exact: true }).click();
+    await expect(row('Tanh')).toContainText('0.762');
   });
 });

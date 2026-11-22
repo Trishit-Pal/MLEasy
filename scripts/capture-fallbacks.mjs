@@ -23,6 +23,7 @@ const SHOTS = [
   { url: '/topics/classification/support-vector-machines/', playground: 1, out: 'svm-lift.png' },
   { url: '/topics/trees/decision-tree/', playground: 2, out: 'tree-stairs.png' },
   { url: '/topics/trees/gradient-boosting/', playground: 1, out: 'boosting-surface.png' },
+  { url: '/topics/neural/multi-layer-network/', out: 'network-surface.png' },
   { url: '/topics/unsupervised/gaussian-mixtures/', out: 'mixture-hills.png' },
   { url: '/topics/unsupervised/pca/', playground: 1, out: 'pca-sheet.png' },
 ];

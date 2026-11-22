@@ -1,0 +1,388 @@
+---
+title: Multi-layer network and activations
+oneLine: Many neurons in layers. Each hidden neuron draws one line, and the next layer combines the lines into a bent border.
+readFirst:
+  - neural/perceptron
+  - classification/logistic-regression
+  - core/feature-scaling
+summary:
+  useWhen:
+    - A straight border is not enough, and you have enough examples.
+    - The inputs are pictures, sound or text, where the useful features are not known in advance.
+    - Simpler models (a line, a tree, a forest) were tried first and are not good enough.
+  strengths:
+    - With enough hidden neurons it can draw a border of almost any shape.
+    - It builds its own features in the hidden layers.
+    - The same building blocks work for groups, numbers, pictures and text.
+  weaknesses:
+    - It needs more data and more training time than simpler models.
+    - The result depends on the random start and on several settings.
+    - It is hard to explain why it gave a certain answer.
+  keySettings:
+    - name: Number of hidden layers and neurons
+      note: More neurons can draw a more bent border, and can also overfit.
+    - name: Activation function
+      note: ReLU or tanh for the hidden neurons. Without one, the network is only a straight line.
+    - name: Learning rate and number of steps
+      note: As in gradient descent. Too small is slow, too big jumps.
+quiz:
+  - q: What does one hidden neuron draw in a graph of two inputs?
+    options:
+      - A circle.
+      - One straight line, with a soft step from one side to the other.
+      - A curve of any shape.
+      - Nothing. Only the output neuron draws.
+    answer: 1
+    why: A hidden neuron is a weighted sum followed by one function, so it changes along one direction only. The next layer combines several such lines.
+  - q: A network has 3 hidden layers of 100 neurons, but no activation function. What borders can it draw?
+    options:
+      - Borders of any shape.
+      - Only one straight line.
+      - Only circles.
+      - Up to 300 straight lines.
+    answer: 1
+    why: A weighted sum of weighted sums is again one weighted sum. Without an activation function, all the layers collapse into one line.
+  - q: The hidden neuron has the weights (1, −1) and the bias 0, and uses ReLU. What does it send on for the input (2, 5)?
+    options:
+      - "−3"
+      - "0"
+      - "3"
+      - "7"
+    answer: 1
+    why: The sum is 1 × 2 − 1 × 5 + 0 = −3. ReLU turns every negative sum into 0.
+  - q: A network has 2 inputs, one hidden layer of 4 neurons and 1 output neuron. How many numbers does it learn?
+    options:
+      - "6"
+      - "12"
+      - "17"
+      - "8"
+    answer: 2
+    why: The hidden layer has 4 × 2 weights and 4 biases, which is 12. The output neuron has 4 weights and 1 bias, which is 5. Together 17.
+  - q: Why is the step of the perceptron not used in the hidden layers?
+    options:
+      - It is too slow to calculate.
+      - Its slope is 0 everywhere, so gradient descent gets no signal about how to change the weights.
+      - It can only give negative numbers.
+      - It needs too much memory.
+    answer: 1
+    why: Training follows slopes. A flat function gives a gradient of 0, and the weights never move.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - scikit-learn 1.8.0
+  - PyTorch 2.15.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { NetworkPlayground, ActivationPlayground } from '../../../playgrounds/NetworkPlayground';
+import scratchCode from '../../../../python/multi-layer-network/scratch.py?raw';
+import scratchOutput from '../../../../python/multi-layer-network/scratch.out.txt?raw';
+import libraryCode from '../../../../python/multi-layer-network/library.py?raw';
+import libraryOutput from '../../../../python/multi-layer-network/library.out.txt?raw';
+import torchCode from '../../../../python/multi-layer-network/library_pytorch.py?raw';
+import torchOutput from '../../../../python/multi-layer-network/library_pytorch.out.txt?raw';
+
+## In one line
+
+A multi-layer network puts neurons in layers. The first layer of neurons looks at the inputs, and each next
+layer looks at the outputs of the layer before it. Together they can draw borders that are not straight.
+
+**An everyday example.** A doctor does not decide from the raw numbers alone. First come small judgements:
+"the fever is high", "the cough has lasted long", "the patient is young". Then these judgements are weighed
+against each other to reach the final answer. A network works in the same way. Its
+<Term id="hidden-layer">hidden layer</Term> makes small judgements, and the output neuron weighs them.
+
+## The idea
+
+**One line is not enough.** The [perceptron](/topics/neural/perceptron/) and
+[logistic regression](/topics/classification/logistic-regression/) draw one straight line. Two half moons, a
+ring around a centre, or four corners cannot be separated by one line.
+
+**Use several neurons.** Give the same two inputs to several neurons at once. Each of them has its own weights,
+so each of them draws its own line. These neurons form a hidden layer: "hidden" because we never see their
+outputs as answers. One more neuron, the output neuron, takes their outputs as **its** inputs and gives the
+final answer.
+
+**Four corners, solved by hand.** The four corner points are $(0, 0)$, $(0, 1)$, $(1, 0)$ and $(1, 1)$. The
+right answer is 1 when exactly one input is 1. Take two hidden neurons with a step, as in the perceptron:
+
+- Neuron 1 answers 1 when **at least one** input is 1: its sum is $x_1 + x_2 - 0.5$.
+- Neuron 2 answers 1 when **both** inputs are 1: its sum is $x_1 + x_2 - 1.5$.
+- The output neuron answers 1 when neuron 1 says yes **and** neuron 2 says no: its sum is $h_1 - h_2 - 0.5$.
+
+<div class="table-scroll">
+
+| Input | Neuron 1 ($h_1$) | Neuron 2 ($h_2$) | Sum of the output neuron | Answer |
+| --- | --- | --- | --- | --- |
+| $(0, 0)$ | 0 | 0 | $-0.5$ | 0 |
+| $(0, 1)$ | 1 | 0 | $0.5$ | 1 |
+| $(1, 0)$ | 1 | 0 | $0.5$ | 1 |
+| $(1, 1)$ | 1 | 1 | $-0.5$ | 0 |
+
+</div>
+
+Each hidden neuron drew one line. The output neuron kept the band between the two lines. That is the whole
+trick: **lines are combined into shapes.**
+
+**The function after the sum matters.** Each neuron puts its sum through one function, called the
+<Term id="activation-function">activation function</Term>. Without it, the trick does not work: a weighted sum
+of weighted sums is only one more weighted sum, so the whole network would again draw one straight line. The
+math part shows this with numbers.
+
+**Learning.** Nobody sets the weights by hand. They start as small random numbers and are improved by
+[gradient descent](/topics/optimization/gradient-descent/) on the log loss, as in logistic regression. For this
+the activation function needs a slope, so the hard step is replaced by a smooth function. How the gradients are
+calculated is the subject of the [next lesson](/topics/neural/backpropagation/).
+
+## Play with it
+
+The tint shows the answer of the network at every place. The first picture shows the end of the training.
+Press **First**, then **Play**, to watch the border bend into shape.
+
+<NetworkPlayground client:visible />
+
+### Try this
+
+1. **Watch it learn.** Press **First**: the weights are random, the loss is 0.681 and only 43% of the points
+   are right. Press **Play**. After 50 steps the border is still almost a straight line (90% right). Then it
+   bends, and after 400 steps every point is on the right side. At the end the loss is 0.014.
+2. **One neuron.** Set **Neurons in each hidden layer** to 1. The border is one straight line again, and about
+   88% of the points are right. One hidden neuron is no better than logistic regression.
+3. **Two and three neurons.** With 2 neurons the border has one bend: 90%. With 3 neurons it follows the moons:
+   100%. Each neuron adds one line to build with.
+4. **The picture of the network.** Look at the circles and lines below the sliders. A thick line is a big
+   weight. Press **First** and then **Play**: the lines grow while the network learns.
+5. **No activation function.** Set the neurons back to 4 and choose "None" as the activation function. The
+   border is a straight line, and 88% are right. Now set 2 hidden layers of 8 neurons: still a straight line,
+   still 88%. The page says why.
+6. **Another activation function.** Choose "Sigmoid". After 1,000 steps the network is still at 87%: it learns
+   much more slowly here. Choose "ReLU": 100%, and the border is made of straight pieces.
+7. **The learning rate.** Go back to "Tanh". Set the learning rate to 0.05: after 1,000 steps the loss is
+   still 0.306. Set it to 3: the network learns much faster.
+8. **Other shapes.** Press **Reset** and pick "A ring around a centre". With 1 neuron 68% are right, with 2
+   neurons 87%, and with 3 neurons 100%: three lines are enough to close a triangle around the centre. Then
+   pick "Four corners (XOR)": 63% with 1 neuron, 80% with 2, and 100% with 4.
+9. **Too much freedom.** Pick "Two groups that overlap". Set 2 hidden layers of 8 neurons and 2,000 steps. The
+   network gets every point right by bending the border around single points. That is
+   <Term id="overfitting">overfitting</Term>: new points near these bends would often be wrong.
+10. **Another start.** Press **New random start** a few times with 2 neurons on the moons. Sometimes the
+    network reaches 97%, sometimes only 85%. A network can end in different places, depending on where it
+    starts.
+11. **The surface.** Scroll to the last graph and turn it. The height is the chance that the network gives.
+    It is a bent surface: near 1 over one moon, near 0 over the other.
+
+## How it works, step by step
+
+1. **Choose the shape:** how many hidden layers, and how many neurons in each.
+2. **Start** every weight as a small random number. If all the weights started equal, all the neurons of a
+   layer would stay equal for ever.
+3. **Forward pass:** give an example to the first layer. Every neuron calculates its weighted sum and puts it
+   through the activation function. The outputs go to the next layer, and so on to the output neuron.
+4. **Loss:** compare the chance at the output with the right answer (log loss).
+5. **Gradients:** work out how the loss changes with every weight. The next lesson shows how.
+6. **Step:** move every weight a little against its gradient.
+7. **Repeat** steps 3 to 6 many times.
+
+## The math, one step at a time
+
+### 1. One layer
+
+$$
+z_j = \sum_i w_{ji} \, a_i + b_j, \qquad h_j = g(z_j)
+$$
+
+<div class="in-words">
+
+**In words:** for neuron number $j$ of the layer: multiply every input by its weight, add them up, and add the
+bias. Then put the sum through the activation function.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $a_i$ | input number $i$ of the layer. For the first layer these are the inputs $x_1, x_2$ of the example. |
+| $w_{ji}$ | the weight on the line from input $i$ to neuron $j$ |
+| $b_j$ | the bias of neuron $j$ |
+| $z_j$ | the weighted sum of neuron $j$ |
+| $g$ | the activation function |
+| $h_j$ | what neuron $j$ sends on to the next layer |
+
+</div>
+
+The output neuron does the same with the $h_j$ as its inputs, and uses the sigmoid, so that its output is a
+chance between 0 and 1.
+
+### 2. A forward pass with numbers
+
+A network with 2 inputs, 2 hidden neurons with ReLU, and 1 output. The input is $(2, 1)$.
+
+<div class="table-scroll">
+
+| Neuron | Weights | Bias | Sum $z$ | Output |
+| --- | --- | --- | --- | --- |
+| Hidden 1 | $(1, -1)$ | $0$ | $1 \times 2 - 1 \times 1 + 0 = 1$ | ReLU: $1$ |
+| Hidden 2 | $(0.5, 0.5)$ | $-1$ | $0.5 \times 2 + 0.5 \times 1 - 1 = 0.5$ | ReLU: $0.5$ |
+| Output | $(1, -2)$ | $0.5$ | $1 \times 1 - 2 \times 0.5 + 0.5 = 0.5$ | sigmoid: $0.62$ |
+
+</div>
+
+The network gives a chance of 0.62 for group 1. The next lesson uses the same network and goes backward
+through it.
+
+### 3. The activation functions
+
+<div class="table-scroll">
+
+| Name | Formula | Output | Slope |
+| --- | --- | --- | --- |
+| Step | 1 if $z \ge 0$, else 0 | 0 or 1 | 0 everywhere |
+| <Term id="sigmoid">Sigmoid</Term> | $1 / (1 + e^{-z})$ | between 0 and 1 | at most 0.25, almost 0 far from 0 |
+| <Term id="tanh">Tanh</Term> | $(e^{z} - e^{-z}) / (e^{z} + e^{-z})$ | between −1 and 1 | at most 1, almost 0 far from 0 |
+| <Term id="relu">ReLU</Term> | $z$ if $z > 0$, else 0 | 0 or more | 1 for a positive sum, 0 for a negative sum |
+
+</div>
+
+**With numbers,** for $z = 2$: the step gives 1, the sigmoid 0.881, tanh 0.964, and ReLU 2. Move the slider
+below and read the table.
+
+<ActivationPlayground client:visible />
+
+- Set the sum to 0: the sigmoid has its biggest slope, 0.25, and tanh has a slope of 1.
+- Set it to 6: the slopes of the sigmoid and of tanh are almost 0. Such a neuron is "saturated" and learns very
+  slowly. The slope of ReLU is still 1.
+- Set it to −3: ReLU gives 0, and its slope is 0. A ReLU neuron whose sum is negative for **every** example
+  never learns again. It is called a dead neuron. The first playground counts them.
+
+### 4. Why an activation function is needed
+
+Take two hidden neurons **without** an activation function:
+
+$$
+h_1 = 2 x_1 + x_2, \qquad h_2 = x_1 - x_2 + 1
+$$
+
+and an output neuron with the sum $z = h_1 - 2 h_2 + 3$. Put the first two formulas into the third:
+
+$$
+z = (2 x_1 + x_2) - 2 (x_1 - x_2 + 1) + 3 = 0 \cdot x_1 + 3 x_2 + 1
+$$
+
+<div class="in-words">
+
+**In words:** the three neurons together calculate exactly what one single neuron with the weights 0 and 3 and
+the bias 1 calculates. The hidden layer has added nothing.
+
+</div>
+
+This is true for every choice of weights and for any number of layers. Only a function with a bend between the
+layers gives the network more than one line.
+
+### 5. Counting the numbers that are learned
+
+A layer with $n$ inputs and $m$ neurons has $n \times m$ weights and $m$ biases. For the network of the
+playground with 4 hidden neurons: $2 \times 4 + 4 = 12$ numbers in the hidden layer, and $4 \times 1 + 1 = 5$
+in the output neuron. Together 17. With 2 hidden layers of 8 neurons it is $24 + 72 + 9 = 105$.
+
+## Settings that matter
+
+<div class="table-scroll">
+
+| Name | Kind | What it does | Too small | Too big |
+| --- | --- | --- | --- | --- |
+| Weights and biases | Learned from the data | The lines of the hidden neurons, and how they are combined. | — | — |
+| Hidden layers | Hyperparameter (you choose) | How many times lines are combined. [Try the slider](#layers-slider). | Simple borders only. | Slower, harder to train, overfits. |
+| Neurons in a layer | Hyperparameter (you choose) | How many lines a layer has to build with. [Try the slider](#neurons-slider). | The border cannot follow the data. | Overfits small data. |
+| Activation function | Hyperparameter (you choose) | The bend after each sum. | — | — |
+| Learning rate | Hyperparameter (you choose) | The size of each step. [Try the slider](#network-rate-slider). | Learning takes very long. | The loss jumps, or ReLU neurons die. |
+| Number of steps | Hyperparameter (you choose) | How long the network trains. [Try the slider](#network-steps-slider). | The border is not ready. | Time is wasted, and the network may overfit. |
+
+</div>
+
+**How to choose a size.** Start small: one hidden layer with a few neurons. Make the network bigger only while
+the score on held-back data gets better (see [overfitting](/topics/core/overfitting-underfitting/)). For
+the hidden layers, ReLU is the usual first choice today. Tanh works well in small networks like the ones on
+this page.
+
+## Code from scratch (NumPy)
+
+Training comes in the next lesson. This code shows the forward pass and the two ideas of this page.
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the code**
+
+- `weights @ a + biases` calculates the sums of **all** the neurons of one layer at once. Each row of `weights`
+  belongs to one neuron.
+- `forward` goes through the layers in order. The hidden layers use the activation function. The last layer
+  returns its sum, and `sigmoid` turns that sum into a chance.
+- Part 2 uses the weights of the four-corner example from above.
+- Part 3 multiplies the two weight tables into one. `lambda z: z` is a function that changes nothing: no
+  activation function.
+
+**Reading the output**
+
+- The forward pass prints the numbers of the table above: the sums 1 and 0.5, then 0.5, and the chance 0.6225.
+- The hand-set network answers 0, 1, 1, 0 for the four corners.
+- Without an activation function, the two layers give exactly the same numbers as one neuron with the weights
+  $(0, 3)$ and the bias 1.
+
+## Code with a library (scikit-learn)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the code**
+
+- `MLPClassifier` is the network of scikit-learn. `hidden_layer_sizes=(4,)` means one hidden layer of 4
+  neurons, and `(8, 8)` means two hidden layers of 8.
+- `StandardScaler` scales the inputs first. Networks train badly on inputs of very different sizes.
+- `solver="lbfgs"` is a training method that suits small data. `random_state` chooses the random starting
+  weights.
+- `coefs_` holds the weight tables and `intercepts_` the biases.
+
+**Reading the output**
+
+- One hidden neuron reaches 87% for every start. It can only draw one line.
+- Two neurons reach 100% for one start out of five. Four neurons reach 100% for four starts out of five, and
+  $8 + 8$ neurons for all five. **The same network can end at different results. A bigger network is less
+  sensitive to its start.**
+- The network with 4 neurons has learned 17 numbers, as counted above.
+- Without an activation function, even $8 + 8$ neurons stay at 88%: the score of one straight line.
+
+## The same with PyTorch
+
+Large networks are built with special libraries. <Term id="pytorch">PyTorch</Term> is one of the most used.
+Here is the network of the playground, with the same settings.
+
+<CodeBlock code={torchCode} output={torchOutput} title="library_pytorch.py" />
+
+**Reading the code**
+
+- A tensor is the table type of PyTorch, like an array in NumPy.
+- `nn.Sequential` puts the layers in a row. `nn.Linear(2, 4)` is a layer of 4 neurons with 2 inputs each.
+- `BCEWithLogitsLoss` is the log loss. It takes the sum of the output neuron and applies the sigmoid itself.
+- The training loop has four lines: calculate the loss, clear the old gradients, `loss.backward()` to get the
+  new gradients, and `optimizer.step()` to change the weights.
+- `loss.backward()` is the part that the next lesson explains.
+
+**Reading the output**
+
+- The loss falls quickly to 0.33 and then hardly moves for several hundred steps. During this time the border
+  is an almost straight line. Then the network finds the bend, and the loss falls to 0.048.
+- Such a flat stretch is called a plateau. It is a reason not to stop training too early.
+- All 60 points are right at the end. The loss values are not the same as in the playground, because the
+  random starting weights are different.
+
+## Common mistakes and when it fails
+
+- **No activation function, or a linear one.** The network is then only a straight line.
+- **Not scaling the inputs.** Big inputs give big sums, and the sigmoid and tanh are flat there.
+- **All weights start at 0.** Then all the neurons of a layer get the same gradient and stay copies of each
+  other. Start with small random numbers.
+- **A network that is far too big for the data.** It learns the training points by heart. Hold data back and
+  compare.
+- **Judging from one run.** Another random start can give another result. Try a few.
+- **Using a network where a simpler model is enough.** For small tables of numbers, a forest or boosted trees
+  are often as good, faster to train and easier to explain.

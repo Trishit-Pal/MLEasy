@@ -648,6 +648,26 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Bias (of a neuron)',
     meaning: 'A number that a neuron always adds to its weighted sum. It moves the border away from the point where all inputs are 0, like the intercept of a line.',
   },
+  'hidden-layer': {
+    term: 'Hidden layer',
+    meaning: 'A layer of neurons between the inputs and the output of a network. Its outputs are not answers: they are the inputs of the next layer.',
+  },
+  'activation-function': {
+    term: 'Activation function',
+    meaning: 'The function that a neuron applies to its weighted sum before it sends the result on, for example ReLU, tanh or the sigmoid. Without it, a network of many layers could only draw a straight line.',
+  },
+  relu: {
+    term: 'ReLU',
+    meaning: 'An activation function: a negative sum becomes 0, and a positive sum stays as it is. The name is short for "rectified linear unit".',
+  },
+  tanh: {
+    term: 'Tanh',
+    meaning: 'An activation function with the shape of an S between −1 and 1. It is 0 for a sum of 0.',
+  },
+  pytorch: {
+    term: 'PyTorch',
+    meaning: 'A Python library for building and training neural networks. It works out the gradients by itself.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

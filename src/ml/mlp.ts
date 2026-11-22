@@ -135,33 +135,55 @@ export function meanGradients(network: Network, rows: number[][], labels: number
 function sumGradients(network: Network, rows: number[][], labels: number[], weightDecay: number, maskOf: (() => number[][]) | null): Layer[] {
   const sum = zerosLike(network);
   if (rows.length === 0) return sum;
-  const last = network.layers.length - 1;
+  const layers = network.layers;
+  const last = layers.length - 1;
   const share = 1 / rows.length;
+  // one set of work tables for all the rows: the outputs a and the error signals of every layer
+  const a = layers.map((layer) => new Float64Array(layer.biases.length));
+  const deltas = layers.map((layer) => new Float64Array(layer.biases.length));
+  // the slope of every hidden neuron, taken from its output where that saves a second call of tanh or exp
+  const slopes = layers.map((layer) => new Float64Array(layer.biases.length));
+  const hidden = network.hidden;
+
   for (let r = 0; r < rows.length; r++) {
     const masks = maskOf ? maskOf() : null;
-    const { z, a } = masks ? forwardMasked(network, rows[r], masks) : forward(network, rows[r]);
-    let deltas = [a[last + 1][0] - labels[r]];
+    // forward
+    for (let l = 0; l <= last; l++) {
+      const input = l === 0 ? rows[r] : a[l - 1];
+      const { weights, biases } = layers[l];
+      const kind = l === last ? 'sigmoid' : network.hidden;
+      for (let j = 0; j < biases.length; j++) {
+        const row = weights[j];
+        let total = biases[j];
+        for (let i = 0; i < row.length; i++) total += row[i] * input[i];
+        const out = activate(kind, total);
+        if (l < last) slopes[l][j] = hidden === 'tanh' ? 1 - out * out : hidden === 'sigmoid' ? out * (1 - out) : slopeOf(hidden, total);
+        a[l][j] = masks && l < last ? out * masks[l][j] : out;
+      }
+    }
+    // backward
+    deltas[last][0] = a[last][0] - labels[r];
     for (let l = last; l >= 0; l--) {
-      const input = a[l];
+      const input = l === 0 ? rows[r] : a[l - 1];
       const layerSum = sum[l];
-      for (let j = 0; j < deltas.length; j++) {
-        const delta = deltas[j] * share;
+      const here = deltas[l];
+      for (let j = 0; j < here.length; j++) {
+        const delta = here[j] * share;
         const weights = layerSum.weights[j];
-        for (let i = 0; i < input.length; i++) weights[i] += delta * input[i];
+        for (let i = 0; i < weights.length; i++) weights[i] += delta * input[i];
         layerSum.biases[j] += delta;
       }
       if (l === 0) break;
-      const here = network.layers[l].weights;
-      const before = new Array<number>(z[l - 1].length);
+      const weightsHere = layers[l].weights;
+      const before = deltas[l - 1];
       for (let i = 0; i < before.length; i++) {
         let total = 0;
-        for (let k = 0; k < deltas.length; k++) total += here[k][i] * deltas[k];
-        before[i] = total * slopeOf(network.hidden, z[l - 1][i]) * (masks ? masks[l - 1][i] : 1);
+        for (let k = 0; k < here.length; k++) total += weightsHere[k][i] * here[k];
+        before[i] = total * slopes[l - 1][i] * (masks ? masks[l - 1][i] : 1);
       }
-      deltas = before;
     }
   }
-  if (weightDecay > 0) sum.forEach((layer, l) => layer.weights.forEach((weights, j) => weights.forEach((_, i) => (weights[i] += weightDecay * network.layers[l].weights[j][i]))));
+  if (weightDecay > 0) sum.forEach((layer, l) => layer.weights.forEach((weights, j) => weights.forEach((_, i) => (weights[i] += weightDecay * layers[l].weights[j][i]))));
   return sum;
 }
 

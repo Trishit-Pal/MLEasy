@@ -125,13 +125,21 @@ const zerosLike = (network: Network): Layer[] => network.layers.map((layer) => (
  * (not for the biases): the slope of a penalty of half the weight decay times the sum of the squared weights.
  */
 export function meanGradients(network: Network, rows: number[][], labels: number[], weightDecay = 0): Layer[] {
+  return sumGradients(network, rows, labels, weightDecay, null);
+}
+
+/**
+ * The work behind meanGradients: the same calculation as backward(), row after row, added straight into the sums
+ * (training calls this very often). With `maskOf`, the hidden neurons of every row are masked (dropout).
+ */
+function sumGradients(network: Network, rows: number[][], labels: number[], weightDecay: number, maskOf: (() => number[][]) | null): Layer[] {
   const sum = zerosLike(network);
   if (rows.length === 0) return sum;
-  // The same calculation as backward(), row after row, but added straight into the sums: training calls this very often.
   const last = network.layers.length - 1;
   const share = 1 / rows.length;
   for (let r = 0; r < rows.length; r++) {
-    const { z, a } = forward(network, rows[r]);
+    const masks = maskOf ? maskOf() : null;
+    const { z, a } = masks ? forwardMasked(network, rows[r], masks) : forward(network, rows[r]);
     let deltas = [a[last + 1][0] - labels[r]];
     for (let l = last; l >= 0; l--) {
       const input = a[l];
@@ -148,7 +156,7 @@ export function meanGradients(network: Network, rows: number[][], labels: number
       for (let i = 0; i < before.length; i++) {
         let total = 0;
         for (let k = 0; k < deltas.length; k++) total += here[k][i] * deltas[k];
-        before[i] = total * slopeOf(network.hidden, z[l - 1][i]);
+        before[i] = total * slopeOf(network.hidden, z[l - 1][i]) * (masks ? masks[l - 1][i] : 1);
       }
       deltas = before;
     }
@@ -192,20 +200,6 @@ export function maskedGradients(network: Network, x: number[], label: number, ma
 export function dropoutMasks(network: Network, dropout: number, rand: () => number): number[][] {
   const kept = dropout > 0 ? 1 / (1 - dropout) : 1;
   return network.layers.slice(0, -1).map((layer) => layer.biases.map(() => (dropout > 0 && rand() < dropout ? 0 : kept)));
-}
-
-/** The mean gradient over the rows, with a fresh random mask for every row. */
-function meanGradientsWithDropout(network: Network, rows: number[][], labels: number[], weightDecay: number, dropout: number, rand: () => number): Layer[] {
-  const sum = zerosLike(network);
-  rows.forEach((row, r) => {
-    const gradients = maskedGradients(network, row, labels[r], dropoutMasks(network, dropout, rand));
-    gradients.forEach((layer, l) => {
-      layer.weights.forEach((weights, j) => weights.forEach((value, i) => (sum[l].weights[j][i] += value / rows.length)));
-      layer.biases.forEach((value, j) => (sum[l].biases[j] += value / rows.length));
-    });
-  });
-  if (weightDecay > 0) sum.forEach((layer, l) => layer.weights.forEach((weights, j) => weights.forEach((_, i) => (weights[i] += weightDecay * network.layers[l].weights[j][i]))));
-  return sum;
 }
 
 /** The share of the hidden ReLU neurons that give 0 for every row: such a neuron gets no gradient and can never learn again. */
@@ -273,7 +267,7 @@ export function trainNetwork(start: Network, rows: number[][], labels: number[],
     }
     const gradients =
       dropout > 0
-        ? meanGradientsWithDropout(network, batchRows, batchLabels, options.weightDecay ?? 0, dropout, maskRandom)
+        ? sumGradients(network, batchRows, batchLabels, options.weightDecay ?? 0, () => dropoutMasks(network, dropout, maskRandom))
         : meanGradients(network, batchRows, batchLabels, options.weightDecay ?? 0);
     const next: Network = {
       hidden: network.hidden,

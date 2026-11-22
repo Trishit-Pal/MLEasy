@@ -344,3 +344,20 @@ describe('dropout: some hidden neurons are switched off during a training step',
     expect(trainNetwork(start, rows, labels, { learningRate: 0.5, steps: 20, seed: 1, dropout: 5 }).frames.every((frame) => Number.isFinite(frame.loss))).toBe(true);
   });
 });
+
+describe('dropout inside training uses the same masked gradients', () => {
+  test('one step on one row equals: start − learning rate × the masked gradient for the masks of that step', () => {
+    const start = createNetwork([2, 5, 4, 1], 'tanh', 9);
+    const row = [0.4, -0.9];
+    const seed = 3;
+    const run = trainNetwork(start, [row], [1], { learningRate: 0.2, steps: 1, seed, dropout: 0.4 });
+    const masks = dropoutMasks(start, 0.4, mulberry32(seed + 7919)); // the masks that the first step draws
+    expect(masks.flat().some((value) => value === 0)).toBe(true);
+    const gradients = maskedGradients(start, row, 1, masks);
+    const expected = start.layers.map((layer, l) => ({
+      weights: layer.weights.map((weights, j) => weights.map((weight, i) => weight - 0.2 * gradients[l].weights[j][i])),
+      biases: layer.biases.map((bias, j) => bias - 0.2 * gradients[l].biases[j]),
+    }));
+    expectLayers(run.frames[1].network.layers, expected, 12);
+  });
+});

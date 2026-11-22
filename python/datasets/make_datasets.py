@@ -182,6 +182,15 @@ def many_inputs():
     }
 
 
+def noisy_moons():
+    """Two half moons with much noise: 80 points to train on and 80 held back, for the lesson on training tricks."""
+    from sklearn.datasets import make_moons
+
+    X, y = make_moons(n_samples=160, noise=0.3, random_state=7)
+    rows = _rows(X, y)                                   # both inputs into 1..9, over all 160 points together
+    return {"train": rows[:80], "validation": rows[80:]}
+
+
 def write(name: str, data) -> None:
     path = OUT_DIR / name
     path.write_text(json.dumps(data, indent=1) + "\n", encoding="utf-8")
@@ -200,3 +209,4 @@ if __name__ == "__main__":
     write("many-inputs.json", many_inputs())
     write("braking.json", braking())
     write("pass-fail.json", pass_fail())
+    write("noisy-moons.json", noisy_moons())

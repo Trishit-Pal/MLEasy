@@ -199,7 +199,7 @@ All of this goes into a <Term id="pipeline">pipeline</Term>, together with the m
 - An empty number cell gets the median of its column: the middle value when the values are sorted. An empty word cell gets the word "unknown". Perhaps the
   customers with an empty `payment` cell are different, so they keep a group of their own.
 - `OneHotEncoder` makes one column for each word: <Term id="one-hot">one-hot encoding</Term>.
-  `handle_unknown="ignore"` lets the model cope with a word it did not see in training.
+  `handle_unknown="ignore"` lets the model handle a word it did not see in training.
 - `StandardScaler` gives every number column the mean 0 and the spread 1.
 
 **Reading the output**
@@ -260,7 +260,8 @@ always the best. We tune gradient boosting, the best model of step 5.
 
 - The best setting is 200 trees of depth 1, with a mean accuracy of 0.839. Trees of depth 1 ask only one question
   each.
-- Deeper trees and more trees get worse: depth 3 with 400 trees gets 0.817. They start to learn the noise of the
+- At 200 and 400 trees, deeper trees do worse. With 200 trees the scores are 0.839, 0.833 and 0.823 for depth
+  1, 2 and 3. With 400 trees they are 0.835, 0.829 and 0.817. The deeper trees start to learn the noise of the
   training rows.
 - 200 trees lies between 100 and 400, inside the grid. If the best value were at the edge, we would try values
   beyond it.
@@ -343,7 +344,7 @@ Use words and numbers out of 100, not metrics. For example:
 
 > We tested the model on 500 customers it had never seen. Of 100 customers who will leave, it warns you about 43.
 > Of 100 warnings, 71 are about customers who really leave. If you want to reach more of the leaving customers,
-> we can make it warn earlier. Then it finds 70 of 100, but only 59 of 100 warnings are right, so you also call
+> we can make it warn about more customers. Then it finds 70 of 100, but only 59 of 100 warnings are right, so you also call
 > more customers who would have stayed.
 
 Then ask the question that only they can answer: **what does each mistake cost?** A call to a customer who would

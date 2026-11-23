@@ -1,0 +1,212 @@
+---
+title: Which algorithm when?
+oneLine: No algorithm is the best for every problem. A few questions about your data point to the lessons to try first, and the simplest model is always the place to start.
+readFirst:
+  - starter/what-is-ml
+  - core/train-test-split
+  - core/overfitting-underfitting
+summary:
+  useWhen:
+    - You have a new problem and do not know which lesson fits it.
+    - You want to see all the algorithms of this site side by side.
+    - You want a sensible order in which to try models.
+  strengths:
+    - A few questions narrow 40 lessons down to two or three.
+    - Starting simple gives a score that every complex model must beat.
+    - The summary cards of all the lessons are on one page.
+  weaknesses:
+    - The rules are rough guides. Only a test on your own data decides.
+    - The question about the number of rows uses one rough limit, 10,000.
+    - Pictures, sound and text usually need special networks that this site does not cover.
+  keySettings:
+    - name: Your data
+      note: Answers or no answers, a number or a group, a table or pictures. This decides the family of models.
+    - name: The baseline
+      note: The simplest model for the task. Train it first and write down its score on the test data.
+quiz:
+  - q: You have the sizes of houses and the prices they were sold for. You want to predict the price of a new house. What kind of task is this?
+    options:
+      - Clustering, because houses form groups.
+      - "Regression: the answer is a number."
+      - "Classification: the answer is a group."
+      - Anomaly detection, because some prices are unusual.
+    answer: 1
+    why: Every example has its answer, and the answer is a number. That is regression. Start with linear regression.
+  - q: Your examples have no answers. You want to find groups of similar customers. Which lesson fits?
+    options:
+      - Linear regression
+      - Logistic regression
+      - K-means clustering
+      - Decision tree
+    answer: 2
+    why: Without answers, the model must find the groups by itself. That is clustering, and k-means is the simplest way to start.
+  - q: Why do you train a simple model first, before a complex one?
+    options:
+      - Simple models are always the most accurate.
+      - Its score is a baseline. A complex model is only worth it if it clearly beats this score.
+      - Complex models cannot be trained on small data.
+      - Libraries need a simple model before they can train a complex one.
+    answer: 1
+    why: Often the simple model is almost as good. Then it wins, because it is faster, easier to explain and less likely to <Term id="overfitting">overfit</Term>.
+  - q: A bank must tell every customer why a loan was refused. Which kind of model fits best?
+    options:
+      - A small decision tree or logistic regression.
+      - A big neural network.
+      - t-SNE.
+      - K-means clustering.
+    answer: 0
+    why: The questions of a small tree and the weights of logistic regression can be read by people. A big network is very hard to explain.
+  - q: Where do the facts on the comparison page come from?
+    options:
+      - From a separate list that someone keeps up to date by hand.
+      - From the summary card at the end of each lesson.
+      - From a search on the web.
+      - From the answers of the quizzes.
+    answer: 1
+    why: The page reads the summary card of every lesson when the site is built. So the page and the lessons always say the same thing.
+libraries: []
+---
+
+import Term from '../../../components/Term.astro';
+import { ChooserPlayground } from '../../../playgrounds/ChooserPlayground';
+
+## In one line
+
+No algorithm is the best for every problem. Ask a few questions about your data, try the simplest <Term id="model">model</Term> that fits
+first, and keep a more complex one only if it is clearly better on new data.
+
+**An everyday example.** To go 2 km in a city you walk or take a bike. You do not take a plane. A plane is
+faster over long distances, but for this trip it costs more and does not help. Models are the same: the biggest one
+is not the best choice for every problem.
+
+## The idea
+
+Every lesson on this site belongs to one kind of task. The first question is always: what do you want the model to
+do? This table is a map of the whole site, sorted by task.
+
+<div class="table-scroll">
+
+| Task | An example question | Lessons |
+| --- | --- | --- |
+| Predict a number: <Term id="regression">regression</Term> | What will this house sell for? | [Linear regression](/topics/regression/linear-regression/), [Polynomial regression](/topics/regression/polynomial-regression/), [Ridge, Lasso and Elastic Net](/topics/regression/ridge-lasso/) |
+| Choose a group: <Term id="classification">classification</Term> | Is this e-mail spam? | [Logistic regression](/topics/classification/logistic-regression/), [Softmax regression](/topics/classification/softmax-regression/), [K-nearest neighbours](/topics/classification/k-nearest-neighbours/), [Naive Bayes](/topics/classification/naive-bayes/), [Support vector machines](/topics/classification/support-vector-machines/) |
+| A number or a group, with trees | Both of the questions above | [Decision tree](/topics/trees/decision-tree/), [Random forest](/topics/trees/random-forest/), [AdaBoost](/topics/trees/adaboost/), [Gradient boosting](/topics/trees/gradient-boosting/), [XGBoost and LightGBM](/topics/trees/xgboost-lightgbm/) |
+| A number or a group, with a network | Which digit is in this picture? | [Perceptron](/topics/neural/perceptron/), [Multi-layer network](/topics/neural/multi-layer-network/), [Backpropagation](/topics/neural/backpropagation/), [Training tricks](/topics/neural/training-tricks/) |
+| Find groups: <Term id="clustering">clustering</Term> | Which customers are alike? | [K-means](/topics/unsupervised/k-means/), [Hierarchical clustering](/topics/unsupervised/hierarchical-clustering/), [DBSCAN](/topics/unsupervised/dbscan/), [Gaussian mixtures](/topics/unsupervised/gaussian-mixtures/) |
+| Draw many inputs on a flat picture: <Term id="dimensionality-reduction">dimensionality reduction</Term> | What does my data look like? | [PCA](/topics/unsupervised/pca/), [t-SNE and UMAP](/topics/unsupervised/tsne-umap/) |
+| Find unusual examples: <Term id="anomaly">anomaly</Term> detection | Which card payments look strange? | [Anomaly detection](/topics/unsupervised/anomaly-detection/) |
+| Needed for every task | How do I test, prepare and train a model? | [Core ideas](/topics/core/train-test-split/) (test data, overfitting, scaling, metrics, tuning) and [Optimization](/topics/optimization/gradient-descent/) (how the weights are learned) |
+
+</div>
+
+The first four rows are <Term id="supervised">supervised learning</Term>: every example comes with its right answer.
+The next three rows are <Term id="unsupervised">unsupervised learning</Term>: there are no answers, and the model
+looks for structure by itself.
+
+## Play with it
+
+Answer the questions about your data. The lessons to read appear below the questions, each with one reason. A
+question that does not matter after an earlier answer is hidden.
+
+<ChooserPlayground client:visible />
+
+### Try this
+
+1. **The start.** The answers are: yes, a table, a number, no need to explain, fewer than 10,000 rows. The chooser
+   suggests Linear regression, Ridge and Lasso, and Random forest.
+2. **More rows.** Pick "10,000 or more". Now XGBoost and LightGBM and the Multi-layer network are suggested. On big
+   tables they have enough examples to show their strength.
+3. **It must be explained.** Pick "Yes, it must be easy to explain". The question about the rows disappears: it no
+   longer changes the answer. The Decision tree takes the place of the complex models.
+4. **A group.** Pick "A group". Logistic regression, the Decision tree and Naive Bayes are suggested.
+5. **No answers.** Pick "No, I only have the examples". The questions about the answer are hidden, and a new
+   question appears: "What do you want to find?". With 10,000 or more rows you get K-means and DBSCAN. Pick "Fewer
+   than 10,000": Hierarchical clustering and Gaussian mixtures join K-means.
+6. **Unusual examples.** Pick "Examples that are unusual". Anomaly detection and DBSCAN are suggested.
+7. **Pictures.** Pick "Pictures, sound or text". Only two questions are left. Without answers you get PCA and t-SNE.
+   Pick "Yes" in the first question: now the Multi-layer network and Training tricks are suggested.
+8. **Back to the start.** Press **Reset**.
+
+## The questions, one by one
+
+The chooser asks these questions. You can also ask them yourself, on paper.
+
+1. **Do you have the right answer for each example?** The right answers are called
+   <Term id="label">labels</Term>. With labels the task is supervised. Without labels it is unsupervised, and the
+   model can only look for structure: groups, unusual points, or a picture of the data.
+2. **What are the inputs?** In a table, every column already means something: the size of a house, the age of a
+   customer. In a picture, one pixel alone means almost nothing. A <Term id="neural-network">neural network</Term>
+   with <Term id="hidden-layer">hidden layers</Term> can learn useful <Term id="feature">features</Term> from the pixels by itself. Real models for
+   pictures and text use special kinds of layers that this site does not cover. The Multi-layer network lesson is
+   the base they are built on.
+3. **Is the answer a number or a group?** A price or a temperature is a number: regression. "Spam" or "not spam" is
+   a group: classification. Trees and networks can do both.
+4. **Must people be able to see why the model gives an answer?** A doctor or a bank often must explain each
+   decision. The weights of linear and logistic regression can be read: each one says how strongly one input
+   pushes the answer. A small decision tree is a list of yes-or-no questions. A forest of 500 trees or a big
+   network is much harder to explain.
+5. **What do you want to find?** (Only without answers.) Groups of similar examples, examples that are unusual, or
+   a flat picture of data with many inputs.
+6. **How many rows do you have?** Some methods get slow on big data. K-nearest neighbours compares a new point with
+   every training point. Hierarchical clustering needs the distance between every pair of rows: for 10,000 rows
+   that is about 50 million distances. A support vector machine with a <Term id="kernel">kernel</Term> also gets slow. On big tables,
+   <Term id="boosting">boosted</Term> trees and networks have enough examples to learn complex patterns. The limit of 10,000 rows is a rough
+   guide, not a rule.
+
+## Start simple
+
+Always train the simplest model first. Measure it on the <Term id="test-data">test data</Term> and write down the
+score. This score is the **baseline**. Then try a more complex model. Keep it only if it is clearly better on the
+test data, or better in <Term id="cross-validation">cross-validation</Term>. If the two scores are close, keep the
+simple model: it is faster, easier to explain, and less likely to overfit.
+
+**An example with numbers.** On the test houses, linear regression is wrong by 21,000 on average. A random forest is
+wrong by 20,500. The forest is better by only 500, but it is much bigger and slower. Keep linear regression. If the
+forest were wrong by 14,000, it would be worth it.
+
+A good order for each task:
+
+<div class="table-scroll">
+
+| Step | Regression (a number) | Classification (a group) | Clustering (groups, no answers) |
+| --- | --- | --- | --- |
+| 1 | Always predict the mean of the training answers. Every model must beat this. | Always predict the most common group. Every model must beat this. | <Term id="scaling">Scale</Term> the inputs. Draw the data with PCA to see if there are groups at all. |
+| 2 | [Linear regression](/topics/regression/linear-regression/) | [Logistic regression](/topics/classification/logistic-regression/) ([softmax](/topics/classification/softmax-regression/) for more than two groups) | [K-means](/topics/unsupervised/k-means/) with a few numbers of groups. Compare them with the <Term id="silhouette">silhouette</Term>. |
+| 3 | [Ridge or Lasso](/topics/regression/ridge-lasso/) if there are many inputs or it overfits | [K-nearest neighbours](/topics/classification/k-nearest-neighbours/) or [Naive Bayes](/topics/classification/naive-bayes/) | [Hierarchical clustering](/topics/unsupervised/hierarchical-clustering/) on a sample, to see how many groups make sense |
+| 4 | [Polynomial regression](/topics/regression/polynomial-regression/) if the pattern is curved | [Decision tree](/topics/trees/decision-tree/), then [Random forest](/topics/trees/random-forest/) | [Gaussian mixtures](/topics/unsupervised/gaussian-mixtures/) if the groups are stretched ovals |
+| 5 | [Random forest](/topics/trees/random-forest/) | [Support vector machine](/topics/classification/support-vector-machines/) with a kernel, on small data | [DBSCAN](/topics/unsupervised/dbscan/) if the groups have odd shapes or there is noise |
+| 6 | [Gradient boosting](/topics/trees/gradient-boosting/) or [XGBoost](/topics/trees/xgboost-lightgbm/) | [Gradient boosting](/topics/trees/gradient-boosting/) or [XGBoost](/topics/trees/xgboost-lightgbm/) | — |
+| 7 | A [neural network](/topics/neural/multi-layer-network/) on big data | A [neural network](/topics/neural/multi-layer-network/) on big data | — |
+
+</div>
+
+You do not have to go through every step. Stop when the score is good enough for your problem.
+
+## What the summary cards mean
+
+Every lesson ends with a summary card. It has four parts:
+
+- **Use it when:** the kind of problem the algorithm is made for.
+- **Good at:** what it does better than the others.
+- **Weak at:** where it fails, or what it costs.
+- **Settings that matter:** the few <Term id="hyperparameter">hyperparameters</Term> you should try first.
+
+The [comparison page](/compare/) shows the cards of all the lessons side by side, one row per lesson. You can show
+one section at a time, for example [the trees](/compare/trees/) or [clustering](/compare/unsupervised/). The page
+reads the cards from the lessons when the site is built, so it always says the same as the lessons.
+
+## Common mistakes
+
+- **Starting with the most complex model.** Without a baseline you cannot tell if the complex model helps at all.
+- **Choosing the model by its fame.** A popular model is not always the right one. Check what kind of task you have
+  first.
+- **Judging a model on the training data.** A complex model can learn the training data by heart. This is called
+  overfitting. Always compare models on data they have not seen.
+- **Choosing the model with the test data.** If you try many models and keep the one that is best on the test data,
+  the test data no longer shows how good the model is on new data. Choose with
+  <Term id="validation-data">validation data</Term> or cross-validation, and use the test data once at the end.
+- **Forgetting to scale the inputs.** K-nearest neighbours, support vector machines, k-means and PCA use distances.
+  An input with big numbers then counts much more than the others. See
+  [Feature scaling](/topics/core/feature-scaling/).
+- **Trusting the chooser too much.** Its rules are rough guides. Try two or three of the suggested models on your own
+  data, and let the test decide.

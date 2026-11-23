@@ -771,3 +771,31 @@
 .playground-waiting {
   min-height: 60rem;
 }
+
+/* ---------- Chooser (Which algorithm when?) ---------- */
+.chooser-question {
+  border: 1px solid var(--border);
+  border-radius: 0.375rem;
+  margin: 0 0 0.6rem;
+  padding: 0.4rem 0.8rem 0.55rem;
+}
+.chooser-question legend {
+  font-weight: 600;
+  padding: 0 0.3rem;
+}
+.chooser-question label {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  padding: 0.15rem 0;
+}
+.chooser-question input[type="radio"] {
+  accent-color: var(--accent);
+}
+.chooser-suggestions li {
+  margin-bottom: 0.5rem;
+}
+.chooser-reason {
+  display: block;
+  font-size: 0.95rem;
+}

@@ -1,4 +1,6 @@
+import { existsSync } from 'node:fs';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { SECTIONS, allTopics } from '../../src/data/sections';
 
 // One entry per finished lesson (besides Linear regression, which has its own spec file).
 const LESSONS = [
@@ -41,6 +43,7 @@ const LESSONS = [
   '/topics/neural/multi-layer-network/',
   '/topics/neural/backpropagation/',
   '/topics/neural/training-tricks/',
+  '/topics/wrap-up/which-algorithm-when/',
 ];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
@@ -1894,5 +1897,103 @@ test.describe('training tricks lesson', () => {
     await expect(readout).not.toContainText(/\de-\d/);
     await playground.getByRole('button', { name: 'Reset', exact: true }).click();
     await expect(readout).toContainText('healthy size');
+  });
+});
+
+test.describe('Which algorithm when? (chooser) and the comparison pages', () => {
+  const url = '/topics/wrap-up/which-algorithm-when/';
+  const NUMBER_OR_GROUP = 'Is the answer a number or a group?';
+
+  test('the chooser starts with three lessons, hides questions that do not apply, and Reset brings back the start', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const suggestions = playground.locator('.chooser-suggestions li');
+    await expect(suggestions).toHaveCount(3);
+    await expect(suggestions.first()).toContainText('Linear regression');
+    await expect(playground.getByRole('group', { name: NUMBER_OR_GROUP })).toBeVisible();
+
+    await playground.getByLabel('No, I only have the examples').check();
+    await expect(playground.getByRole('group', { name: NUMBER_OR_GROUP })).toHaveCount(0);
+    await playground.getByLabel('Examples that are unusual').check();
+    await expect(suggestions).toHaveCount(2);
+    await expect(suggestions.first().getByRole('link')).toHaveAttribute('href', '/topics/unsupervised/anomaly-detection/');
+
+    await playground.getByLabel('Pictures, sound or text').check();
+    await expect(playground.locator('fieldset')).toHaveCount(2);
+    await expect(suggestions.first()).toContainText('Principal component analysis');
+
+    await playground.getByRole('button', { name: 'Reset', exact: true }).click();
+    await expect(playground.getByLabel('Yes, every example has its answer')).toBeChecked();
+    await expect(suggestions).toHaveCount(3);
+    await expect(suggestions.first()).toContainText('Linear regression');
+  });
+
+  test('the chooser can be used with the keyboard alone', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    await playground.getByLabel('Yes, every example has its answer').focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(playground.getByLabel('No, I only have the examples')).toBeChecked();
+    await expect(playground.getByRole('group', { name: 'What do you want to find?' })).toBeVisible();
+    await expect(playground.locator('.chooser-suggestions li').first()).toContainText('K-means clustering');
+  });
+
+  test('/compare/ shows every topic of the site map exactly once, and every written lesson links to its page', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+    await page.goto('/compare/');
+    await expect(page.locator('tr[data-slug]')).toHaveCount(allTopics().length);
+    for (const { slug } of allTopics()) {
+      const row = page.locator(`tr[data-slug="${slug}"]`);
+      await expect(row, slug).toHaveCount(1);
+      if (existsSync(`src/content/topics/${slug}.mdx`)) {
+        await expect(row.locator(`a[href="/topics/${slug}/"]`), slug).toHaveCount(1);
+        await expect(row.locator('td li').first(), slug).not.toBeEmpty();
+      } else {
+        await expect(row, slug).toContainText('not written yet');
+        await expect(row.locator('a'), slug).toHaveCount(0);
+      }
+    }
+    expect(errors).toEqual([]);
+    expect(await page.locator('main').innerText()).not.toMatch(/\bNaN\b|\bInfinity\b|\bundefined\b/);
+  });
+
+  test('a section page shows only its topics, and the filter links switch between the pages', async ({ page }) => {
+    await page.goto('/compare/trees/');
+    const trees = SECTIONS.find((s) => s.id === 'trees')!;
+    await expect(page.locator('tr[data-slug]')).toHaveCount(trees.topics.length);
+    const filter = page.getByRole('navigation', { name: 'Show one section' });
+    await expect(filter.getByRole('link', { name: trees.title })).toHaveAttribute('aria-current', 'page');
+    await filter.getByRole('link', { name: 'All sections' }).click();
+    await expect(page).toHaveURL(/\/compare\/$/);
+    await expect(page.locator('tr[data-slug]')).toHaveCount(allTopics().length);
+  });
+
+  test('on a phone the tables scroll inside their boxes, long text wraps, and the page never scrolls sideways', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const address of ['/compare/', '/compare/regression/']) {
+      await page.goto(address);
+      const table = page.locator('.compare-table').first();
+      const normalWidth = await table.evaluate((el) => el.getBoundingClientRect().width);
+      // an unusually long summary text, with a very long word in it
+      await page.locator('tr[data-slug] td li').first().evaluate((li) => {
+        li.textContent = 'An unusually long sentence. '.repeat(30) + 'Averyveryverylongwordwithnospaces'.repeat(6) + '.';
+      });
+      const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(sideways, address).toBeLessThanOrEqual(0);
+      const box = page.locator('.table-scroll').first();
+      expect(await box.evaluate((el) => getComputedStyle(el).overflowX), address).toBe('auto');
+      expect(await box.evaluate((el) => el.scrollWidth > el.clientWidth), address).toBe(true);
+      // the long text wraps inside its cell: the table does not get wider, and nothing sticks out of the cell
+      expect(await table.evaluate((el) => el.getBoundingClientRect().width), address).toBe(normalWidth);
+      const cell = page.locator('tr[data-slug] td').first();
+      expect(await cell.evaluate((el) => el.scrollWidth <= el.clientWidth), address).toBe(true);
+    }
+  });
+
+  test('the site header links to the comparison', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'Compare' }).click();
+    await expect(page).toHaveURL(/\/compare\/$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Compare the algorithms');
   });
 });

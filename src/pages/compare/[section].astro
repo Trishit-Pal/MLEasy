@@ -1,0 +1,19 @@
+---
+import Base from '../../layouts/Base.astro';
+import CompareTable from '../../components/CompareTable.astro';
+import { SECTIONS } from '../../data/sections';
+
+export function getStaticPaths() {
+  return SECTIONS.map((section) => ({ params: { section: section.id }, props: { section } }));
+}
+
+const { section } = Astro.props;
+---
+
+<Base title={`Compare: ${section.title}`} description={`The lessons of "${section.title}" side by side.`}>
+  <div class="page">
+    <h1>Compare: {section.title}</h1>
+    <p class="one-line">The lessons of this section side by side. Each row is the summary card from the end of one lesson.</p>
+    <CompareTable current={section.id} />
+  </div>
+</Base>

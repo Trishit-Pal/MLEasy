@@ -1,0 +1,89 @@
+---
+// The comparison: one row per topic, with the facts of its summary card. The facts are read from the lesson
+// headers at build time, so this page can never say something different from the lessons.
+import { getCollection } from 'astro:content';
+import { SECTIONS } from '../data/sections';
+
+interface Props {
+  /** the id of the one section to show; all sections when it is left out */
+  current?: string;
+}
+
+const { current } = Astro.props;
+const summaries = new Map((await getCollection('topics')).map((entry) => [entry.id, entry.data.summary]));
+const shown = SECTIONS.filter((section) => current === undefined || section.id === current);
+---
+
+<nav class="compare-filter" aria-label="Show one section">
+  <a href="/compare/" aria-current={current === undefined ? 'page' : undefined}>All sections</a>
+  {
+    SECTIONS.map((section) => (
+      <a href={`/compare/${section.id}/`} aria-current={section.id === current ? 'page' : undefined}>
+        {section.title}
+      </a>
+    ))
+  }
+</nav>
+
+{
+  shown.map((section) => (
+    <section>
+      <h2 id={section.id}>{section.title}</h2>
+      <div class="table-scroll">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th scope="col">Lesson</th>
+              <th scope="col">Use it when</th>
+              <th scope="col">Good at</th>
+              <th scope="col">Weak at</th>
+              <th scope="col">Settings that matter</th>
+            </tr>
+          </thead>
+          <tbody>
+            {section.topics.map((topic) => {
+              const summary = summaries.get(topic.slug);
+              if (!summary)
+                return (
+                  <tr data-slug={topic.slug}>
+                    <th scope="row">
+                      <span class="soon">
+                        {topic.title}
+                        <small>soon</small>
+                      </span>
+                    </th>
+                    <td colspan="4">This lesson is not written yet.</td>
+                  </tr>
+                );
+              return (
+                <tr data-slug={topic.slug}>
+                  <th scope="row">
+                    <a href={`/topics/${topic.slug}/`}>{topic.title}</a>
+                  </th>
+                  <td>
+                    <ul>{summary.useWhen.map((item) => <li>{item}</li>)}</ul>
+                  </td>
+                  <td>
+                    <ul>{summary.strengths.map((item) => <li>{item}</li>)}</ul>
+                  </td>
+                  <td>
+                    <ul>{summary.weaknesses.map((item) => <li>{item}</li>)}</ul>
+                  </td>
+                  <td>
+                    <ul>
+                      {summary.keySettings.map((setting) => (
+                        <li>
+                          <strong>{setting.name}:</strong> {setting.note}
+                        </li>
+                      ))}
+                    </ul>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  ))
+}

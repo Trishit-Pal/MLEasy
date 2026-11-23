@@ -679,3 +679,39 @@ figcaption {
 .glossary dt:target + dd {
   background: var(--accent-soft);
 }
+
+/* ---------- Comparison pages ---------- */
+.compare-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.6rem;
+  margin: 0 0 1rem;
+  font-size: 0.95rem;
+}
+.compare-filter a {
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  text-decoration: none;
+}
+.compare-filter a[aria-current="page"] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+/* on a phone the table keeps a readable width and scrolls inside its .table-scroll box */
+.compare-table {
+  min-width: 46rem;
+  font-size: 0.9rem;
+}
+.compare-table th,
+.compare-table td {
+  overflow-wrap: anywhere; /* an unusually long word wraps inside its cell */
+}
+.compare-table tbody th {
+  width: 9rem;
+}
+.compare-table ul {
+  margin: 0;
+  padding-left: 1rem;
+}

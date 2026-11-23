@@ -1,0 +1,10 @@
+weight decay (alpha)   training loss   validation loss   validation right
+                0.00           0.000             2.824                90%
+                0.01           0.003             0.589                91%
+                0.10           0.055             0.315                92%
+                1.00           0.188             0.209                92%
+               10.00           0.422             0.408                86%
+
+                     passes over the data   training loss   validation loss
+no early stopping                    3000           0.000             1.218
+early stopping                         40           0.341             0.314

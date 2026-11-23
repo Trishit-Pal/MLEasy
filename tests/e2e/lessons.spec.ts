@@ -40,6 +40,7 @@ const LESSONS = [
   '/topics/neural/perceptron/',
   '/topics/neural/multi-layer-network/',
   '/topics/neural/backpropagation/',
+  '/topics/neural/training-tricks/',
 ];
 
 /** Opens a lesson and waits until its first playground is live, with the 2D graph in the middle of the screen. */
@@ -1829,5 +1830,69 @@ test.describe('backpropagation lesson', () => {
     await playground.getByRole('button', { name: 'Reset', exact: true }).click();
     await expect(playground.locator('.playback-label')).toContainText('1. Forward pass');
     await expect(playground.locator('.backprop-diagram')).toContainText('chance = 0.622');
+  });
+});
+
+test.describe('training tricks lesson', () => {
+  const url = '/topics/neural/training-tricks/';
+
+  test('without a trick the network overfits; early stopping and weight decay change that', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const label = playground.locator('.playback-label');
+    const readout = playground.locator('.playground-readout');
+    await expect(label).toHaveText('Training step 1500 · Finished after 1500 steps.');
+    await expect(readout).toContainText(/Training loss: 0\.0[12]\d* \(right for 99%\) · validation loss: 0\.4\d+ \(right for 9[234]%\)/);
+    await expect(readout).toContainText(/Lowest validation loss of this run: 0\.17\d at step 105/);
+    await expect(readout).toContainText('The network that is kept: step 1500');
+
+    await playground.getByLabel('Early stopping', { exact: true }).check();
+    await expect(label).toContainText(/Stopped early at step 255: the validation loss was last better at step 105\./);
+    await expect(readout).toContainText('The network that is kept: step 105');
+    await expect(playground.locator('#patience-slider-input')).toBeEnabled();
+
+    await playground.getByLabel('Early stopping', { exact: true }).uncheck();
+    await expect(playground.locator('#patience-slider-input')).toBeDisabled();
+    await playground.locator('#decay-slider-input').fill('0.005');
+    await expect(readout).toContainText(/Size of the weights: 5\.\d/);
+    // the weight decay run is chaotic enough that engines differ in the second digit (Node gives 0.21, Chromium 0.18)
+    await expect(readout).toContainText(/Training loss: 0\.1\d+ .* validation loss: 0\.(1[5-9]|2[0-4])\d* /);
+    await expect(playground).not.toContainText('NaN');
+  });
+
+  test('starting weights of 0 never learn, and the page says why; dropout, single points and Reset work', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const readout = playground.locator('.playground-readout');
+    await playground.locator('#start-size-slider-input').fill('0');
+    await expect(playground.locator('.playground-message')).toContainText('All the weights start at 0.');
+    await expect(readout).toContainText('Training loss: 0.693');
+
+    await playground.locator('#start-size-slider-input').fill('1');
+    await playground.locator('#dropout-slider-input').fill('0.2');
+    await expect(readout).toContainText(/Training loss: 0\.2\d+ /);
+    await playground.getByLabel('Points in each step (mini-batch)').selectOption('1');
+    await expect(playground).not.toContainText('NaN');
+    await expect(playground).not.toContainText('Infinity');
+
+    await playground.getByRole('button', { name: 'Reset', exact: true }).click();
+    await expect(playground.locator('.playback-label')).toHaveText('Training step 1500 · Finished after 1500 steps.');
+    await expect(playground.locator('.playground-message[role="status"]')).toBeHidden();
+  });
+
+  test('the gradient in every layer: healthy, fading with the sigmoid, huge with big ReLU weights', async ({ page }) => {
+    const playground = await openNthPlayground(page, url, 1);
+    const readout = playground.locator('.playground-readout');
+    await expect(readout).toContainText('The gradients have a healthy size in every layer.');
+    await playground.getByLabel('Activation function').selectOption('sigmoid');
+    await playground.locator('#deep-size-slider-input').fill('1');
+    await expect(readout).toContainText('The gradient fades on the way back');
+    await expect(readout).toContainText('Layer 1: 0.00000024');
+    await playground.getByLabel('Activation function').selectOption('relu');
+    await playground.locator('#deep-size-slider-input').fill('3');
+    await expect(readout).toContainText('The gradients are huge.');
+    await playground.locator('#deep-size-slider-input').fill('0.1');
+    await expect(readout).toContainText('almost 0 in every layer');
+    await expect(readout).not.toContainText(/\de-\d/);
+    await playground.getByRole('button', { name: 'Reset', exact: true }).click();
+    await expect(readout).toContainText('healthy size');
   });
 });

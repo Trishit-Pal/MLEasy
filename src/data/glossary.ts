@@ -684,6 +684,22 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Vanishing gradient',
     meaning: 'A problem of deep networks: the error signal is multiplied by a small slope in every layer, so the early layers get almost no gradient and learn very slowly.',
   },
+  'weight-decay': {
+    term: 'Weight decay',
+    meaning: 'A training trick: in every step each weight is also pulled a little towards 0. Big weights cost something, so the model stays smoother. It is the same idea as the penalty of ridge regression.',
+  },
+  dropout: {
+    term: 'Dropout',
+    meaning: 'A training trick for networks: in every training step a random part of the hidden neurons is switched off. For predictions all the neurons are used.',
+  },
+  'batch-normalization': {
+    term: 'Batch normalization',
+    meaning: 'A layer inside a network that scales the outputs of the layer before it to mean 0 and spread 1 for each mini-batch. Deep networks train faster with it.',
+  },
+  'data-augmentation': {
+    term: 'Data augmentation',
+    meaning: 'Making more training examples from the ones you have, by small changes that do not change the answer, such as turning or mirroring a picture.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

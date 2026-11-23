@@ -1,0 +1,386 @@
+---
+title: Training tricks
+oneLine: Small additions that make a network train well - good starting weights, mini-batches, weight decay, dropout and early stopping.
+readFirst:
+  - neural/backpropagation
+  - core/overfitting-underfitting
+  - optimization/stochastic-gradient-descent
+summary:
+  useWhen:
+    - A network gets the training points right but does badly on new points.
+    - A network does not learn at all, or the loss explodes.
+    - Training takes too long on a large data set.
+  strengths:
+    - Each trick is one line of code in a library.
+    - They can be combined.
+    - Held-back points show at once whether a trick helps.
+  weaknesses:
+    - Every trick adds a setting that must be chosen.
+    - Too much of a trick is as bad as none - the network can no longer fit the pattern.
+    - No trick replaces more data or cleaner data.
+  keySettings:
+    - name: Weight decay
+      note: How strongly big weights are pulled towards 0. Try small values first, such as 0.001.
+    - name: Dropout
+      note: The share of hidden neurons switched off in each step. Common values are 0.1 to 0.5.
+    - name: Patience of early stopping
+      note: How long to wait for a better validation loss before training stops.
+    - name: Batch size
+      note: How many examples each step looks at. Small batches give many cheap, noisy steps.
+quiz:
+  - q: The training loss keeps falling, but the validation loss has been rising for a long time. What is happening?
+    options:
+      - The learning rate is too small.
+      - The network is learning the noise of the training points. It is overfitting.
+      - The network is too small.
+      - The data was not shuffled.
+    answer: 1
+    why: Getting better on the training points while getting worse on held-back points is the sign of overfitting.
+  - q: What does early stopping keep?
+    options:
+      - The network of the very last step.
+      - The network from the step with the lowest validation loss.
+      - The network with the biggest weights.
+      - The network of the first step.
+    answer: 1
+    why: Training is ended when the validation loss has stopped improving, and the best network seen so far is used.
+  - q: What does weight decay do in every step?
+    options:
+      - It sets half of the weights to 0.
+      - It pulls every weight a little towards 0, so only weights that are really needed stay big.
+      - It makes the learning rate smaller.
+      - It adds new neurons.
+    answer: 1
+    why: Big weights make sharp, wiggly borders. A small pull towards 0 keeps the border smoother.
+  - q: All the weights of a network start at exactly 0. What happens?
+    options:
+      - It learns faster than usual.
+      - Every neuron of a layer stays a copy of the others, and the network cannot learn.
+      - Only the output neuron learns, which is enough.
+      - The loss becomes infinite.
+    answer: 1
+    why: Equal neurons get equal gradients and stay equal. Random starting weights break this symmetry.
+  - q: When is dropout switched off?
+    options:
+      - Never.
+      - When the network is used for predictions, after training.
+      - In every second training step.
+      - When the training loss is below 0.5.
+    answer: 1
+    why: Dropout is a training trick. For predictions, all the neurons are used.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - scikit-learn 1.8.0
+  - PyTorch 2.15.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { TrainingPlayground, DeepGradientPlayground } from '../../../playgrounds/TrainingPlayground';
+import libraryCode from '../../../../python/training-tricks/library.py?raw';
+import libraryOutput from '../../../../python/training-tricks/library.out.txt?raw';
+import torchCode from '../../../../python/training-tricks/library_pytorch.py?raw';
+import torchOutput from '../../../../python/training-tricks/library_pytorch.out.txt?raw';
+
+## In one line
+
+A network with many weights can learn almost anything, also the noise in its training data. A few simple
+tricks make it start well, train fast and stop in time.
+
+**An everyday example.** A student prepares for an exam with last year's questions. If she learns the answers
+by heart, she gets all the old questions right and fails the new ones. Good habits help: she tests herself
+with questions that she has not studied (held-back points). She stops when these tests no longer improve
+(early stopping). And sometimes she studies with a part of her notes covered (dropout), so that she cannot
+lean on one single page.
+
+## The idea
+
+The last lessons built a network and trained it. This lesson is about training it **well**. There are two
+kinds of trouble.
+
+**Trouble 1: the network does not learn.** The error signal fades or explodes on its way back through the
+layers, or all the neurons do the same thing. The cure is a good **start**: random weights of the right size.
+
+**Trouble 2: the network learns too much.** It follows every noisy training point, and does worse on new
+points. This is [overfitting](/topics/core/overfitting-underfitting/). The cures all make it harder for the
+network to learn details by heart. Such a cure is called
+<Term id="regularization">regularization</Term>:
+
+- **<Term id="weight-decay">Weight decay</Term>:** in every step, pull each weight a little towards 0.
+- **<Term id="dropout">Dropout</Term>:** in every step, switch off a random part of the hidden neurons.
+- **<Term id="early-stopping">Early stopping</Term>:** watch the loss on held-back points, and stop when it no
+  longer improves.
+
+One more trick is about speed: **mini-batches**. Each step looks at a few examples, not at all of them. You
+know this from the lesson on
+[stochastic gradient descent](/topics/optimization/stochastic-gradient-descent/).
+
+To see overfitting at all, some points must be held back. They are called
+<Term id="validation-data">validation data</Term>. The network never trains on them.
+
+## Play with it
+
+The network has 2 hidden layers of 8 neurons: big enough to learn noise. The first picture shows the end of a
+run without any trick.
+
+The network is trained in your browser. Browsers can round the last digit of some calculations differently,
+and after 1,500 steps of learning noise such a tiny difference can move a few numbers. So some numbers below
+are given as "about".
+
+<TrainingPlayground client:visible />
+
+### Try this
+
+1. **Learning by heart.** Read the numbers. The training loss is 0.02, and 99% of the training points are
+   right. But the validation loss is about 0.41. Look at the two curves: the training loss falls all the time.
+   The validation loss is lowest at step 105 (about 0.18) and then **rises**. The border in the picture has bent
+   around single training points.
+2. **Watch it happen.** Press **First**, then **Play**. Until about step 100 both losses fall together. After
+   that the network only learns noise.
+3. **Early stopping.** Tick **Early stopping**. The run now ends at step 255: for 150 steps the validation loss
+   had not improved. The network of step 105 is kept, with a validation loss of about 0.18.
+4. **Weight decay.** Untick early stopping. Set **Weight decay** to 0.005. The training loss is now about 0.16 and
+   the validation loss about 0.18: the two curves stay close together, and the border is smooth. The size of the
+   weights fell from 15.8 to 5.4.
+5. **Too much weight decay.** Set it to 0.05. Now both losses are high (0.348 and 0.326). The weights are so
+   small that the network cannot even follow the two moons. That is underfitting.
+6. **Dropout.** Set the weight decay back to 0 and **Dropout** to 20%. Training loss 0.263, validation loss
+   0.280: again the two stay together. The curves are bumpy, because other neurons are switched off in every
+   step. With 50% the network is held back too much.
+7. **Mini-batches.** Set dropout to 0 and choose "16 points" in each step. The curves get bumpy, and the
+   network still overfits (0.044 and 0.357). Mini-batches make each step cheaper. They are not a cure for
+   overfitting. Now choose "1 point": with a learning rate of 1 the loss jumps wildly. Set the learning rate
+   to 0.1 and it calms down.
+8. **Starting weights of 0.** Press **Reset** and set **Size of the starting weights** to 0. The loss stays at
+   0.693 for all 1,500 steps, and half of the points are right. The page says why.
+9. **Tiny and big starting weights.** Set the size to 0.1: learning is slower. After 150 steps the
+   training loss is still 0.32, where it was about 0.16 with the usual size. Set it to 3: the first loss is 1.31, and the network overfits even more
+   (validation loss 0.580).
+10. **Right answers and loss.** Compare the share of right validation points in steps 1 and 3 above: 93% both
+    times. The loss still differs a lot (about 0.41 against 0.18). The overfitted network is **too sure** of its
+    wrong answers, and the loss shows that.
+
+## How it works, step by step
+
+A training run with all the tricks:
+
+1. **Split** the data: training points, validation points, and test points for the very end.
+2. **Scale** the inputs with numbers from the training points only.
+3. **Start** with small random weights of the right size.
+4. **Shuffle** the training points and cut them into mini-batches.
+5. **For each mini-batch:** switch off a random part of the hidden neurons (dropout), do the forward and the
+   backward pass, and update the weights. The update also pulls every weight a little towards 0 (weight
+   decay).
+6. **After each pass over the data:** switch all the neurons on and calculate the validation loss. If it is
+   the best so far, save a copy of the network.
+7. **Stop** when the validation loss has not improved for a chosen number of passes (the patience). Go back to
+   the saved copy.
+
+One pass over all the training points is called an <Term id="epoch">epoch</Term>.
+
+## The math, one step at a time
+
+### 1. Weight decay
+
+$$
+w \leftarrow w - \eta \left( \frac{\partial L}{\partial w} + \lambda \, w \right)
+$$
+
+<div class="in-words">
+
+**In words:** the usual step of gradient descent, with one addition. The weight itself, times a small number
+$\lambda$, is added to the gradient. So every step also moves the weight a little towards 0.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $w$ | one weight |
+| $\eta$ (eta) | the learning rate |
+| $\partial L / \partial w$ | the gradient of the loss for this weight, from backpropagation |
+| $\lambda$ (lambda) | the weight decay: how strong the pull towards 0 is |
+
+</div>
+
+**With numbers.** A weight is 2, its gradient is 0.1, the learning rate is 0.5 and the weight decay is 0.01.
+Without weight decay: $2 - 0.5 \times 0.1 = 1.95$. With it: $2 - 0.5 \times (0.1 + 0.01 \times 2) = 1.94$.
+A weight that the loss does not need (gradient 0) shrinks step by step: $2 \to 1.99 \to 1.98 \dots$
+
+This is the same idea as the penalty of
+[ridge regression](/topics/regression/ridge-lasso/): big weights cost something. The biases are not decayed.
+
+### 2. Dropout
+
+$$
+h_j \leftarrow \frac{m_j \, h_j}{1 - p}, \qquad m_j = \begin{cases} 0 & \text{with chance } p \\ 1 & \text{otherwise} \end{cases}
+$$
+
+<div class="in-words">
+
+**In words:** for every hidden neuron, toss a coin that shows "off" with the chance $p$. A neuron that is off
+sends 0. The outputs of the others are divided by $1 - p$, which makes them a little bigger.
+
+</div>
+
+$h_j$ is the output of hidden neuron $j$, and $p$ is the dropout share. **With numbers,** for $p = 0.2$: four
+neurons send 0.5, 0.8, 0.3 and 0.6. The coin switches off the second one. The others are divided by 0.8. The
+next layer receives 0.625, 0, 0.375 and 0.75.
+
+Why make the others bigger? On average over many coin tosses, the next layer then receives as much as without
+dropout. So nothing must be changed when dropout is switched off for predictions.
+
+Why does it help? No neuron can rely on one special neighbour, because that neighbour is sometimes missing.
+The network must spread what it knows over many neurons.
+
+### 3. Early stopping
+
+There is no formula, only a rule. Keep the lowest validation loss seen so far, and the step where it happened.
+If it has not improved for "patience" steps, stop and take the network of that best step.
+
+**With numbers** from the playground: the best validation loss, about 0.18, is reached at step 105. With a patience
+of 150 steps the run ends at step 255, because nothing better came. The network of step 105 is used.
+
+### 4. The size of the starting weights
+
+Each layer multiplies the signal that passes through it, forward and backward. If every layer makes it a
+little smaller, almost nothing is left after many layers. If every layer makes it a little bigger, it
+explodes. Good starting weights keep the signal at about the same size:
+
+$$
+w \sim \text{random number with mean 0 and spread } \sqrt{\frac{2}{n}}
+$$
+
+<div class="in-words">
+
+**In words:** draw every weight at random around 0. The more inputs a neuron has, the smaller its starting
+weights must be.
+
+</div>
+
+$n$ is the number of inputs of the neuron. With the factor 2 this is the usual rule for ReLU. For tanh and the
+sigmoid the factor 1 is used. **With numbers:** a neuron with 16 inputs gets starting weights with a spread of
+$\sqrt{2 / 16} = 0.35$. Libraries do this for you.
+
+The next graph shows a network with 8 hidden layers before its first step. The slider multiplies the spread
+$\sqrt{1/n}$ by a number.
+
+<DeepGradientPlayground client:visible />
+
+- **A good size.** With ReLU and a size of 1.4 (that is $\sqrt{2}$, the rule from above), the gradients are
+  about equally big in all nine layers.
+- **Too small.** Set the size to 0.5. All the gradients are several thousand times smaller. Set it to 0.1:
+  they are almost 0, and the network would hardly move.
+- **Too big.** Set it to 3. The gradients are huge. One step would throw the weights far away. This is called
+  an exploding gradient.
+- **The sigmoid.** Choose "Sigmoid" and a size of 1. The gradient is about 0.03 in the last layer and
+  0.0000002 in the first: it shrinks from layer to layer on the way back. This is the vanishing gradient of
+  the last lesson. No starting size repairs it, which is why deep networks use ReLU.
+
+### 5. Mini-batches
+
+A step with all $n$ training points costs $n$ forward and backward passes. A step with a batch of 16 points
+costs 16. The gradient of a batch is a rough guess of the full gradient, so the path is bumpy, but there are
+many more steps for the same work. For large data this is the only way that is fast enough.
+
+## Settings that matter
+
+<div class="table-scroll">
+
+| Name | Kind | What it does | Too small | Too big |
+| --- | --- | --- | --- | --- |
+| Weight decay | Hyperparameter (you choose) | Pulls the weights towards 0. [Try the slider](#decay-slider). | The network overfits. | The network cannot fit the pattern. |
+| Dropout | Hyperparameter (you choose) | Switches off hidden neurons during training. [Try the slider](#dropout-slider). | The network overfits. | The network learns slowly and badly. |
+| Patience | Hyperparameter (you choose) | How long early stopping waits. [Try the slider](#patience-slider). | Training stops at a chance bump of the curve. | Time is wasted after the best step. |
+| Batch size | Hyperparameter (you choose) | How many examples each step uses. | Very bumpy steps. A smaller learning rate is needed. | Each step is slow. |
+| Size of the starting weights | Usually set by the library | How big the random starting weights are. [Try the slider](#start-size-slider). | The signal fades and learning starts late or never. | The signal explodes. |
+
+</div>
+
+**The optimizer is a trick too.** Plain gradient descent is rarely used for networks. The lessons of the
+Optimization section explain the common choices:
+
+<div class="table-scroll">
+
+| Lesson | What it adds |
+| --- | --- |
+| [Stochastic and mini-batch gradient descent](/topics/optimization/stochastic-gradient-descent/) | Steps on a few examples at a time. |
+| [Momentum and Nesterov](/topics/optimization/momentum/) | Keeps some speed from the last steps. |
+| [AdaGrad and RMSProp](/topics/optimization/adagrad-rmsprop/) | A learning rate of its own for every weight. |
+| [Adam](/topics/optimization/adam/) | Momentum and own learning rates together. The usual first choice for networks. |
+| [Learning rate schedules](/topics/optimization/learning-rate-schedules/) | A learning rate that gets smaller during training. |
+
+</div>
+
+**Two more names to know.**
+
+- **<Term id="batch-normalization">Batch normalization</Term>.** A layer that scales the outputs of the layer
+  before it to mean 0 and spread 1, for each mini-batch. It does inside the network what
+  [feature scaling](/topics/core/feature-scaling/) does for the inputs. Deep networks train faster and more
+  safely with it.
+- **<Term id="data-augmentation">Data augmentation</Term>.** Making more training examples from the ones you
+  have, by small changes that do not change the answer. A picture of a cat is still a cat when it is turned a
+  little, mirrored or made brighter. More examples are the best cure for overfitting.
+
+## Code with a library (scikit-learn)
+
+This lesson has no "from scratch" code: every trick is a small change to the training loop of the
+[last lesson](/topics/neural/backpropagation/). The PyTorch code below shows the full loop.
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the code**
+
+- `alpha` is the weight decay of `MLPClassifier`.
+- `log_loss` calculates the loss on any set of points. `both_losses` uses it for the training points and for
+  the held-back points.
+- `early_stopping=True` lets scikit-learn hold back a part of the **training** points by itself.
+  `n_iter_no_change` is the patience.
+- scikit-learn has no dropout.
+
+**Reading the output**
+
+- Without weight decay the training loss is 0.000 and the validation loss is 2.824. The network knows the
+  training points by heart and is very sure of wrong answers on new points.
+- With more weight decay the training loss rises and the validation loss falls. The best value here is 1.00.
+  With 10.00 both losses are high: underfitting.
+- Trained to the end, the network has a validation loss of 1.218. With early stopping the training ends after
+  40 passes, with a validation loss of 0.314.
+
+## The same with PyTorch
+
+<CodeBlock code={torchCode} output={torchOutput} title="library_pytorch.py" />
+
+**Reading the code**
+
+- `nn.Dropout(dropout)` is a layer of its own. `model.train()` switches dropout on and `model.eval()` switches
+  it off.
+- `weight_decay` is a setting of the optimizer.
+- The inner loop goes through the shuffled training points in mini-batches.
+- Early stopping is written by hand: remember the best validation loss and a copy of the weights, count the
+  passes without progress, and stop when the patience is used up.
+
+**Reading the output**
+
+- Without tricks: training loss 0.059, validation loss 0.325.
+- Weight decay, dropout and early stopping each bring the validation loss down, to about 0.2.
+- Mini-batches alone make it **worse** (0.529). There are five steps in each pass, so the network has more
+  steps to overfit in.
+- All four tricks together are not better than one trick alone (0.236). Each trick holds the network back a
+  little, and together they hold it back too much. Choose the strength of the tricks with the validation
+  points, as in [hyperparameter tuning](/topics/core/hyperparameter-tuning/).
+
+## Common mistakes and when it fails
+
+- **Looking only at the training loss.** It always looks good. Hold points back and watch the validation loss.
+- **Using the test points for early stopping.** Then the test score is too good to be true. Stopping is a
+  choice, and choices are made with validation points.
+- **Forgetting to switch dropout off for predictions.** In PyTorch, call `model.eval()` first.
+- **Too much of every trick at once.** The network can then no longer fit the pattern.
+- **Starting all the weights at 0, or far too big.** Use the starting rule of your library.
+- **Scaling with numbers from all the points.** The mean and the spread must come from the training points
+  only.
+- **Stopping at the first bump.** A validation curve is bumpy, most of all with mini-batches and dropout. Give
+  early stopping some patience.

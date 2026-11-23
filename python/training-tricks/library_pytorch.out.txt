@@ -1,0 +1,7 @@
+                       training loss   validation loss   passes over the data
+no tricks                      0.059             0.325                   1500
+weight decay 0.005             0.171             0.196                   1500
+dropout 0.2                    0.192             0.226                   1500
+mini-batches of 16             0.011             0.529                   1500
+early stopping                 0.162             0.183                    456
+all four together              0.283             0.236                    320

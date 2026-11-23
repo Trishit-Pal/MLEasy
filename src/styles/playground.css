@@ -766,3 +766,8 @@
   height: auto;
   margin: 0.5rem 0;
 }
+
+/* ---------- A playground that computes only in the browser keeps its place while it waits ---------- */
+.playground-waiting {
+  min-height: 60rem;
+}

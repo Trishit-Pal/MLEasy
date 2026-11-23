@@ -381,7 +381,7 @@ Here is the network of the playground, with the same settings.
 - **Not scaling the inputs.** Big inputs give big sums, and the sigmoid and tanh are flat there.
 - **All weights start at 0.** Then all the neurons of a layer get the same gradient and stay copies of each
   other. Start with small random numbers.
-- **A network that is far too big for the data.** It learns the training points by heart. Hold data back and
+- **A network that is far too big for the data.** It learns the training points one by one, noise included. Hold data back and
   compare.
 - **Judging from one run.** Another random start can give another result. Try a few.
 - **Using a network where a simpler model is enough.** For small tables of numbers, a forest or boosted trees

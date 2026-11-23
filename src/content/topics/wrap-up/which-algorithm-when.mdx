@@ -22,7 +22,7 @@ summary:
     - name: Your data
       note: Answers or no answers, a number or a group, a table or pictures. This decides the family of models.
     - name: The baseline
-      note: The simplest model for the task. Train it first and write down its score on the test data.
+      note: The simplest model for the task. Train it first and write down its score on validation data or in cross-validation.
 quiz:
   - q: You have the sizes of houses and the prices they were sold for. You want to predict the price of a new house. What kind of task is this?
     options:
@@ -158,12 +158,13 @@ The chooser asks these questions. You can also ask them yourself, without the ch
 
 ## Start simple
 
-Always train the simplest model first. Measure it on the test data and write down the
-score. This score is the **baseline**. Then try a more complex model. Keep it only if it is clearly better on the
-test data, or better in <Term id="cross-validation">cross-validation</Term>. If the two scores are close, keep the
-simple model: it is faster, easier to explain, and less likely to overfit.
+Always train the simplest model first. Measure it on <Term id="validation-data">validation data</Term> (data that
+you held back from training), or with <Term id="cross-validation">cross-validation</Term>, and write down the score.
+This score is the **baseline**. Then try a more complex model and measure it in the same way. Keep it only if it is
+clearly better. If the two scores are close, keep the simple model: it is faster, easier to explain, and less likely
+to overfit. Keep the test data for the end. Use it once, to check the one model that you chose.
 
-**An example with numbers.** On the test houses, linear regression is wrong by 21,000 on average. A random forest is
+**An example with numbers.** On the validation houses, linear regression is wrong by 21,000 on average. A random forest is
 wrong by 20,500. The forest is better by only 500, but it is much bigger and slower. Keep linear regression. If the
 forest were wrong by 14,000, it would be worth it.
 
@@ -207,9 +208,9 @@ reads the cards from the lessons when the site is built, so it always says the s
   overfitting. Always compare models on data they have not seen.
 - **Choosing the model with the test data.** If you try many models and keep the one that is best on the test data,
   the test data no longer shows how good the model is on new data. Choose with
-  <Term id="validation-data">validation data</Term> or cross-validation, and use the test data once at the end.
+  validation data or cross-validation, and use the test data once at the end.
 - **Forgetting to scale the inputs.** K-nearest neighbours, support vector machines, k-means and PCA use distances.
   An input with big numbers then counts much more than the others. See
   [Feature scaling](/topics/core/feature-scaling/).
 - **Trusting the chooser too much.** Its rules are rough guides. Try two or three of the suggested models on your own
-  data, and let the test decide.
+  data, and let the validation scores decide.

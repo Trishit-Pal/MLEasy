@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { short } from '../../src/components/plot/format';
 import { INITIAL, PARAM_NAMES, PARAM_RANGE, STAGES, reduce, view, type Action, type State } from '../../src/playgrounds/backpropState';
 
 function after(...actions: Action[]): State {
@@ -201,6 +202,76 @@ describe('the extremes (Review Focus 4)', () => {
     expect(v.chance).toBeGreaterThan(0.99);
     expect(v.loss).toBeGreaterThan(5);
     expect(everyNumber(v).every(Number.isFinite)).toBe(true);
+  });
+
+  // ReLU, x = (3, 3), w₁₁ = w₁₂ = b₁ = v₁ = 5, answer 0: the sum of the output neuron is 5 × 35 − 2 × 2 + 0.5 = 171.5
+  const sureAndWrong: Action[] = [
+    { type: 'setInput', index: 0, value: 3 },
+    { type: 'setInput', index: 1, value: 3 },
+    ...[0, 1, 2, 6].map((index): Action => ({ type: 'setParam', index, value: 5 })),
+    { type: 'setLabel', label: 0 },
+  ];
+
+  test('completely sure and wrong: the loss is the true loss (171.5), not a clipped one', () => {
+    const v = show(...sureAndWrong, { type: 'setStage', stage: 1 });
+    expect(v.neurons[2].z).toBe(171.5);
+    expect(v.loss).toBeCloseTo(171.5, 6);
+    expect(v.calc[0]).toBe('The right answer is 0, and the network gave it a chance of almost 0 (less than 0.0005). Loss = −ln(this chance) = 172');
+  });
+
+  test('a chance that rounds to 0 or 1 still reads sensibly, and −ln(0) is never printed', () => {
+    const almostOne = show(...sureAndWrong, { type: 'setLabel', label: 1 }, { type: 'setStage', stage: 1 }).calc[0];
+    expect(almostOne).toBe('The right answer is 1, and the network gave it a chance of almost 1. Loss = −ln(this chance) = 0.000');
+    expect(show(...sureAndWrong).calc[2]).toContain('the sigmoid gives the chance almost 1');
+    const wrongAnswerOne = show(...sureAndWrong, { type: 'setParam', index: 6, value: -5 }, { type: 'setLabel', label: 1 }, { type: 'setStage', stage: 1 });
+    expect(wrongAnswerOne.loss).toBeCloseTo(178.5, 6);
+    expect(wrongAnswerOne.calc[0]).toBe('The right answer is 1, and the network gave it a chance of almost 0 (less than 0.0005). Loss = −ln(this chance) = 179');
+    for (const activation of ['relu', 'sigmoid', 'tanh'] as const) {
+      for (const end of PARAM_RANGE) {
+        for (const label of [0, 1] as const) {
+          for (let stage = 0; stage < 4; stage++) {
+            const v = show(...sureAndWrong, { type: 'setActivation', activation }, ...Array.from({ length: 9 }, (_, index): Action => ({ type: 'setParam', index, value: end })), { type: 'setLabel', label }, { type: 'setStage', stage });
+            expect(v.calc.join(' ')).not.toMatch(/ln\((0|1)\)|chance (of )?(0|0\.000|1)(?!\.?\d)/);
+          }
+        }
+      }
+    }
+  });
+
+  test('the nudge agrees with the gradient at the extremes too', () => {
+    for (let index = 0; index < 9; index++) {
+      const { check } = show(...sureAndWrong, { type: 'setCheck', index });
+      expect(Math.abs(check.slope - check.gradient), check.name).toBeLessThan(1e-5);
+      expect(check.agrees).toBe(true);
+      expect(check.note).toBeNull();
+    }
+    expect(show(...sureAndWrong).params.map((p) => p.gradient).filter((g) => g !== 0)).toEqual(expect.arrayContaining([1, 35, 15]));
+    for (const activation of ['sigmoid', 'tanh'] as const) {
+      for (const end of PARAM_RANGE) {
+        for (const label of [0, 1] as const) {
+          for (let index = 0; index < 9; index++) {
+            const { check } = show(...sureAndWrong, { type: 'setActivation', activation }, ...Array.from({ length: 9 }, (_, i): Action => ({ type: 'setParam', index: i, value: end })), { type: 'setLabel', label }, { type: 'setCheck', index });
+            expect(check.agrees, `${activation} at ${end}, answer ${label}, ${check.name}`).toBe(true);
+          }
+        }
+      }
+    }
+  });
+
+  test('completely sure and wrong: the update stage shows that the step lowers the loss', () => {
+    const v = show(...sureAndWrong, { type: 'setStage', stage: 3 });
+    expect(v.newLoss).toBeLessThan(v.loss - 100);
+    expect(v.calc.at(-1)).toBe(`With the new numbers the loss is ${short(v.newLoss)}. Before it was 172.`);
+    const stepped = view(reduce(after(...sureAndWrong), { type: 'takeStep' }));
+    expect(stepped.loss).toBeCloseTo(v.newLoss, 10);
+    expect(stepped.lossHistory.map((p) => p.y)[0]).toBeCloseTo(171.5, 6);
+  });
+
+  test('a new value outside the slider: the line shows the true result and says that it was kept at the end of the slider', () => {
+    const v = show({ type: 'setLearningRate', learningRate: 1 }, { type: 'setParam', index: 6, value: 4.9 }, { type: 'setParam', index: 8, value: -5 }, { type: 'setStage', stage: 3 });
+    expect(v.params[6].updated).toBe(5);
+    expect(v.calc).toContain('v₁: 4.9 − 1 × (-0.75) = 5.65, kept at 5 (the end of the slider)');
+    expect(v.calc).toContain('c: -5 − 1 × (-0.75) = -4.25');
   });
 
   test('values that are not numbers are refused; values outside the range are brought inside', () => {

@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).parent                     # the folder of this file
-SITE_COPY = HERE.parents[1] / "public" / "downloads" / "customers.csv"   # the website offers the same file
+SITE = HERE.parent.parent / "public"             # the files of the website: only the website project has this folder
 rng = np.random.default_rng(7)                   # a fixed seed: the same table every time
 n = 2000
 
@@ -47,8 +47,11 @@ header = ["customer_id", "age", "months_as_customer", "plan", "monthly_fee", "co
 rows = list(zip(customer_id, age_text, months, plan, monthly_fee, contract, payment_text, region,
            support_calls, hours_text, days_since_last_payment, np.where(left, "yes", "no")))
 
-SITE_COPY.parent.mkdir(parents=True, exist_ok=True)
-for path in (HERE / "customers.csv", SITE_COPY):
+paths = [HERE / "customers.csv"]                 # the table goes next to this file
+if SITE.is_dir():                                # the website offers the same file for download
+    (SITE / "downloads").mkdir(exist_ok=True)
+    paths.append(SITE / "downloads" / "customers.csv")
+for path in paths:
     with open(path, "w", newline="", encoding="utf-8") as file:
         writer = csv.writer(file, lineterminator="\n")
         writer.writerow(header)

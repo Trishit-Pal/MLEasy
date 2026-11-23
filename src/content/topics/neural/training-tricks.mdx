@@ -88,11 +88,11 @@ import torchOutput from '../../../../python/training-tricks/library_pytorch.out.
 A network with many weights can learn almost anything, also the noise in its training data. A few simple
 tricks make it start well, train fast and stop in time.
 
-**An everyday example.** A student prepares for an exam with last year's questions. If she learns the answers
-by heart, she gets all the old questions right and fails the new ones. Good habits help: she tests herself
+**An everyday example.** A student prepares for an exam with last year's questions. If she only remembers the
+answers, she gets all the old questions right and fails the new ones. Good habits help: she tests herself
 with questions that she has not studied (held-back points). She stops when these tests no longer improve
 (early stopping). And sometimes she studies with a part of her notes covered (dropout), so that she cannot
-lean on one single page.
+depend on one single page.
 
 ## The idea
 
@@ -104,7 +104,7 @@ layers, or all the neurons do the same thing. The cure is a good **start**: rand
 
 **Trouble 2: the network learns too much.** It follows every noisy training point, and does worse on new
 points. This is [overfitting](/topics/core/overfitting-underfitting/). The cures all make it harder for the
-network to learn details by heart. Such a cure is called
+network to remember single training points. Such a cure is called
 <Term id="regularization">regularization</Term>:
 
 - **<Term id="weight-decay">Weight decay</Term>:** in every step, pull each weight a little towards 0.
@@ -132,7 +132,7 @@ are given as "about".
 
 ### Try this
 
-1. **Learning by heart.** Read the numbers. The training loss is 0.02, and 99% of the training points are
+1. **Remembering the training points.** Read the numbers. The training loss is 0.02, and 99% of the training points are
    right. But the validation loss is about 0.41. Look at the two curves: the training loss falls all the time.
    The validation loss is lowest at step 105 (about 0.18) and then **rises**. The border in the picture has bent
    around single training points.
@@ -342,8 +342,8 @@ This lesson has no "from scratch" code: every trick is a small change to the tra
 
 **Reading the output**
 
-- Without weight decay the training loss is 0.000 and the validation loss is 2.824. The network knows the
-  training points by heart and is very sure of wrong answers on new points.
+- Without weight decay the training loss is 0.000 and the validation loss is 2.824. The network remembers the
+  training points one by one, noise included, and is very sure of wrong answers on new points.
 - With more weight decay the training loss rises and the validation loss falls. The best value here is 1.00.
   With 10.00 both losses are high: underfitting.
 - Trained to the end, the network has a validation loss of 1.218. With early stopping the training ends after
@@ -375,7 +375,7 @@ This lesson has no "from scratch" code: every trick is a small change to the tra
 ## Common mistakes and when it fails
 
 - **Looking only at the training loss.** It always looks good. Hold points back and watch the validation loss.
-- **Using the test points for early stopping.** Then the test score is too good to be true. Stopping is a
+- **Using the test points for early stopping.** Then the test score looks better than it really is. Stopping is a
   choice, and choices are made with validation points.
 - **Forgetting to switch dropout off for predictions.** In PyTorch, call `model.eval()` first.
 - **Too much of every trick at once.** The network can then no longer fit the pattern.

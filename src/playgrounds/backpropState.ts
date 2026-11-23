@@ -3,7 +3,7 @@
 
 import { clamp, type Domain } from '../components/plot/geometry';
 import { short } from '../components/plot/format';
-import { activate, backward, forward, logLossOf, slopeOf, type Network } from '../ml/mlp';
+import { activate, backward, forward, slopeOf, type Network } from '../ml/mlp';
 import type { Point } from '../ml/linearRegression';
 
 export type Hidden = 'relu' | 'sigmoid' | 'tanh';
@@ -77,7 +77,17 @@ const networkOf = (params: number[], hidden: Hidden): Network => ({
   ],
 });
 
-const lossOf = (state: State, params: number[] = state.params) => logLossOf(networkOf(params, state.activation), [state.x], [state.label]);
+/** ln(1 + e^z), written so that a big z cannot overflow. */
+const softplus = (z: number) => Math.log1p(Math.exp(-Math.abs(z))) + Math.max(z, 0);
+
+/**
+ * −ln(chance of the right answer), calculated from the sum z of the output neuron. It needs no clamp of the chance
+ * (logLossOf clamps it to [1e-12, 1 − 1e-12]), so the loss stays true for a network that is completely sure and wrong.
+ */
+const lossOf = (state: State, params: number[] = state.params) => {
+  const z = forward(networkOf(params, state.activation), state.x).z[1][0];
+  return softplus(state.label === 1 ? -z : z);
+};
 
 /** The gradient of each of the nine numbers, in the order of the state. */
 function gradientsOf(state: State): number[] {
@@ -158,6 +168,9 @@ export type View = {
 /** A number inside a sum or product: a negative one gets brackets. */
 const inLine = (value: number) => (value < 0 ? `(${short(value)})` : short(value));
 
+/** A chance as the learner reads it. The true chance is never exactly 0 or 1, so one that rounds to 0 or 1 is "almost" that. */
+const chanceText = (chance: number) => (chance < 0.0005 ? 'almost 0 (less than 0.0005)' : short(chance) === '1' ? 'almost 1' : short(chance));
+
 export function view(state: State): View {
   const network = networkOf(state.params, state.activation);
   const { z, a } = forward(network, state.x);
@@ -181,13 +194,11 @@ export function view(state: State): View {
   if (state.stage === 0) {
     calc.push(`Hidden neuron 1: z = ${inLine(p[0])} × ${inLine(x[0])} + ${inLine(p[1])} × ${inLine(x[1])} + ${inLine(p[2])} = ${short(z[0][0])}, and ${hiddenName} gives ${short(a[1][0])}`);
     calc.push(`Hidden neuron 2: z = ${inLine(p[3])} × ${inLine(x[0])} + ${inLine(p[4])} × ${inLine(x[1])} + ${inLine(p[5])} = ${short(z[0][1])}, and ${hiddenName} gives ${short(a[1][1])}`);
-    calc.push(`Output neuron: z = ${inLine(p[6])} × ${inLine(a[1][0])} + ${inLine(p[7])} × ${inLine(a[1][1])} + ${inLine(p[8])} = ${short(z[1][0])}, and the sigmoid gives the chance ${short(chance)}`);
+    calc.push(`Output neuron: z = ${inLine(p[6])} × ${inLine(a[1][0])} + ${inLine(p[7])} × ${inLine(a[1][1])} + ${inLine(p[8])} = ${short(z[1][0])}, and the sigmoid gives the chance ${chanceText(chance)}`);
   } else if (state.stage === 1) {
-    calc.push(
-      state.label === 1
-        ? `The right answer is 1, and the network gave it a chance of ${short(chance)}. Loss = −ln(${short(chance)}) = ${short(loss)}`
-        : `The right answer is 0, and the network gave it a chance of ${short(1 - chance)}. Loss = −ln(${short(1 - chance)}) = ${short(loss)}`,
-    );
+    const named = chanceText(state.label === 1 ? chance : 1 - chance);
+    const inLn = named.startsWith('almost') ? 'this chance' : named;
+    calc.push(`The right answer is ${state.label}, and the network gave it a chance of ${named}. Loss = −ln(${inLn}) = ${short(loss)}`);
   } else if (state.stage === 2) {
     const out = deltas[1][0];
     calc.push(`Output neuron: δ = chance − answer = ${short(chance)} − ${state.label} = ${short(out)}`);
@@ -203,7 +214,11 @@ export function view(state: State): View {
     calc.push(`Gradient of w₂₂ = δ of hidden neuron 2 × x₂ = ${inLine(deltas[0][1])} × ${inLine(x[1])} = ${short(gradients[4])}`);
     calc.push(`Gradient of b₂ = δ of hidden neuron 2 = ${short(gradients[5])}`);
   } else {
-    PARAM_NAMES.forEach(({ name }, i) => calc.push(`${name}: ${short(p[i])} − ${short(state.learningRate)} × ${inLine(gradients[i])} = ${short(updated[i])}`));
+    PARAM_NAMES.forEach(({ name }, i) => {
+      const result = p[i] - state.learningRate * gradients[i];
+      const kept = result === updated[i] ? '' : `, kept at ${short(updated[i])} (the end of the slider)`;
+      calc.push(`${name}: ${short(p[i])} − ${short(state.learningRate)} × ${inLine(gradients[i])} = ${short(result)}${kept}`);
+    });
     calc.push(`With the new numbers the loss is ${short(newLoss)}. Before it was ${short(loss)}.`);
   }
 

@@ -308,10 +308,11 @@ used for all the weights of that neuron and for the error signals of the layer b
 ### 8. When the signal fades
 
 Every layer that the error passes multiplies it by a slope. The slope of the sigmoid is at most 0.25. After
-5 layers of sigmoid neurons, the signal is at most $0.25^5 \approx 0.001$ of what it was. The early layers
-then learn almost nothing. This is called the
+5 layers of sigmoid neurons, the slopes alone make the signal at most $0.25^5 \approx 0.001$ of what it was. The
+weights multiply the signal too, and big weights can work against this. But often the signal stays very small, and
+then the early layers learn almost nothing. This is called the
 <Term id="vanishing-gradient">vanishing gradient</Term>. ReLU has a slope of 1 for positive sums, which is one
-reason why it is used so much. The next lesson shows more ways to keep the signal alive.
+reason why it is used so much. The next lesson shows more ways to stop the signal from fading.
 
 ## Settings that matter
 

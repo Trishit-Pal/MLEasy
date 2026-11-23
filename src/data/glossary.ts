@@ -700,6 +700,18 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Data augmentation',
     meaning: 'Making more training examples from the ones you have, by small changes that do not change the answer, such as turning or mirroring a picture.',
   },
+  baseline: {
+    term: 'Baseline',
+    meaning: 'The score of the simplest possible guess, such as always giving the most common answer. A real model must beat it clearly.',
+  },
+  leakage: {
+    term: 'Data leakage',
+    meaning: 'An input that holds information about the answer which you would not have when the model is used. It makes the score look far better than it really is.',
+  },
+  pipeline: {
+    term: 'Pipeline',
+    meaning: 'A chain of steps, such as filling empty cells, scaling and a model, joined into one. Training it runs every step on the training rows only.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

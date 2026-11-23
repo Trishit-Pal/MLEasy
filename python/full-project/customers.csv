@@ -1,0 +1,2001 @@
+customer_id,age,months_as_customer,plan,monthly_fee,contract,payment,region,support_calls,hours_used_last_month,days_since_last_payment,left
+546742,21,70,premium,68.41,monthly,bank,south,2,8.5,120,yes
+960414,50,45,basic,15.39,monthly,card,west,1,13.4,27,no
+382880,,15,standard,33.48,monthly,paper bill,west,1,17.3,3,no
+784364,70,23,standard,33.91,monthly,bank,east,2,50.0,53,yes
+710010,46,59,basic,14.08,yearly,,south,0,18.5,25,no
+691086,41,10,premium,67.13,monthly,card,east,0,0.7,94,yes
+507332,72,52,basic,17.56,monthly,bank,west,2,6.6,25,no
+182234,44,30,basic,20.78,monthly,bank,east,2,5.5,5,no
+103353,60,65,standard,19.58,yearly,bank,west,0,10.6,24,no
+299729,43,30,standard,36.8,monthly,paper bill,east,2,45.0,92,yes
+312604,50,67,standard,40.47,yearly,card,east,0,4.4,0,no
+563081,46,12,basic,25.04,yearly,card,west,3,19.2,18,no
+484537,48,18,basic,15.32,monthly,paper bill,east,1,29.3,30,no
+546223,43,32,standard,26.59,yearly,card,east,2,2.3,6,no
+932898,58,67,basic,18.12,monthly,bank,north,1,14.3,26,no
+927716,45,64,premium,57.18,monthly,paper bill,south,1,28.1,29,no
+443787,54,30,basic,6.22,monthly,paper bill,west,1,19.8,4,no
+385701,60,62,basic,12.08,yearly,bank,east,2,27.9,14,no
+492952,37,49,premium,65.46,monthly,card,east,1,11.2,121,yes
+797123,,71,basic,21.19,yearly,paper bill,west,1,31.6,23,no
+672838,23,69,basic,18.79,yearly,card,east,0,39.9,19,no
+327187,52,60,basic,9.94,monthly,card,north,0,35.0,19,no
+884991,29,43,standard,47.76,monthly,card,west,1,12.6,14,no
+520598,,27,basic,9.33,monthly,card,east,2,8.7,15,no
+677701,63,42,standard,34.79,yearly,card,south,0,34.6,6,no
+632939,44,60,premium,52.96,monthly,bank,south,1,18.4,27,no
+916646,54,6,standard,41.77,monthly,card,south,1,,147,yes
+477212,26,27,standard,37.42,monthly,card,north,1,42.9,20,no
+433994,64,43,premium,64.63,monthly,paper bill,east,3,29.5,76,yes
+496401,52,55,basic,15.64,monthly,card,west,2,22.2,2,no
+187285,20,18,premium,59.85,monthly,,south,0,40.9,27,yes
+268449,45,21,standard,36.06,monthly,paper bill,north,3,24.8,1,no
+450406,70,28,basic,5.75,yearly,paper bill,east,1,13.4,14,no
+881843,45,55,basic,20.16,monthly,bank,north,2,61.0,10,no
+307186,40,28,basic,19.76,yearly,,north,2,,27,no
+740814,19,7,basic,13.23,monthly,card,north,0,22.9,0,no
+564054,71,71,standard,35.14,monthly,card,north,3,25.6,5,no
+526496,31,27,standard,36.7,monthly,bank,east,2,6.4,28,no
+747939,52,46,basic,23.05,yearly,bank,north,2,25.6,2,no
+282658,42,29,premium,62.36,yearly,bank,east,2,17.0,2,no
+302389,49,53,standard,35.42,yearly,paper bill,west,1,2.9,24,no
+634704,25,55,basic,12.66,monthly,bank,west,0,27.3,10,no
+279033,65,13,basic,7.69,yearly,paper bill,west,1,5.6,124,yes
+677559,27,10,standard,32.23,monthly,paper bill,west,2,18.8,31,yes
+246488,54,22,premium,60.57,yearly,card,west,0,16.8,15,no
+302237,32,7,standard,33.95,monthly,card,west,1,33.7,92,yes
+885048,57,64,standard,35.59,yearly,paper bill,east,1,11.4,0,no
+289717,23,69,standard,38.94,yearly,card,north,4,37.3,22,no
+139324,27,9,standard,37.4,yearly,card,west,2,22.4,0,no
+943979,70,21,standard,36.6,monthly,card,north,0,22.9,6,no
+625355,53,69,basic,18.5,monthly,paper bill,north,3,50.0,10,no
+822348,65,44,basic,16.16,monthly,card,east,1,15.7,6,no
+210381,38,31,basic,15.07,monthly,card,south,2,49.1,30,no
+728505,62,12,premium,62.58,yearly,card,east,3,3.3,128,yes
+246270,22,29,basic,6.59,monthly,card,west,1,8.8,73,yes
+293662,59,25,basic,21.49,monthly,card,north,1,,15,no
+278034,25,38,standard,28.78,monthly,paper bill,south,2,2.1,74,yes
+994125,55,47,standard,39.42,monthly,card,west,2,15.0,18,no
+118933,45,32,premium,60.3,monthly,card,north,2,26.0,28,no
+170980,54,16,basic,20.78,monthly,bank,north,1,2.7,36,yes
+238724,,34,basic,15.41,yearly,bank,south,0,,11,no
+746827,24,44,basic,10.52,monthly,bank,east,3,23.1,16,no
+944618,62,31,standard,40.61,yearly,card,west,1,9.4,24,no
+774351,44,63,basic,16.17,monthly,card,west,0,,1,no
+740846,25,51,standard,35.84,yearly,card,west,2,9.3,20,no
+280212,42,65,standard,35.65,yearly,paper bill,south,1,1.5,9,no
+197967,18,20,basic,20.25,yearly,card,north,1,11.9,17,no
+562406,,35,standard,39.34,yearly,card,west,1,20.3,6,no
+164141,75,12,basic,16.4,yearly,bank,east,1,21.4,8,no
+474965,41,68,standard,27.5,yearly,bank,east,2,3.1,8,no
+934471,36,32,premium,58.23,monthly,card,west,1,8.3,23,no
+921237,54,60,premium,60.78,yearly,card,south,1,16.6,28,no
+962097,47,7,standard,44.23,yearly,paper bill,west,2,,21,no
+601666,61,52,premium,62.18,yearly,card,east,2,2.8,28,no
+241099,30,33,basic,14.8,monthly,bank,west,0,31.6,11,no
+875499,40,64,basic,21.24,monthly,card,south,1,25.7,17,no
+400597,30,36,basic,14.71,monthly,bank,east,3,10.5,9,no
+494006,73,10,standard,35.13,yearly,card,east,2,22.1,18,no
+436556,,57,premium,61.05,monthly,bank,west,1,36.2,5,no
+639806,55,51,basic,7.78,yearly,paper bill,east,1,16.5,18,no
+601884,63,8,basic,20.06,monthly,card,south,2,6.3,0,no
+339126,53,11,standard,37.4,yearly,paper bill,east,2,12.4,115,yes
+149252,20,29,basic,13.86,monthly,card,east,1,35.3,13,no
+697940,75,51,premium,54.56,monthly,card,west,1,38.0,85,yes
+696934,66,57,basic,16.34,monthly,paper bill,east,0,78.0,74,yes
+991313,35,3,basic,22.27,monthly,bank,east,1,35.2,48,yes
+388988,75,25,basic,12.07,monthly,card,south,0,27.5,16,no
+799368,69,68,basic,9.97,monthly,bank,east,1,,18,no
+350032,50,61,standard,37.38,monthly,bank,south,0,17.8,18,no
+868564,43,4,basic,7.29,yearly,paper bill,south,1,,22,no
+489238,38,52,basic,4.17,monthly,paper bill,east,1,4.7,8,no
+476275,32,61,standard,33.06,yearly,paper bill,east,1,11.0,4,no
+983200,31,4,standard,31.83,yearly,bank,north,0,26.8,20,no
+678325,25,28,basic,13.9,monthly,paper bill,west,2,23.0,26,no
+539867,28,28,basic,12.52,yearly,bank,west,3,14.0,2,no
+590762,74,57,basic,16.94,monthly,card,east,2,72.8,22,no
+587385,36,56,basic,14.18,monthly,bank,east,2,27.4,7,no
+821215,30,41,basic,12.29,monthly,card,east,1,8.3,19,no
+331074,67,38,basic,13.0,monthly,card,north,2,2.2,5,no
+521737,52,9,premium,63.44,monthly,card,south,3,22.2,59,yes
+201267,18,49,basic,20.08,yearly,card,south,2,,30,yes
+639236,32,35,standard,39.81,monthly,bank,west,2,13.8,10,no
+216022,63,72,standard,38.77,monthly,paper bill,west,1,13.6,24,no
+863776,33,6,basic,-1.2,yearly,bank,east,0,14.4,12,no
+247818,,49,standard,30.28,yearly,card,south,0,11.1,14,no
+656050,51,38,basic,13.72,monthly,bank,north,2,18.3,0,no
+762697,19,40,basic,16.32,yearly,card,west,0,5.9,96,yes
+928939,25,72,basic,7.21,monthly,card,east,2,1.6,128,yes
+541555,22,61,premium,67.41,monthly,card,south,2,33.0,25,no
+459030,65,29,basic,16.81,yearly,bank,south,2,16.4,7,no
+222506,60,31,basic,12.19,yearly,paper bill,west,4,6.3,111,yes
+384681,25,25,standard,36.11,monthly,,east,2,45.0,18,no
+357852,57,1,standard,33.57,monthly,card,south,1,24.1,110,yes
+147458,27,22,standard,31.5,monthly,bank,south,2,21.7,20,no
+776348,36,20,basic,17.83,yearly,card,west,3,4.4,53,yes
+453220,57,39,basic,13.03,monthly,card,west,3,9.7,9,no
+262248,67,43,standard,28.24,yearly,paper bill,south,0,12.7,14,no
+507027,,71,basic,12.13,monthly,card,north,2,10.6,6,no
+192741,30,69,basic,14.73,yearly,paper bill,south,0,9.4,27,no
+221501,19,51,standard,29.9,yearly,card,west,1,39.8,13,no
+296256,42,44,basic,21.61,yearly,paper bill,north,0,1.9,28,no
+373429,50,22,premium,54.86,monthly,paper bill,south,1,2.6,118,yes
+294456,24,21,basic,24.09,monthly,paper bill,west,1,,102,yes
+222724,,36,standard,39.78,monthly,bank,south,2,7.1,19,no
+102884,55,72,standard,30.6,monthly,bank,north,2,27.1,16,no
+966556,27,55,standard,35.96,monthly,card,south,3,9.8,29,no
+159676,23,29,standard,41.22,monthly,card,west,2,33.7,91,yes
+759804,29,42,basic,14.36,yearly,bank,north,2,12.1,3,no
+585088,,17,standard,29.35,monthly,card,south,0,31.8,131,yes
+845447,28,7,standard,35.88,monthly,bank,west,0,35.8,140,yes
+616688,62,40,basic,25.27,monthly,bank,west,0,9.1,9,no
+379031,31,22,standard,27.87,monthly,bank,south,1,23.1,6,no
+813195,47,25,basic,18.09,monthly,paper bill,east,1,,29,no
+598169,,61,basic,15.37,yearly,card,west,2,20.1,21,no
+342441,56,9,standard,34.74,yearly,bank,west,1,61.5,24,no
+927271,42,45,standard,33.38,yearly,card,south,1,20.2,29,no
+921768,60,52,standard,33.73,yearly,,east,2,5.3,30,no
+579678,19,33,premium,65.52,yearly,paper bill,north,3,14.7,9,no
+253438,53,50,standard,38.32,yearly,bank,north,1,3.4,21,no
+437292,38,7,premium,55.35,monthly,bank,north,1,,72,yes
+794335,29,70,standard,43.13,yearly,bank,west,1,4.7,0,no
+875264,28,67,basic,8.85,monthly,card,south,4,28.9,25,no
+790221,58,10,basic,18.65,yearly,bank,west,3,25.1,18,no
+959296,,42,basic,16.26,monthly,card,west,1,21.3,9,no
+829131,24,66,basic,21.34,yearly,bank,west,3,10.0,11,no
+658740,35,9,basic,17.13,monthly,card,east,2,4.1,30,no
+612668,33,58,standard,40.63,yearly,bank,east,3,16.4,8,no
+397772,46,34,standard,35.23,monthly,bank,north,2,32.7,0,no
+160318,43,19,standard,40.21,yearly,bank,south,3,24.4,21,no
+442792,57,71,basic,17.07,monthly,card,north,1,13.5,15,no
+382016,24,35,standard,46.1,yearly,card,north,2,2.0,79,yes
+571400,47,16,basic,11.88,yearly,bank,south,4,11.2,7,no
+767214,24,46,premium,66.33,yearly,card,west,0,29.4,24,no
+795333,64,43,basic,17.68,yearly,bank,east,4,,107,yes
+837184,55,23,basic,16.24,monthly,card,east,0,,25,no
+590250,69,53,standard,32.53,yearly,card,south,3,78.5,16,no
+251796,61,8,basic,17.6,monthly,card,south,0,6.2,132,yes
+112474,57,44,premium,52.99,yearly,bank,south,4,6.9,17,no
+431870,39,61,standard,28.52,yearly,card,east,0,24.2,13,no
+132042,66,55,basic,18.92,monthly,bank,north,0,17.9,23,no
+552749,40,12,basic,7.59,monthly,bank,west,3,28.7,19,no
+548773,32,58,basic,22.55,yearly,card,south,0,,8,no
+148890,30,36,standard,34.0,monthly,bank,north,1,12.6,0,no
+432942,47,8,basic,16.62,yearly,,north,0,20.5,28,no
+818452,48,32,basic,15.75,monthly,paper bill,north,0,18.1,16,no
+933411,32,21,standard,37.47,monthly,card,south,0,26.1,23,no
+335800,51,66,basic,13.98,yearly,card,north,1,8.0,1,no
+238027,29,27,premium,58.54,monthly,card,south,1,,3,no
+780630,,41,standard,34.74,monthly,bank,west,2,,13,no
+919736,19,46,standard,40.62,yearly,card,east,1,16.1,3,no
+375247,20,31,premium,66.04,yearly,paper bill,north,1,2.4,10,no
+523941,37,10,premium,66.75,monthly,bank,west,1,6.3,21,yes
+857644,70,71,basic,17.2,monthly,card,west,0,19.7,19,no
+790721,30,19,standard,34.37,yearly,bank,north,4,5.0,48,yes
+473475,75,26,basic,6.98,yearly,card,north,2,26.5,13,no
+684733,37,25,basic,18.59,yearly,card,west,3,34.1,14,no
+124000,38,53,basic,19.58,yearly,bank,east,1,27.0,6,no
+779947,24,6,basic,13.36,monthly,bank,east,2,10.2,143,yes
+369280,60,17,basic,19.42,yearly,bank,east,2,21.6,4,no
+988125,68,66,basic,21.83,monthly,card,east,0,6.3,20,yes
+180219,65,55,standard,35.85,monthly,card,south,0,14.3,26,no
+971102,26,42,basic,20.67,monthly,card,south,4,,149,yes
+212457,55,55,basic,16.92,yearly,card,north,0,,1,no
+617962,44,25,basic,6.71,yearly,card,south,3,5.8,15,no
+969243,34,60,basic,13.02,monthly,card,east,1,9.5,17,no
+501841,62,58,standard,33.33,monthly,card,south,2,17.3,19,no
+486264,54,35,basic,18.03,yearly,,east,0,33.6,16,no
+439810,68,52,standard,31.07,yearly,card,north,2,22.5,2,no
+270034,68,16,basic,13.19,monthly,card,west,2,13.9,2,no
+812026,67,20,standard,30.57,yearly,card,east,2,10.7,11,no
+149428,24,46,premium,60.19,yearly,card,west,2,40.3,11,no
+186986,,3,basic,15.73,yearly,bank,west,3,22.9,25,no
+438499,45,66,standard,40.26,monthly,card,west,3,49.4,26,no
+326779,28,55,basic,19.37,yearly,card,east,0,9.5,60,yes
+842000,19,23,basic,16.21,monthly,card,north,0,26.7,27,no
+881230,,20,basic,16.59,yearly,card,south,4,43.3,8,no
+778326,67,2,premium,60.93,yearly,paper bill,west,2,11.6,45,yes
+266448,57,26,basic,15.95,yearly,bank,west,1,66.0,10,no
+893829,63,14,standard,43.12,yearly,paper bill,east,3,15.3,28,no
+734901,70,64,basic,2.95,monthly,paper bill,west,2,8.0,26,no
+255767,20,68,premium,59.51,monthly,card,west,2,15.2,70,yes
+213519,41,16,basic,16.95,yearly,bank,east,3,31.5,13,no
+548955,61,1,standard,41.03,monthly,card,west,1,13.5,111,yes
+867483,60,17,standard,29.91,yearly,card,east,1,13.3,12,no
+815782,58,4,standard,37.12,yearly,,north,5,16.9,3,no
+867257,26,52,basic,19.69,monthly,bank,north,3,17.8,19,no
+508301,25,8,basic,13.16,yearly,bank,south,2,14.1,16,no
+879602,42,16,standard,25.84,monthly,card,south,0,23.8,71,yes
+256194,48,65,standard,33.59,yearly,paper bill,east,0,5.2,20,no
+974650,36,54,basic,9.38,yearly,bank,south,0,13.3,9,no
+581663,57,28,standard,38.64,monthly,bank,east,2,,11,no
+553264,,10,standard,31.13,yearly,bank,south,0,22.1,15,no
+813710,37,50,standard,44.29,monthly,paper bill,west,0,44.3,39,yes
+507471,,22,basic,16.09,monthly,card,north,3,11.0,116,yes
+629883,47,51,basic,11.36,yearly,card,north,1,20.6,22,no
+439040,61,60,basic,12.86,yearly,paper bill,south,0,22.6,15,no
+114349,74,32,basic,9.92,monthly,bank,east,1,28.4,8,no
+878729,31,10,basic,17.33,yearly,paper bill,north,1,1.2,11,no
+476066,54,53,premium,67.84,monthly,card,south,3,,11,no
+861336,20,63,basic,14.31,yearly,paper bill,south,1,31.9,21,no
+334223,47,34,premium,65.01,monthly,card,north,2,23.7,18,no
+804187,69,30,basic,10.67,yearly,paper bill,east,1,4.1,28,no
+199048,21,40,basic,16.93,monthly,paper bill,east,0,6.6,29,no
+628122,40,64,basic,26.91,monthly,bank,north,1,20.4,25,no
+944589,25,23,basic,8.36,monthly,card,east,1,30.3,20,no
+949564,48,23,premium,66.55,monthly,card,west,1,16.9,10,no
+972764,67,1,premium,66.25,yearly,card,north,2,,65,yes
+766901,45,3,premium,50.99,yearly,card,east,2,5.6,21,no
+117621,61,43,basic,8.21,yearly,paper bill,north,1,18.1,28,no
+580684,35,70,basic,10.5,monthly,bank,east,1,32.3,4,no
+982688,66,20,standard,40.23,monthly,card,south,3,34.0,41,yes
+818933,31,20,premium,58.24,yearly,bank,north,2,54.1,12,no
+195366,,20,basic,14.55,monthly,card,west,1,11.9,140,yes
+925098,38,23,premium,63.92,yearly,paper bill,north,1,5.1,141,yes
+293230,51,64,basic,15.97,monthly,card,west,0,6.3,7,no
+327295,,67,standard,36.51,yearly,card,east,1,9.6,13,no
+812330,48,27,standard,33.78,yearly,bank,east,0,0.6,135,yes
+675267,33,34,premium,66.0,yearly,paper bill,west,0,17.1,77,yes
+889844,60,8,premium,56.49,monthly,bank,south,2,9.6,24,no
+146936,31,15,basic,23.76,yearly,paper bill,east,3,11.7,16,no
+779246,37,46,standard,33.69,monthly,card,west,2,13.3,7,no
+464208,18,3,basic,11.39,monthly,card,north,1,17.6,137,yes
+975141,46,39,basic,18.61,monthly,bank,south,0,,28,no
+271247,18,39,basic,17.63,yearly,,west,2,4.2,4,no
+716116,45,5,basic,5.48,monthly,card,north,2,7.8,42,yes
+571708,67,35,basic,16.48,monthly,card,north,1,,77,yes
+860815,56,26,basic,8.63,monthly,card,east,1,22.1,29,no
+201698,48,10,standard,31.23,monthly,bank,west,1,22.2,5,no
+338267,30,45,premium,64.31,monthly,bank,north,3,,77,yes
+825239,68,63,basic,11.06,yearly,bank,north,0,12.4,22,no
+255394,19,21,premium,62.15,yearly,bank,west,0,20.2,76,yes
+401296,29,41,standard,33.47,monthly,bank,south,1,6.3,106,yes
+970245,23,72,basic,25.03,monthly,paper bill,east,0,52.8,18,no
+826504,38,62,premium,59.89,monthly,card,west,0,35.8,50,yes
+767485,28,58,standard,29.49,monthly,card,east,3,9.5,12,no
+591411,26,27,basic,9.84,monthly,paper bill,north,2,13.1,27,no
+263235,67,37,basic,10.83,yearly,paper bill,west,3,12.5,16,no
+292881,49,4,premium,60.99,monthly,bank,west,3,5.8,129,yes
+749757,59,66,basic,15.34,monthly,bank,west,0,5.8,19,no
+341925,48,2,basic,20.2,monthly,bank,east,1,31.2,107,yes
+917220,61,3,basic,16.18,yearly,card,west,4,42.8,115,yes
+972463,61,4,basic,15.99,monthly,bank,west,3,9.5,15,no
+510167,43,17,premium,61.96,monthly,card,west,1,15.2,16,no
+827246,66,65,standard,34.69,yearly,card,west,3,7.8,2,no
+491798,23,66,standard,36.8,yearly,card,south,0,1.8,16,no
+147127,72,40,premium,64.25,monthly,,west,2,3.5,18,no
+319759,44,37,standard,39.25,monthly,card,north,1,5.6,20,no
+608948,27,24,basic,12.61,monthly,card,west,1,11.4,4,no
+265743,,13,standard,26.49,monthly,card,south,3,38.2,139,yes
+472177,56,47,standard,31.29,yearly,bank,east,2,3.8,12,no
+777288,47,42,basic,16.74,monthly,paper bill,east,2,9.0,0,no
+666152,33,36,basic,2.88,yearly,card,west,3,29.3,26,no
+779960,54,53,basic,12.94,yearly,paper bill,south,2,15.7,22,no
+670652,64,20,standard,37.57,yearly,card,east,3,3.4,15,no
+525834,39,44,basic,12.5,monthly,bank,west,0,9.0,26,no
+448104,26,60,premium,54.72,monthly,bank,west,2,33.2,16,no
+655996,26,4,basic,24.08,monthly,card,south,1,1.5,51,yes
+694050,64,30,basic,22.23,yearly,paper bill,north,3,40.7,7,no
+984537,54,3,basic,14.02,yearly,paper bill,east,2,42.1,83,yes
+629409,32,11,basic,21.92,yearly,card,east,0,15.0,20,no
+642392,46,30,basic,21.8,monthly,card,north,1,3.2,59,yes
+212253,27,33,standard,29.65,yearly,paper bill,north,0,32.4,8,no
+748948,38,2,premium,73.7,monthly,bank,south,1,10.5,70,yes
+343260,64,6,basic,10.61,yearly,card,south,0,,139,yes
+627869,32,7,premium,58.98,monthly,card,west,0,20.5,46,yes
+351026,73,67,basic,9.82,yearly,card,east,2,9.1,24,no
+912257,58,47,basic,15.68,yearly,card,west,5,,11,no
+361517,21,24,basic,8.71,monthly,paper bill,west,2,31.3,4,no
+601457,36,32,premium,60.25,monthly,bank,north,2,13.0,18,no
+543668,36,34,basic,20.7,monthly,bank,east,5,18.7,15,no
+625610,51,7,standard,36.35,monthly,paper bill,west,0,,133,yes
+282450,75,19,basic,13.96,yearly,bank,south,2,21.4,2,no
+249053,33,64,standard,43.0,yearly,paper bill,west,1,21.0,3,no
+894246,28,14,basic,10.79,yearly,card,west,3,46.9,11,no
+456045,61,27,standard,40.11,monthly,card,north,1,22.1,0,no
+617449,54,34,standard,33.76,yearly,paper bill,west,1,15.0,15,no
+660812,39,64,basic,16.35,yearly,bank,west,0,3.9,14,no
+379015,58,69,standard,35.42,monthly,card,south,2,35.5,4,no
+858316,45,44,premium,60.9,yearly,card,north,2,47.4,21,yes
+834460,69,51,basic,14.99,yearly,card,north,2,9.5,8,no
+955188,71,45,standard,31.35,yearly,card,east,1,32.7,30,no
+834894,36,38,basic,12.41,yearly,paper bill,south,0,10.7,20,yes
+112809,59,31,basic,17.46,monthly,card,west,2,8.7,28,no
+239432,47,26,standard,34.71,monthly,card,south,0,8.3,16,no
+850738,60,49,standard,29.43,monthly,paper bill,north,2,28.7,135,yes
+232006,39,17,standard,31.71,yearly,,west,1,11.6,12,no
+292268,37,18,premium,56.77,monthly,card,east,0,29.8,138,yes
+300882,19,46,standard,34.96,monthly,bank,west,1,6.0,50,yes
+302659,66,19,basic,16.12,monthly,paper bill,north,2,17.6,24,no
+459725,48,34,standard,35.68,monthly,paper bill,west,0,23.6,103,yes
+437669,40,63,standard,31.95,monthly,card,east,3,19.6,10,no
+644213,49,11,premium,60.31,monthly,card,west,1,,59,yes
+948143,75,15,standard,28.37,monthly,bank,south,1,16.9,17,no
+293356,66,70,standard,20.79,monthly,card,east,1,34.5,12,no
+615385,69,28,basic,14.93,yearly,bank,east,3,16.8,19,no
+178569,,35,premium,51.93,monthly,card,north,0,11.9,18,no
+828042,56,54,basic,10.46,yearly,bank,west,3,45.1,3,no
+836500,48,72,basic,9.16,yearly,card,south,2,10.3,28,no
+160753,66,24,premium,63.33,monthly,card,north,1,3.4,110,yes
+248101,60,36,basic,9.13,monthly,bank,north,0,19.0,18,no
+810732,49,27,premium,61.56,monthly,bank,south,1,8.0,1,no
+308338,45,63,basic,12.73,monthly,bank,south,2,38.4,11,no
+169356,,66,basic,8.98,yearly,card,north,1,30.5,11,no
+405822,47,5,standard,27.29,monthly,bank,east,1,8.9,136,yes
+522033,25,15,standard,37.46,monthly,paper bill,south,1,32.6,149,yes
+581907,21,46,basic,17.08,yearly,card,south,4,2.8,7,no
+221098,75,18,premium,64.01,monthly,card,north,2,38.4,72,yes
+290530,32,11,basic,24.29,yearly,card,west,0,19.6,5,no
+528429,64,64,premium,61.49,monthly,bank,north,3,15.8,5,no
+398256,24,67,basic,16.53,monthly,card,east,1,4.2,146,yes
+532031,26,20,basic,14.5,yearly,bank,east,2,14.5,5,no
+900947,19,45,basic,15.64,monthly,card,east,4,3.5,48,yes
+675559,32,24,standard,33.36,yearly,bank,east,1,5.5,109,yes
+165620,74,12,standard,30.63,yearly,card,east,1,20.0,19,no
+570875,,64,standard,45.07,yearly,bank,north,2,40.7,1,no
+590138,18,1,basic,5.79,yearly,card,south,0,13.2,141,yes
+402227,62,24,standard,36.36,monthly,bank,east,2,9.9,1,no
+166661,72,4,premium,62.3,monthly,bank,west,1,19.7,51,yes
+747489,26,72,basic,15.83,monthly,bank,east,0,29.8,12,no
+650088,49,39,basic,10.27,monthly,card,west,2,35.6,21,no
+265779,73,60,premium,59.11,monthly,card,south,5,43.4,91,yes
+277838,37,30,premium,57.76,monthly,paper bill,east,0,5.7,117,yes
+385039,38,61,premium,54.69,yearly,card,south,0,26.7,23,no
+470342,53,42,basic,14.82,yearly,card,east,1,8.7,15,no
+444509,75,17,standard,33.01,yearly,bank,north,1,27.9,6,no
+993993,71,1,basic,12.28,yearly,paper bill,north,2,11.6,33,yes
+638610,61,16,basic,18.45,yearly,bank,east,4,43.3,3,no
+962543,34,72,standard,29.74,monthly,,north,0,8.8,26,no
+602007,46,55,basic,17.23,monthly,paper bill,north,0,20.4,8,no
+395029,27,64,basic,11.97,monthly,card,south,1,22.6,26,no
+475597,39,60,basic,17.15,yearly,card,east,2,7.2,25,no
+634608,73,45,basic,15.36,monthly,bank,east,0,14.6,2,no
+943941,23,17,basic,16.21,monthly,paper bill,south,0,5.8,62,yes
+325473,25,29,standard,30.11,monthly,bank,west,0,9.6,20,no
+138102,23,15,basic,11.13,monthly,paper bill,east,2,37.9,31,yes
+522327,29,65,premium,55.72,yearly,bank,east,3,18.3,13,no
+679159,54,18,premium,60.86,monthly,card,west,0,3.8,90,yes
+218036,39,58,premium,63.72,yearly,bank,south,1,,2,no
+922325,62,10,standard,40.37,yearly,bank,north,2,19.3,27,no
+573571,52,29,basic,12.48,yearly,card,west,0,12.3,21,no
+553531,70,31,basic,15.4,yearly,bank,south,1,26.5,0,no
+490379,36,53,basic,6.9,monthly,card,south,3,13.3,23,no
+717608,39,37,basic,3.9,monthly,card,south,0,2.0,33,yes
+246184,20,60,basic,10.64,monthly,paper bill,east,0,22.9,17,no
+409174,72,46,premium,56.64,monthly,card,south,2,,23,no
+943771,66,1,premium,52.21,yearly,card,north,1,24.7,129,yes
+835553,35,4,standard,26.08,monthly,card,east,2,6.7,81,yes
+775264,31,31,basic,17.62,yearly,card,west,1,51.5,10,no
+904451,72,14,premium,55.94,monthly,card,north,1,14.2,115,yes
+929593,47,17,premium,51.56,monthly,card,west,1,14.9,16,no
+943193,71,9,basic,26.52,monthly,card,west,0,16.8,68,yes
+690174,36,70,basic,15.79,yearly,card,south,3,22.0,4,no
+304087,26,20,basic,13.35,monthly,card,west,0,42.0,24,no
+407575,52,50,basic,18.31,monthly,,north,2,24.5,7,no
+366234,67,14,premium,56.13,monthly,card,north,1,7.9,84,yes
+134169,24,10,basic,22.84,monthly,card,west,3,20.4,8,no
+620927,58,68,basic,7.24,yearly,card,south,1,19.0,26,no
+448133,20,35,basic,8.39,yearly,paper bill,south,1,1.4,19,no
+493688,58,27,premium,59.22,monthly,paper bill,south,0,8.6,125,yes
+421120,68,15,basic,11.08,yearly,paper bill,south,2,13.6,5,no
+389222,,11,standard,41.93,yearly,paper bill,south,1,19.5,17,no
+470608,53,4,basic,6.9,monthly,bank,north,2,47.0,57,yes
+820264,,48,standard,31.24,monthly,card,north,2,11.6,1,no
+507553,25,8,premium,61.07,yearly,bank,south,0,8.3,131,yes
+278213,47,71,premium,62.68,monthly,bank,east,0,,30,no
+363074,71,21,premium,64.87,yearly,paper bill,west,2,15.0,102,yes
+442704,39,58,basic,16.58,monthly,,west,0,18.0,6,no
+830869,34,23,basic,25.85,yearly,paper bill,south,1,6.3,21,no
+135600,68,47,basic,12.49,monthly,paper bill,north,0,1.5,71,yes
+437438,49,46,basic,15.73,monthly,paper bill,north,0,21.8,5,no
+928961,70,28,basic,19.12,yearly,bank,west,1,13.5,0,no
+811464,20,15,standard,33.27,monthly,,north,1,17.9,28,no
+948887,27,30,basic,13.38,monthly,paper bill,east,2,14.7,115,yes
+371512,57,24,basic,12.52,yearly,card,east,2,15.9,0,no
+241984,62,22,standard,31.62,yearly,bank,east,2,7.6,54,yes
+238718,74,17,standard,29.2,yearly,card,west,0,,28,no
+296973,33,59,premium,57.06,yearly,card,west,0,66.3,30,no
+179859,32,26,basic,7.1,monthly,bank,west,2,13.8,19,no
+350022,28,58,basic,16.71,monthly,bank,east,2,19.6,8,no
+526428,61,46,premium,51.88,yearly,card,north,1,15.4,0,no
+250422,,36,basic,25.1,yearly,paper bill,west,3,28.1,14,no
+964444,70,52,standard,43.27,yearly,bank,north,2,40.1,21,no
+290010,51,63,basic,20.31,yearly,card,west,5,24.8,1,no
+923834,57,11,basic,13.74,yearly,card,west,6,6.2,88,yes
+900485,34,47,standard,31.87,monthly,card,west,0,25.8,87,yes
+135654,60,20,standard,40.89,monthly,paper bill,west,3,29.7,21,yes
+328118,32,50,standard,35.69,yearly,paper bill,east,4,28.4,139,yes
+945836,28,36,standard,37.57,monthly,bank,south,2,,110,yes
+440166,23,20,standard,31.2,monthly,card,south,1,11.3,128,yes
+455648,26,27,basic,20.09,monthly,paper bill,east,3,23.7,130,yes
+646581,36,18,basic,10.79,monthly,card,east,4,52.8,5,no
+723542,24,50,basic,15.31,monthly,card,south,1,16.5,3,no
+303183,62,17,standard,26.15,yearly,bank,east,2,7.1,2,no
+557835,38,64,basic,11.5,yearly,card,west,1,25.1,5,no
+671498,19,66,basic,17.26,monthly,card,east,1,11.5,15,no
+473029,69,15,basic,12.52,monthly,card,north,4,,58,yes
+405081,45,58,basic,12.54,monthly,paper bill,south,2,9.8,5,no
+502413,55,36,basic,18.69,monthly,card,east,1,,7,no
+505702,52,65,premium,59.39,monthly,card,east,1,25.8,28,no
+696045,64,40,premium,65.94,monthly,card,south,4,16.8,64,yes
+909075,20,60,basic,2.72,monthly,bank,south,0,5.0,24,no
+465802,38,66,standard,37.58,monthly,bank,east,2,7.9,82,yes
+521265,35,58,basic,17.28,yearly,paper bill,north,2,11.0,22,no
+277713,51,29,basic,7.06,monthly,bank,west,1,3.2,25,no
+206938,70,32,basic,8.28,yearly,bank,west,2,27.7,8,no
+847164,18,22,basic,19.12,monthly,bank,east,0,29.3,15,no
+890612,75,56,basic,9.43,monthly,card,west,6,10.6,19,no
+747858,,6,basic,11.57,monthly,card,south,2,,50,yes
+183398,67,12,standard,37.72,yearly,card,south,4,12.8,18,no
+870028,,12,basic,13.09,monthly,card,north,0,19.6,19,no
+896836,27,48,premium,62.12,yearly,card,east,1,23.0,1,no
+227125,31,33,premium,55.42,yearly,card,east,1,19.0,16,no
+461497,62,4,basic,16.22,monthly,card,north,0,24.9,22,no
+847903,42,30,standard,40.13,monthly,card,south,0,9.9,20,no
+264813,44,70,premium,61.36,monthly,card,west,4,8.7,30,no
+794414,36,25,basic,3.81,monthly,card,east,0,25.0,14,no
+424451,27,64,standard,37.98,yearly,paper bill,south,2,31.0,9,no
+465151,66,27,standard,35.03,monthly,card,south,2,33.3,10,no
+385251,45,12,basic,10.22,yearly,card,east,2,4.7,26,no
+807544,18,4,basic,21.67,monthly,bank,north,0,42.2,8,no
+973039,71,56,basic,6.05,yearly,bank,north,4,7.9,6,no
+735777,,35,standard,44.07,monthly,paper bill,south,0,11.1,11,no
+401178,68,60,basic,11.58,yearly,card,north,4,27.6,1,no
+444798,59,49,basic,22.57,monthly,card,west,1,40.8,17,no
+476239,40,4,premium,59.51,yearly,bank,east,2,10.8,65,yes
+480495,40,43,basic,8.11,monthly,bank,south,5,14.4,30,yes
+438376,21,41,basic,15.2,monthly,bank,east,0,11.2,17,no
+539881,40,11,premium,61.38,monthly,paper bill,west,0,19.4,20,yes
+291475,70,31,standard,37.43,monthly,paper bill,west,1,17.7,148,yes
+216149,69,28,standard,40.01,monthly,card,south,2,22.7,138,yes
+478609,75,45,basic,10.26,yearly,card,east,2,9.6,7,no
+780555,56,48,standard,37.18,yearly,paper bill,south,3,,96,yes
+102946,47,64,basic,18.4,monthly,card,east,2,20.2,2,no
+907707,64,5,standard,33.38,monthly,card,east,2,47.0,93,yes
+379675,31,53,basic,10.07,monthly,bank,east,0,,12,no
+620290,70,17,basic,9.97,monthly,card,south,3,43.0,30,no
+304166,,16,premium,63.46,yearly,bank,south,0,19.8,2,no
+247566,44,26,standard,38.71,monthly,paper bill,south,3,32.9,33,yes
+425269,,40,premium,55.6,yearly,bank,south,2,18.3,6,no
+275833,52,2,basic,8.06,yearly,card,north,6,82.8,14,no
+570119,45,41,basic,20.89,monthly,card,east,1,13.4,25,no
+534309,70,59,basic,6.99,yearly,card,south,1,4.3,15,no
+397843,38,1,basic,15.52,yearly,card,north,0,17.0,24,no
+863690,67,63,basic,10.71,yearly,bank,south,5,24.1,18,no
+624041,32,10,basic,5.99,monthly,card,south,1,23.7,26,no
+695251,41,60,basic,15.34,monthly,card,north,4,27.2,1,no
+578081,35,26,basic,13.78,monthly,bank,north,3,44.1,13,no
+933994,28,27,premium,66.89,monthly,bank,east,1,29.0,139,yes
+856399,20,13,basic,26.03,monthly,paper bill,north,1,16.6,71,yes
+754845,50,41,premium,58.79,yearly,card,east,0,22.6,24,no
+386857,32,18,basic,19.83,monthly,card,south,3,10.4,29,no
+562609,75,15,basic,19.92,monthly,bank,south,3,11.4,17,no
+763186,73,49,premium,57.12,monthly,bank,south,2,14.9,24,no
+942913,36,53,basic,10.41,yearly,paper bill,west,1,55.1,23,no
+591841,18,70,basic,22.74,monthly,card,east,4,11.1,55,yes
+383419,61,40,standard,32.9,monthly,paper bill,west,2,25.9,9,no
+443304,60,33,basic,14.59,yearly,card,south,1,32.4,24,no
+983377,38,51,basic,13.27,monthly,bank,south,1,31.0,24,no
+443294,63,47,standard,34.06,yearly,bank,north,2,7.2,7,no
+891906,24,67,standard,31.71,monthly,paper bill,west,0,22.2,11,no
+905701,41,55,basic,18.45,monthly,card,west,0,27.1,18,no
+999365,30,65,standard,40.97,monthly,paper bill,west,2,9.6,21,no
+748733,,49,standard,32.86,monthly,bank,north,2,2.6,0,no
+737950,21,67,premium,52.85,monthly,bank,west,3,4.0,61,yes
+623141,30,48,basic,14.97,monthly,card,north,1,13.8,12,no
+703340,27,40,basic,7.32,monthly,paper bill,south,0,8.1,21,no
+576804,56,1,standard,31.54,yearly,card,north,1,10.7,12,no
+373287,41,21,basic,20.84,yearly,paper bill,east,1,17.9,23,no
+837476,59,63,premium,71.27,yearly,bank,west,1,37.5,17,no
+737171,25,48,premium,61.59,yearly,bank,south,0,14.1,11,no
+460142,60,12,basic,9.42,yearly,card,south,2,10.2,12,no
+791180,51,4,standard,38.6,yearly,bank,west,3,21.7,14,no
+454215,46,13,basic,3.54,monthly,card,west,2,37.3,4,no
+964686,40,15,premium,56.26,yearly,paper bill,north,0,,1,no
+908027,74,37,basic,22.3,monthly,bank,south,0,,26,no
+956405,54,20,basic,18.43,monthly,card,south,2,30.4,6,no
+744337,68,43,basic,7.85,yearly,bank,south,1,5.3,12,no
+379402,32,53,standard,26.44,monthly,bank,east,0,9.3,3,no
+892983,51,55,basic,18.97,yearly,card,east,6,13.3,2,no
+112110,58,56,premium,59.48,yearly,bank,west,2,18.3,22,no
+125132,57,22,standard,31.77,monthly,bank,west,1,50.2,22,no
+192438,43,68,standard,36.77,yearly,card,east,1,31.3,11,no
+562396,33,69,standard,31.86,yearly,bank,west,2,47.8,23,no
+922242,37,6,basic,5.16,monthly,bank,west,3,36.8,11,no
+206805,72,46,premium,63.74,monthly,paper bill,south,2,12.4,1,no
+770711,32,31,standard,31.5,monthly,paper bill,east,4,4.7,107,yes
+203018,55,61,basic,9.73,monthly,card,east,2,28.1,3,no
+930640,57,49,basic,8.09,monthly,paper bill,west,1,2.7,21,no
+824068,69,35,basic,15.96,yearly,paper bill,north,1,13.0,0,no
+587223,41,26,basic,10.72,yearly,card,south,2,20.9,27,no
+553288,34,6,basic,17.83,monthly,paper bill,east,0,,36,yes
+592307,22,26,basic,13.39,monthly,card,north,4,3.9,122,yes
+349846,74,1,premium,65.1,monthly,card,east,1,22.4,103,yes
+507967,43,70,basic,12.8,monthly,card,west,1,46.5,17,no
+627319,24,47,standard,31.47,monthly,card,south,2,12.7,30,no
+905984,21,40,basic,4.92,yearly,card,east,1,3.6,4,no
+710698,48,31,standard,29.25,monthly,card,east,0,17.8,9,no
+946253,45,47,standard,38.3,yearly,paper bill,south,2,27.4,139,yes
+664250,24,32,basic,29.92,monthly,bank,south,2,,85,yes
+886386,69,66,premium,53.49,yearly,paper bill,east,2,16.0,21,no
+566839,29,24,basic,9.56,monthly,bank,west,0,33.1,28,no
+190376,39,32,basic,16.4,monthly,card,north,0,27.7,25,no
+858722,62,13,standard,37.1,monthly,card,north,0,11.1,5,no
+641008,43,52,basic,11.35,monthly,card,east,1,14.4,21,no
+126564,21,35,premium,60.11,monthly,paper bill,east,0,4.1,61,yes
+871381,56,21,basic,6.72,monthly,bank,north,1,43.2,13,no
+137524,40,19,basic,13.24,monthly,bank,west,1,8.3,48,yes
+378591,60,62,standard,39.2,monthly,paper bill,east,1,46.3,3,no
+305936,29,65,premium,67.85,yearly,bank,east,2,,24,no
+187829,53,15,premium,58.89,monthly,card,east,0,18.4,92,yes
+832295,67,13,basic,13.43,monthly,paper bill,west,1,10.3,3,no
+558738,31,42,standard,36.98,yearly,bank,west,3,31.2,24,no
+233755,22,70,basic,20.23,monthly,card,west,1,18.9,2,no
+118190,45,43,standard,37.15,yearly,paper bill,north,0,7.0,42,yes
+803480,37,62,basic,10.99,monthly,card,west,0,15.5,5,no
+752556,54,56,premium,61.5,monthly,paper bill,east,5,12.0,27,yes
+671474,67,28,standard,39.54,yearly,paper bill,west,1,7.7,140,yes
+619981,71,21,basic,11.18,monthly,paper bill,east,1,13.1,58,yes
+766660,57,56,basic,8.08,yearly,card,east,3,8.1,15,no
+420240,72,42,basic,17.26,monthly,bank,west,2,7.8,5,no
+499262,58,42,premium,61.55,monthly,,east,1,5.1,52,yes
+838652,72,4,standard,39.54,monthly,paper bill,west,2,13.2,124,yes
+286776,,34,standard,35.17,monthly,card,west,0,12.6,6,no
+734518,28,56,premium,56.53,monthly,paper bill,east,2,,81,yes
+129259,19,59,basic,12.56,monthly,paper bill,west,0,26.0,28,no
+511807,18,39,premium,54.62,monthly,bank,south,2,34.8,122,yes
+587645,56,60,basic,10.02,yearly,,west,2,24.6,28,no
+999944,38,58,basic,11.94,monthly,bank,north,1,3.0,8,no
+469777,61,15,basic,12.33,yearly,paper bill,north,1,14.5,11,no
+255548,68,52,standard,40.28,monthly,card,west,1,19.5,8,no
+342888,61,66,basic,8.64,monthly,paper bill,north,1,22.7,23,no
+542575,41,35,premium,59.5,yearly,card,east,0,39.8,9,no
+228123,59,3,standard,31.81,yearly,card,south,1,22.6,47,yes
+265501,58,71,standard,42.14,yearly,paper bill,south,1,17.9,5,no
+224110,22,1,basic,16.05,monthly,card,east,0,28.4,28,yes
+597058,20,7,standard,32.89,monthly,card,east,2,21.9,20,yes
+954550,22,35,standard,38.8,yearly,bank,south,7,26.7,15,no
+217777,49,24,basic,15.08,yearly,bank,east,0,38.7,14,no
+644589,62,22,standard,32.38,monthly,card,south,2,11.1,19,no
+606427,66,68,premium,67.39,monthly,bank,south,1,6.9,116,yes
+528154,53,31,premium,63.29,yearly,card,north,0,13.6,0,no
+862447,73,6,basic,23.36,yearly,card,east,2,58.0,9,no
+379079,33,35,basic,20.51,yearly,card,east,2,21.0,3,no
+265097,32,20,premium,63.61,monthly,card,south,1,19.5,79,yes
+104651,18,34,basic,15.42,yearly,,west,0,,16,no
+916521,25,61,premium,54.37,monthly,card,west,3,,99,yes
+261152,48,66,standard,38.29,monthly,card,east,2,14.5,12,no
+687840,62,52,basic,15.13,monthly,paper bill,west,3,10.2,10,no
+821663,23,67,premium,63.13,monthly,card,north,1,30.2,137,yes
+845069,66,17,standard,34.73,monthly,card,south,1,17.3,19,no
+621591,61,25,standard,31.34,yearly,paper bill,east,2,44.1,16,no
+637231,25,57,premium,54.77,yearly,bank,north,1,10.7,1,no
+656890,37,21,standard,38.25,monthly,paper bill,south,3,9.0,15,no
+312826,54,42,premium,66.2,monthly,card,south,1,22.6,98,yes
+843252,,48,basic,13.35,yearly,bank,south,1,13.3,13,no
+369820,65,23,basic,17.04,monthly,card,east,2,14.9,11,no
+953855,23,15,standard,41.66,monthly,paper bill,north,2,20.9,77,yes
+614230,21,1,basic,10.63,monthly,card,east,1,25.3,97,yes
+360767,46,29,standard,33.09,monthly,paper bill,east,2,3.9,42,yes
+275538,31,30,standard,29.22,monthly,card,north,4,,0,no
+113616,23,52,standard,40.64,yearly,bank,north,0,12.7,28,no
+561725,44,53,premium,61.09,monthly,bank,north,3,22.7,26,no
+826029,63,1,standard,32.49,monthly,bank,west,4,22.8,93,yes
+358564,49,35,premium,51.56,yearly,,east,0,8.2,27,no
+320456,50,56,standard,33.9,monthly,paper bill,north,3,18.7,143,yes
+610729,53,70,premium,64.75,monthly,card,south,4,20.7,143,yes
+555719,31,53,basic,13.32,yearly,card,west,2,8.0,18,no
+360840,56,21,basic,12.69,monthly,bank,west,4,33.2,10,no
+371880,73,28,standard,37.98,yearly,card,south,3,3.4,23,no
+448467,,27,basic,8.67,monthly,bank,east,0,12.2,137,yes
+879030,57,18,premium,60.06,monthly,bank,south,0,15.1,139,yes
+963619,42,1,basic,17.77,monthly,card,east,2,,106,yes
+646845,37,39,standard,30.93,yearly,card,south,5,23.9,4,no
+842723,26,20,basic,10.68,monthly,card,west,0,51.3,23,no
+551898,67,22,standard,36.03,yearly,bank,north,1,7.4,52,yes
+248397,43,27,premium,59.31,monthly,bank,north,4,16.2,22,yes
+201730,40,60,premium,58.63,yearly,paper bill,north,0,6.6,16,no
+310351,74,53,basic,15.83,monthly,card,south,1,24.2,28,no
+602796,72,43,standard,35.91,yearly,card,east,1,,21,no
+779098,23,53,standard,30.21,yearly,bank,south,4,20.6,2,no
+365945,35,23,basic,11.5,yearly,paper bill,west,2,18.5,14,no
+227422,35,28,standard,37.04,monthly,bank,south,1,43.2,2,no
+525259,75,59,premium,65.38,yearly,card,north,2,60.3,19,no
+375503,19,45,premium,66.53,yearly,card,north,1,7.3,8,no
+932892,21,44,basic,10.61,monthly,bank,south,2,9.1,22,no
+786194,66,15,standard,40.24,yearly,paper bill,north,0,17.3,142,yes
+116781,60,10,premium,63.58,monthly,card,west,0,21.8,23,no
+773818,42,17,basic,14.67,monthly,bank,south,2,19.0,13,no
+667256,34,30,premium,62.24,monthly,,east,2,20.4,23,no
+671652,18,20,standard,38.94,monthly,paper bill,north,5,20.2,87,yes
+867768,42,36,premium,68.69,monthly,card,west,2,42.1,23,yes
+433127,50,20,basic,9.59,monthly,card,south,1,14.6,24,no
+131669,54,69,premium,62.81,monthly,card,south,2,57.0,26,no
+696416,37,70,premium,59.13,yearly,card,south,1,41.3,18,no
+250978,20,24,basic,13.8,monthly,bank,west,3,18.8,5,no
+764401,33,54,standard,40.52,yearly,card,north,0,29.6,23,no
+225138,30,33,basic,18.89,monthly,paper bill,east,3,22.0,17,no
+377469,74,58,standard,29.8,monthly,card,west,3,7.9,29,no
+318678,24,71,standard,33.43,monthly,bank,east,3,6.9,5,no
+811838,,60,standard,35.96,monthly,card,south,2,14.2,12,no
+966570,60,31,premium,52.83,monthly,bank,south,0,24.5,104,yes
+941618,45,36,basic,19.12,monthly,card,south,2,13.8,21,no
+891572,30,60,basic,14.47,monthly,card,south,2,48.8,16,no
+816167,23,27,premium,60.64,yearly,card,west,4,37.3,144,yes
+112818,46,7,basic,16.5,monthly,card,south,0,6.8,18,no
+528601,63,28,basic,23.79,yearly,card,west,3,6.6,25,no
+204924,37,29,basic,15.02,monthly,paper bill,north,2,22.5,27,no
+504961,63,6,standard,33.07,monthly,paper bill,south,2,24.5,107,yes
+922383,31,14,basic,23.46,yearly,bank,north,0,13.8,23,no
+839986,35,29,premium,57.36,monthly,card,west,0,,1,no
+489803,72,64,standard,32.24,monthly,paper bill,south,0,17.1,23,no
+218896,51,30,premium,52.98,monthly,bank,south,2,14.3,139,yes
+884461,47,40,standard,40.2,yearly,paper bill,west,2,7.4,87,yes
+289031,50,22,premium,61.19,yearly,bank,east,4,5.1,111,yes
+213412,55,16,basic,17.18,monthly,card,south,1,8.6,13,no
+693312,50,13,basic,15.67,yearly,card,south,0,97.8,22,no
+481862,58,7,standard,34.18,monthly,card,east,1,3.5,23,no
+235596,31,6,standard,30.96,yearly,card,east,0,5.4,66,yes
+521676,65,31,standard,30.99,yearly,card,west,0,12.6,26,no
+992061,18,41,premium,61.99,yearly,paper bill,south,1,17.5,23,no
+461603,33,7,basic,15.46,monthly,card,north,2,15.1,7,no
+812430,36,65,basic,22.93,monthly,bank,west,1,29.6,24,no
+448135,22,35,standard,31.09,yearly,card,south,1,14.0,3,no
+123991,65,64,standard,32.44,monthly,,west,2,26.3,8,no
+971666,45,53,basic,9.81,yearly,bank,south,3,54.0,9,no
+446839,59,31,basic,21.67,yearly,card,east,1,43.9,2,no
+321596,27,23,basic,8.76,yearly,card,east,0,3.1,12,no
+556893,75,20,basic,18.67,monthly,bank,north,4,,28,no
+225785,,13,basic,21.97,yearly,card,west,1,7.8,30,no
+738764,,37,basic,14.17,monthly,card,west,1,10.8,4,no
+984607,71,27,basic,18.45,monthly,card,north,3,13.0,25,no
+635149,68,36,basic,4.34,monthly,card,east,0,18.9,24,no
+624629,54,12,basic,12.95,yearly,bank,east,0,3.9,25,no
+835912,74,50,basic,6.66,monthly,bank,south,1,20.2,28,no
+359008,42,61,basic,15.71,monthly,bank,north,1,7.8,30,no
+436318,38,41,basic,14.91,monthly,card,south,3,7.4,16,no
+222846,25,7,premium,56.06,yearly,bank,south,2,26.4,27,no
+931401,58,12,premium,64.54,monthly,,east,2,38.1,116,yes
+501917,62,54,basic,16.62,monthly,card,south,2,7.4,5,no
+122631,21,23,basic,12.28,yearly,card,north,3,4.5,29,no
+953788,48,25,basic,12.33,yearly,bank,south,1,35.4,7,no
+583694,53,70,standard,27.6,yearly,,east,0,6.9,16,no
+226949,28,53,basic,13.95,yearly,card,south,1,45.7,24,no
+436528,,32,standard,45.34,monthly,bank,west,2,19.3,8,no
+478128,74,56,standard,31.36,monthly,card,south,1,14.0,28,no
+614645,64,21,standard,36.95,monthly,bank,west,0,12.5,32,yes
+861596,73,10,premium,57.16,monthly,card,south,3,3.6,92,yes
+202826,48,34,basic,18.84,monthly,paper bill,north,0,18.7,19,no
+806502,71,55,basic,17.05,yearly,paper bill,south,0,22.6,30,no
+954793,73,21,basic,13.72,monthly,card,north,1,0.6,108,yes
+352657,,69,standard,26.06,monthly,paper bill,south,2,17.5,5,no
+374779,43,22,standard,32.33,monthly,bank,south,0,11.5,26,no
+322888,48,41,basic,20.8,yearly,bank,north,2,14.3,1,no
+224187,44,14,basic,13.67,monthly,bank,south,3,15.6,1,no
+830786,35,47,standard,37.98,yearly,bank,south,6,22.7,28,no
+483253,51,14,basic,12.5,monthly,paper bill,south,0,14.1,23,no
+586024,55,24,basic,5.65,yearly,,east,4,24.2,10,no
+888488,66,5,basic,16.98,monthly,card,south,2,6.9,117,yes
+300939,26,13,premium,61.46,monthly,card,north,2,17.9,61,yes
+722100,47,9,basic,12.02,monthly,paper bill,west,0,5.2,135,yes
+259320,53,54,standard,33.04,monthly,bank,west,0,7.6,28,no
+903503,53,53,basic,16.31,monthly,bank,north,0,10.3,8,no
+489634,21,60,basic,11.95,monthly,card,north,1,31.0,8,no
+319682,60,23,basic,16.59,monthly,paper bill,north,0,,23,no
+728664,18,15,basic,13.87,yearly,card,west,1,6.2,68,yes
+465073,55,15,standard,23.23,monthly,card,south,3,14.4,11,no
+586246,59,9,basic,14.17,yearly,card,south,1,15.2,29,no
+303385,35,7,basic,11.93,monthly,paper bill,south,1,7.9,43,yes
+970530,37,26,premium,55.74,monthly,bank,north,3,14.9,11,no
+998121,34,10,premium,61.87,monthly,bank,east,0,25.0,41,yes
+553634,58,46,basic,12.47,monthly,card,west,3,36.8,11,no
+571355,30,43,basic,17.55,yearly,card,east,2,11.6,9,no
+604578,63,27,standard,40.29,monthly,card,east,2,46.7,21,no
+272790,35,9,basic,15.59,monthly,card,east,2,1.3,23,no
+807666,66,70,basic,7.23,monthly,card,south,1,22.6,7,no
+756766,73,16,basic,11.27,monthly,bank,east,5,25.9,22,yes
+633242,,57,premium,64.4,monthly,card,south,3,31.4,28,no
+168629,19,66,basic,13.61,monthly,paper bill,east,1,,0,no
+965947,67,66,premium,55.9,yearly,paper bill,west,3,33.3,30,no
+278322,61,44,basic,14.44,yearly,,west,5,9.6,30,no
+380166,56,44,basic,17.38,monthly,card,east,0,41.9,0,no
+630397,70,60,basic,16.17,monthly,card,east,2,29.1,25,no
+265203,71,55,premium,63.08,monthly,card,south,0,15.9,47,yes
+271232,43,49,premium,55.82,monthly,bank,south,2,13.1,3,no
+210933,70,69,basic,13.54,monthly,card,north,3,,8,no
+380596,48,17,standard,33.65,yearly,paper bill,west,1,24.2,14,no
+118161,20,3,basic,14.79,monthly,card,east,2,,58,yes
+552352,47,41,standard,24.54,monthly,paper bill,east,0,47.5,21,no
+779309,33,42,basic,13.73,monthly,card,north,1,7.8,6,no
+467577,60,62,premium,53.27,yearly,bank,north,2,29.2,11,no
+654882,40,14,basic,21.77,monthly,,north,0,5.5,99,yes
+812508,60,7,premium,67.59,monthly,paper bill,south,1,13.4,20,yes
+319192,32,58,basic,23.21,monthly,card,west,2,17.3,18,no
+562041,66,68,standard,38.9,monthly,card,west,2,10.9,0,no
+625162,,17,basic,12.5,monthly,card,east,3,18.1,19,no
+355942,29,18,standard,39.64,yearly,card,west,1,,8,no
+530477,68,54,standard,33.91,monthly,bank,north,2,24.4,21,no
+348691,60,46,standard,37.93,yearly,card,west,2,20.8,17,no
+149488,19,24,basic,10.44,yearly,paper bill,south,1,5.0,11,no
+667313,43,45,basic,12.0,yearly,bank,south,1,13.0,30,no
+891116,28,47,premium,62.2,monthly,bank,south,4,14.5,90,yes
+872589,69,7,basic,23.67,yearly,card,north,1,3.0,25,no
+948030,62,49,basic,14.78,monthly,,east,1,4.8,1,no
+489367,62,45,basic,26.05,yearly,bank,south,0,41.5,3,no
+883705,30,66,standard,48.53,monthly,card,south,0,18.7,15,no
+766178,59,15,premium,53.57,yearly,card,west,1,9.9,24,no
+624233,32,63,basic,14.78,monthly,card,north,0,2.7,14,no
+322284,53,52,basic,10.21,monthly,card,west,1,29.2,6,no
+594906,74,32,basic,14.23,monthly,bank,west,1,9.6,14,no
+535956,,1,basic,12.27,monthly,card,west,2,30.1,142,yes
+872431,62,50,basic,14.58,monthly,card,north,0,35.9,17,no
+813016,27,72,basic,19.68,monthly,card,west,1,16.5,3,no
+409142,44,14,basic,19.56,yearly,paper bill,east,1,24.6,145,yes
+765950,51,11,premium,61.2,monthly,card,south,4,49.8,117,yes
+327997,25,8,basic,14.93,monthly,,south,0,45.4,8,no
+363326,54,16,standard,35.5,monthly,card,west,0,24.0,8,no
+548816,33,52,basic,15.55,monthly,card,east,5,17.6,34,yes
+709478,75,16,basic,17.76,monthly,card,east,4,9.3,85,yes
+161726,74,66,premium,59.95,yearly,paper bill,north,1,13.3,10,no
+731963,48,64,basic,17.41,yearly,paper bill,south,4,9.0,30,no
+674523,63,54,basic,8.45,yearly,card,west,1,2.0,30,no
+169263,73,2,premium,63.84,yearly,paper bill,north,3,32.8,20,no
+774834,22,38,basic,23.56,monthly,card,south,1,,26,no
+255555,29,15,basic,15.83,yearly,card,west,5,11.7,0,no
+389363,58,46,premium,52.94,yearly,paper bill,east,3,19.6,0,no
+223571,29,48,basic,21.6,monthly,card,east,2,20.7,9,no
+878225,39,53,premium,58.3,yearly,paper bill,east,1,20.0,1,no
+538821,69,49,basic,0.15,monthly,card,south,0,33.5,24,no
+979031,59,41,standard,33.85,monthly,card,south,0,30.7,9,no
+258889,44,59,basic,17.92,yearly,paper bill,west,0,28.7,0,no
+481805,35,27,basic,16.83,monthly,paper bill,east,3,54.5,22,no
+390762,,64,premium,66.06,monthly,card,south,5,23.8,101,yes
+747577,25,62,premium,63.0,yearly,card,north,0,91.1,30,no
+142330,67,6,basic,15.55,monthly,bank,east,1,12.0,8,no
+723641,19,27,standard,25.16,yearly,card,east,2,20.1,28,no
+931949,25,44,basic,9.42,monthly,paper bill,west,0,,15,no
+215611,35,66,basic,15.82,yearly,card,east,1,7.3,0,no
+357201,40,71,basic,18.28,yearly,paper bill,west,2,19.9,10,no
+539610,67,58,standard,29.85,yearly,bank,west,4,24.1,6,no
+741729,61,7,standard,31.91,yearly,bank,north,2,50.2,11,no
+868320,69,58,standard,37.26,yearly,bank,south,0,4.8,30,no
+436637,57,5,standard,25.49,yearly,card,west,4,20.4,74,yes
+779128,57,61,basic,5.31,yearly,card,north,0,8.8,14,no
+420609,30,53,basic,13.8,yearly,card,west,0,19.9,3,no
+512725,61,72,basic,16.18,monthly,paper bill,south,1,16.2,18,no
+397359,42,61,basic,12.57,yearly,card,west,2,10.7,7,no
+922829,29,72,premium,48.59,monthly,card,west,2,7.2,62,yes
+627198,66,48,basic,15.05,monthly,paper bill,east,1,12.0,28,no
+859005,38,37,standard,28.36,monthly,card,north,0,11.3,16,no
+507085,74,18,premium,63.17,yearly,paper bill,west,2,,14,no
+609433,70,28,premium,59.44,yearly,card,north,1,12.0,2,no
+676531,65,3,standard,36.25,yearly,bank,south,1,36.1,142,yes
+579915,,53,standard,38.11,yearly,bank,west,0,16.9,25,no
+689131,34,36,basic,12.33,monthly,bank,south,1,,24,no
+687243,43,70,standard,39.03,monthly,paper bill,east,0,7.8,12,no
+947152,29,70,basic,21.09,monthly,paper bill,south,1,32.2,111,yes
+542298,63,46,standard,36.9,yearly,paper bill,east,2,32.6,17,no
+502084,40,67,basic,21.52,monthly,bank,south,1,9.7,24,no
+954227,72,2,premium,56.84,yearly,card,south,0,39.8,50,yes
+418067,27,33,basic,19.47,monthly,,east,2,5.2,52,yes
+997488,75,3,standard,36.27,yearly,,north,2,5.2,34,yes
+585999,29,11,premium,55.06,yearly,bank,north,4,16.0,19,no
+430587,35,34,basic,14.55,yearly,paper bill,east,0,6.3,7,no
+904975,73,58,premium,57.32,yearly,bank,east,1,2.5,23,no
+901480,,57,standard,32.21,yearly,card,north,1,20.2,13,no
+631065,45,52,standard,35.37,monthly,card,east,1,25.8,30,no
+499415,40,64,basic,20.2,yearly,card,south,1,24.3,4,no
+245113,34,71,basic,13.37,yearly,card,east,2,24.6,17,no
+215917,44,28,basic,15.56,yearly,card,north,3,29.3,21,no
+518827,30,10,basic,7.68,yearly,card,north,2,20.8,21,no
+769929,44,38,standard,35.47,monthly,paper bill,west,2,2.8,144,yes
+776341,50,68,standard,40.65,monthly,card,west,0,3.4,110,yes
+140801,34,37,standard,38.95,monthly,paper bill,south,1,21.4,28,no
+440811,38,71,basic,17.29,monthly,card,east,3,12.6,21,no
+260157,19,7,basic,12.34,monthly,card,east,0,15.6,119,yes
+525436,69,35,standard,30.12,yearly,bank,north,2,15.7,0,no
+784075,62,1,premium,59.48,yearly,card,north,1,10.8,125,yes
+281008,75,51,basic,8.32,monthly,card,north,2,47.2,3,no
+570615,58,38,basic,8.83,monthly,card,east,2,7.6,18,no
+265582,75,19,basic,19.61,monthly,bank,west,3,96.5,16,no
+769042,66,37,premium,55.4,yearly,paper bill,south,0,16.1,17,no
+340326,28,47,basic,23.83,monthly,card,north,0,15.0,15,no
+291592,26,63,premium,52.87,yearly,card,north,0,7.0,105,yes
+129708,56,72,standard,37.07,yearly,bank,north,1,3.0,17,no
+647456,31,14,basic,9.14,monthly,bank,south,1,29.2,1,no
+310292,61,4,standard,35.81,monthly,card,south,2,37.1,0,no
+658669,52,62,basic,9.79,yearly,card,north,2,8.7,24,no
+556290,74,41,standard,35.15,yearly,card,south,1,5.2,24,yes
+994523,72,20,basic,14.17,yearly,bank,east,2,14.3,19,no
+991258,66,47,premium,57.71,monthly,paper bill,east,3,15.3,125,yes
+563888,45,39,standard,37.48,yearly,card,east,3,23.5,9,no
+680149,58,50,premium,67.42,monthly,paper bill,south,2,33.5,36,yes
+591879,29,51,standard,32.02,yearly,card,west,1,12.0,18,no
+311785,71,64,basic,19.32,yearly,card,north,1,4.8,27,no
+619309,52,11,premium,60.36,monthly,card,north,1,16.1,22,yes
+804671,53,62,basic,14.79,monthly,card,east,0,19.3,25,no
+995690,73,69,premium,70.8,monthly,card,south,1,39.3,5,no
+767914,44,33,premium,49.19,yearly,card,north,0,9.5,117,yes
+791772,68,69,premium,56.57,monthly,card,west,2,18.0,40,yes
+614217,61,46,standard,25.98,monthly,card,south,2,29.9,20,no
+410853,70,70,standard,33.39,monthly,paper bill,south,2,23.7,13,no
+735332,26,39,premium,58.81,monthly,card,south,2,,93,yes
+543787,41,1,basic,33.82,monthly,bank,north,5,9.8,114,yes
+520108,52,13,premium,61.66,monthly,card,west,1,18.0,108,yes
+713301,33,47,standard,43.83,monthly,card,west,2,9.1,29,no
+634948,39,68,premium,66.37,monthly,card,north,1,5.7,35,yes
+754991,68,49,basic,12.76,monthly,paper bill,north,2,0.7,26,no
+786369,68,49,standard,37.32,monthly,card,west,0,32.7,45,yes
+200461,63,64,basic,23.21,monthly,bank,east,4,33.9,3,no
+359951,31,22,basic,15.8,monthly,bank,east,1,5.8,17,no
+843998,,15,basic,15.98,monthly,card,east,3,24.6,10,no
+421526,23,64,standard,37.43,monthly,card,west,3,4.2,52,yes
+165850,40,9,basic,7.49,monthly,paper bill,west,3,36.2,22,no
+949257,23,23,premium,55.92,yearly,card,north,3,84.5,28,no
+465330,34,59,basic,16.61,yearly,card,east,3,25.3,15,no
+406254,63,19,basic,17.64,yearly,card,west,2,13.7,27,no
+697568,31,19,premium,55.39,monthly,bank,east,2,7.7,91,yes
+140596,46,64,basic,13.34,yearly,bank,south,2,5.5,13,no
+522307,68,5,basic,14.33,yearly,card,south,1,17.3,28,no
+869115,33,50,standard,34.19,yearly,card,south,2,,27,no
+774428,71,7,basic,18.37,yearly,paper bill,west,0,,0,no
+217423,51,9,premium,60.46,monthly,bank,east,0,49.8,74,yes
+518898,39,47,basic,15.76,monthly,card,north,2,22.9,29,no
+694466,54,40,premium,52.93,monthly,paper bill,south,3,29.5,59,yes
+708996,68,39,standard,29.72,monthly,card,west,0,6.3,3,no
+489340,36,19,premium,61.53,monthly,paper bill,west,2,20.8,43,yes
+831494,40,54,basic,7.03,monthly,paper bill,east,1,17.5,5,no
+441151,,11,premium,61.27,yearly,card,east,3,9.5,8,no
+952531,43,59,basic,11.65,yearly,paper bill,south,2,17.7,22,no
+424959,37,41,basic,10.9,yearly,paper bill,east,0,2.4,13,no
+997107,50,1,standard,38.14,monthly,card,south,1,31.2,104,yes
+929849,54,36,standard,31.57,yearly,bank,north,1,10.2,7,no
+210661,30,68,standard,30.67,yearly,card,north,0,26.3,4,no
+128685,,36,standard,31.58,monthly,card,south,2,,11,no
+987756,33,64,basic,15.21,monthly,card,west,1,19.0,29,no
+490699,22,3,basic,28.55,monthly,card,south,4,27.1,88,yes
+539558,33,68,standard,24.41,monthly,bank,north,0,69.6,14,no
+375130,57,18,standard,34.82,monthly,bank,south,0,9.7,48,yes
+820226,33,56,standard,33.72,monthly,paper bill,west,1,14.2,19,no
+141290,42,5,standard,39.64,yearly,card,north,1,8.0,32,yes
+955679,47,28,premium,58.07,yearly,card,west,2,32.3,4,no
+977537,18,52,basic,2.65,monthly,card,east,1,24.7,6,no
+756774,23,18,premium,66.48,yearly,card,north,2,28.4,26,no
+529391,20,69,basic,9.49,monthly,bank,west,0,61.6,26,no
+956043,63,66,standard,34.6,yearly,bank,south,4,57.5,26,no
+196366,35,26,premium,53.11,monthly,bank,east,1,40.5,14,no
+237665,28,31,basic,9.46,monthly,card,east,0,48.4,10,no
+710485,27,72,standard,32.43,monthly,card,west,0,6.3,7,no
+821196,43,36,basic,19.15,monthly,bank,west,0,9.6,15,no
+650229,24,67,basic,19.08,monthly,bank,south,4,21.8,135,yes
+865653,55,51,basic,11.92,yearly,paper bill,north,3,34.2,1,no
+955449,58,35,standard,37.38,monthly,card,east,0,6.7,61,yes
+183860,26,50,basic,13.04,yearly,card,west,1,67.6,26,no
+329904,,39,premium,60.44,monthly,card,east,4,,76,yes
+773516,41,50,basic,15.65,yearly,bank,west,2,19.7,5,no
+176185,66,28,basic,17.96,monthly,card,south,2,15.7,18,no
+691995,50,45,basic,11.82,yearly,bank,east,3,31.3,25,no
+693268,68,45,basic,14.22,monthly,bank,south,1,,115,yes
+621596,49,37,basic,15.96,monthly,card,west,1,19.0,4,no
+500301,36,39,basic,15.32,monthly,card,west,1,7.9,3,no
+682013,69,56,basic,10.91,monthly,bank,west,3,13.2,15,no
+842401,70,15,basic,23.42,monthly,bank,west,2,19.5,15,no
+320740,63,29,standard,32.58,yearly,paper bill,north,1,20.9,28,no
+335121,56,45,basic,18.63,monthly,bank,south,0,17.7,8,no
+664881,25,19,standard,35.88,yearly,card,west,1,5.3,4,no
+371116,62,58,basic,20.93,monthly,card,east,2,10.9,2,no
+136425,66,66,basic,4.01,yearly,paper bill,west,1,45.5,6,no
+292407,55,37,basic,25.05,monthly,bank,south,0,11.4,2,no
+821909,49,61,basic,13.8,monthly,card,east,2,17.5,13,no
+789814,56,4,premium,53.74,monthly,card,north,1,11.1,38,yes
+327113,57,52,standard,35.5,monthly,card,north,3,25.9,20,no
+162991,24,33,basic,26.07,monthly,bank,north,1,3.7,109,yes
+861172,27,13,basic,17.37,yearly,bank,west,0,11.5,1,no
+879330,34,63,premium,53.74,monthly,paper bill,south,1,22.8,27,no
+480050,,4,standard,32.56,monthly,bank,east,1,28.2,12,no
+463905,40,72,standard,41.49,monthly,card,east,2,18.4,15,no
+678403,,67,premium,52.88,yearly,paper bill,south,3,14.2,7,no
+501254,53,55,basic,13.96,monthly,card,east,0,31.5,17,no
+840576,64,68,standard,33.39,monthly,bank,south,2,42.2,7,no
+157698,30,51,basic,25.62,yearly,card,north,2,32.9,14,no
+779372,64,20,standard,33.4,monthly,card,west,1,10.7,7,no
+256217,30,63,basic,21.38,monthly,bank,east,2,22.7,29,no
+520214,30,46,standard,31.48,monthly,card,north,2,4.0,72,yes
+263247,71,47,basic,10.86,yearly,paper bill,north,1,21.5,27,no
+261208,66,2,basic,19.84,monthly,bank,west,2,15.5,21,no
+155513,24,29,standard,37.94,yearly,paper bill,east,0,14.5,21,no
+672126,50,29,premium,51.26,monthly,bank,south,0,35.0,6,no
+541140,73,23,basic,18.03,monthly,bank,west,2,14.3,5,no
+186702,56,51,basic,18.04,yearly,bank,east,1,23.2,6,no
+518647,50,72,basic,11.8,yearly,card,east,1,,27,no
+804350,67,26,standard,35.94,monthly,card,west,0,,24,no
+665558,52,20,premium,61.18,yearly,paper bill,east,2,18.6,24,no
+630727,,59,basic,12.43,monthly,bank,north,2,30.9,29,no
+273141,71,28,basic,11.94,yearly,bank,south,1,47.0,17,no
+154442,71,66,basic,11.51,monthly,card,south,1,14.0,16,no
+592472,71,56,premium,58.49,yearly,card,west,3,35.9,17,no
+735184,69,10,basic,8.24,monthly,bank,north,3,,29,no
+782692,33,26,basic,14.63,monthly,card,west,4,19.1,25,no
+419239,64,50,standard,27.42,yearly,bank,south,2,44.0,19,no
+716754,36,2,premium,60.21,monthly,card,east,3,,146,yes
+295634,40,28,standard,34.42,monthly,card,north,2,59.4,8,no
+560804,51,10,basic,9.7,yearly,bank,north,0,23.4,3,no
+220147,48,13,basic,19.07,monthly,paper bill,west,2,31.1,29,no
+642064,69,62,standard,44.45,yearly,card,east,0,16.6,18,no
+501049,28,26,premium,66.42,yearly,paper bill,west,0,27.5,130,yes
+928504,52,58,standard,28.05,yearly,bank,west,4,29.3,0,no
+695434,62,35,basic,21.16,yearly,card,east,0,45.6,26,no
+108498,43,63,standard,35.92,monthly,card,east,3,18.2,15,no
+122884,69,65,standard,34.57,monthly,paper bill,north,1,5.2,103,yes
+632659,61,54,standard,31.88,monthly,bank,west,5,23.8,39,yes
+366632,27,56,standard,34.8,monthly,bank,north,3,13.3,11,no
+182171,26,10,premium,66.73,monthly,card,west,1,4.5,97,yes
+776806,61,1,premium,62.53,monthly,card,east,0,50.6,0,no
+606480,39,64,premium,57.78,monthly,card,east,2,23.2,15,no
+940848,58,5,standard,31.51,yearly,bank,west,4,30.6,147,yes
+599811,62,3,basic,12.77,yearly,card,west,1,,26,no
+645521,20,72,basic,17.74,yearly,paper bill,west,0,21.4,15,no
+484629,58,12,basic,24.09,yearly,bank,east,2,9.7,18,no
+332640,71,41,standard,29.58,yearly,card,west,1,34.7,10,no
+494416,65,3,standard,34.82,yearly,card,east,3,3.6,109,yes
+440703,45,44,premium,57.92,monthly,paper bill,south,2,60.5,18,no
+574913,45,19,premium,56.09,monthly,bank,east,0,38.1,31,yes
+462486,33,26,basic,16.8,monthly,paper bill,east,0,4.7,29,no
+282180,46,3,basic,17.56,monthly,card,north,3,4.8,7,no
+971706,19,60,basic,7.8,yearly,paper bill,east,3,6.4,23,no
+235426,29,71,standard,29.69,monthly,bank,south,0,14.2,24,no
+181120,63,41,premium,65.75,yearly,card,east,1,26.8,18,no
+278020,36,15,standard,36.4,monthly,bank,north,1,,23,no
+110591,37,43,basic,17.42,monthly,card,east,2,16.2,25,no
+718523,58,13,basic,12.34,yearly,paper bill,east,2,18.7,26,no
+734195,47,18,premium,57.94,yearly,card,south,4,22.5,143,yes
+284863,43,56,premium,62.1,yearly,card,west,1,11.4,35,yes
+644770,29,56,standard,32.36,monthly,bank,south,1,16.3,12,no
+364227,37,11,basic,9.33,yearly,card,north,2,,25,no
+122220,,16,basic,14.83,monthly,paper bill,south,1,34.0,119,yes
+216520,53,67,standard,39.31,monthly,paper bill,west,1,5.9,0,no
+315160,41,10,premium,54.72,monthly,bank,north,2,6.9,34,yes
+149867,57,32,basic,20.07,yearly,card,west,0,18.1,24,no
+790359,64,44,basic,18.31,yearly,card,west,1,15.6,20,no
+817897,23,3,basic,10.55,yearly,card,north,1,13.6,17,no
+887005,56,60,basic,14.87,yearly,card,south,2,21.2,9,no
+467695,59,52,basic,14.62,monthly,card,east,1,30.0,13,no
+165888,,22,premium,62.97,monthly,card,north,1,47.6,40,yes
+343901,34,72,standard,38.13,monthly,bank,east,0,10.9,2,no
+850576,32,22,standard,28.38,yearly,bank,east,1,19.1,28,no
+762034,43,56,basic,8.15,monthly,card,east,1,50.1,26,no
+232189,21,11,basic,19.93,monthly,card,west,2,22.6,11,no
+163150,35,56,standard,35.39,monthly,card,north,0,18.6,18,no
+463042,69,44,standard,36.9,yearly,card,east,1,24.6,25,no
+474770,66,59,basic,16.48,yearly,,east,4,9.9,21,no
+825107,,56,standard,42.41,yearly,bank,south,2,16.1,29,no
+612150,19,47,premium,53.85,yearly,paper bill,south,1,32.1,2,no
+673503,55,10,basic,20.22,yearly,bank,west,2,,18,no
+462616,21,33,premium,55.78,yearly,card,west,2,51.8,28,no
+518723,71,39,basic,18.43,yearly,bank,east,2,9.2,12,no
+495458,48,68,basic,21.47,monthly,card,east,3,54.3,14,no
+835261,58,39,premium,52.99,yearly,card,east,2,9.3,11,no
+925265,31,66,premium,61.82,yearly,card,north,0,12.2,13,no
+928907,53,8,basic,13.46,monthly,bank,south,4,1.1,116,yes
+272863,66,25,standard,33.39,monthly,bank,south,1,10.1,85,yes
+557500,42,39,standard,35.04,yearly,card,west,0,11.1,11,no
+961414,63,61,basic,9.63,yearly,paper bill,north,2,41.3,22,no
+759723,38,20,standard,30.06,monthly,card,east,0,8.3,10,no
+797701,31,32,standard,38.08,yearly,bank,west,2,7.3,21,no
+352723,46,15,basic,19.01,monthly,bank,east,0,16.9,31,yes
+282065,57,63,standard,32.02,monthly,card,west,2,32.6,13,no
+980408,30,71,standard,27.63,monthly,card,south,4,5.1,12,no
+648406,48,61,standard,46.28,monthly,bank,south,2,20.6,24,no
+245998,42,7,standard,40.27,monthly,bank,west,2,60.9,119,yes
+517986,67,51,standard,36.61,monthly,bank,west,0,12.7,18,no
+378484,,25,basic,9.74,monthly,bank,west,0,9.4,24,no
+770775,18,39,basic,11.95,monthly,card,east,0,5.1,29,no
+315104,19,45,basic,16.03,yearly,card,north,2,18.2,15,no
+858504,47,43,standard,30.08,monthly,paper bill,west,1,17.1,50,yes
+817168,40,30,basic,22.75,yearly,card,north,1,14.1,23,no
+284802,22,40,premium,60.51,yearly,card,south,6,20.9,4,no
+746237,34,2,premium,61.77,yearly,paper bill,north,1,18.3,48,yes
+326288,37,43,basic,9.75,yearly,card,east,2,19.1,23,no
+496802,54,63,basic,10.35,yearly,paper bill,west,0,18.5,27,no
+173016,30,65,basic,10.94,monthly,bank,east,2,27.2,5,no
+445411,65,18,standard,36.19,yearly,card,east,3,5.4,135,yes
+327370,57,8,premium,58.52,monthly,card,west,1,9.4,67,yes
+755547,53,30,standard,33.4,monthly,bank,south,1,22.6,9,no
+704790,59,23,basic,16.39,yearly,paper bill,east,3,6.1,27,no
+568152,56,66,standard,35.94,monthly,card,west,1,,21,no
+544578,23,52,basic,22.15,monthly,card,south,2,16.6,7,no
+453844,53,70,standard,33.86,monthly,card,west,5,14.1,24,no
+957640,29,37,basic,9.84,yearly,paper bill,south,1,5.9,13,no
+987594,32,66,standard,34.77,monthly,card,south,1,8.5,20,no
+714395,63,51,standard,42.04,monthly,card,west,1,23.5,4,no
+370732,39,30,standard,32.1,yearly,paper bill,south,0,30.8,17,no
+821822,63,3,standard,35.07,monthly,bank,east,2,8.9,96,yes
+566679,66,54,standard,33.07,yearly,bank,east,1,11.5,7,no
+676315,32,6,standard,36.83,yearly,bank,west,0,13.1,139,yes
+758831,72,62,basic,16.1,yearly,bank,east,3,3.7,4,no
+785736,,21,standard,30.84,monthly,card,east,2,6.3,56,yes
+219118,28,15,standard,33.71,monthly,bank,west,0,21.4,139,yes
+816321,,46,standard,39.47,monthly,paper bill,west,1,12.4,25,no
+291260,18,70,basic,20.22,yearly,card,west,1,5.8,6,no
+413834,27,51,basic,19.37,monthly,card,north,2,15.4,10,no
+873321,73,8,premium,64.08,monthly,card,south,5,6.0,57,yes
+665081,26,22,premium,58.19,yearly,paper bill,west,1,15.9,9,no
+921268,67,48,premium,58.04,yearly,card,west,1,30.8,22,no
+324430,56,14,standard,39.4,yearly,card,east,1,42.0,0,no
+728895,53,18,premium,54.07,monthly,bank,north,0,,89,yes
+375321,69,36,premium,59.55,yearly,paper bill,west,2,25.1,0,no
+895061,65,16,standard,25.7,monthly,card,north,0,2.8,30,yes
+602944,48,39,premium,57.97,yearly,card,north,0,22.4,23,no
+496204,52,10,premium,56.36,yearly,paper bill,south,0,18.9,16,no
+404354,75,22,basic,8.91,yearly,card,east,1,11.9,5,no
+968694,,68,basic,17.68,yearly,card,north,2,27.4,28,no
+902255,37,55,basic,11.22,monthly,paper bill,east,1,4.9,54,yes
+703601,32,10,standard,33.03,monthly,card,south,3,36.2,17,no
+986654,20,23,standard,33.57,yearly,card,south,2,9.1,8,no
+878036,43,66,standard,31.22,monthly,paper bill,north,0,24.1,6,no
+875177,54,71,premium,66.82,monthly,paper bill,south,0,16.0,117,yes
+895789,56,12,premium,57.41,monthly,bank,west,1,,68,yes
+507597,75,67,basic,15.8,monthly,card,west,3,30.7,17,no
+280159,30,24,basic,8.42,monthly,bank,east,3,10.1,9,no
+926006,46,11,premium,57.51,monthly,card,north,1,13.6,141,yes
+249245,59,16,standard,33.25,monthly,card,south,0,9.7,28,no
+926261,23,38,basic,13.33,yearly,card,north,2,46.1,23,no
+320094,33,72,standard,31.97,yearly,card,east,3,7.0,23,no
+552166,60,70,basic,15.54,yearly,card,west,1,11.6,16,no
+508394,59,7,standard,42.49,yearly,card,south,2,8.7,5,no
+569216,29,27,premium,59.19,yearly,card,east,1,4.5,25,no
+668772,64,63,basic,14.15,monthly,paper bill,west,3,36.5,2,no
+796570,68,69,premium,57.92,yearly,card,north,0,16.3,22,no
+705811,42,22,standard,47.29,monthly,bank,south,2,23.0,149,yes
+709541,37,18,premium,67.76,monthly,card,north,0,11.2,19,no
+538650,75,69,premium,62.57,monthly,card,north,3,20.5,29,no
+645726,33,28,basic,18.3,monthly,card,east,3,17.8,138,yes
+731729,54,55,standard,31.35,monthly,,west,1,33.1,30,no
+350622,39,25,premium,59.09,yearly,card,south,1,10.0,20,no
+296706,61,19,basic,15.87,monthly,bank,west,1,33.7,17,no
+223111,,65,standard,35.43,yearly,paper bill,west,1,32.9,6,no
+555198,19,37,basic,10.64,monthly,paper bill,east,1,59.8,4,no
+855318,21,38,basic,11.01,yearly,bank,north,1,10.7,2,no
+156716,24,12,basic,17.37,yearly,card,north,1,2.0,15,no
+773324,75,19,basic,16.38,yearly,paper bill,east,2,36.4,5,no
+190836,59,30,premium,49.5,monthly,bank,north,2,13.6,26,no
+367875,36,37,basic,15.3,monthly,bank,east,2,24.6,29,no
+898668,72,2,basic,21.08,monthly,paper bill,west,2,13.2,63,yes
+736086,35,23,standard,31.68,monthly,card,north,3,75.4,16,no
+752420,54,50,standard,36.02,monthly,bank,west,1,3.3,2,no
+398997,,42,premium,52.71,yearly,bank,north,0,53.8,14,no
+831249,70,43,standard,38.93,yearly,bank,north,2,11.0,16,no
+588962,45,64,premium,54.38,monthly,card,east,2,4.2,15,no
+920523,21,20,basic,8.71,monthly,paper bill,south,2,,30,yes
+873393,41,4,standard,33.29,monthly,card,south,1,10.5,28,yes
+708499,69,1,basic,26.47,monthly,card,south,1,48.1,2,no
+386171,40,65,premium,56.85,monthly,paper bill,south,0,13.3,103,yes
+858924,68,68,standard,28.66,monthly,,south,1,47.8,8,no
+354297,19,39,basic,17.11,yearly,card,south,0,11.7,14,no
+676241,54,9,premium,60.97,monthly,card,north,0,44.7,25,no
+983703,26,5,standard,42.98,monthly,paper bill,west,0,16.8,53,yes
+179074,42,24,standard,28.63,monthly,bank,south,2,7.7,148,yes
+952139,49,8,basic,7.03,monthly,card,west,2,8.7,5,no
+435446,58,2,premium,58.3,monthly,card,west,1,,142,yes
+933249,60,20,standard,36.7,yearly,bank,west,0,11.0,27,no
+784034,32,28,premium,61.6,monthly,bank,south,3,4.0,77,yes
+379335,58,60,basic,20.17,monthly,card,north,1,14.9,17,no
+243602,56,29,standard,27.52,yearly,card,north,1,24.9,16,no
+508918,18,52,basic,10.8,yearly,bank,north,2,4.8,18,no
+648231,58,39,standard,34.2,monthly,card,north,4,22.7,103,yes
+744311,72,61,standard,38.96,monthly,card,west,0,17.1,25,no
+945091,49,24,premium,62.18,yearly,card,east,1,11.3,28,yes
+981962,29,71,premium,57.78,yearly,card,east,1,26.0,19,no
+776005,33,18,basic,9.84,monthly,card,west,1,10.2,4,no
+690144,62,9,premium,64.18,monthly,card,south,3,16.8,30,yes
+229489,18,57,basic,19.5,yearly,card,south,1,13.2,20,no
+878812,27,40,basic,28.15,monthly,bank,south,3,16.7,7,no
+833164,29,21,basic,13.98,monthly,card,west,0,3.4,66,yes
+754219,31,12,basic,22.81,monthly,card,east,2,14.9,30,no
+616763,66,24,standard,28.92,monthly,paper bill,north,0,31.9,10,no
+672233,25,46,standard,32.19,monthly,card,east,1,16.6,6,no
+875898,30,36,basic,11.53,yearly,paper bill,north,1,21.3,29,no
+979466,69,9,standard,32.58,yearly,card,west,3,33.9,7,no
+704466,22,20,premium,55.56,monthly,bank,east,2,1.5,144,yes
+780808,35,38,standard,32.19,monthly,card,west,1,40.7,26,no
+218481,32,53,standard,34.58,yearly,paper bill,north,3,18.9,24,no
+443103,64,42,premium,57.65,monthly,paper bill,south,0,14.4,140,yes
+130914,48,7,basic,18.09,yearly,bank,south,0,7.9,22,no
+769057,26,10,premium,59.44,yearly,card,north,1,7.1,113,yes
+793933,52,24,basic,14.84,yearly,bank,south,1,12.6,25,no
+629604,70,51,basic,22.07,yearly,paper bill,south,0,13.1,16,no
+794654,68,31,premium,61.4,monthly,bank,north,3,14.8,27,no
+292813,71,9,basic,15.61,yearly,bank,west,1,11.0,2,no
+977530,67,19,basic,14.76,monthly,card,west,1,21.6,73,yes
+719171,68,43,standard,35.16,monthly,bank,west,1,,5,no
+607851,74,61,basic,17.66,monthly,card,east,3,,7,no
+788976,53,17,basic,10.92,monthly,bank,east,3,16.3,19,no
+127210,69,26,basic,20.46,monthly,card,west,1,40.1,8,no
+381290,36,17,basic,22.55,monthly,card,south,1,7.4,96,yes
+308573,44,31,standard,40.5,yearly,,east,4,16.8,5,no
+437518,37,34,standard,32.44,yearly,paper bill,east,1,,27,no
+518483,,34,basic,7.05,yearly,card,south,1,22.1,33,yes
+759898,21,12,standard,32.71,monthly,card,north,0,29.5,121,yes
+470252,73,60,basic,15.61,monthly,card,east,0,11.3,79,yes
+267296,57,41,basic,18.91,monthly,card,west,1,50.2,22,no
+911428,31,16,premium,58.96,monthly,card,east,0,15.1,75,yes
+138825,37,30,basic,13.37,yearly,card,west,6,4.0,5,no
+566155,54,60,basic,22.3,monthly,card,east,1,8.3,8,no
+146015,25,53,basic,11.57,monthly,card,east,0,30.4,12,no
+943003,33,69,basic,20.07,yearly,,west,2,,11,no
+740443,23,41,basic,19.29,yearly,card,south,3,14.6,30,no
+502957,65,20,basic,8.34,yearly,bank,south,1,7.8,6,no
+260459,40,11,basic,16.22,monthly,paper bill,south,2,21.0,9,no
+437150,29,13,basic,12.12,monthly,card,west,1,16.9,29,no
+509948,29,39,standard,30.21,yearly,,south,3,16.3,13,no
+581744,42,57,basic,5.79,yearly,bank,south,3,26.5,28,no
+640376,58,49,basic,7.18,yearly,card,east,2,12.1,19,no
+291012,30,23,basic,16.88,monthly,card,south,3,9.4,11,no
+873307,29,21,basic,12.95,monthly,bank,east,2,35.2,22,no
+938144,67,17,basic,16.19,monthly,card,east,3,5.1,72,yes
+727192,18,21,standard,29.65,monthly,card,east,1,21.4,16,no
+556029,53,6,premium,58.28,monthly,card,west,1,3.6,50,yes
+825453,18,13,premium,58.52,yearly,paper bill,north,1,15.4,139,yes
+353102,54,45,standard,27.29,yearly,card,east,1,10.0,21,no
+518694,33,17,standard,26.71,monthly,paper bill,west,1,18.3,32,yes
+336435,,68,standard,37.01,monthly,bank,north,2,20.8,7,no
+333181,47,10,standard,35.58,monthly,paper bill,north,1,13.2,72,yes
+153214,28,64,premium,55.28,yearly,bank,south,1,37.9,28,no
+351900,60,61,basic,14.36,monthly,bank,west,1,13.2,23,no
+212989,67,43,standard,38.1,yearly,paper bill,east,1,16.9,3,no
+230646,42,20,standard,43.82,monthly,card,south,0,,3,no
+621716,62,32,standard,30.51,yearly,card,west,2,4.4,11,no
+130503,62,46,standard,37.88,monthly,bank,south,3,11.8,9,no
+786340,60,71,basic,25.23,monthly,card,east,2,7.0,23,no
+322684,62,21,premium,60.18,monthly,bank,west,3,36.3,26,yes
+882404,75,48,basic,22.04,monthly,card,east,0,2.9,5,no
+728090,31,61,basic,2.19,yearly,paper bill,east,2,18.5,3,no
+190322,50,69,standard,41.95,monthly,bank,north,0,24.6,20,no
+544920,73,26,premium,59.8,monthly,bank,north,1,71.5,29,no
+339939,28,50,basic,5.66,yearly,card,north,2,8.9,21,no
+757400,38,38,standard,38.67,yearly,card,south,0,27.3,20,no
+690525,53,51,basic,20.0,monthly,card,west,2,,26,no
+144460,22,25,basic,20.78,yearly,paper bill,north,1,20.1,119,yes
+662965,34,51,basic,20.73,yearly,card,north,0,17.5,30,no
+519456,35,64,standard,34.71,monthly,bank,south,1,27.8,29,no
+643032,47,10,basic,11.19,monthly,bank,east,0,18.9,4,no
+508910,49,64,premium,57.59,yearly,bank,west,2,13.5,4,no
+740733,44,19,basic,14.68,monthly,bank,east,2,20.7,5,no
+974972,65,3,basic,16.84,monthly,card,north,0,21.5,10,no
+953308,50,5,basic,12.5,monthly,card,east,1,38.2,43,yes
+914850,61,37,basic,15.09,yearly,card,east,0,12.7,19,no
+509441,,68,premium,64.15,yearly,bank,west,4,37.8,16,no
+810396,50,13,premium,61.45,monthly,bank,south,1,40.0,127,yes
+443445,64,72,premium,71.1,monthly,card,east,1,33.2,25,no
+778269,45,6,basic,25.43,yearly,paper bill,south,0,13.9,7,no
+580525,42,44,premium,54.23,yearly,card,south,1,17.8,27,no
+459936,20,44,basic,12.07,monthly,,west,3,26.5,23,no
+155576,65,12,basic,8.43,monthly,bank,east,1,30.0,29,no
+833552,23,63,standard,29.14,monthly,bank,west,2,2.5,80,yes
+237942,67,9,basic,17.53,monthly,bank,east,0,,8,no
+454186,27,11,basic,9.99,monthly,bank,east,2,25.1,6,no
+514835,62,33,premium,54.72,yearly,card,north,3,38.3,15,no
+268156,74,27,basic,13.53,monthly,card,south,1,8.2,1,no
+811283,49,29,standard,38.78,monthly,card,west,1,19.8,30,no
+883965,62,27,basic,13.11,yearly,card,north,1,64.4,11,no
+183354,70,15,basic,13.1,yearly,bank,east,4,50.0,16,no
+787665,66,44,standard,39.36,monthly,paper bill,north,2,12.9,26,no
+992042,46,7,basic,17.17,monthly,paper bill,west,0,8.8,71,yes
+633842,71,42,basic,17.09,monthly,card,west,1,36.8,3,no
+787362,24,47,basic,19.51,yearly,card,west,0,7.7,25,no
+992305,23,31,basic,9.88,yearly,paper bill,north,5,8.5,18,no
+343812,33,58,basic,15.91,monthly,paper bill,north,2,18.3,6,no
+216501,75,46,basic,11.74,yearly,card,east,1,9.9,15,no
+167793,56,5,premium,64.9,monthly,card,north,1,12.1,96,yes
+408729,28,29,premium,63.86,yearly,bank,west,0,44.8,28,no
+511955,39,23,standard,29.72,yearly,card,west,1,44.1,86,yes
+885701,18,23,basic,21.42,monthly,card,north,1,19.7,36,yes
+321623,42,22,standard,29.11,monthly,card,north,1,9.9,15,no
+535196,52,57,standard,40.6,monthly,bank,north,1,18.4,21,no
+440863,41,40,standard,35.86,monthly,bank,west,2,25.4,30,no
+690803,47,16,basic,10.57,yearly,bank,north,3,29.1,21,no
+463759,29,44,basic,9.36,monthly,bank,west,1,23.7,10,no
+701913,22,30,basic,13.36,monthly,bank,west,2,34.2,101,yes
+225730,23,30,basic,14.74,monthly,,west,2,14.1,27,no
+352250,57,9,premium,56.36,yearly,bank,north,1,16.2,16,no
+637365,20,63,standard,37.62,yearly,bank,east,2,3.9,20,no
+923496,28,64,standard,27.97,monthly,bank,north,1,31.3,17,no
+938423,57,29,premium,59.82,monthly,paper bill,south,2,5.1,129,yes
+442459,64,23,standard,34.86,yearly,card,west,0,11.6,25,no
+597503,36,22,basic,5.65,yearly,card,west,4,18.1,4,no
+343736,46,36,basic,16.37,yearly,bank,south,0,51.7,26,no
+992073,44,56,premium,53.64,yearly,card,east,3,25.7,15,no
+955322,62,64,basic,2.57,monthly,paper bill,east,2,6.6,19,no
+376343,,61,basic,11.83,yearly,,north,2,7.9,21,no
+547593,66,47,standard,33.73,monthly,bank,south,1,15.7,23,no
+399610,54,64,premium,64.3,monthly,bank,east,2,65.0,83,yes
+242416,61,5,premium,57.46,yearly,card,south,2,12.1,83,yes
+618396,65,13,standard,42.1,monthly,card,south,1,8.4,62,yes
+169677,67,23,standard,41.93,yearly,card,east,3,35.9,10,no
+396096,62,15,basic,20.23,monthly,card,north,0,10.9,13,no
+282279,59,52,basic,21.37,monthly,card,east,1,12.0,25,no
+206114,73,34,standard,36.58,monthly,card,south,1,20.3,28,no
+162469,39,16,basic,12.11,yearly,card,east,3,18.5,30,no
+933139,21,70,standard,38.04,monthly,bank,west,2,7.2,98,yes
+826976,46,19,basic,19.62,yearly,bank,south,2,21.3,57,yes
+657027,40,45,basic,16.03,monthly,card,east,2,15.0,17,no
+396375,20,43,premium,58.64,yearly,bank,east,1,13.2,22,no
+641600,73,45,basic,7.13,monthly,card,south,0,20.1,24,no
+566264,,62,standard,38.18,monthly,bank,east,1,2.9,25,no
+499690,,24,basic,16.58,monthly,paper bill,west,3,21.1,9,no
+787039,60,33,premium,53.44,monthly,paper bill,west,1,10.9,63,yes
+892064,72,72,basic,15.34,monthly,card,east,1,22.5,27,no
+257012,45,37,standard,38.41,monthly,card,north,1,9.3,30,no
+366955,28,14,premium,59.31,monthly,bank,south,1,37.2,20,no
+334372,24,4,basic,18.71,monthly,bank,south,0,16.3,120,yes
+523130,21,41,basic,18.57,yearly,card,north,1,34.5,7,no
+139462,21,12,basic,7.57,yearly,paper bill,north,0,52.1,28,no
+478960,69,49,basic,13.36,monthly,paper bill,east,1,15.3,21,no
+805880,58,36,standard,37.24,yearly,bank,west,0,41.4,11,no
+401835,41,59,standard,39.37,monthly,card,north,3,10.9,19,no
+387798,73,5,premium,66.8,yearly,paper bill,west,2,30.4,130,yes
+980663,47,59,standard,25.39,yearly,card,east,2,19.5,2,no
+284547,39,62,standard,34.52,monthly,card,west,1,53.1,20,no
+705380,72,28,basic,18.38,monthly,card,north,1,6.1,7,no
+867915,59,43,basic,20.89,yearly,paper bill,west,0,15.7,26,no
+977972,30,20,premium,68.17,monthly,bank,east,3,26.2,24,yes
+823627,58,41,premium,55.24,yearly,card,south,1,29.9,7,no
+711887,74,71,basic,13.01,yearly,card,north,0,19.6,5,no
+784244,40,3,standard,29.65,yearly,paper bill,east,2,12.4,92,yes
+658248,40,40,standard,38.89,yearly,card,south,2,20.4,23,no
+927413,49,46,basic,8.31,monthly,bank,west,1,15.7,29,no
+275976,32,21,basic,20.69,yearly,bank,east,1,12.9,13,no
+548221,72,13,standard,39.47,monthly,bank,east,1,32.5,15,no
+717174,31,10,premium,62.25,monthly,bank,west,2,37.8,25,yes
+369552,64,8,premium,49.13,monthly,card,west,0,8.9,5,no
+271447,48,58,basic,11.5,monthly,bank,east,3,5.2,19,no
+643414,56,40,basic,18.55,monthly,paper bill,west,0,35.6,82,yes
+898978,45,62,basic,7.85,yearly,bank,south,3,21.9,3,no
+392971,,32,basic,13.66,yearly,bank,south,3,25.5,29,no
+438763,69,42,premium,59.33,monthly,bank,south,0,22.0,6,no
+948920,50,68,basic,19.24,monthly,card,east,1,29.5,21,no
+778085,20,28,premium,61.24,yearly,card,east,3,27.8,23,no
+209354,60,37,basic,16.2,monthly,bank,east,2,13.3,27,no
+942210,20,48,premium,57.67,monthly,bank,west,4,24.7,26,yes
+389758,50,47,standard,34.87,yearly,card,east,2,2.4,108,yes
+820520,26,71,premium,59.18,monthly,paper bill,north,3,3.4,2,no
+103854,65,60,standard,38.44,monthly,card,south,1,,21,no
+973138,53,42,standard,33.96,monthly,card,west,1,12.8,37,yes
+853351,55,41,basic,19.95,yearly,card,east,1,9.8,2,no
+409077,63,57,basic,6.46,monthly,paper bill,north,1,8.2,45,yes
+252908,32,55,basic,20.77,yearly,bank,west,1,18.2,11,no
+469110,45,64,premium,59.0,monthly,card,west,6,7.4,97,yes
+287891,,72,premium,65.42,yearly,card,east,2,18.4,12,no
+844419,53,55,standard,35.26,monthly,paper bill,north,1,7.0,141,yes
+870736,41,12,standard,39.07,monthly,card,south,2,,1,no
+393948,55,36,basic,22.22,monthly,bank,south,1,44.6,21,no
+956824,53,4,premium,57.11,monthly,bank,east,1,11.3,140,yes
+205743,19,13,standard,35.24,monthly,paper bill,south,2,2.2,139,yes
+381857,29,14,standard,34.0,yearly,bank,south,2,,16,no
+359973,32,51,premium,60.87,monthly,card,east,2,4.1,55,yes
+186472,40,27,basic,6.84,yearly,bank,north,2,,8,no
+567789,75,60,standard,34.0,yearly,paper bill,south,2,40.8,11,no
+169527,45,46,standard,33.61,monthly,card,south,1,11.2,85,yes
+271822,37,70,standard,30.96,monthly,card,west,0,22.5,8,no
+615004,67,2,basic,13.88,yearly,card,east,3,18.3,70,yes
+859489,72,11,standard,27.22,yearly,paper bill,west,1,10.1,2,no
+229747,35,59,premium,66.75,monthly,paper bill,north,0,27.1,17,no
+426534,46,9,standard,37.05,monthly,card,east,0,31.5,108,yes
+223846,25,21,basic,24.15,monthly,card,west,2,2.9,89,yes
+879215,30,46,premium,55.52,monthly,card,north,1,35.1,19,no
+457777,48,31,basic,9.07,monthly,card,south,2,10.7,11,no
+611697,18,60,basic,16.23,monthly,card,north,2,30.2,22,no
+327081,59,9,premium,51.6,monthly,card,east,1,5.1,31,yes
+700921,30,6,standard,35.95,monthly,bank,west,2,4.5,64,yes
+692250,47,64,basic,11.36,yearly,,west,0,40.0,19,no
+320450,36,45,premium,58.18,yearly,paper bill,south,2,22.8,23,no
+786361,32,11,standard,36.09,yearly,bank,north,6,23.2,20,yes
+858636,43,20,basic,15.06,monthly,bank,east,2,40.4,28,no
+415304,57,14,basic,24.03,yearly,paper bill,east,0,18.3,5,no
+464739,43,72,premium,62.95,monthly,card,west,1,20.6,17,no
+948525,58,23,premium,53.45,yearly,bank,south,2,7.0,59,yes
+387703,49,27,basic,19.67,monthly,card,east,4,12.7,54,yes
+160156,,72,standard,28.21,yearly,bank,west,1,23.0,17,no
+193356,45,6,standard,35.26,monthly,paper bill,east,1,15.1,24,no
+500243,52,62,basic,8.67,monthly,card,west,1,1.0,21,no
+527170,19,57,basic,10.74,yearly,card,south,1,31.1,4,no
+900309,,8,basic,21.32,yearly,card,south,2,51.1,30,no
+900995,33,22,premium,57.07,yearly,bank,north,2,25.7,81,yes
+265196,51,65,standard,31.64,yearly,paper bill,west,2,28.4,13,no
+584762,73,31,basic,12.05,monthly,bank,north,1,18.1,21,no
+533536,25,54,premium,58.28,yearly,bank,east,0,13.9,9,no
+888865,19,10,standard,41.94,monthly,card,north,1,23.0,6,no
+162261,55,56,basic,8.99,yearly,bank,east,2,13.8,16,no
+490701,60,24,basic,8.71,monthly,card,south,4,14.2,96,yes
+167548,69,18,basic,17.68,monthly,card,east,0,18.2,4,no
+116501,45,10,basic,6.93,monthly,paper bill,west,2,24.5,24,no
+819773,62,57,basic,13.01,monthly,paper bill,east,2,26.6,28,no
+444251,59,19,basic,20.4,yearly,bank,north,3,17.3,19,no
+846249,19,43,premium,59.82,yearly,card,east,3,24.9,27,no
+339335,37,42,standard,32.44,yearly,bank,east,1,10.5,7,no
+825310,59,28,standard,31.3,monthly,card,south,0,23.0,10,no
+972971,39,22,premium,55.28,monthly,bank,east,1,6.6,19,no
+443545,52,2,standard,31.88,yearly,card,east,2,11.3,3,no
+667783,47,49,premium,60.47,monthly,bank,west,1,11.1,26,no
+374011,55,36,premium,65.94,monthly,bank,west,1,51.8,39,yes
+698500,70,65,standard,39.56,yearly,paper bill,west,1,7.7,21,no
+578743,68,15,standard,32.0,monthly,bank,east,2,12.6,26,no
+287695,37,42,standard,31.17,monthly,bank,east,1,25.9,7,no
+918001,44,4,standard,38.22,yearly,card,north,3,15.9,22,no
+481798,22,3,premium,50.81,yearly,bank,east,1,27.6,31,yes
+792179,64,34,basic,12.61,monthly,card,north,0,11.3,15,no
+761765,20,70,basic,13.17,yearly,paper bill,east,0,36.4,16,no
+919547,43,49,basic,9.29,monthly,paper bill,west,1,28.9,26,no
+164814,69,15,premium,54.85,yearly,card,south,1,39.7,26,no
+999852,71,64,premium,61.48,yearly,bank,north,7,35.2,19,no
+986505,36,25,basic,6.59,monthly,card,west,0,20.7,23,no
+491330,73,27,basic,10.24,monthly,bank,south,2,,113,yes
+330422,24,38,basic,11.55,monthly,paper bill,west,2,22.0,27,no
+738611,,65,premium,60.15,yearly,card,north,0,10.1,0,no
+816460,52,45,standard,27.97,monthly,bank,north,2,27.0,8,no
+685960,64,27,premium,65.1,monthly,bank,west,3,33.2,96,yes
+322299,67,25,standard,33.21,monthly,paper bill,east,0,,91,yes
+139822,43,12,standard,33.44,monthly,card,west,3,,137,yes
+859355,52,32,standard,32.93,monthly,paper bill,south,2,16.7,26,no
+107350,60,71,premium,56.4,yearly,bank,south,4,33.5,12,no
+708728,26,46,premium,54.87,monthly,bank,north,1,51.4,139,yes
+858054,53,29,basic,20.38,yearly,paper bill,south,1,16.5,8,no
+621046,41,33,standard,35.71,monthly,bank,south,1,11.9,9,no
+579397,39,14,premium,59.16,yearly,card,north,0,9.7,11,no
+973459,33,21,standard,39.61,yearly,bank,east,0,20.5,9,no
+547641,45,42,premium,56.18,yearly,,south,2,6.9,2,no
+751131,18,30,standard,37.8,yearly,paper bill,east,2,,141,yes
+595054,53,2,premium,59.8,monthly,bank,north,2,,29,yes
+340621,74,28,basic,10.29,yearly,card,south,0,7.0,28,no
+539530,45,39,basic,18.43,monthly,card,north,2,10.1,1,no
+595891,44,22,basic,7.3,monthly,card,east,1,12.0,5,no
+869014,44,37,basic,17.88,yearly,bank,south,0,25.0,3,no
+455542,25,44,basic,10.31,monthly,card,east,3,47.5,29,no
+134182,49,21,premium,61.68,yearly,bank,north,2,11.7,17,no
+452280,69,37,premium,66.47,yearly,bank,north,2,19.0,48,yes
+661313,68,24,basic,17.46,monthly,card,west,1,65.9,12,no
+272500,75,30,premium,56.68,monthly,card,east,4,14.9,58,yes
+279280,27,37,standard,34.51,monthly,paper bill,east,2,15.4,5,no
+840742,65,52,premium,57.83,monthly,card,west,2,6.8,34,yes
+911858,47,6,basic,8.86,yearly,bank,west,0,,72,yes
+217031,,59,standard,29.19,yearly,card,south,2,26.6,21,no
+638595,62,55,basic,14.85,monthly,paper bill,west,3,,145,yes
+571240,29,47,standard,37.28,monthly,card,east,2,26.3,18,no
+624112,44,14,basic,5.94,yearly,bank,west,2,20.3,15,no
+744164,48,25,basic,14.26,yearly,paper bill,north,3,6.1,27,no
+709871,50,54,basic,17.11,monthly,card,north,2,14.3,28,no
+499701,51,68,basic,15.15,yearly,bank,east,2,2.0,30,no
+707678,23,71,standard,29.67,monthly,card,south,4,3.2,63,yes
+216685,68,8,standard,39.7,monthly,paper bill,south,0,20.0,53,yes
+642319,29,50,standard,28.61,monthly,card,east,3,3.8,16,no
+611500,74,58,premium,62.78,monthly,card,east,0,5.0,88,yes
+772935,73,54,premium,67.47,monthly,bank,east,2,12.6,29,no
+415239,70,31,standard,24.55,monthly,bank,east,1,1.9,28,yes
+465826,35,52,basic,15.85,monthly,bank,west,1,24.7,29,no
+440786,37,29,standard,36.12,yearly,card,south,3,39.6,6,no
+785803,63,10,basic,15.69,monthly,card,west,1,28.9,2,no
+429730,51,61,basic,10.8,yearly,card,north,1,14.1,20,no
+833202,74,11,basic,13.04,monthly,bank,south,1,27.2,2,no
+277247,25,48,basic,7.7,monthly,card,west,1,8.3,5,no
+854745,,28,standard,35.21,yearly,paper bill,east,2,9.0,25,no
+441976,,71,basic,17.2,monthly,card,west,2,20.3,7,no
+251233,72,26,standard,31.29,monthly,card,south,0,25.3,10,no
+787192,22,64,basic,10.01,monthly,card,south,0,12.8,18,no
+707537,43,22,basic,12.23,monthly,card,east,3,35.9,5,no
+930961,24,9,basic,14.51,monthly,,south,2,40.6,37,yes
+765858,61,29,premium,59.85,monthly,paper bill,west,1,39.4,29,yes
+267252,25,37,standard,34.03,yearly,bank,west,1,1.0,3,no
+622689,74,72,basic,14.88,monthly,card,north,2,9.3,11,no
+905344,35,56,standard,28.1,monthly,card,west,1,17.1,20,no
+733653,43,31,standard,21.14,monthly,card,west,2,,22,no
+620975,35,6,basic,17.57,yearly,card,south,1,,15,no
+135024,37,28,basic,21.51,monthly,bank,south,2,7.2,3,no
+856763,58,40,basic,7.58,monthly,card,west,1,13.7,4,no
+332535,39,34,standard,31.26,monthly,bank,west,0,41.6,15,no
+833407,22,72,premium,61.0,monthly,card,south,1,13.9,148,yes
+469686,26,22,basic,19.21,yearly,bank,south,3,19.1,15,no
+716294,24,18,basic,17.71,monthly,bank,west,1,26.7,30,yes
+222021,75,21,basic,20.8,monthly,,north,1,8.5,144,yes
+919949,56,9,standard,34.26,yearly,bank,north,2,,15,no
+324915,72,9,basic,16.55,monthly,paper bill,west,1,8.5,12,no
+898005,57,21,standard,36.54,monthly,card,west,1,5.2,74,yes
+736280,58,16,premium,57.4,monthly,paper bill,east,3,,110,yes
+508358,59,25,standard,40.41,yearly,paper bill,south,2,22.1,6,no
+948708,69,55,standard,37.58,monthly,bank,south,4,4.1,20,yes
+460131,59,21,basic,19.31,yearly,bank,west,2,20.3,24,no
+533877,,58,basic,12.6,monthly,card,east,1,21.8,0,no
+965124,56,32,basic,19.57,yearly,card,north,1,35.6,5,no
+973752,40,11,standard,29.35,yearly,paper bill,west,3,40.2,1,no
+111216,50,61,basic,16.44,monthly,paper bill,south,1,24.2,30,no
+769068,26,17,basic,1.7,monthly,card,north,0,14.5,27,no
+728572,60,38,premium,54.57,monthly,bank,south,1,,95,yes
+456332,19,1,premium,63.12,yearly,card,west,1,37.4,59,yes
+503424,22,43,basic,12.3,monthly,card,east,2,10.4,7,no
+538069,32,52,premium,60.36,monthly,bank,east,1,14.9,27,no
+480948,30,8,basic,6.56,monthly,,south,1,15.0,8,no
+560068,62,32,basic,22.09,monthly,card,west,2,,12,no
+791797,61,5,premium,62.42,monthly,bank,east,2,15.8,45,yes
+102023,31,47,premium,59.38,yearly,card,east,3,45.6,30,no
+761223,29,69,standard,36.54,monthly,card,east,4,25.9,92,yes
+405471,,50,standard,36.11,monthly,card,north,1,34.8,7,no
+866979,48,25,basic,21.43,monthly,card,west,1,30.4,30,no
+399626,59,50,premium,60.55,monthly,bank,west,0,49.6,132,yes
+781415,33,69,basic,7.3,monthly,bank,south,0,16.4,22,no
+664512,58,40,basic,13.25,monthly,card,west,0,13.1,13,no
+391387,43,25,basic,20.78,yearly,bank,south,1,44.7,16,no
+235850,22,12,standard,37.29,monthly,card,south,3,1.2,123,yes
+630761,66,47,standard,32.44,yearly,card,south,2,29.3,9,no
+979767,36,69,premium,62.49,yearly,card,east,0,27.5,7,no
+265699,56,48,basic,15.07,yearly,card,south,0,19.9,4,no
+448233,34,66,premium,62.48,monthly,bank,south,2,20.9,128,yes
+723972,43,7,premium,51.74,yearly,paper bill,east,2,9.4,21,no
+295657,55,9,standard,30.11,monthly,card,south,1,11.0,12,no
+672182,33,6,basic,17.76,yearly,bank,south,0,42.1,79,yes
+399858,22,66,basic,13.41,monthly,bank,east,1,17.6,28,no
+846440,,32,basic,16.22,yearly,paper bill,east,2,38.4,22,no
+448160,22,46,basic,24.08,yearly,paper bill,west,2,9.9,7,no
+814832,56,10,standard,32.98,monthly,paper bill,north,2,9.6,134,yes
+929662,52,3,basic,15.68,yearly,paper bill,west,2,4.6,38,yes
+760278,43,22,basic,11.78,yearly,paper bill,south,1,3.4,22,no
+673883,27,59,basic,11.45,yearly,bank,east,4,27.3,1,no
+648702,68,15,standard,34.14,yearly,paper bill,south,4,3.5,89,yes
+151249,40,60,basic,7.4,monthly,card,east,1,,27,no
+258446,58,23,standard,24.21,yearly,paper bill,east,1,33.5,12,no
+641952,66,53,standard,41.18,monthly,bank,east,0,23.0,25,no
+858968,74,33,basic,14.0,yearly,card,west,3,10.4,3,no
+485868,64,24,standard,39.99,monthly,card,east,0,31.9,9,no
+370035,56,23,basic,15.1,monthly,card,north,2,26.0,30,no
+605874,,22,standard,35.23,monthly,card,north,3,8.6,10,no
+332573,,25,standard,37.78,yearly,bank,south,0,10.6,20,no
+155689,19,37,basic,18.01,yearly,bank,east,0,27.0,1,no
+321310,49,35,basic,8.62,yearly,paper bill,north,2,52.6,19,no
+819269,36,48,standard,40.41,monthly,card,west,1,15.3,24,no
+832835,59,50,premium,54.76,monthly,,south,3,16.5,2,no
+558641,25,28,premium,60.5,yearly,bank,east,0,29.1,23,no
+993913,66,4,standard,46.99,monthly,paper bill,east,1,11.2,99,yes
+611213,74,39,premium,59.9,yearly,,south,2,26.0,16,no
+202930,23,72,basic,22.65,monthly,card,east,1,5.7,74,yes
+454964,,66,premium,57.81,yearly,card,south,3,6.5,104,yes
+197662,45,32,basic,17.5,monthly,card,east,2,12.1,12,no
+735802,,67,premium,59.76,yearly,paper bill,north,2,,52,yes
+131766,53,67,standard,36.55,monthly,paper bill,west,4,25.1,21,no
+912332,73,27,basic,10.33,monthly,card,south,2,23.0,9,no
+860093,21,1,standard,30.02,monthly,paper bill,south,2,32.1,93,yes
+782486,53,41,premium,61.15,monthly,card,east,2,40.1,55,yes
+454624,63,5,basic,6.87,monthly,bank,south,2,,28,no
+894033,21,55,standard,30.38,monthly,paper bill,south,1,22.3,29,no
+489151,59,8,basic,17.64,yearly,card,north,4,29.4,3,no
+210876,66,13,standard,31.5,yearly,bank,east,2,30.9,3,no
+746102,72,66,basic,10.17,yearly,bank,south,0,9.9,3,no
+489343,49,42,standard,29.1,yearly,card,east,1,2.5,27,no
+470705,39,30,basic,15.23,monthly,card,east,0,2.1,39,yes
+914794,66,10,basic,12.73,monthly,bank,north,3,3.3,9,no
+342955,45,61,premium,60.24,monthly,card,east,2,13.4,22,no
+774473,36,36,basic,13.59,monthly,,south,1,2.3,13,no
+234896,70,51,premium,68.54,yearly,card,east,3,,4,no
+175896,63,4,standard,32.38,monthly,bank,north,1,16.0,89,yes
+173257,41,7,basic,4.95,monthly,card,east,2,,6,no
+363435,20,50,premium,60.08,monthly,bank,west,3,21.6,15,no
+774549,66,27,basic,14.52,monthly,bank,north,3,24.7,8,no
+841675,30,56,standard,35.27,monthly,,east,1,9.7,3,no
+259897,42,24,premium,51.68,monthly,bank,east,1,14.4,86,yes
+855578,20,20,premium,65.03,monthly,card,south,1,24.3,98,yes
+480235,37,33,standard,34.36,monthly,card,west,1,17.9,28,no
+309164,70,8,basic,14.3,monthly,,south,1,39.9,21,no
+967738,34,55,standard,26.79,yearly,,west,1,37.3,20,no
+898446,22,45,basic,16.82,yearly,bank,west,1,25.1,9,no
+466696,,7,basic,14.19,yearly,paper bill,north,0,16.5,16,no
+365510,28,68,basic,21.1,monthly,card,south,3,16.0,6,no
+426180,43,67,basic,12.48,yearly,bank,south,0,15.5,16,no
+244685,26,51,basic,8.49,yearly,bank,east,1,0.3,21,no
+651891,27,35,standard,35.14,monthly,card,south,1,10.1,128,yes
+557873,32,34,basic,10.06,monthly,card,west,1,45.7,27,no
+539171,66,27,standard,36.53,yearly,bank,east,0,16.2,23,no
+403866,34,44,basic,9.24,monthly,bank,north,2,,11,no
+926405,74,51,standard,33.88,monthly,card,west,1,33.9,14,no
+770560,61,63,standard,33.41,yearly,bank,north,2,49.0,19,no
+609748,23,20,standard,34.34,yearly,bank,north,3,21.6,19,no
+143601,39,58,standard,32.01,yearly,card,north,1,7.9,14,no
+212305,21,52,standard,30.56,monthly,card,west,4,69.1,132,yes
+907495,28,48,premium,59.22,monthly,paper bill,west,3,4.2,122,yes
+832359,18,30,standard,31.69,monthly,card,south,1,23.7,10,no
+820670,38,69,premium,60.25,monthly,bank,south,2,36.1,30,no
+621175,72,35,premium,58.19,monthly,bank,west,2,16.4,11,no
+438599,74,29,standard,23.59,yearly,card,south,0,24.7,29,no
+241667,22,14,basic,14.21,yearly,card,west,1,13.4,3,no
+731638,36,31,standard,41.26,monthly,card,north,2,25.9,112,yes
+217468,57,15,basic,15.98,monthly,bank,south,0,21.1,6,no
+123788,61,21,standard,37.42,monthly,card,west,2,16.1,41,yes
+702457,35,63,standard,36.72,yearly,bank,west,2,,18,no
+539628,46,54,premium,57.23,monthly,bank,south,1,9.0,58,yes
+785426,29,42,basic,8.04,monthly,paper bill,south,1,49.5,26,no
+273278,48,69,basic,18.44,monthly,card,west,1,31.8,28,no
+654600,32,31,standard,39.63,monthly,bank,north,0,16.7,13,no
+231247,28,29,standard,37.26,yearly,paper bill,south,2,,27,no
+547028,58,56,basic,16.57,monthly,card,north,1,16.3,17,no
+561798,26,16,basic,16.42,monthly,bank,west,1,8.6,39,yes
+293103,19,66,basic,14.38,monthly,,east,0,18.9,20,no
+726929,45,3,basic,15.84,monthly,bank,south,1,13.8,29,no
+992004,68,12,basic,14.57,monthly,bank,west,1,6.7,14,no
+721493,39,41,basic,16.09,monthly,,south,0,8.9,19,no
+123189,50,72,basic,9.94,monthly,paper bill,south,1,,23,no
+972604,28,49,basic,11.47,monthly,bank,south,1,22.9,4,no
+792710,31,2,basic,17.26,yearly,bank,west,2,22.4,4,no
+753542,27,63,basic,12.87,yearly,card,south,4,34.1,19,no
+710545,30,45,basic,2.82,monthly,bank,south,1,3.1,4,no
+328879,53,28,standard,35.12,yearly,paper bill,south,1,19.3,27,yes
+879804,55,19,standard,23.47,monthly,paper bill,west,3,,29,no
+957221,36,15,standard,43.74,yearly,card,east,1,14.0,1,no
+104728,54,19,standard,37.99,monthly,bank,east,2,8.2,20,no
+249142,40,1,basic,17.76,yearly,card,south,1,14.3,82,yes
+846794,36,36,basic,11.32,yearly,,east,0,29.1,0,no
+382479,27,27,basic,9.08,monthly,card,south,3,,18,no
+776571,37,44,premium,58.5,yearly,card,south,1,43.3,64,yes
+683819,36,54,premium,59.62,monthly,bank,south,2,16.3,6,no
+747057,44,32,standard,30.81,monthly,card,east,0,41.7,26,no
+950112,66,33,standard,35.29,monthly,card,west,2,28.6,20,no
+695615,70,52,standard,37.84,monthly,paper bill,south,0,16.1,27,no
+130658,31,52,premium,62.42,monthly,card,east,1,10.0,72,yes
+840892,49,69,basic,9.53,yearly,card,east,1,17.2,29,no
+323310,24,38,premium,49.12,yearly,card,north,0,42.7,24,no
+630006,66,13,standard,34.55,monthly,card,west,0,,40,yes
+350358,37,39,basic,11.37,yearly,bank,south,2,29.8,19,no
+352307,55,18,basic,16.68,monthly,bank,west,1,41.6,3,no
+397499,70,36,basic,22.42,yearly,card,east,0,35.4,17,no
+844370,50,44,standard,42.42,monthly,paper bill,west,0,12.0,24,yes
+440205,70,15,premium,60.92,yearly,card,south,1,16.8,98,yes
+554561,46,30,standard,39.87,monthly,card,south,1,21.0,30,no
+491578,72,2,basic,22.44,yearly,card,south,3,18.5,106,yes
+351058,57,23,basic,14.77,monthly,card,south,2,20.5,3,no
+243877,54,69,basic,15.86,yearly,card,west,2,9.8,16,no
+132959,46,37,basic,18.64,monthly,card,east,2,27.6,8,no
+398852,74,39,basic,14.39,yearly,card,south,1,24.7,25,no
+154214,60,51,standard,32.17,monthly,card,west,0,48.0,9,no
+152623,51,64,basic,10.97,yearly,card,north,0,16.7,10,no
+798314,28,66,standard,34.6,monthly,bank,east,2,27.4,10,no
+872236,66,1,basic,11.59,monthly,card,west,2,17.3,120,yes
+630207,36,68,premium,63.39,yearly,bank,north,1,,26,no
+487225,23,20,standard,32.98,monthly,paper bill,north,1,33.6,8,no
+504470,68,60,basic,21.58,yearly,card,west,2,17.8,10,no
+339233,57,7,standard,40.37,yearly,card,east,1,30.1,12,no
+645058,40,25,basic,8.65,monthly,bank,west,1,15.1,139,yes
+225508,49,24,standard,39.75,monthly,card,east,3,3.5,130,yes
+863813,66,64,basic,12.66,yearly,paper bill,east,2,9.6,23,no
+325101,34,27,standard,41.14,yearly,card,south,1,37.6,27,no
+854272,72,52,basic,17.05,monthly,card,east,1,18.2,15,no
+495404,24,29,basic,14.38,yearly,card,east,1,14.6,8,no
+669752,51,13,basic,17.81,monthly,bank,east,0,10.1,25,no
+502181,59,54,premium,56.94,yearly,paper bill,west,1,12.3,19,no
+141584,23,69,basic,16.18,yearly,paper bill,east,4,2.5,20,no
+131703,34,61,basic,16.45,monthly,card,west,1,16.8,15,no
+303342,61,18,basic,13.91,monthly,card,south,4,6.4,108,yes
+780679,53,60,basic,16.47,monthly,card,north,1,30.1,3,no
+816171,56,50,basic,9.85,monthly,card,east,3,24.4,15,no
+154911,56,36,basic,17.28,monthly,card,south,5,5.8,77,yes
+839174,34,51,standard,28.85,monthly,card,south,0,,15,no
+748486,19,43,standard,37.6,monthly,bank,east,2,17.6,109,yes
+319570,68,66,basic,16.89,monthly,card,north,1,45.3,29,no
+570372,25,20,standard,38.02,monthly,card,south,0,9.1,4,no
+552241,45,48,standard,31.99,monthly,bank,west,2,15.0,5,no
+536116,68,12,basic,29.11,monthly,card,west,3,,26,no
+420688,21,71,basic,13.57,monthly,card,west,1,12.7,11,no
+822025,59,23,standard,35.38,yearly,bank,west,3,,25,no
+439838,21,5,basic,11.07,monthly,card,north,1,27.2,93,yes
+145558,24,57,premium,66.48,yearly,card,south,0,9.6,4,no
+661336,31,3,basic,12.43,monthly,card,west,1,5.4,93,yes
+361840,38,12,standard,39.41,yearly,bank,west,1,27.9,2,no
+312908,53,15,basic,10.19,yearly,card,east,0,,25,no
+179166,38,26,basic,16.16,yearly,bank,west,3,16.8,15,no
+927073,65,42,premium,57.93,yearly,bank,south,1,17.6,21,no
+503215,22,42,basic,19.12,monthly,card,north,3,19.6,23,no
+834792,23,31,standard,33.32,monthly,paper bill,south,2,,90,yes
+371115,31,64,premium,55.6,yearly,bank,east,2,11.3,13,no
+434841,19,6,premium,61.85,monthly,card,north,1,18.9,119,yes
+849556,33,13,basic,9.04,monthly,card,east,3,15.1,23,no
+902284,54,15,basic,10.17,yearly,card,south,2,12.6,19,no
+518678,57,12,basic,18.37,monthly,bank,west,1,21.7,18,no
+232303,41,42,basic,5.84,monthly,card,north,0,7.4,15,no
+860924,36,54,premium,63.33,monthly,card,east,1,27.2,37,yes
+842002,43,29,standard,32.83,yearly,card,east,3,,16,no
+990012,50,37,basic,10.39,monthly,paper bill,west,1,6.9,108,yes
+916376,65,55,basic,15.9,monthly,bank,west,1,26.2,9,no
+494711,26,57,standard,37.74,monthly,bank,south,2,20.1,30,no
+718186,71,34,standard,31.97,yearly,bank,south,3,13.3,11,no
+848624,40,53,basic,13.91,monthly,card,east,3,45.6,6,no
+204650,74,64,standard,38.55,yearly,card,south,4,15.5,23,no
+197459,,34,basic,18.33,yearly,card,south,3,48.4,26,no
+409539,63,55,basic,14.52,yearly,card,east,1,,1,no
+678556,44,49,basic,11.12,yearly,paper bill,west,1,4.4,21,no
+938891,18,36,premium,55.29,monthly,card,north,2,27.2,106,yes
+186851,20,36,standard,31.95,monthly,card,west,1,11.6,120,yes
+404259,26,26,standard,37.99,monthly,bank,north,0,5.9,148,yes
+572975,52,63,basic,17.52,monthly,card,south,2,28.9,15,no
+232988,52,16,basic,16.23,monthly,card,north,2,42.9,17,no
+281630,27,21,standard,41.38,yearly,bank,north,1,16.6,30,no
+529438,73,22,standard,33.38,monthly,card,west,0,26.3,5,no
+885442,37,14,premium,58.0,monthly,card,north,0,20.8,24,yes
+954390,22,26,basic,12.98,yearly,card,east,1,39.8,25,no
+725892,50,51,basic,23.84,yearly,card,west,0,42.0,25,yes
+106817,,27,basic,5.09,monthly,paper bill,west,2,21.9,23,no
+276745,24,11,basic,16.19,monthly,paper bill,north,1,21.5,69,yes
+240940,40,13,premium,61.93,yearly,bank,west,2,26.5,5,no
+297221,54,33,basic,15.12,monthly,card,south,3,11.0,43,yes
+964021,41,35,basic,25.86,yearly,card,south,3,,14,no
+280960,39,28,standard,40.36,yearly,bank,south,5,22.3,18,no
+205927,33,9,standard,38.48,yearly,bank,north,1,,15,no
+176462,40,36,basic,10.6,monthly,paper bill,west,1,22.4,23,no
+967259,33,63,basic,17.2,yearly,card,north,1,13.4,18,no
+203161,29,33,standard,33.1,yearly,card,north,0,,19,no
+914483,,40,basic,15.06,yearly,card,east,1,29.2,1,no
+238430,24,51,premium,60.81,monthly,card,north,2,,22,yes
+210346,23,7,basic,12.59,monthly,paper bill,east,2,26.0,142,yes
+543950,34,42,basic,17.85,monthly,card,west,1,,23,no
+691517,50,24,standard,42.56,yearly,card,west,3,4.9,82,yes
+752725,22,31,premium,64.76,monthly,card,north,2,14.4,23,no
+868228,43,19,basic,15.9,monthly,paper bill,east,1,6.0,84,yes
+512851,56,9,standard,25.78,yearly,bank,south,0,25.0,0,no
+294417,59,12,basic,20.01,yearly,paper bill,north,2,40.7,10,no
+564061,45,45,basic,19.97,monthly,card,west,0,56.3,15,no
+353396,55,35,basic,13.99,monthly,bank,south,3,10.6,19,no
+694190,50,7,premium,57.65,monthly,paper bill,north,1,25.1,83,yes
+753789,73,14,premium,63.0,monthly,card,south,1,15.8,116,yes
+891691,67,53,basic,11.1,monthly,paper bill,north,1,1.9,29,no
+404637,37,11,premium,63.66,yearly,bank,north,0,33.1,75,yes
+948232,21,62,basic,9.83,monthly,card,north,2,18.5,13,no
+733134,69,51,standard,30.58,yearly,bank,north,0,4.2,12,no
+715847,18,48,basic,15.0,yearly,bank,south,0,28.0,20,no
+712830,,31,basic,8.07,yearly,card,east,3,38.0,29,no
+160660,31,13,basic,14.94,monthly,paper bill,east,1,15.1,51,yes
+438603,56,49,basic,17.43,monthly,paper bill,east,1,7.0,41,yes
+267851,19,33,premium,53.74,yearly,card,east,1,,3,no
+191107,64,34,basic,19.29,yearly,paper bill,south,2,31.2,15,no
+530736,53,51,basic,12.3,monthly,bank,south,0,12.0,60,yes
+607358,41,37,basic,17.52,monthly,bank,north,1,29.5,10,no
+497549,18,4,standard,35.94,monthly,bank,south,4,24.6,129,yes
+390122,43,23,basic,12.8,monthly,paper bill,south,3,23.5,20,no
+374918,50,46,basic,12.49,monthly,card,west,1,11.3,1,no
+305885,54,31,basic,6.93,yearly,card,south,3,,12,no
+992422,40,14,premium,56.68,monthly,paper bill,north,0,8.5,72,yes
+546430,24,35,basic,11.33,monthly,card,east,1,2.1,28,no
+111338,28,26,basic,22.67,yearly,bank,south,2,33.7,29,no
+158708,48,25,standard,39.73,monthly,card,south,0,,4,no
+585520,31,18,basic,8.52,monthly,paper bill,south,1,9.6,29,no
+435652,23,60,standard,38.72,yearly,bank,west,1,13.9,9,no
+262166,40,42,premium,61.0,yearly,,west,3,42.4,4,no
+495610,,18,standard,33.18,yearly,bank,south,3,,30,no
+623448,40,55,standard,37.13,monthly,card,south,1,14.7,8,no
+568920,,16,premium,63.68,monthly,bank,east,4,,148,yes
+447367,27,20,standard,32.29,monthly,bank,west,0,36.1,12,no
+452739,74,25,standard,33.68,monthly,card,east,0,28.1,22,no
+708600,25,69,premium,60.74,monthly,card,south,2,33.5,7,no
+485454,75,57,premium,55.35,monthly,card,south,4,48.5,118,yes
+692891,39,46,standard,35.84,monthly,card,south,3,42.4,6,no
+541907,33,62,basic,14.59,monthly,bank,south,1,7.7,2,no
+110248,59,62,basic,11.79,monthly,card,west,1,9.2,21,no
+992415,26,41,basic,11.03,monthly,paper bill,north,1,14.5,1,no
+971349,,64,basic,16.41,monthly,card,east,0,,2,no
+617156,48,26,standard,39.08,monthly,card,north,1,26.2,23,no
+437972,66,28,standard,36.53,monthly,card,east,0,40.4,13,no
+873613,43,47,premium,55.97,yearly,,east,1,16.1,30,no
+421775,31,70,standard,38.49,yearly,,south,2,26.1,9,no
+127766,40,60,standard,35.78,monthly,paper bill,north,0,34.8,14,no
+774303,24,70,premium,62.75,monthly,bank,east,0,30.2,8,no
+789975,62,18,standard,40.43,monthly,card,north,2,1.2,22,no
+848039,26,32,standard,30.75,monthly,card,east,3,8.8,1,no
+802861,59,49,standard,34.33,monthly,,south,2,9.0,10,no
+111442,40,68,basic,12.19,monthly,bank,east,1,46.8,13,no
+229036,,52,standard,30.89,monthly,bank,west,0,22.2,23,no
+756325,41,66,basic,24.36,monthly,card,south,1,31.1,24,no
+151022,54,29,premium,64.38,monthly,bank,west,0,23.4,8,no
+307312,62,45,premium,51.72,monthly,bank,south,0,21.8,30,no
+271481,51,11,premium,61.98,monthly,bank,west,2,4.2,24,yes
+161884,49,19,standard,32.39,monthly,bank,east,2,7.7,111,yes
+732840,57,44,basic,20.36,yearly,card,south,2,21.9,24,no
+757361,44,18,basic,15.38,monthly,card,west,0,93.4,26,no
+381354,71,16,standard,34.17,monthly,bank,north,1,12.4,15,no
+954271,23,8,basic,15.66,monthly,card,east,1,20.7,62,yes
+940381,72,27,standard,36.78,monthly,card,south,2,7.0,20,yes
+113871,32,21,premium,60.13,yearly,,west,2,11.1,26,no
+182505,74,40,standard,33.96,yearly,card,north,0,9.1,0,no
+334391,52,42,premium,59.35,monthly,bank,west,3,55.2,14,no
+825944,67,70,basic,17.38,monthly,card,south,0,6.5,9,no
+369086,19,45,premium,54.72,yearly,card,north,0,20.2,17,no
+991289,24,11,premium,59.98,yearly,card,east,0,13.0,96,yes
+155592,25,30,standard,34.43,monthly,paper bill,north,0,89.7,24,no
+384595,44,6,premium,57.72,monthly,bank,east,4,18.4,104,yes
+970996,19,40,standard,38.44,monthly,card,north,1,32.3,12,no
+643381,63,39,standard,28.96,monthly,card,west,1,53.4,5,no
+129678,,62,standard,33.29,yearly,card,east,3,29.5,16,no
+394707,35,68,basic,11.01,monthly,bank,south,2,12.9,28,no
+605528,34,68,basic,17.54,monthly,paper bill,east,2,18.0,26,no
+218210,53,4,premium,57.81,monthly,card,south,3,10.8,105,yes
+346630,68,4,basic,15.22,yearly,paper bill,east,0,16.5,18,no
+711301,21,47,standard,36.79,yearly,card,east,1,,24,no
+297406,47,69,basic,7.53,yearly,card,north,1,10.7,0,no
+113552,29,2,standard,37.11,monthly,card,south,0,,117,yes
+337659,46,58,premium,56.5,monthly,card,north,2,54.4,15,no
+757219,41,40,standard,33.81,monthly,card,north,1,24.2,20,no
+493897,40,41,basic,14.47,yearly,bank,north,1,37.5,12,no
+810994,,9,standard,38.77,monthly,card,west,0,33.5,68,yes
+231566,69,35,standard,38.44,yearly,bank,east,1,7.3,110,yes
+357283,42,48,premium,68.24,yearly,card,south,0,1.9,8,no
+695205,70,51,basic,15.82,yearly,bank,east,2,14.6,1,no
+595098,31,26,basic,12.77,yearly,card,west,1,31.4,28,no
+248776,,50,premium,57.65,yearly,card,south,0,8.3,14,no
+971486,67,48,premium,63.05,yearly,paper bill,south,4,22.8,22,yes
+189879,62,53,premium,67.48,yearly,bank,west,4,22.2,30,no
+509740,36,19,standard,36.59,monthly,bank,west,2,18.4,44,yes
+746251,56,68,standard,32.31,monthly,bank,east,3,16.6,24,no
+372129,40,6,premium,61.28,monthly,card,west,2,6.1,105,yes
+450709,74,3,standard,36.19,yearly,bank,east,0,,16,no
+163446,64,14,basic,15.15,monthly,card,south,1,16.1,20,no
+755791,41,5,basic,11.53,monthly,bank,north,1,5.6,1,no
+455627,50,20,basic,3.15,monthly,bank,north,6,3.4,72,yes
+250933,71,38,basic,12.49,yearly,paper bill,south,0,27.7,6,no
+150982,20,12,basic,19.92,yearly,paper bill,east,1,21.2,17,no
+121672,,22,basic,15.99,yearly,paper bill,west,3,47.5,4,no
+750706,30,15,standard,24.69,yearly,,south,0,,8,no
+327691,19,63,premium,60.02,monthly,,north,2,19.2,7,no
+175087,53,40,basic,6.37,monthly,card,south,1,9.9,6,no
+511002,57,45,basic,24.29,yearly,paper bill,west,1,27.9,10,no
+310587,29,32,premium,60.89,yearly,bank,east,3,21.5,28,no
+545771,61,41,premium,54.38,monthly,bank,north,0,24.3,28,no
+341482,32,60,premium,63.73,monthly,paper bill,south,7,,107,yes
+144159,69,72,basic,11.35,yearly,bank,south,1,25.0,4,no
+882549,54,36,standard,37.62,yearly,card,south,3,9.8,1,no
+250674,45,34,standard,35.1,yearly,card,north,2,13.2,19,no
+822759,46,39,standard,29.49,monthly,paper bill,west,2,,17,no
+962755,28,38,basic,18.11,monthly,paper bill,west,3,21.1,0,no
+980283,33,52,premium,53.75,yearly,card,west,1,26.4,2,no
+284122,36,16,standard,41.26,yearly,paper bill,west,0,8.7,29,no
+149037,50,62,basic,15.28,yearly,bank,west,0,8.3,14,no
+709195,45,5,basic,10.2,monthly,card,north,2,18.8,10,no
+564769,54,43,standard,26.53,monthly,card,south,1,50.5,9,no
+821924,63,70,basic,22.55,yearly,paper bill,north,3,23.2,25,no
+330135,20,3,standard,41.78,yearly,paper bill,west,2,13.7,10,no
+634323,66,64,basic,9.13,monthly,card,west,2,39.2,26,no
+970783,33,34,basic,22.69,yearly,bank,east,2,,23,no
+105146,24,61,basic,15.78,monthly,card,north,1,34.5,1,no
+159879,35,3,basic,13.97,monthly,bank,south,0,30.3,76,yes
+891958,62,63,premium,59.59,monthly,card,east,0,26.1,24,no
+182289,68,44,basic,13.75,monthly,bank,north,0,13.9,28,no
+561708,61,50,standard,41.68,monthly,card,north,0,,10,no
+279569,20,5,premium,60.7,monthly,card,west,3,3.8,142,yes
+619891,23,29,basic,6.4,monthly,card,west,2,21.5,24,no
+240152,38,39,basic,24.77,monthly,paper bill,east,4,28.0,113,yes
+413285,18,16,standard,39.12,monthly,card,west,1,33.6,93,yes
+197199,29,11,basic,9.92,yearly,card,west,0,15.4,8,no
+411151,32,48,premium,58.34,monthly,card,south,2,32.0,20,no
+294785,58,62,basic,10.78,yearly,card,north,3,8.5,10,no
+127260,53,14,standard,35.22,monthly,paper bill,west,1,11.6,88,yes
+374733,65,7,basic,16.84,monthly,card,north,0,12.1,8,no
+751915,19,19,basic,16.11,monthly,bank,south,3,43.1,17,no
+434083,21,48,basic,12.21,monthly,card,west,3,5.4,74,yes
+915936,59,36,premium,56.26,monthly,card,east,1,47.1,11,no
+204583,68,51,standard,38.95,yearly,paper bill,south,0,14.0,9,no
+728872,55,68,standard,34.53,monthly,card,east,1,7.9,9,no
+190446,58,20,basic,25.51,monthly,bank,south,1,41.9,130,yes
+151031,74,49,basic,11.23,monthly,paper bill,east,0,28.6,9,no
+878405,30,43,premium,63.68,yearly,bank,north,0,,19,no
+922579,60,62,standard,35.23,yearly,card,south,1,55.1,12,no
+636262,71,24,standard,31.45,monthly,bank,east,4,16.8,121,yes
+332075,70,9,standard,41.36,monthly,bank,west,4,,44,yes
+993180,34,19,basic,15.58,monthly,card,north,1,25.3,23,no
+783301,19,1,premium,55.83,yearly,paper bill,south,0,9.7,131,yes
+580323,63,19,basic,13.51,monthly,card,north,1,23.8,86,yes
+840226,25,62,basic,19.75,monthly,card,south,3,0.9,30,no
+966016,22,2,standard,29.28,yearly,bank,west,2,4.8,11,no
+593972,52,13,basic,21.44,monthly,card,south,1,29.3,2,no
+656748,44,49,standard,38.2,yearly,card,north,2,15.1,27,no
+848298,60,18,standard,33.7,monthly,card,east,0,8.5,8,no
+887357,47,6,basic,21.34,monthly,card,south,0,2.7,128,yes
+846238,28,38,standard,43.17,yearly,paper bill,south,1,10.8,10,no
+621116,70,15,standard,37.8,monthly,card,north,1,30.8,6,no
+411711,43,49,basic,15.8,yearly,bank,north,0,4.2,26,no
+219689,66,7,basic,23.63,monthly,card,west,1,33.3,12,no
+914424,55,3,basic,21.99,yearly,paper bill,west,1,13.8,11,no
+711641,49,58,basic,10.67,monthly,card,west,1,9.0,8,no
+895724,33,45,basic,14.03,yearly,bank,east,1,22.5,21,no
+866196,20,39,basic,13.99,monthly,bank,west,2,,128,yes
+712501,21,43,standard,33.08,monthly,bank,east,0,8.2,76,yes
+351136,42,34,standard,27.99,monthly,card,south,4,34.7,49,yes
+338938,45,41,basic,19.22,monthly,bank,east,0,,25,no
+446036,39,42,standard,35.39,monthly,bank,west,0,23.4,27,no
+673000,67,9,standard,35.46,monthly,card,south,0,9.5,6,no
+295186,75,59,standard,41.59,monthly,card,west,2,19.1,7,no
+254060,23,48,standard,32.35,yearly,card,east,1,6.7,21,no
+355993,57,45,basic,14.73,monthly,card,west,1,13.8,27,no
+729495,60,72,premium,61.28,yearly,,north,5,26.1,14,no
+541141,41,37,standard,32.97,yearly,paper bill,north,6,14.2,109,yes
+832924,40,65,basic,14.48,yearly,card,east,3,10.1,6,no
+857538,39,23,standard,38.59,monthly,paper bill,south,2,8.5,126,yes
+195743,41,6,standard,34.96,yearly,card,east,2,7.6,69,yes
+236532,62,38,standard,41.24,monthly,paper bill,east,1,5.5,81,yes
+129172,69,62,standard,31.48,yearly,card,east,2,21.8,12,no
+889507,23,72,standard,35.95,monthly,card,south,0,10.4,0,no
+145548,25,48,standard,28.31,monthly,paper bill,west,3,58.3,25,no
+910871,65,42,standard,34.45,monthly,paper bill,west,1,8.9,24,no
+469822,25,64,basic,11.7,yearly,paper bill,south,1,14.5,3,no
+695335,56,35,basic,21.39,monthly,bank,east,3,26.8,24,no
+401881,21,62,premium,63.5,yearly,card,north,0,28.2,4,no
+775274,43,64,basic,17.39,yearly,paper bill,west,1,5.5,28,no
+610856,20,60,standard,43.67,monthly,bank,south,2,43.7,8,no
+212343,59,4,basic,21.78,yearly,paper bill,east,2,23.8,16,no
+613669,50,19,standard,38.38,monthly,,west,1,26.4,22,no
+477798,41,5,standard,31.76,monthly,paper bill,south,2,36.7,120,yes
+152132,58,34,standard,28.2,monthly,bank,south,0,17.1,4,no
+137822,,57,premium,59.86,yearly,bank,north,1,21.4,10,no
+797706,54,67,standard,33.33,monthly,card,north,1,19.7,17,no
+676945,42,68,basic,11.96,monthly,card,north,1,25.3,1,no
+672460,42,5,basic,13.63,monthly,,north,1,7.9,33,yes
+186853,20,4,basic,7.22,monthly,card,south,3,23.2,55,yes
+866100,66,39,basic,22.02,monthly,bank,north,2,7.4,23,no
+423164,23,2,premium,54.63,monthly,card,west,1,21.4,118,yes
+383425,35,58,standard,31.84,monthly,card,north,1,49.0,15,no
+962499,43,1,standard,37.68,monthly,card,north,3,8.1,43,yes
+611684,59,38,standard,27.33,monthly,bank,west,2,15.5,20,no
+923668,65,42,basic,19.34,monthly,card,west,1,4.4,4,no
+783913,23,31,basic,19.42,yearly,bank,south,1,,24,no
+163406,29,10,standard,33.53,monthly,card,south,2,17.7,10,no
+692549,39,58,basic,9.92,yearly,bank,north,1,20.0,0,no
+893548,47,41,basic,12.77,monthly,card,east,1,16.1,14,no
+475476,25,54,standard,26.27,yearly,card,west,4,8.8,22,no
+761832,74,48,standard,41.55,yearly,bank,west,0,11.0,28,no
+310315,34,38,basic,15.26,yearly,bank,north,3,48.4,27,no
+745303,65,2,basic,11.53,yearly,bank,south,0,28.0,25,no
+947580,62,33,premium,55.72,monthly,bank,south,2,23.4,25,yes
+149387,70,63,standard,37.71,monthly,bank,north,2,21.1,7,no
+527710,70,16,basic,22.1,yearly,card,east,2,35.0,9,no
+997745,57,19,standard,28.99,monthly,card,south,0,9.4,8,no
+198469,35,65,standard,32.29,yearly,card,south,1,51.8,30,no
+550913,52,40,premium,51.69,monthly,card,east,0,17.8,28,no
+747339,28,45,basic,18.19,yearly,bank,north,3,26.8,19,no
+756932,51,26,standard,35.74,monthly,paper bill,east,0,13.7,54,yes
+375483,30,20,standard,45.68,yearly,paper bill,west,2,20.3,4,no
+937849,52,25,basic,14.42,monthly,bank,east,1,36.2,23,no
+402748,60,70,standard,32.94,monthly,bank,north,2,6.0,84,yes
+950807,44,30,basic,11.65,monthly,card,north,1,8.2,12,no
+946609,62,41,basic,19.03,monthly,bank,east,2,7.1,9,no
+264944,38,1,basic,7.3,monthly,card,west,0,8.8,28,no
+498376,,62,standard,38.55,yearly,paper bill,west,1,1.1,30,yes
+345505,31,31,standard,36.17,monthly,card,west,0,,83,yes
+160665,39,55,basic,12.61,monthly,card,south,1,43.4,24,no
+561175,21,20,basic,10.73,monthly,card,south,1,7.6,55,yes
+582605,72,46,standard,39.99,monthly,card,south,0,17.2,8,no
+200977,39,26,basic,23.81,monthly,bank,south,3,3.0,128,yes
+518768,57,23,basic,12.89,monthly,card,north,2,28.7,15,no
+918755,62,12,premium,62.51,monthly,,east,0,1.0,52,yes
+307015,51,51,standard,43.25,monthly,card,north,3,11.3,10,no
+783932,50,25,standard,32.06,monthly,paper bill,west,1,5.5,0,no
+556831,64,9,standard,33.81,yearly,paper bill,north,1,,27,yes
+172975,27,51,basic,9.22,yearly,card,south,2,19.2,25,no
+706755,23,50,basic,14.3,yearly,paper bill,east,2,68.4,12,no
+840712,65,71,standard,34.61,monthly,card,east,2,13.1,14,no
+416933,68,64,standard,33.02,monthly,card,south,0,34.8,2,no
+906857,20,15,premium,56.49,yearly,bank,east,0,12.3,28,no
+518094,49,4,basic,7.49,yearly,card,south,2,36.3,6,no
+245286,72,63,standard,28.62,monthly,paper bill,west,2,10.5,14,no
+641957,44,70,basic,10.36,monthly,paper bill,south,1,24.7,22,no
+485855,55,45,basic,18.04,yearly,card,north,1,6.0,19,no
+828333,39,45,basic,12.58,yearly,card,east,2,22.6,14,no
+196262,50,8,basic,10.96,yearly,card,east,1,10.9,13,no
+870429,37,40,basic,18.12,monthly,paper bill,east,1,3.0,27,no
+330440,41,2,basic,17.67,monthly,paper bill,north,0,48.2,16,no
+596544,64,56,basic,11.42,monthly,card,north,3,,16,no
+714096,65,64,standard,32.02,monthly,paper bill,south,2,10.4,7,no
+173652,30,2,standard,38.14,monthly,bank,north,1,23.5,6,no
+322743,18,17,standard,36.73,monthly,card,east,3,17.6,56,yes
+293097,73,72,standard,31.03,monthly,card,west,2,18.3,11,no
+263909,18,8,standard,36.14,monthly,paper bill,north,2,26.0,124,yes
+355713,48,58,basic,14.86,monthly,card,west,1,6.9,12,no
+523918,48,48,standard,40.3,yearly,card,east,0,2.3,14,no
+735710,54,47,standard,30.87,yearly,card,east,6,12.0,39,yes
+253199,,51,premium,64.2,monthly,card,west,3,3.6,63,yes
+748163,25,21,premium,62.06,yearly,paper bill,south,3,14.8,126,yes
+337493,41,65,basic,10.2,yearly,paper bill,east,0,15.2,3,no
+694766,74,35,standard,40.02,yearly,,east,1,8.0,30,no
+635106,49,37,basic,19.33,monthly,card,west,3,0.4,36,yes
+634225,44,54,standard,28.72,yearly,bank,north,2,32.4,30,no
+951663,20,23,premium,69.44,monthly,card,east,3,7.0,122,yes
+275776,71,4,standard,29.54,yearly,card,west,1,9.3,113,yes
+445536,75,23,basic,10.62,yearly,paper bill,east,1,13.4,0,no
+190874,21,46,basic,13.46,monthly,card,south,1,14.0,9,no
+826038,57,15,basic,18.67,yearly,paper bill,west,1,14.6,8,no
+243115,62,56,standard,37.78,yearly,bank,west,4,13.5,3,no
+450678,23,46,standard,34.55,yearly,card,south,0,16.4,21,yes
+925843,39,49,standard,41.52,monthly,card,west,0,16.7,11,no
+570427,60,68,basic,16.93,monthly,card,north,2,25.3,6,no
+930018,68,18,standard,41.67,monthly,paper bill,north,1,27.6,70,yes
+780866,48,7,basic,28.47,yearly,bank,south,0,35.9,17,no
+434295,35,25,premium,60.92,monthly,,west,0,29.9,87,yes
+557586,57,28,premium,47.68,monthly,bank,east,3,4.3,141,yes
+964937,37,1,basic,12.83,yearly,card,east,0,17.2,18,no
+842163,60,26,standard,29.85,monthly,paper bill,south,2,,8,no
+713963,18,72,standard,35.44,monthly,card,north,1,5.0,109,yes
+596080,75,6,basic,15.47,monthly,card,west,1,14.5,46,yes
+284345,33,67,basic,9.12,monthly,card,south,3,17.1,23,no
+616041,24,43,basic,9.47,yearly,card,south,2,80.7,28,no
+129959,24,68,standard,33.73,monthly,bank,north,2,6.4,22,no
+665595,75,71,basic,14.06,monthly,bank,north,1,4.1,30,no
+893834,72,43,basic,2.49,yearly,paper bill,west,1,39.0,28,no
+553099,,20,standard,39.68,monthly,card,east,2,16.3,63,yes
+493463,62,57,basic,15.15,yearly,card,east,1,3.0,2,no
+380160,29,53,standard,34.95,yearly,card,north,0,,18,no
+941858,72,41,basic,16.43,monthly,bank,north,2,7.0,14,no
+905654,39,65,basic,10.07,monthly,card,east,4,15.4,126,yes
+413256,52,66,standard,34.76,yearly,paper bill,east,1,9.1,14,no
+839516,39,20,basic,20.0,yearly,card,south,0,1.6,20,no
+856462,24,11,premium,65.19,yearly,bank,west,1,,12,no
+274888,69,67,standard,37.23,monthly,card,south,3,13.2,6,no
+406767,62,2,basic,13.65,monthly,card,east,2,20.6,125,yes
+723914,48,54,basic,11.03,yearly,paper bill,east,0,19.2,16,no
+848679,75,53,standard,41.38,yearly,bank,east,3,,0,no
+970715,21,47,premium,62.53,yearly,card,east,1,28.6,49,yes
+243461,42,35,premium,57.95,monthly,paper bill,east,1,10.7,64,yes
+776619,59,14,basic,4.49,yearly,card,north,1,8.6,23,no
+698840,37,40,basic,10.79,monthly,card,west,1,11.3,21,no
+172002,46,20,standard,25.65,monthly,card,east,2,28.3,105,yes
+380653,28,62,basic,21.04,monthly,card,north,2,17.6,22,no
+899258,65,8,basic,15.91,monthly,card,east,1,28.8,26,no
+726454,33,27,basic,11.38,yearly,card,west,0,38.1,19,no
+403567,20,65,standard,33.65,monthly,bank,south,0,6.8,9,no
+657666,28,46,standard,47.63,yearly,card,east,2,10.0,18,no
+489385,68,59,standard,40.92,monthly,bank,south,2,6.9,21,no
+182236,47,11,standard,28.46,monthly,bank,south,2,17.9,45,yes
+676209,,7,standard,34.36,yearly,bank,east,2,71.2,7,no
+852464,48,36,basic,9.0,monthly,paper bill,south,3,17.8,27,no
+391071,18,39,basic,6.59,yearly,bank,west,1,13.7,27,no
+791365,64,60,basic,15.85,monthly,bank,east,3,17.4,17,no
+904847,45,16,basic,26.79,yearly,bank,west,1,27.6,4,no
+741107,24,41,basic,22.63,monthly,bank,south,1,7.9,32,yes
+933518,25,56,basic,15.21,monthly,paper bill,west,1,20.8,6,no
+783557,22,34,basic,13.16,monthly,paper bill,west,3,14.0,18,no
+836129,48,42,basic,15.99,yearly,card,east,0,25.5,19,no
+462214,57,68,premium,65.06,monthly,card,south,1,10.8,26,no
+849186,23,69,premium,52.84,yearly,card,south,2,37.3,1,no
+648844,51,69,standard,25.84,monthly,paper bill,west,2,26.3,11,no
+307576,69,53,basic,24.22,yearly,card,east,1,17.4,23,no
+702020,70,44,standard,36.37,yearly,card,west,4,4.0,3,no
+741742,28,8,premium,67.88,monthly,paper bill,north,3,56.1,105,yes
+425167,33,25,standard,36.17,monthly,bank,west,2,13.4,12,no
+691173,56,27,standard,42.26,monthly,bank,north,2,17.3,26,no
+955168,62,56,standard,32.0,monthly,card,east,1,18.1,4,no
+578447,55,42,premium,62.45,monthly,card,north,0,4.3,8,no
+235688,52,17,standard,42.63,yearly,card,south,1,29.3,29,no
+473093,36,66,basic,20.02,yearly,card,north,0,15.7,19,no
+441952,71,6,standard,32.73,yearly,paper bill,east,2,33.7,34,yes
+903380,30,27,premium,64.41,monthly,bank,south,0,17.8,16,no
+305464,55,43,basic,11.72,monthly,bank,south,1,11.7,24,no
+141911,71,14,basic,7.97,yearly,bank,south,1,12.9,25,no
+112617,55,9,basic,17.58,yearly,card,west,2,19.1,4,no
+986075,20,21,basic,21.9,yearly,card,west,4,6.3,45,yes
+163118,29,17,basic,19.19,yearly,bank,east,1,3.9,23,no
+247766,32,18,standard,28.79,monthly,bank,west,1,13.0,1,no
+763284,72,23,standard,39.29,monthly,paper bill,west,1,21.4,143,yes
+989459,36,12,standard,38.36,monthly,card,west,0,17.2,28,no
+682664,31,36,standard,32.73,monthly,card,north,0,36.3,10,no
+789834,51,25,basic,2.71,monthly,paper bill,east,1,31.2,8,no
+835643,43,31,standard,40.02,yearly,card,east,0,37.3,6,no
+807758,39,18,basic,19.39,monthly,card,north,1,18.2,26,no
+177867,25,52,basic,17.46,yearly,bank,east,0,20.3,25,no
+650198,,37,basic,6.43,yearly,paper bill,north,0,26.0,10,no
+808813,35,41,standard,27.62,monthly,paper bill,east,2,23.2,17,no
+917384,51,65,standard,40.01,yearly,bank,west,3,17.7,10,no
+450290,19,54,standard,38.98,yearly,card,east,0,32.2,26,no
+751994,59,69,standard,37.45,monthly,card,west,1,29.5,8,no
+354746,32,4,basic,13.78,yearly,bank,south,2,,18,no
+772434,58,12,standard,36.95,monthly,bank,north,2,32.8,74,yes
+850537,,59,premium,57.31,monthly,card,south,0,10.6,80,yes
+156148,46,41,basic,13.45,yearly,bank,south,2,13.6,4,no
+650487,54,72,standard,30.7,yearly,paper bill,north,2,33.7,25,no
+583695,35,49,standard,36.28,monthly,card,south,2,,21,no
+169686,29,61,standard,32.92,yearly,bank,west,4,17.0,4,no
+426215,18,11,standard,39.73,monthly,card,east,1,32.9,137,yes
+319029,,6,basic,18.58,monthly,bank,west,0,9.3,69,yes
+813625,48,39,basic,10.96,yearly,,south,1,10.2,16,no
+604420,24,39,basic,24.13,monthly,paper bill,north,3,8.6,10,no
+737432,54,15,standard,29.42,yearly,,south,3,19.7,26,no
+262936,31,64,standard,37.24,yearly,bank,west,2,11.6,1,no
+168278,43,27,standard,40.39,monthly,card,east,1,7.9,0,no
+594664,45,31,basic,21.38,monthly,card,south,1,20.9,148,yes

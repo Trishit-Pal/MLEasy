@@ -1,0 +1,372 @@
+---
+title: One full project, start to end
+oneLine: A whole project on one table, from the first look at the data to the answer for the person who asked. Every step has a reason, and every step prevents a common mistake.
+readFirst:
+  - core/train-test-split
+  - core/metrics
+  - wrap-up/which-algorithm-when
+summary:
+  useWhen:
+    - You have a new table and a question that a model should answer.
+    - You want a list of the steps of a project, in the right order.
+    - You must explain the result of a model to someone who is not an expert.
+  strengths:
+    - Each step prevents one common mistake.
+    - The test score at the end is honest, because the test rows are used only once.
+    - The same order works for predicting a number. Only the baseline and the metric change.
+  weaknesses:
+    - The table here is made up. Real tables are messier and need more cleaning.
+    - Accuracy alone hides how many of the rare answers are missed. Look at the confusion matrix too.
+    - Cross-validation and tuning take time. Here the tuning alone trains 45 models.
+  keySettings:
+    - name: The share of test rows
+      note: Here 0.25, so 500 of the 2,000 rows. They are locked away until the very end.
+    - name: The metric
+      note: Here accuracy. Always compare it with the baseline, here 0.743.
+    - name: The threshold
+      note: 0.5 by default. Choose it with the person who asked, from the cost of each kind of mistake.
+quiz:
+  - q: Why do you split off the test rows before you fill empty cells, scale or try models?
+    options:
+      - Because scikit-learn cannot fill empty cells after a split.
+      - So that no choice is made with the test rows, and the final test score stays honest.
+      - Because the training is faster with fewer rows.
+      - So that the test rows have no empty cells.
+    answer: 1
+    why: Every choice you make with the test rows makes the final test score a little too good. Split first, and nothing else can touch them.
+  - q: 74 of 100 customers stay. A model has an accuracy of 0.75. What do you say?
+    options:
+      - The model is very good, because 0.75 is high.
+      - The model is almost useless. Always saying "stays" already gets 0.74.
+      - The model overfits.
+      - The model needs more trees.
+    answer: 1
+    why: The baseline of always giving the most common answer is 0.74. A model must beat the baseline clearly to be useful.
+  - q: Most models get an accuracy of about 0.82. With one extra column, the score jumps to 0.978. What do you check first?
+    options:
+      - Nothing. The column is simply very useful.
+      - Whether the column leaks the answer. Would you know its value at the moment you make the prediction?
+      - Whether the column has empty cells.
+      - Whether the column needs scaling.
+    answer: 1
+    why: A score far above all the others is a warning sign. Here the column is only big for customers who have already left.
+  - q: Why are the filling of empty cells and the scaling put inside a pipeline with the model?
+    options:
+      - It makes the model more accurate on the training rows.
+      - So that in every fold of the cross-validation, the medians and the scaling are learned from the training part only.
+      - Because a pipeline needs less memory.
+      - Because a model cannot be trained without a pipeline.
+    answer: 1
+    why: Without the pipeline, the medians and the scaling would be learned from all the rows, and the fold being tested would leak into the training.
+  - q: You lower the threshold from 0.5 to 0.3. What happens?
+    options:
+      - The model is trained again.
+      - Nothing changes.
+      - The model warns about more customers. It finds more of those who leave, but gives more false alarms.
+      - The model warns about fewer customers, and every warning is right.
+    answer: 2
+    why: In the test rows, recall goes up from 0.430 to 0.703 and precision goes down from 0.714 to 0.588. The model itself is the same.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - scikit-learn 1.8.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { ProjectPlayground } from '../../../playgrounds/ProjectPlayground';
+import dataCode from '../../../../python/full-project/make_data.py?raw';
+import dataOutput from '../../../../python/full-project/make_data.out.txt?raw';
+import projectCode from '../../../../python/full-project/project.py?raw';
+import projectOutput from '../../../../python/full-project/project.out.txt?raw';
+
+export const code = projectCode.replace(/\r\n/g, '\n').split(/^(?=# ==== )/m);
+export const output = projectOutput.replace(/\r\n/g, '\n').split(/\n(?=Step \d+:)/);
+
+## In one line
+
+A real project is more than training a <Term id="model">model</Term>. You look at the data, lock away the
+<Term id="test-data">test rows</Term>, set a score to beat, prepare the data, compare a few models, tune one, test it once, study its mistakes,
+and explain the result in plain words.
+
+**An everyday example.** A good cook does not start by turning on the oven. First the cook reads the recipe,
+checks what is in the fridge and lays out the tools. Each step before the cooking prevents a mistake that would
+be hard to fix later.
+
+## The idea
+
+A streaming service asks: "Which of our customers will cancel soon? We want to call them before they leave." We
+have a table of 2,000 customers. For each one we know a few facts and whether the customer left.
+
+The project has nine steps. Each step answers one question:
+
+1. **Look at the data.** What is in the table? Which columns can we use?
+2. **Split first.** Which rows do we lock away for the final test?
+3. **A <Term id="baseline">baseline</Term>.** What score do we get without any model?
+4. **Clean, encode and scale inside a <Term id="pipeline">pipeline</Term>.** How do we turn the table into numbers, without cheating?
+5. **Three models with <Term id="cross-validation">cross-validation</Term>.** Which kind of model fits this data?
+6. **Tune one model.** Which settings are best for it?
+7. **The final test, once.** How good is the model on rows it has never seen?
+8. **Look at the mistakes.** Which customers does it miss, and which does it warn about by mistake?
+9. **What to tell the person who asked.** What does the result mean for them?
+
+The order matters. Most mistakes in real projects come from doing a step too early, or skipping it.
+
+## The data
+
+The table is made up, so you can run every step yourself. Download it here:
+<a href="/downloads/customers.csv" download>customers.csv</a> (2,000 rows, 115 KB). It is a
+<Term id="csv">CSV file</Term>, so any spreadsheet program can open it.
+
+The code below made it. A hidden rule decides who leaves: customers with a monthly contract, many calls to the
+help desk, few hours of watching, or only a few months as a customer leave more often. Chance decides the rest.
+In a real project you do not know the rule. The model must find it.
+
+<CodeBlock code={dataCode} output={dataOutput} title="make_data.py" />
+
+The project itself is one file, `project.py`. Below it is cut into its nine steps. This is the start of the file:
+
+<CodeBlock code={code[0]} title="project.py, the start" />
+
+## Step 1: Look at the data
+
+**Why.** You cannot choose a model, or even the inputs, before you know what the table holds.
+
+<CodeBlock code={code[1]} output={output[0]} title="project.py, step 1" />
+
+**Reading the output**
+
+- There are 2,000 customers and 12 columns. 0.257 of the customers left, so about 1 in 4.
+- Three columns have empty cells: `age` (104), `payment` (68) and `hours_used_last_month` (157). Step 4 fills them.
+- `customer_id` is a random number. It says nothing about the customer, so we do not use it. A tree could still
+  split on it and learn <Term id="noise">noise</Term>.
+- `days_since_last_payment` is a trap. In the first row it is 120, and this customer left. A customer who has
+  left stops paying, so the number grows. At the moment we want to predict, the customer has not left yet, and
+  the number is small. This column holds information about the answer that we would not have. This is called
+  <Term id="leakage">data leakage</Term>. Step 5 shows what it does.
+
+**Ask this for every column:** would I know this value at the moment I make the prediction? If not, leave the column
+out.
+
+**The mistake it prevents:** a model that uses columns you will not have, or columns that mean nothing. See also
+[Train/test split](/topics/core/train-test-split/).
+
+## Step 2: Split first
+
+**Why.** The test rows must show how good the model is on new customers. Every choice
+you make while looking at them makes this score a little too good. So split before anything else.
+
+<CodeBlock code={code[2]} output={output[1]} title="project.py, step 2" />
+
+**Reading the code and the output**
+
+- `train_test_split` shuffles the row numbers and keeps 0.25 of them for the test: 500 rows. The other 1,500 are
+  the <Term id="training-data">training rows</Term>.
+- `stratify=y` keeps the share of customers who left the same in both parts: 0.257 and 0.256.
+- `random_state=0` fixes the shuffle, so every run gives the same split.
+
+**The mistake it prevents:** test rows that leak into the choices. See
+[Train/test split](/topics/core/train-test-split/).
+
+## Step 3: A baseline
+
+**Why.** A score means nothing alone. The <Term id="baseline">baseline</Term> is the score of the simplest guess:
+always say the most common answer. Every model must beat it clearly.
+
+<CodeBlock code={code[3]} output={output[2]} title="project.py, step 3" />
+
+**Reading the output**
+
+- Always saying "stays" is right for 0.743 of the training customers. This is its
+  <Term id="accuracy">accuracy</Term>.
+- So an accuracy of 0.75 would sound good, but it would be almost useless.
+
+**The mistake it prevents:** being happy with a score that a guess gets for free. See
+[Metrics](/topics/core/metrics/) and [Which algorithm when?](/topics/wrap-up/which-algorithm-when/).
+
+## Step 4: Clean, encode and scale inside a pipeline
+
+**Why.** Models need numbers in every cell. So we fill the empty cells, turn words into numbers
+(<Term id="encoding">encoding</Term>) and bring the numbers to the same size (<Term id="scaling">scaling</Term>).
+All of this goes into a <Term id="pipeline">pipeline</Term>, together with the model.
+
+<CodeBlock code={code[4]} output={output[3]} title="project.py, step 4" />
+
+**Reading the code**
+
+- `preparation` makes the same preparation for any list of number columns. Step 5 needs it twice: with and
+  without the leaking column.
+- An empty number cell gets the median of its column: the middle value when the values are sorted. An empty word cell gets the word "unknown". Perhaps the
+  customers with an empty `payment` cell are different, so they keep a group of their own.
+- `OneHotEncoder` makes one column for each word: <Term id="one-hot">one-hot encoding</Term>.
+  `handle_unknown="ignore"` lets the model cope with a word it did not see in training.
+- `StandardScaler` gives every number column the mean 0 and the spread 1.
+
+**Reading the output**
+
+- The 5 number columns stay 5 columns. The 4 word columns become 13 columns, one for each word. Together that is 18.
+- The median age, 45.0, is the median of the training rows only.
+
+**Why a pipeline?** In cross-validation, one part of the training rows is held back in each round. A pipeline
+learns the medians and the scaling again in every round, from the other parts only. Without it, the held-back part
+would leak into the training.
+
+**The mistake it prevents:** filling and scaling with numbers from all the rows. See
+[Feature scaling](/topics/core/feature-scaling/).
+
+## Step 5: Three models with cross-validation
+
+**Why.** We do not know in advance which model fits. So we try one simple model and two strong ones, and compare
+them with <Term id="cross-validation">cross-validation</Term> on the training rows. The test rows stay locked away.
+
+<CodeBlock code={code[5]} output={output[4]} title="project.py, step 5" />
+
+**Reading the code**
+
+- `StratifiedKFold` cuts the training rows into 5 <Term id="fold">folds</Term>. Every model gets the same folds,
+  so the comparison is fair.
+- The models are [logistic regression](/topics/classification/logistic-regression/) (simple),
+  a [random forest](/topics/trees/random-forest/) and [gradient boosting](/topics/trees/gradient-boosting/).
+- The last part trains the same forest again, with `days_since_last_payment` as a sixth number column.
+
+**Reading the output**
+
+- All three models beat the baseline of 0.743 clearly. Gradient boosting has the best mean: 0.829.
+- The five folds of one model differ by up to 0.040 (gradient boosting: 0.810 to 0.850). The means of the models
+  differ by only 0.020. So the order of the models is not certain. Do not trust a small difference.
+- With the leaking column, the forest gets 0.978. This is far better than every other score, and that is a
+  warning sign. On real new customers the column would be small for everyone, and the model
+  would fail.
+
+**The mistakes it prevents:** choosing a model with the test rows, trusting one lucky split, and missing a leak.
+See [Train/test split](/topics/core/train-test-split/) and
+[Overfitting and underfitting](/topics/core/overfitting-underfitting/).
+
+## Step 6: Tune one model
+
+**Why.** Every model has <Term id="hyperparameter">hyperparameters</Term>. The defaults are often fine, but not
+always the best. We tune gradient boosting, the best model of step 5.
+
+<CodeBlock code={code[6]} output={output[5]} title="project.py, step 6" />
+
+**Reading the code**
+
+- `GridSearchCV` is a <Term id="grid-search">grid search</Term>: it tries all 9 pairs of settings, each with the
+  same 5 folds. That is 45 trainings, on the training rows only.
+- `model__max_depth` is the setting `max_depth` of the step called `model` in the pipeline.
+- When it is done, it trains the best setting again on all 1,500 training rows.
+
+**Reading the output**
+
+- The best setting is 200 trees of depth 1, with a mean accuracy of 0.839. Trees of depth 1 ask only one question
+  each.
+- Deeper trees and more trees get worse: depth 3 with 400 trees gets 0.817. They start to learn the noise of the
+  training rows.
+- 200 trees lies between 100 and 400, inside the grid. If the best value were at the edge, we would try values
+  beyond it.
+
+**The mistake it prevents:** tuning with the test rows. See
+[Hyperparameter tuning](/topics/core/hyperparameter-tuning/).
+
+## Step 7: The final test, once
+
+**Why.** Now, and only now, we unlock the test rows. The score on them is our best guess for new customers.
+
+<CodeBlock code={code[7]} output={output[6]} title="project.py, step 7" />
+
+**Reading the output**
+
+- The accuracy on the 500 test rows is 0.810. Always saying "stays" gets 0.744 on the same rows.
+- 0.810 is a bit lower than the 0.839 of the tuning. This is normal. We picked the best of 9 settings, and the
+  best one was also a little lucky on its folds. The test score is the honest one.
+- After this step, do not go back and change the model because of the test score. Then the test rows would
+  become part of the choices.
+
+**The mistake it prevents:** reporting the cross-validation score of the winner as if it were a test score.
+
+## Step 8: Look at the mistakes
+
+**Why.** Accuracy counts all the mistakes together. But missing a customer who leaves and calling a happy customer
+are different mistakes, with different costs. The <Term id="confusion-matrix">confusion matrix</Term> counts them
+apart.
+
+<CodeBlock code={code[8]} output={output[7]} title="project.py, step 8" />
+
+**Reading the output**
+
+- With the <Term id="threshold">threshold</Term> 0.5, the model finds 55 of the 128 customers who left (true
+  positives). It misses 73 (false negatives). It warns about 22 customers who stayed (false positives).
+- So the <Term id="recall">recall</Term> is only 0.430: the model finds fewer than half of the customers who
+  leave. The <Term id="precision">precision</Term> is 0.714: most warnings are right.
+- With the threshold 0.3, the model warns about more customers. It finds 90 and misses only 38, so the recall is
+  0.703. But the false positives grow from 22 to 63, so the precision falls to 0.588.
+
+**The mistake it prevents:** a good accuracy that hides many missed customers. See
+[Metrics](/topics/core/metrics/).
+
+## Step 9: What to tell the person who asked
+
+**Why.** The person who asked does not want an accuracy. They want to know what the model does for them.
+
+<CodeBlock code={code[9]} output={output[8]} title="project.py, step 9" />
+
+The last part of the file saves the results for the playground below. It prints nothing.
+
+<CodeBlock code={code[10]} title="project.py, the end" />
+
+## Play with it
+
+The playground shows the saved results of `project.py`. Nothing is trained in your browser. Pick what to show.
+
+<ProjectPlayground client:visible />
+
+### Try this
+
+1. **The three models.** The dashed line is the baseline, 0.743. Every fold of every model is above it. The table
+   shows how much one model moves from fold to fold: logistic regression goes from 0.787 to 0.823.
+2. **Overlap.** Look at fold 1. The random forest and gradient boosting both get 0.830 there. The best model
+   wins only on average.
+3. **The mistakes.** Pick "Mistakes on the test rows". At the threshold 0.50 the matrix shows 55 true positives,
+   73 false negatives, 22 false positives and 350 true negatives. Together that is 500, the number of test rows.
+4. **A lower threshold.** Move the threshold to 0.30. Now there are 90 true positives and 38 false negatives. The
+   recall rises to 0.703. The precision falls to 0.588.
+5. **The ends.** Move the threshold to 0. The model says "leaves" for every customer. The recall is 1 and the
+   precision is 0.256, which is the share of test customers who left. Now move it to 1. Nobody is called
+   "leaves", so precision has no value.
+6. **The leak.** Pick "The column that leaks the answer". Without the column the forest gets 0.816 on average.
+   With it, 0.978, and every fold is above 0.96.
+7. **Back to the start.** Press **Reset**.
+
+## What to tell the person who asked
+
+Use words and numbers out of 100, not metrics. For example:
+
+> We tested the model on 500 customers it had never seen. Of 100 customers who will leave, it warns you about 43.
+> Of 100 warnings, 71 are about customers who really leave. If you want to reach more of the leaving customers,
+> we can make it warn earlier. Then it finds 70 of 100, but only 59 of 100 warnings are right, so you also call
+> more customers who would have stayed.
+
+Then ask the question that only they can answer: **what does each mistake cost?** A call to a customer who would
+have stayed costs a few minutes. A customer who leaves costs a year of fees. If a lost customer costs much more
+than a call, the lower threshold is better.
+
+Also tell them the limits:
+
+- The model learned from the past. If prices or the service change, test it again on new customers.
+- It sees only the columns of the table. It does not know why a customer is unhappy.
+
+## Common mistakes
+
+- **Looking at the test rows early.** Every choice made with them makes the final score too good. Split first.
+- **Keeping a column that leaks the answer.** Ask for every column: would I know this when I make the prediction?
+  A score that jumps far above all the others is a warning sign.
+- **Keeping an ID column.** A random number means nothing. A tree can still split on it and learn noise.
+- **Filling or scaling before the split, or outside the pipeline.** The medians and the scaling must come from the
+  training rows only. A pipeline does this for you, also in every fold.
+- **No baseline.** Without it, 0.75 sounds good. Here it would be almost useless.
+- **Reporting only the accuracy when one answer is rare.** Look at the confusion matrix, the recall and the
+  precision.
+- **Choosing the threshold with the test rows.** In the playground you move it on the test rows to see what it
+  does. In a real project, choose it with cross-validation on the training rows, then test once.
+- **Trusting a small difference.** If two models differ by less than their folds differ from each other, the
+  order of the two is not certain. Prefer the simpler one.

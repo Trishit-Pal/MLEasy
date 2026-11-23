@@ -1,0 +1,2 @@
+wrote 2000 customers and 12 columns to customers.csv
+customers who left: 513 of 2000

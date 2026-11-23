@@ -1,0 +1,55 @@
+Step 1: look at the data
+2000 customers, 12 columns
+  customer_id              first row: 546742   empty cells: 0
+  age                      first row: 21       empty cells: 104
+  months_as_customer       first row: 70       empty cells: 0
+  plan                     first row: premium  empty cells: 0
+  monthly_fee              first row: 68.41    empty cells: 0
+  contract                 first row: monthly  empty cells: 0
+  payment                  first row: bank     empty cells: 68
+  region                   first row: south    empty cells: 0
+  support_calls            first row: 2        empty cells: 0
+  hours_used_last_month    first row: 8.5      empty cells: 157
+  days_since_last_payment  first row: 120      empty cells: 0
+  left                     first row: yes      empty cells: 0
+share of customers who left: 0.257
+
+Step 2: split first
+training rows: 1500, share who left: 0.257
+test rows:     500, share who left: 0.256
+
+Step 3: a baseline
+always "stays": accuracy 0.743. Every model must beat this.
+
+Step 4: clean, encode and scale inside a pipeline
+5 number columns and 4 word columns become 18 number columns
+median age used for empty cells: 45.0
+
+Step 5: three models with cross-validation (accuracy on each of the 5 folds)
+  logistic regression  0.787 0.797 0.820 0.820 0.823   mean 0.809
+  random forest        0.830 0.820 0.817 0.797 0.817   mean 0.816
+  gradient boosting    0.830 0.810 0.837 0.817 0.850   mean 0.829
+  random forest + days_since_last_payment: mean 0.978   <- far better than all others: a warning sign
+
+Step 6: tune gradient boosting
+  depth 1: 100 trees 0.829   200 trees 0.839   400 trees 0.835
+  depth 2: 100 trees 0.836   200 trees 0.833   400 trees 0.829
+  depth 3: 100 trees 0.829   200 trees 0.823   400 trees 0.817
+best: 200 trees of depth 1, mean accuracy 0.839
+
+Step 7: the final test, once
+accuracy on the 500 test rows: 0.810 (always "stays": 0.744)
+
+Step 8: look at the mistakes
+threshold 0.5: true positives = 55, false positives = 22, false negatives = 73, true negatives = 350
+  precision 0.714, recall 0.430
+threshold 0.3: true positives = 90, false positives = 63, false negatives = 38, true negatives = 309
+  precision 0.588, recall 0.703
+
+Step 9: what to tell the person who asked
+With threshold 0.5:
+  of 100 customers who will leave, the model warns about 43.
+  of 100 warnings, 71 are about customers who really leave.
+With threshold 0.3:
+  of 100 customers who will leave, the model warns about 70.
+  of 100 warnings, 59 are about customers who really leave.

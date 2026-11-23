@@ -155,4 +155,4 @@ results = {
         "chances": [round(float(c), 6) for c in chances],
     },
 }
-(HERE / "results.json").write_text(json.dumps(results, indent=1), encoding="utf-8")
+(HERE / "results.json").write_text(json.dumps(results, indent=1), encoding="utf-8", newline="\n")

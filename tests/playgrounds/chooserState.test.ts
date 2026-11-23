@@ -32,9 +32,11 @@ describe('the chooser questions', () => {
     expect(noAnswers.questions.map((q) => q.id)).toContain('goal');
   });
 
-  test('pictures or text skip the questions about tables', () => {
+  test('pictures or text skip the questions about tables, but still ask "a number or a group?"', () => {
     const ids = view(after({ type: 'answer', question: 'inputs', value: 'media' })).questions.map((q) => q.id);
-    expect(ids).toEqual(['answers', 'inputs']);
+    expect(ids).toEqual(['answers', 'inputs', 'target']);
+    const noAnswers = after({ type: 'answer', question: 'inputs', value: 'media' }, { type: 'answer', question: 'answers', value: 'no' });
+    expect(view(noAnswers).questions.map((q) => q.id)).toEqual(['answers', 'inputs']);
   });
 
   test('an answer that is not one of the options is ignored', () => {
@@ -76,6 +78,25 @@ describe('over every combination of answers', () => {
         expect(s.reason).toMatch(/^[A-Z].{10,}\.$/);
       }
     }
+  });
+
+  test('with answers, the first lesson is always a simple model to start with, never a network', () => {
+    for (const state of combinations.filter((s) => s.answers === 'yes')) {
+      const first = view(state).suggestions[0];
+      expect(first.slug, JSON.stringify(state)).not.toMatch(/^neural\//);
+      expect(first.reason, JSON.stringify(state)).toMatch(/^Start here|^Each weight/);
+    }
+  });
+
+  test('pictures or text with a number get linear regression first, with a group logistic regression', () => {
+    const media = (target: string) => view({ ...INITIAL, inputs: 'media', target }).suggestions.map((s) => s.slug);
+    expect(media('number')[0]).toBe('regression/linear-regression');
+    expect(media('group')[0]).toBe('classification/logistic-regression');
+  });
+
+  test('pictures or text without answers can also lead to groups (k-means)', () => {
+    const slugs = view({ ...INITIAL, answers: 'no', inputs: 'media' }).suggestions.map((s) => s.slug);
+    expect(slugs).toContain('unsupervised/k-means');
   });
 
   test('no rule is unreachable', () => {

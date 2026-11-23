@@ -43,7 +43,7 @@ export const QUESTIONS: Question[] = [
       { value: 'number', label: 'A number, such as a price' },
       { value: 'group', label: 'A group, such as "spam" or "not spam"' },
     ],
-    applies: (s) => s.answers === 'yes' && isTable(s),
+    applies: (s) => s.answers === 'yes',
   },
   {
     id: 'explain',
@@ -81,16 +81,31 @@ export type Rule = { id: string; when: Partial<State>; suggestions: Suggestion[]
 const TABLE_YES = { answers: 'yes', inputs: 'table' } as const;
 const TABLE_NO = { answers: 'no', inputs: 'table' } as const;
 const SMALL_TREE: Suggestion = { slug: 'trees/decision-tree', reason: 'A small tree is a list of yes-or-no questions that anyone can follow.' };
+const PLAIN_NETWORK: Suggestion = {
+  slug: 'neural/multi-layer-network',
+  reason: 'A plain network is the next step. Real models for pictures and text add special layers that this site does not cover.',
+};
+const NETWORK_TRICKS: Suggestion = { slug: 'neural/training-tricks', reason: 'Networks on pictures or text need these tricks to learn well and not overfit.' };
 const BOOSTING: Suggestion = { slug: 'trees/xgboost-lightgbm', reason: 'On big tables it is often the most accurate model, and it is built to be fast.' };
 
 /** Exactly one rule fits every combination of the questions that are shown (the tests check it). */
 export const RULES: Rule[] = [
   {
-    id: 'media-with-answers',
-    when: { answers: 'yes', inputs: 'media' },
+    id: 'media-number',
+    when: { answers: 'yes', inputs: 'media', target: 'number' },
     suggestions: [
-      { slug: 'neural/multi-layer-network', reason: 'A network with hidden layers can learn its own features from raw pixels or words.' },
-      { slug: 'neural/training-tricks', reason: 'Big networks on pictures or text need these tricks to learn well and not overfit.' },
+      { slug: 'regression/linear-regression', reason: 'Start here: turn each picture into its pixel values, or each text into word counts, and get a score to beat.' },
+      PLAIN_NETWORK,
+      NETWORK_TRICKS,
+    ],
+  },
+  {
+    id: 'media-group',
+    when: { answers: 'yes', inputs: 'media', target: 'group' },
+    suggestions: [
+      { slug: 'classification/logistic-regression', reason: 'Start here: turn each picture into its pixel values, or each text into word counts, and get a score to beat.' },
+      { slug: 'classification/naive-bayes', reason: 'For text it is a classic fast first model: it counts how often each word appears in each group, as in spam filters.' },
+      PLAIN_NETWORK,
     ],
   },
   {
@@ -99,6 +114,7 @@ export const RULES: Rule[] = [
     suggestions: [
       { slug: 'unsupervised/pca', reason: 'It squeezes the many pixel or word columns into a few that keep most of the spread.' },
       { slug: 'unsupervised/tsne-umap', reason: 'It draws a map where similar pictures or texts sit close together.' },
+      { slug: 'unsupervised/k-means', reason: 'After PCA has squeezed the columns, k-means can look for groups of similar pictures or texts.' },
     ],
   },
   {

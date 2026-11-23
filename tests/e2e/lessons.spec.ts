@@ -4,6 +4,7 @@ import { SECTIONS, allTopics } from '../../src/data/sections';
 
 // One entry per finished lesson (besides Linear regression, which has its own spec file).
 const LESSONS = [
+  '/topics/regression/linear-regression/',
   '/topics/optimization/gradient-descent/',
   '/topics/optimization/momentum/',
   '/topics/optimization/adagrad-rmsprop/',
@@ -2053,5 +2054,14 @@ test.describe('One full project lesson', () => {
     const lines = (await response.text()).trim().split('\n');
     expect(lines[0]).toBe('customer_id,age,months_as_customer,plan,monthly_fee,contract,payment,region,support_calls,hours_used_last_month,days_since_last_payment,left');
     expect(lines).toHaveLength(2001);
+  });
+});
+
+test.describe('all lessons are written', () => {
+  test('the home page links all 42 lessons and shows no "soon" badge', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('.section-grid a[href^="/topics/"]')).toHaveCount(42);
+    await expect(page.locator('.soon')).toHaveCount(0);
+    await expect(page.locator('main')).not.toContainText('not written yet');
   });
 });

@@ -18,7 +18,13 @@ const built = new Set((await getCollection('topics')).map((entry) => entry.id));
       scratch, the same code with a ready-made library, and a short quiz. Start at the top and go down, or jump to the
       lesson you need.
     </p>
-    <p>Lessons marked <span class="soon"><small>soon</small></span> are not written yet.</p>
+    {
+      SECTIONS.some((section) => section.topics.some((topic) => !built.has(topic.slug))) && (
+        <p>
+          Lessons marked <span class="soon"><small>soon</small></span> are not written yet.
+        </p>
+      )
+    }
 
     <div class="section-grid">
       {

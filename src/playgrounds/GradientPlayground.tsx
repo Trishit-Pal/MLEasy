@@ -1,6 +1,6 @@
 import { useId, useMemo, useReducer } from 'react';
 import { short } from '../components/plot/format';
-import { Plot2D, type PlotArrow, type PlotPath, type PlotPoint } from '../components/plot/Plot2D';
+import { Plot2D, type PlotPoint } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { Surface3D } from '../components/plot/Surface3D';
@@ -16,19 +16,7 @@ export function GradientPlayground() {
 
   // The map and the 3D grid are only made again when the surface changes.
   const { map, grid3d } = useMemo(() => computePictures(state), [state.surface]);
-  const path3d = useMemo(
-    () => [{ x: shown.path.map((p) => p.x), y: shown.path.map((p) => p.y), z: shown.path.map((p) => surface.f(p)), series: 0, name: 'Where the point has been' }],
-    [shown.path, surface],
-  );
-
   const point: PlotPoint[] = [state.p];
-  const trail: PlotPath[] = [{ id: 'trail', points: shown.path, series: 0, label: 'Where the point has been', thin: true }];
-  const arrows: PlotArrow[] = shown.isFlat
-    ? []
-    : [
-        { id: 'uphill', ...shown.uphill, series: 1, label: 'uphill' },
-        { id: 'downhill', ...shown.downhill, series: 2, label: 'downhill' },
-      ];
 
   return (
     <PlaygroundFrame title="The gradient: which way is uphill?" onReset={() => dispatch({ type: 'reset' })}>
@@ -53,8 +41,8 @@ export function GradientPlayground() {
         yLabel="w2"
         ariaLabel="Map of a surface seen from above, with a point and two arrows: one pointing uphill and one pointing downhill"
         heatmap={map}
-        paths={trail}
-        arrows={arrows}
+        paths={shown.trail}
+        arrows={shown.arrows}
         points={point}
         hint="Drag the point, or click anywhere on the map. The orange arrow is the gradient: it points uphill. The green arrow points the opposite way."
         onAddPoint={(p) => dispatch({ type: 'move', p })}
@@ -93,7 +81,7 @@ export function GradientPlayground() {
         x={grid3d.x}
         y={grid3d.y}
         z={grid3d.z}
-        paths={path3d}
+        paths={shown.path3d}
         xLabel="w1"
         yLabel="w2"
         zLabel="height"

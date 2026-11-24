@@ -40,7 +40,7 @@ function ModelsView() {
       </div>
       <div className="table-scroll">
         <table>
-          <caption>Accuracy on the 5 folds of the 1,500 training rows</caption>
+          <caption>Accuracy on the {MODELS[0].folds.length} folds of the 1,500 training rows</caption>
           <thead>
             <tr>
               <th scope="col">Model</th>

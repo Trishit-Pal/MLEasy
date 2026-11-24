@@ -39,7 +39,7 @@ export function CloudPlayground() {
         fallbackAlt="A tilted flat sheet in a box, with a cloud of dots lying close to it"
       />
       <p className="playground-readout" role="status">
-        {state.kept} of 3 directions kept: <strong>{percentRoundedTo1(shown.keptShare)}</strong> of the spread
+        {state.kept} of {KEPT_RANGE[1]} directions kept: <strong>{percentRoundedTo1(shown.keptShare)}</strong> of the spread
         <br />
         Mean squared distance between a point and its rebuilt copy: {short(shown.error)}
       </p>

@@ -8,7 +8,7 @@ import { meanGradients } from '../ml/mlpGradients';
 import { TRAIN_LABELS, TRAIN_ROWS } from './trainingState';
 
 /** Eight hidden layers of 16 neurons and the output neuron: nine layers of weights. */
-const DEEP_SIZES = [2, 16, 16, 16, 16, 16, 16, 16, 16, 1];
+export const DEEP_SIZES = [2, 16, 16, 16, 16, 16, 16, 16, 16, 1];
 export const DEEP_LAYERS = DEEP_SIZES.length - 1;
 export const DEEP_SCALE_RANGE: Domain = [0.1, 3];
 export type DeepActivation = 'relu' | 'tanh' | 'sigmoid';

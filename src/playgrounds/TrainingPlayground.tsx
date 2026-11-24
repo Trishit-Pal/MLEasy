@@ -6,7 +6,7 @@ import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { useIsBrowser } from '../components/plot/useIsBrowser';
 import { useResetKey } from '../components/plot/useResetKey';
-import { BATCH_SIZES, DROPOUT_RANGE, GRAPH_DOMAIN, INITIAL, LEARNING_RATE_RANGE, PATIENCE_RANGE, SCALE_RANGE, STEPS, WEIGHT_DECAY_RANGE, computeRun, reduce, view } from './trainingState';
+import { BATCH_SIZES, DROPOUT_RANGE, GRAPH_DOMAIN, INITIAL, LEARNING_RATE_RANGE, PATIENCE_RANGE, SCALE_RANGE, SIZES, STEPS, TRAIN_POINTS, VALIDATION_POINTS, WEIGHT_DECAY_RANGE, computeRun, reduce, view } from './trainingState';
 
 const TITLE = 'Learn the pattern, not the noise';
 
@@ -41,8 +41,8 @@ function TrainingPlaygroundInBrowser() {
   return (
     <PlaygroundFrame title={TITLE} onReset={reset} message={shown.message}>
       <p className="playground-note">
-        Marks without a ring are the 80 training points. Marks with a ring are 80 more points that are held back: the network never trains on
-        them. They show how well it does on new data. The network has 2 hidden layers of 8 neurons.
+        Marks without a ring are the {TRAIN_POINTS.length} training points. Marks with a ring are {VALIDATION_POINTS.length} more points that are held back: the network never trains on
+        them. They show how well it does on new data. The network has {SIZES.length - 2} hidden layers of {SIZES[1]} neurons.
       </p>
       <div className="plot-square">
         <Plot2D
@@ -160,7 +160,7 @@ function TrainingPlaygroundInBrowser() {
           <select id={`${id}-batch`} value={state.batchSize} onChange={(event) => dispatch({ type: 'setBatchSize', batchSize: Number(event.target.value) })}>
             {BATCH_SIZES.map((size) => (
               <option key={size} value={size}>
-                {size === 80 ? 'All 80 points' : size === 1 ? '1 point' : `${size} points`}
+                {size === TRAIN_POINTS.length ? `All ${size} points` : size === 1 ? '1 point' : `${size} points`}
               </option>
             ))}
           </select>

@@ -100,3 +100,190 @@ describe('nothing that a "Try this" step points at is drawn outside the graph', 
     expect(Math.hypot(reach.x, reach.y)).toBeGreaterThan(0.5);
   });
 });
+
+describe('the drawing data of the gradient playground', () => {
+  // pinned from the code that built these in the component, before it moved into view()
+  const drawn = (state: State) => {
+    const { trail, path3d, arrows } = view(state);
+    return { path3d, trail, arrows };
+  };
+
+  test('at the start of the bowl', () => {
+    expect(drawn(INITIAL)).toMatchInlineSnapshot(`
+      {
+        "arrows": [
+          {
+            "from": {
+              "x": -4,
+              "y": 3,
+            },
+            "id": "uphill",
+            "label": "uphill",
+            "series": 1,
+            "to": {
+              "x": -5.2,
+              "y": 3.9,
+            },
+          },
+          {
+            "from": {
+              "x": -4,
+              "y": 3,
+            },
+            "id": "downhill",
+            "label": "downhill",
+            "series": 2,
+            "to": {
+              "x": -2.8,
+              "y": 2.1,
+            },
+          },
+        ],
+        "path3d": [
+          {
+            "name": "Where the point has been",
+            "series": 0,
+            "x": [
+              -4,
+            ],
+            "y": [
+              3,
+            ],
+            "z": [
+              25,
+            ],
+          },
+        ],
+        "trail": [
+          {
+            "id": "trail",
+            "label": "Where the point has been",
+            "points": [
+              {
+                "x": -4,
+                "y": 3,
+              },
+            ],
+            "series": 0,
+            "thin": true,
+          },
+        ],
+      }
+    `);
+  });
+
+  test('after two steps downhill on the valley', () => {
+    expect(drawn(gradientAfter({ type: 'setSurface', surface: 'valley' }, { type: 'step' }, { type: 'step' }))).toMatchInlineSnapshot(`
+      {
+        "arrows": [
+          {
+            "from": {
+              "x": -3.6449999999999996,
+              "y": 1.5,
+            },
+            "id": "uphill",
+            "label": "uphill",
+            "series": 1,
+            "to": {
+              "x": -3.7664999999999997,
+              "y": 2.5,
+            },
+          },
+          {
+            "from": {
+              "x": -3.6449999999999996,
+              "y": 1.5,
+            },
+            "id": "downhill",
+            "label": "downhill",
+            "series": 2,
+            "to": {
+              "x": -3.464080497171516,
+              "y": 0.010950594004250691,
+            },
+          },
+        ],
+        "path3d": [
+          {
+            "name": "Where the point has been",
+            "series": 0,
+            "x": [
+              -4.5,
+              -4.05,
+              -3.6449999999999996,
+            ],
+            "y": [
+              1.5,
+              -1.5,
+              1.5,
+            ],
+            "z": [
+              32.625,
+              30.70125,
+              29.143012499999998,
+            ],
+          },
+        ],
+        "trail": [
+          {
+            "id": "trail",
+            "label": "Where the point has been",
+            "points": [
+              {
+                "x": -4.5,
+                "y": 1.5,
+              },
+              {
+                "x": -4.05,
+                "y": -1.5,
+              },
+              {
+                "x": -3.6449999999999996,
+                "y": 1.5,
+              },
+            ],
+            "series": 0,
+            "thin": true,
+          },
+        ],
+      }
+    `);
+  });
+
+  test('at the lowest point of the bowl, where the ground is flat: no arrows', () => {
+    expect(drawn(gradientAfter({ type: 'move', p: { x: 0, y: 0 } }))).toMatchInlineSnapshot(`
+      {
+        "arrows": [],
+        "path3d": [
+          {
+            "name": "Where the point has been",
+            "series": 0,
+            "x": [
+              0,
+            ],
+            "y": [
+              0,
+            ],
+            "z": [
+              0,
+            ],
+          },
+        ],
+        "trail": [
+          {
+            "id": "trail",
+            "label": "Where the point has been",
+            "points": [
+              {
+                "x": 0,
+                "y": 0,
+              },
+            ],
+            "series": 0,
+            "thin": true,
+          },
+        ],
+      }
+    `);
+  });
+});

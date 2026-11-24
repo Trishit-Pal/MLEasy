@@ -1,7 +1,7 @@
 // State and drawing data for the "Slopes, derivatives and gradients" lesson, part 2: the gradient of a surface at a point.
 
 import { clamp, linspace, type Domain } from '../components/plot/geometry';
-import type { PlotHeatmap } from '../components/plot/Plot2D';
+import type { PlotArrow, PlotHeatmap, PlotPath } from '../components/plot/Plot2D';
 import { SURFACES, heightGrid, type SurfaceId, type Vec2 } from '../ml/surfaces';
 
 export const GRADIENT_SURFACES: SurfaceId[] = ['bowl', 'valley'];
@@ -75,6 +75,11 @@ export type View = {
   isFlat: boolean;
   /** where the point has been, ending at where it is now */
   path: Vec2[];
+  /** the same path on the map, and on the 3D surface */
+  trail: PlotPath[];
+  path3d: { x: number[]; y: number[]; z: number[]; series: number; name: string }[];
+  /** the uphill and downhill arrows; none where the ground is flat */
+  arrows: PlotArrow[];
 };
 
 /** The share (0 to 1 or more) of a move `delta` from `from` that fits before the edge of the range is reached. */
@@ -95,12 +100,25 @@ export function view(state: State): View {
     return { x: state.p.x + sign * reach.x * fit, y: state.p.y + sign * reach.y * fit };
   };
 
+  const uphill = { from: state.p, to: tip(1) };
+  const downhill = { from: state.p, to: tip(-1) };
+  const isFlat = size < FLAT_GRADIENT;
+  const path = [...state.trail, state.p];
+
   return {
     gradient,
     height: surface.f(state.p),
-    uphill: { from: state.p, to: tip(1) },
-    downhill: { from: state.p, to: tip(-1) },
-    isFlat: size < FLAT_GRADIENT,
-    path: [...state.trail, state.p],
+    uphill,
+    downhill,
+    isFlat,
+    path,
+    trail: [{ id: 'trail', points: path, series: 0, label: 'Where the point has been', thin: true }],
+    path3d: [{ x: path.map((p) => p.x), y: path.map((p) => p.y), z: path.map((p) => surface.f(p)), series: 0, name: 'Where the point has been' }],
+    arrows: isFlat
+      ? []
+      : [
+          { id: 'uphill', ...uphill, series: 1, label: 'uphill' },
+          { id: 'downhill', ...downhill, series: 2, label: 'downhill' },
+        ],
   };
 }

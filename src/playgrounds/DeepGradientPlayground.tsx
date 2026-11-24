@@ -3,7 +3,7 @@ import { plainNumber, short } from '../components/plot/format';
 import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
-import { DEEP_LAYERS, DEEP_SCALE_RANGE, view, type DeepActivation } from './deepGradientState';
+import { DEEP_LAYERS, DEEP_SCALE_RANGE, DEEP_SIZES, view, type DeepActivation } from './deepGradientState';
 
 const DEEP_LABELS: Record<DeepActivation, string> = { relu: 'ReLU', tanh: 'Tanh', sigmoid: 'Sigmoid' };
 const DEEP_START = { activation: 'relu' as DeepActivation, scale: 1.4 };
@@ -22,7 +22,7 @@ export function DeepGradientPlayground() {
   return (
     <PlaygroundFrame title="The gradient in every layer of a deep network" onReset={reset} message={null}>
       <p className="playground-note">
-        A network with 8 hidden layers of 16 neurons, before its first training step. The graph shows how big the gradients of the weights
+        A network with {DEEP_SIZES.length - 2} hidden layers of {DEEP_SIZES[1]} neurons, before its first training step. The graph shows how big the gradients of the weights
         are in each layer. Layer 1 is next to the inputs, and layer {DEEP_LAYERS} is the output.
       </p>
       <div className="plot-small">

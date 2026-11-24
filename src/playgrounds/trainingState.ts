@@ -9,7 +9,9 @@ import { SHOW_LAST } from '../components/plot/playbackTiming';
 import noisyMoons from '../data/datasets/noisy-moons.json';
 import { regionGrid, type Labelled } from '../ml/classData';
 import type { Point } from '../ml/linearRegression';
-import { createNetwork, logLossOf, meanGradients, predictChance, trainNetwork, type Activation, type Network } from '../ml/mlp';
+import { createNetwork, logLossOf, predictChance, type Activation, type Network } from '../ml/mlp';
+import { meanGradients } from '../ml/mlpGradients';
+import { trainNetwork } from '../ml/mlpTraining';
 import { standardizeInputs } from '../ml/scaling';
 
 const CLASS_SHAPES = ['circle', 'square'] as const;

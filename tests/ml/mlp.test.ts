@@ -1,25 +1,11 @@
 import { describe, expect, test } from 'vitest';
-import {
-  activate,
-  backward,
-  createNetwork,
-  deadShare,
-  dropoutMasks,
-  forward,
-  forwardMasked,
-  logLossOf,
-  maskedGradients,
-  meanGradients,
-  predictChance,
-  slopeOf,
-  trainNetwork,
-  type Activation,
-  type Layer,
-  type Network,
-} from '../../src/ml/mlp';
+import { activate, backward, createNetwork, deadShare, forward, logLossOf, predictChance, slopeOf, type Activation, type Layer, type Network } from '../../src/ml/mlp';
+import { dropoutMasks, meanGradients } from '../../src/ml/mlpGradients';
+import { trainNetwork } from '../../src/ml/mlpTraining';
 import { sigmoid } from '../../src/ml/logistic';
 import { mulberry32 } from '../../src/ml/rng';
 import fixture from '../fixtures/neural.json';
+import { forwardMasked, maskedGradients } from './mlpOracle';
 
 const flatten = (layers: Layer[]) => layers.flatMap((layer) => [...layer.weights.flat(), ...layer.biases]);
 const expectLayers = (ours: Layer[], theirs: Layer[], digits: number) => {

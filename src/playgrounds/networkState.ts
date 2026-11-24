@@ -8,7 +8,8 @@ import type { PlotHeatmap, PlotPath, PlotPoint } from '../components/plot/Plot2D
 import { SHOW_LAST } from '../components/plot/playbackTiming';
 import { classCount, regionGrid } from '../ml/classData';
 import type { Point } from '../ml/linearRegression';
-import { activate, createNetwork, deadShare, predictChance, slopeOf, trainNetwork, type Activation, type Network, type TrainingFrame } from '../ml/mlp';
+import { activate, createNetwork, deadShare, predictChance, slopeOf, type Activation, type Network } from '../ml/mlp';
+import { trainNetwork, type TrainingFrame } from '../ml/mlpTraining';
 import { standardizeInputs } from '../ml/scaling';
 import { CLASS_SHAPES, INITIAL_DATA, domainsOf, pointsOf, reduceData, type DataAction, type DataState } from './classDataState';
 

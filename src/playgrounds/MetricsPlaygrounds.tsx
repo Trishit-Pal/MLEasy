@@ -1,23 +1,15 @@
 import { useMemo, useReducer, useState } from 'react';
+import { ConfusionTable } from '../components/plot/ConfusionTable';
 import { orDash, short } from '../components/plot/format';
 import { paddedDomain, type Domain } from '../components/plot/geometry';
 import { Plot2D, type PlotLine, type PlotPath, type PlotPoint } from '../components/plot/Plot2D';
+import { MetricTile } from '../components/plot/MetricTile';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { HOURS_SCORE } from '../ml/datasets';
 import { EXAMPLES, REGRESSION_INITIAL, classificationView, reduceRegression, regressionView } from './metricsState';
 
 const shown = (value: number | null) => orDash(value, short);
-
-function Tile({ name, value, meaning }: { name: string; value: string; meaning: string }) {
-  return (
-    <div className="metric-tile">
-      <span className="metric-name">{name}</span>
-      <span className="metric-value">{value}</span>
-      <span className="metric-meaning">{meaning}</span>
-    </div>
-  );
-}
 
 // ---------- Predicting a number ----------
 
@@ -46,10 +38,10 @@ export function RegressionMetricsPlayground() {
       />
 
       <div className="metric-tiles" role="status">
-        <Tile name="MAE" value={shown(metrics.mae)} meaning="average size of the errors, in points of score" />
-        <Tile name="MSE" value={shown(metrics.mse)} meaning="average of the squared errors" />
-        <Tile name="RMSE" value={shown(metrics.rmse)} meaning="square root of MSE, in points of score" />
-        <Tile name="R squared" value={shown(metrics.r2)} meaning="1 is perfect, 0 is no better than always guessing the average" />
+        <MetricTile name="MAE" value={shown(metrics.mae)} meaning="average size of the errors, in points of score" />
+        <MetricTile name="MSE" value={shown(metrics.mse)} meaning="average of the squared errors" />
+        <MetricTile name="RMSE" value={shown(metrics.rmse)} meaning="square root of MSE, in points of score" />
+        <MetricTile name="R squared" value={shown(metrics.r2)} meaning="1 is perfect, 0 is no better than always guessing the average" />
       </div>
 
       <div className="playground-controls">
@@ -154,44 +146,18 @@ export function ClassificationMetricsPlayground() {
         />
       </div>
 
-      <div className="table-scroll">
-        <table className="confusion-table">
-          <caption>Confusion matrix: how the 40 examples were sorted</caption>
-          <thead>
-            <tr>
-              <td />
-              <th scope="col">Model said "yes"</th>
-              <th scope="col">Model said "no"</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">Really "yes"</th>
-              <td className="is-right">
-                <strong>{table.tp}</strong> true positives
-              </td>
-              <td className="is-wrong">
-                <strong>{table.fn}</strong> false negatives
-              </td>
-            </tr>
-            <tr>
-              <th scope="row">Really "no"</th>
-              <td className="is-wrong">
-                <strong>{table.fp}</strong> false positives
-              </td>
-              <td className="is-right">
-                <strong>{table.tn}</strong> true negatives
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <ConfusionTable
+        caption="Confusion matrix: how the 40 examples were sorted"
+        columnLabels={['Model said "yes"', 'Model said "no"']}
+        rowLabels={['Really "yes"', 'Really "no"']}
+        table={table}
+      />
 
       <div className="metric-tiles" role="status">
-        <Tile name="Accuracy" value={shown(view.accuracy)} meaning="share of all answers that are right" />
-        <Tile name="Precision" value={shown(view.precision)} meaning={'of everything called "yes", the share that really is'} />
-        <Tile name="Recall" value={shown(view.recall)} meaning={'of everything that really is "yes", the share that was found'} />
-        <Tile name="F1" value={shown(view.f1)} meaning="high only when precision and recall are both high" />
+        <MetricTile name="Accuracy" value={shown(view.accuracy)} meaning="share of all answers that are right" />
+        <MetricTile name="Precision" value={shown(view.precision)} meaning={'of everything called "yes", the share that really is'} />
+        <MetricTile name="Recall" value={shown(view.recall)} meaning={'of everything that really is "yes", the share that was found'} />
+        <MetricTile name="F1" value={shown(view.f1)} meaning="high only when precision and recall are both high" />
       </div>
       {view.notes.map((note) => (
         <p key={note} className="playground-note">

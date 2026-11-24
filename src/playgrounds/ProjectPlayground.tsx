@@ -1,7 +1,9 @@
 import { useId, useReducer } from 'react';
+import { ConfusionTable } from '../components/plot/ConfusionTable';
 import { orDash } from '../components/plot/format';
 import { paddedDomain, type Domain } from '../components/plot/geometry';
 import { Plot2D, type PlotLine, type PlotPath, type PlotPoint, type PointShape } from '../components/plot/Plot2D';
+import { MetricTile } from '../components/plot/MetricTile';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { BASELINE, CURVES, INITIAL, LEAK, MODELS, TEST, reduce, view, type Show, type State } from './projectState';
@@ -126,54 +128,16 @@ function MistakesView({ state, onThreshold }: { state: State; onThreshold(value:
           onChange={onThreshold}
         />
       </div>
-      <div className="table-scroll">
-        <table className="confusion-table">
-          <caption>Confusion matrix: how the {TEST.rows} test customers were sorted</caption>
-          <thead>
-            <tr>
-              <td />
-              <th scope="col">Model said "leaves"</th>
-              <th scope="col">Model said "stays"</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">Really left</th>
-              <td className="is-right">
-                <strong>{table.tp}</strong> true positives
-              </td>
-              <td className="is-wrong">
-                <strong>{table.fn}</strong> false negatives
-              </td>
-            </tr>
-            <tr>
-              <th scope="row">Really stayed</th>
-              <td className="is-wrong">
-                <strong>{table.fp}</strong> false positives
-              </td>
-              <td className="is-right">
-                <strong>{table.tn}</strong> true negatives
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      <ConfusionTable
+        caption={<>Confusion matrix: how the {TEST.rows} test customers were sorted</>}
+        columnLabels={['Model said "leaves"', 'Model said "stays"']}
+        rowLabels={['Really left', 'Really stayed']}
+        table={table}
+      />
       <div className="metric-tiles" role="status">
-        <div className="metric-tile">
-          <span className="metric-name">Recall</span>
-          <span className="metric-value">{three(shown.recall)}</span>
-          <span className="metric-meaning">of the customers who really left, the share the model warned about</span>
-        </div>
-        <div className="metric-tile">
-          <span className="metric-name">Precision</span>
-          <span className="metric-value">{three(shown.precision)}</span>
-          <span className="metric-meaning">of the warnings, the share about customers who really left</span>
-        </div>
-        <div className="metric-tile">
-          <span className="metric-name">Accuracy</span>
-          <span className="metric-value">{three(shown.accuracy)}</span>
-          <span className="metric-meaning">share of all answers that are right</span>
-        </div>
+        <MetricTile name="Recall" value={three(shown.recall)} meaning="of the customers who really left, the share the model warned about" />
+        <MetricTile name="Precision" value={three(shown.precision)} meaning="of the warnings, the share about customers who really left" />
+        <MetricTile name="Accuracy" value={three(shown.accuracy)} meaning="share of all answers that are right" />
       </div>
       {shown.precision === null && (
         <p className="playground-note">No customer is called "leaves" at this threshold, so precision cannot be worked out.</p>

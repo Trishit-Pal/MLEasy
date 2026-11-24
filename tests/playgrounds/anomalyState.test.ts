@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
-import { buildIsolationForest, distancesInSpreads, isolationPath, isolationScore } from '../../src/ml/anomaly';
+import { buildIsolationForest, distancesInSpreads, isolationPath, isolationScore, pathLength } from '../../src/ml/anomaly';
 import { CLUSTER_DATASETS } from '../../src/ml/clusterData';
 import { HEAT_CELLS, INITIAL, SHARE_RANGE, TREES, computeModel, reduce, view, type Action, type State } from '../../src/playgrounds/anomalyState';
+import * as anomaly from '../../src/playgrounds/anomalyState';
 
 function after(...actions: Action[]): State {
   return actions.reduce(reduce, INITIAL);
@@ -132,5 +133,52 @@ describe('the anomaly detection playground', () => {
     const state = after({ type: 'setMethod', method: 'isolation' }, { type: 'setShare', share: 0.2 }, { type: 'newTrees' }, { type: 'nextTree' }, { type: 'moveProbe', p: { x: 1, y: 1 } });
     expect(reduce(state, { type: 'reset' })).toEqual(INITIAL);
     expect(after({ type: 'setMethod', method: 'nonsense' as never }).method).toBe('spreads');
+  });
+});
+
+describe('anomaly detection: nothing is flagged while the page says that no point can be called strange', () => {
+  const withFile = (points: { x: number; y: number }[]) =>
+    anomaly.reduce(anomaly.reduce(anomaly.INITIAL, { type: 'data', action: { type: 'setCsv', csv: { names: ['celsius', 'fahrenheit'], points } } }), { type: 'setShare', share: 0.1 });
+
+  test('two columns that are exactly related (all the points on one line)', () => {
+    const v = anomaly.view(withFile(Array.from({ length: 30 }, (_, i) => ({ x: i, y: 32 + 1.8 * i }))));
+    expect(v.message?.text).toContain('no point can be called strange');
+    expect(v.flaggedCount).toBe(0);
+    expect(v.points.some((p) => p.ring)).toBe(false);
+  });
+
+  test('a file of two rows at the highest share', () => {
+    const v = anomaly.view(anomaly.reduce(withFile([{ x: 1, y: 1 }, { x: 2, y: 5 }]), { type: 'setShare', share: 0.3 }));
+    expect(v.message?.text).toContain('at least');
+    expect(v.flaggedCount).toBe(0);
+    expect(v.points.some((p) => p.ring)).toBe(false);
+  });
+});
+
+describe('isolation forest: the two numbers of cuts count the same thing', () => {
+  const state = anomaly.reduce(anomaly.INITIAL, { type: 'setMethod', method: 'isolation' });
+  const model = anomaly.computeModel(state);
+
+  test('the view says how many points are left in the last box, and what the tree counts for', () => {
+    let sawSeveral = false;
+    let sawAlone = false;
+    let current = state;
+    for (let i = 0; i < 24; i++) {
+      const cuts = anomaly.view(current, model).cuts!;
+      expect(cuts.tree).toBe(i + 1);
+      expect(cuts.countsAs).toBeCloseTo(pathLength(model.forest!.trees[i], state.probe), 12);
+      if (cuts.leftInBox > 1) {
+        sawSeveral = true;
+        expect(cuts.countsAs).toBeGreaterThan(cuts.inThisTree);
+      } else {
+        sawAlone = true;
+        expect(cuts.countsAs).toBe(cuts.inThisTree);
+      }
+      current = anomaly.reduce(current, { type: 'nextTree' });
+    }
+    expect(sawSeveral && sawAlone).toBe(true);
+    const trees = model.forest!.trees;
+    const mean = trees.reduce((sum, tree) => sum + pathLength(tree, state.probe), 0) / trees.length;
+    expect(anomaly.view(state, model).cuts!.average).toBeCloseTo(mean, 9);
   });
 });

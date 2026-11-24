@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { CLASS_DATASETS } from '../../src/ml/classData';
 import { buildClassTree, leafCount, predictTree, treeDepth } from '../../src/ml/tree';
 import { DEPTH_RANGE, INITIAL, computeModel, reduce, view, type Action, type State } from '../../src/playgrounds/treeState';
+import * as tree from '../../src/playgrounds/treeState';
 
 function after(...actions: Action[]): State {
   return actions.reduce(reduce, INITIAL);
@@ -112,5 +113,32 @@ describe('part 1: a tree that sorts points into groups', () => {
     const v = show(after({ type: 'data', action: { type: 'setDataset', dataset: 'three' } }, { type: 'setCriterion', criterion: 'entropy' }));
     expect(new Set(v.regions!.values.flat())).toEqual(new Set([0, 1, 2]));
     expect(v.tree.classCounts).toEqual([25, 25, 25]);
+  });
+});
+
+const within = (value: number, [low, high]: [number, number]) => value >= low && value <= high;
+
+describe('curves stay inside their graph', () => {
+  test('decision tree: with three groups the accuracy at depth 0 is far below 0.3, and the axis still holds it', () => {
+    const state = tree.reduce(tree.INITIAL, { type: 'data', action: { type: 'setDataset', dataset: 'three' } });
+    const curves = tree.computeModel(state).curves!;
+    expect(curves.unseen[0].y).toBeLessThan(0.3);
+    for (const p of [...curves.seen, ...curves.unseen]) expect(within(p.y, tree.ACCURACY_AXIS)).toBe(true);
+    expect(tree.ACCURACY_AXIS[0]).toBe(0);
+  });
+});
+
+describe('a tree without a question', () => {
+  test('when two groups are equally big, the message does not call one of them "the biggest"', () => {
+    const state = tree.reduce(tree.INITIAL, { type: 'setMaxDepth', maxDepth: 0 }); // the half moons: 30 and 30
+    const text = tree.view(state).message!.text;
+    expect(text).not.toContain('the biggest group');
+    expect(text).toContain('equally big');
+  });
+
+  test('when one group is bigger, the message names the biggest group as before', () => {
+    const more = { type: 'data', action: { type: 'addPoint', p: { x: 5, y: 5 } } } as const; // one more point for group A
+    const state = [more, { type: 'setMaxDepth', maxDepth: 0 } as const].reduce((s, action) => tree.reduce(s, action), tree.INITIAL);
+    expect(tree.view(state).message!.text).toContain('the biggest group');
   });
 });

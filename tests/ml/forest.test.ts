@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { CLASS_DATASETS, type Labelled } from '../../src/ml/classData';
 import { bootstrapIndexes, buildForest, forestVotes, outOfBagAccuracy, outOfBagCurve, predictForest } from '../../src/ml/forest';
 import { mulberry32 } from '../../src/ml/rng';
-import { predictTree } from '../../src/ml/tree';
+import { buildClassTree, predictTree } from '../../src/ml/tree';
 import fixture from '../fixtures/trees.json';
 
 const MOONS = CLASS_DATASETS.moons.points;
@@ -127,5 +127,18 @@ describe('the out-of-bag score for every size of forest', () => {
     const curve = outOfBagCurve(forest, MOONS);
     expect(curve).toHaveLength(40);
     for (const m of [1, 2, 5, 17, 40]) expect(curve[m - 1]).toBe(outOfBagAccuracy(forest, MOONS, m));
+  });
+});
+
+describe('a tree of the forest is a decision tree grown on its own bootstrap sample', () => {
+  test('with both inputs allowed, tree 1 of the forest answers like a single tree built from the sample that the forest recorded', () => {
+    const MOONS = CLASS_DATASETS.moons.points;
+    const grown = buildForest(MOONS, 2, { trees: 3, maxDepth: 4, featuresPerSplit: 2, seed: 1 });
+    grown.trees.forEach((member, t) => {
+      const alone = buildClassTree(grown.samples[t].map((index) => MOONS[index]), 2, { maxDepth: 4 });
+      for (const p of CLASS_DATASETS.overlap.points) expect(predictTree(member, p)).toBe(predictTree(alone, p));
+    });
+    expect(grown.samples[0]).toHaveLength(MOONS.length);
+    for (const p of MOONS) expect(predictForest(grown, p, 1)).toBe(predictTree(grown.trees[0], p));
   });
 });

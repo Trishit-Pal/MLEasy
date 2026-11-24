@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { CLUSTER_DATASETS } from '../../src/ml/clusterData';
 import { nearestCentre } from '../../src/ml/kmeans';
 import { INITIAL, K_RANGE, computeElbow, computeRun, reduce, view, type Action, type State } from '../../src/playgrounds/kmeansState';
+import * as kmeans from '../../src/playgrounds/kmeansState';
 
 function after(...actions: Action[]): State {
   return actions.reduce(reduce, INITIAL);
@@ -146,5 +147,28 @@ describe('the k-means playground', () => {
     const v = show(after({ type: 'data', action: { type: 'setCsv', csv: empty } }));
     expect(v.dataCount).toBe(90);
     expect(v.message).toBeNull();
+  });
+});
+
+describe('k-means: the "best of several starts" is never worse than the run on the screen', () => {
+  test('blobs with 4 groups and the third random start', () => {
+    const state = [{ type: 'setK', k: 4 }, { type: 'newStart' }, { type: 'newStart' }].reduce((s, action) => kmeans.reduce(s, action as kmeans.Action), kmeans.INITIAL);
+    const v = kmeans.view(state);
+    expect(v.bestInertia).toBeLessThanOrEqual(v.inertia + 1e-9);
+    expect(v.isStuck).toBe(false);
+  });
+
+  test('for every data set, number of groups and ten starts', () => {
+    for (const dataset of ['blobs', 'uneven', 'moons', 'rings', 'stretched'] as const) {
+      for (let k = 1; k <= 6; k++) {
+        let state = kmeans.reduce(kmeans.reduce(kmeans.INITIAL, { type: 'data', action: { type: 'setDataset', dataset } }), { type: 'setK', k });
+        const elbow = kmeans.computeElbow(state);
+        for (let start = 0; start < 10; start++) {
+          const v = kmeans.view(state, kmeans.computeRun(state), elbow);
+          expect(v.bestInertia, `${dataset} k ${k} start ${start}`).toBeLessThanOrEqual(v.inertia + 1e-9);
+          state = kmeans.reduce(state, { type: 'newStart' });
+        }
+      }
+    }
   });
 });

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { adaBoostPredict, runAdaBoost } from '../../src/ml/adaboost';
 import { CLASS_DATASETS } from '../../src/ml/classData';
 import { INITIAL, ROUNDS_RANGE, computeRun, reduce, view, type Action, type State } from '../../src/playgrounds/adaboostState';
+import * as adaboost from '../../src/playgrounds/adaboostState';
 
 function after(...actions: Action[]): State {
   return actions.reduce(reduce, INITIAL);
@@ -103,5 +104,28 @@ describe('the AdaBoost playground', () => {
     expect(v.lastStep).toBe(0);
     expect(v.regions).toBeNull();
     expect(v.rows).toEqual([]);
+  });
+});
+
+describe('AdaBoost on this page works with two groups only', () => {
+  const threeGroups = {
+    points: CLASS_DATASETS.three.points,
+    names: ['a', 'b', 'kind'] as [string, string, string],
+    classNames: ['cat', 'dog', 'bird'],
+  };
+  const state = adaboost.reduce(adaboost.INITIAL, { type: 'data', action: { type: 'setCsv', csv: threeGroups } });
+  const shown = adaboost.view(state, adaboost.computeRun(state));
+
+  test('a file with three groups is not quietly turned into two: there is no model, and the page says why', () => {
+    expect(shown.message?.text).toBe('AdaBoost on this page works with exactly two groups. This data has 3 groups.');
+    expect(shown.lastStep).toBe(0);
+    expect(shown.regions).toBeNull();
+    expect(shown.rows).toEqual([]);
+    expect(shown.trainAccuracy).toBeNull();
+  });
+
+  test('the points are still drawn, so the learner sees their data', () => {
+    expect(shown.points).toHaveLength(CLASS_DATASETS.three.points.length);
+    expect(new Set(shown.points.map((p) => p.series)).size).toBe(3);
   });
 });

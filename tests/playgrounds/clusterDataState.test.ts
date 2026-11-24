@@ -121,3 +121,12 @@ describe('an uploaded file', () => {
     expect(reduceClusterData(withFile, { type: 'setCsv', csv: null })).toEqual(INITIAL_CLUSTER_DATA);
   });
 });
+
+describe('six clusters differ by shape, not only by colour', () => {
+  test('the six looks have six different shapes, and none of them is the cross of "no cluster"', () => {
+    const shapes = [0, 1, 2, 3, 4, 5].map((label) => clusterLook(label).shape);
+    expect(new Set(shapes).size).toBe(6);
+    expect(shapes).not.toContain('cross');
+    expect(clusterLook(-1).shape).toBe('cross');
+  });
+});

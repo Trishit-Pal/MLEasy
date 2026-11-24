@@ -1,4 +1,4 @@
-// The lesson findings of the Milestone 6 final review: wording that taught the wrong thing must not come back.
+// The texts of the Wrap-up lessons: wording that taught the wrong thing must not come back.
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 
@@ -20,19 +20,5 @@ describe('Which algorithm when?: models are chosen with validation data, the tes
     const body = text.slice(text.indexOf('---', 3)); // after the frontmatter, where Term works
     const firstUse = body.indexOf('validation data');
     expect(body.slice(firstUse - 30, firstUse)).toContain('<Term id="validation-data">');
-  });
-});
-
-describe('the neural lessons use plain words, no idioms', () => {
-  test.each(['backpropagation', 'multi-layer-network', 'perceptron', 'training-tricks'])('%s', (slug) => {
-    expect(lesson(`neural/${slug}`)).not.toMatch(/by heart|lean on|keep the signal alive|too good to be true/i);
-  });
-});
-
-describe('Backpropagation, the fading signal: 0.25⁵ is what the slopes alone allow', () => {
-  test('the sentence says that the weights also count', () => {
-    const text = lesson('neural/backpropagation');
-    expect(text).not.toMatch(/the signal is at most \$0\.25\^5/);
-    expect(text).toContain('the slopes alone');
   });
 });

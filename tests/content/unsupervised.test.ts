@@ -1,4 +1,4 @@
-// The lesson findings of the Milestone 5 review: statements that were false or unexplained must not come back.
+// The texts of the Unsupervised learning lessons: statements that were false or unexplained must not come back.
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { GLOSSARY as glossary } from '../../src/data/glossary';

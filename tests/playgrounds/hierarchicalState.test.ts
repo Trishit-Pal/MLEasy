@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { CLUSTER_DATASETS } from '../../src/ml/clusterData';
-import { agglomerate, cutTree } from '../../src/ml/hierarchical';
+import { agglomerate, cutTree, type Merge } from '../../src/ml/hierarchical';
 import { INITIAL, K_SLIDER_RANGE, computeMerges, reduce, view, type Action, type State } from '../../src/playgrounds/hierarchicalState';
+import * as hierarchical from '../../src/playgrounds/hierarchicalState';
 
 function after(...actions: Action[]): State {
   return actions.reduce(reduce, INITIAL);
@@ -125,4 +126,47 @@ describe('the hierarchical clustering playground', () => {
       }
     }
   });
+});
+
+const membersOf = (merges: Merge[], n: number, id: number): number[] => (id < n ? [id] : [...membersOf(merges, n, merges[id - n].a), ...membersOf(merges, n, merges[id - n].b)]);
+
+describe('hierarchical clustering: every join of the playback can be seen', () => {
+  for (const dataset of ['blobs', 'moons'] as const) {
+    const start = hierarchical.reduce(hierarchical.INITIAL, { type: 'data', action: { type: 'setDataset', dataset } });
+    const merges = hierarchical.computeMerges(start);
+    const n = merges.length + 1;
+    const frames = Array.from({ length: n }, (_, step) => hierarchical.view(hierarchical.reduce(start, { type: 'setStep', step }), merges));
+
+    test(`${dataset}: the smaller part of the last join always carries a ring, and its bracket is drawn thick`, () => {
+      for (let step = 1; step < n; step++) {
+        const last = merges[step - 1];
+        const [partA, partB] = [membersOf(merges, n, last.a), membersOf(merges, n, last.b)];
+        const smaller = partA.length <= partB.length ? partA : partB;
+        const ringed = frames[step].points.map((p, i) => (p.ring ? i : -1)).filter((i) => i >= 0);
+        expect(ringed.sort((a, b) => a - b), `join ${step}`).toEqual([...smaller].sort((a, b) => a - b));
+        expect(frames[step].dendrogram.find((path) => path.id === `join-${step - 1}`)!.thin, `bracket of join ${step}`).toBeFalsy();
+      }
+    });
+
+    test(`${dataset}: a cluster that was not part of the last join keeps its colour`, () => {
+      let changed = 0;
+      for (let step = 1; step < n; step++) {
+        const last = merges[step - 1];
+        const joined = new Set([...membersOf(merges, n, last.a), ...membersOf(merges, n, last.b)]);
+        frames[step].points.forEach((p, i) => {
+          const before = frames[step - 1].points[i];
+          if (!joined.has(i) && p.series !== undefined && before.series !== undefined && p.series !== before.series) changed++;
+        });
+      }
+      expect(changed).toBe(0);
+    });
+
+    test(`${dataset}: never more than six colours, and with six clusters or fewer every cluster has its own`, () => {
+      for (let step = 0; step < n; step++) {
+        const colours = new Set(frames[step].points.map((p) => p.series).filter((series) => series !== undefined));
+        expect(colours.size).toBeLessThanOrEqual(6);
+        if (frames[step].clusters <= 6) expect(colours.size).toBe(frames[step].clusters);
+      }
+    });
+  }
 });

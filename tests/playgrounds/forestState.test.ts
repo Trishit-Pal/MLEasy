@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { CLASS_DATASETS } from '../../src/ml/classData';
 import { forestVotes, predictForest } from '../../src/ml/forest';
 import { INITIAL, THUMB_COUNT, TREES_RANGE, computeForest, computeModel, reduce, view, type Action, type State } from '../../src/playgrounds/forestState';
+import * as forest from '../../src/playgrounds/forestState';
 
 function after(...actions: Action[]): State {
   return actions.reduce(reduce, INITIAL);
@@ -99,5 +100,21 @@ describe('the forest playground', () => {
       const v = show(after({ type: 'setTrees', trees }));
       expect([v.trainAccuracy!, ...(v.oob === null ? [] : [v.oob]), ...v.votes!].every(Number.isFinite), `${trees} trees`).toBe(true);
     }
+  });
+});
+
+const within = (value: number, [low, high]: [number, number]) => value >= low && value <= high;
+
+describe('curves stay inside their graph', () => {
+  test('random forest: on the four corners with small trees the out-of-bag score falls below 0.5, and the axis still holds it', () => {
+    const state = [
+      { type: 'data', action: { type: 'setDataset', dataset: 'xor' } },
+      { type: 'setMaxDepth', maxDepth: 2 },
+    ].reduce((s, action) => forest.reduce(s, action as forest.Action), forest.INITIAL);
+    const grown = forest.computeForest(state);
+    const curve = forest.computeModel(state, grown).oobCurve;
+    expect(Math.min(...curve.map((p) => p.y))).toBeLessThan(0.5);
+    for (const p of curve) expect(within(p.y, forest.OOB_AXIS)).toBe(true);
+    expect(forest.OOB_AXIS[0]).toBe(0);
   });
 });

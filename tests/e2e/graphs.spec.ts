@@ -1,0 +1,276 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { openPlayground } from './helpers';
+
+// Behaviour shared by every 2D graph (Plot2D) and every 3D graph (Surface3D), checked on lessons where it is easy to see.
+const LINEAR = '/topics/regression/linear-regression/';
+const GRADIENT = '/topics/optimization/gradient-descent/';
+const KEY_STEP = 0.01; // an arrow key moves a point by 1% of the axis range
+const LOAD_3D = { timeout: 20_000 };
+
+async function box(locator: Locator) {
+  const result = await locator.boundingBox();
+  if (!result) throw new Error('element is not visible');
+  return result;
+}
+
+/** The middle of a point's mark, in page pixels. */
+async function centreOf(point: Locator) {
+  const b = await box(point.locator('.plot-mark'));
+  return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+}
+
+/** Focuses the control just before the graph, then presses Tab, as a keyboard user does. */
+async function tabToGraph(page: Page, playground: Locator) {
+  await playground.getByLabel('Data', { exact: true }).focus();
+  await page.keyboard.press('Tab');
+}
+
+test.describe('2D graphs', () => {
+  test('a point reached with Tab moves by 1% of the axis range per arrow key, and Ctrl+arrow leaves it alone', async ({ page }) => {
+    const playground = await openPlayground(page, LINEAR);
+    const point = playground.locator('.plot-point[data-index="0"]');
+    const readout = playground.locator('.playback-label');
+    const line = playground.locator('.plot2d-box .plot-line--model');
+    const lineEnds = () => line.evaluate((el) => ['x1', 'y1', 'x2', 'y2'].map((name) => el.getAttribute(name)).join(' '));
+    const frame = await box(playground.locator('.plot-frame'));
+    const stepX = frame.width * KEY_STEP;
+    const stepY = frame.height * KEY_STEP;
+
+    await tabToGraph(page, playground);
+    await expect(point).toBeFocused();
+    const start = await centreOf(point);
+    const startReadout = await readout.textContent();
+    const startLine = await lineEnds();
+
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(async () => (await centreOf(point)).x - start.x).toBeCloseTo(stepX, 0);
+    expect((await centreOf(point)).y).toBeCloseTo(start.y, 0);
+    await expect(readout).not.toHaveText(startReadout!); // the line was trained again on the moved point
+    expect(await lineEnds()).not.toBe(startLine);
+
+    await page.keyboard.press('Control+ArrowRight'); // a browser shortcut, not a move
+    await page.keyboard.press('ArrowUp'); // handled after Ctrl+ArrowRight, so once it shows, the Ctrl press is done
+    await expect.poll(async () => start.y - (await centreOf(point)).y).toBeCloseTo(stepY, 0);
+    expect((await centreOf(point)).x - start.x).toBeCloseTo(stepX, 0); // Ctrl+ArrowRight did not move it
+
+    await page.keyboard.press('ArrowLeft');
+    await page.keyboard.press('ArrowDown');
+    await expect.poll(async () => (await centreOf(point)).x).toBeCloseTo(start.x, 0);
+    await expect.poll(async () => (await centreOf(point)).y).toBeCloseTo(start.y, 0);
+    await expect(point).toBeFocused();
+  });
+
+  test('N and P pick the next and the previous point, wrap around at the ends, and the focus follows', async ({ page }) => {
+    const playground = await openPlayground(page, LINEAR);
+    const points = playground.locator('.plot-point');
+    await expect(points).toHaveCount(30);
+    const point = (index: number) => playground.locator(`.plot-point[data-index="${index}"]`);
+
+    await tabToGraph(page, playground);
+    await expect(point(0)).toBeFocused();
+
+    await page.keyboard.press('n');
+    await expect(point(1)).toBeFocused();
+    await page.keyboard.press('p');
+    await expect(point(0)).toBeFocused();
+    await page.keyboard.press('p'); // before the first point comes the last one
+    await expect(point(29)).toBeFocused();
+    await expect(point(29)).toHaveAttribute('tabindex', '0'); // Tab comes back to the picked point
+    await expect(point(0)).toHaveAttribute('tabindex', '-1');
+    await page.keyboard.press('n'); // after the last point comes the first one
+    await expect(point(0)).toBeFocused();
+  });
+
+  test.describe('with a finger', () => {
+    test.use({ hasTouch: true });
+
+    /** Sends raw touches, so the browser makes the pointer events (and the pointercancel) itself. */
+    async function fingers(page: Page) {
+      const cdp = await page.context().newCDPSession(page);
+      return (type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel', at?: { x: number; y: number }) =>
+        cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [at] : [] });
+    }
+
+    test('a tap on empty graph space adds a point', async ({ page }) => {
+      const playground = await openPlayground(page, LINEAR);
+      await expect(playground.locator('.plot-point')).toHaveCount(30);
+      const frame = await box(playground.locator('.plot-frame'));
+
+      await page.touchscreen.tap(frame.x + 30, frame.y + 30); // top-left corner of the graph, away from the dots
+
+      await expect(playground.locator('.plot-point')).toHaveCount(31);
+      await expect(playground.locator('.plot-point--added')).toHaveCount(1);
+    });
+
+    // BROKEN (Task 8 report): Chromium ignores `touch-action: none` on SVG child elements such as `.plot-point.is-movable`,
+    // so after the first move of a finger the browser takes the touch for scrolling and fires pointercancel; the point
+    // stops after the first move. With `touch-action: none` on the <svg> itself this test passes. Not fixed here (tests only).
+    test.fixme('a finger dragged from a point moves the point', async ({ page }) => {
+      const playground = await openPlayground(page, LINEAR);      const touch = await fingers(page);
+      const point = playground.locator('.plot-point[data-index="0"]');
+      const start = await centreOf(point);
+      const target = { x: start.x + 120, y: start.y - 60 };
+
+      await touch('touchStart', start);
+      for (let i = 1; i <= 5; i++) await touch('touchMove', { x: start.x + (120 * i) / 5, y: start.y - (60 * i) / 5 });
+      await touch('touchEnd');
+
+      await expect.poll(async () => (await centreOf(point)).x).toBeCloseTo(target.x, 0);
+      expect((await centreOf(point)).y).toBeCloseTo(target.y, 0);
+      await expect(playground.locator('.plot-point')).toHaveCount(30); // a drag adds nothing
+    });
+
+    test('a cancelled drag ends cleanly: the point stays where it was put, and a click adds a point as usual', async ({ page }) => {
+      const playground = await openPlayground(page, LINEAR);
+      const touch = await fingers(page);
+      const point = playground.locator('.plot-point[data-index="0"]');
+      const frame = await box(playground.locator('.plot-frame'));
+      const start = await centreOf(point);
+      const putAt = { x: start.x + 20, y: start.y };
+
+      await touch('touchStart', start);
+      await touch('touchMove', putAt);
+      await expect.poll(async () => (await centreOf(point)).x).toBeCloseTo(putAt.x, 0);
+      await touch('touchCancel'); // the browser fires pointercancel, as when it takes the touch for itself
+
+      // A pointer moving over the graph after the cancel must not carry the point along.
+      await page.mouse.move(frame.x + frame.width * 0.7, frame.y + frame.height * 0.7, { steps: 5 });
+      await page.mouse.click(frame.x + 30, frame.y + 30); // empty space: adds a point
+      await expect(playground.locator('.plot-point')).toHaveCount(31);
+
+      const end = await centreOf(point); // the moves above were handled before the click
+      expect(end.x).toBeCloseTo(putAt.x, 0);
+      expect(end.y).toBeCloseTo(putAt.y, 0);
+    });
+  });
+});
+
+test.describe('3D graphs', () => {
+  type PlotlyElement = HTMLElement & {
+    _fullLayout?: { font: { color: string }; scene: { camera: { eye: unknown }; xaxis: { color: string } } };
+    data?: { z: number[][] }[];
+  };
+
+  /** Opens the lesson with the 3D graph near the screen and waits until it is drawn. */
+  async function open3D(page: Page, url: string): Promise<Locator> {
+    await openPlayground(page, url);
+    const graph = page.locator('.surface3d');
+    await graph.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await expect(graph.locator('canvas')).toHaveCount(1, LOAD_3D);
+    return graph;
+  }
+
+  async function scrollToTop(page: Page) {
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  }
+
+  async function scrollBack(graph: Locator) {
+    await graph.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  }
+
+  const eyeOf = (graph: Locator) =>
+    graph.locator('.surface3d-plot').evaluate((el: PlotlyElement) => JSON.stringify(el._fullLayout?.scene.camera.eye ?? null));
+
+  const pageHeight = (page: Page) => page.evaluate(() => document.documentElement.scrollHeight);
+
+  test('a 3D graph scrolled far away is freed and keeps its box, and is drawn again when it comes back', async ({ page }) => {
+    const graph = await open3D(page, LINEAR);
+    const height = await pageHeight(page);
+    const boxHeight = (await box(graph)).height;
+
+    await scrollToTop(page);
+    await expect(graph.locator('canvas')).toHaveCount(0); // the WebGL canvas is gone
+    await expect(graph.locator('.surface3d-plot')).toBeEmpty();
+    await expect(graph.locator('.surface3d-wait')).toHaveCount(1); // the reserved box waits for the graph
+    expect(await pageHeight(page)).toBe(height);
+    expect((await graph.boundingBox())!.height).toBe(boxHeight);
+
+    await scrollBack(graph);
+    await expect(graph.locator('canvas')).toHaveCount(1, LOAD_3D);
+    await expect(graph.locator('.surface3d-wait')).toHaveCount(0);
+    expect(await pageHeight(page)).toBe(height);
+    expect((await box(graph)).height).toBe(boxHeight);
+  });
+
+  test('a 3D graph remembers how it was turned after it was freed and drawn again', async ({ page }) => {
+    const graph = await open3D(page, LINEAR);
+    const first = await eyeOf(graph);
+    const area = await box(graph.locator('.surface3d-plot'));
+
+    await page.mouse.move(area.x + area.width / 2, area.y + area.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(area.x + area.width / 2 + 150, area.y + area.height / 2 + 40, { steps: 10 });
+    await page.mouse.up();
+    await expect.poll(() => eyeOf(graph)).not.toBe(first);
+    const turned = await eyeOf(graph);
+
+    await scrollToTop(page);
+    await expect(graph.locator('canvas')).toHaveCount(0);
+    await scrollBack(graph);
+    await expect(graph.locator('canvas')).toHaveCount(1, LOAD_3D);
+    await expect.poll(() => eyeOf(graph)).toBe(turned);
+  });
+
+  test('switching the theme redraws a loaded 3D graph in the colours of the new theme, with no error', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.emulateMedia({ colorScheme: 'light' });
+    const graph = await open3D(page, LINEAR);
+    const plot = graph.locator('.surface3d-plot');
+    const colours = () =>
+      plot.evaluate((el: PlotlyElement) => ({
+        font: el._fullLayout?.font.color,
+        axis: el._fullLayout?.scene.xaxis.color,
+        text: getComputedStyle(document.documentElement).getPropertyValue('--text').trim(),
+      }));
+    const light = await colours();
+    expect(light.font).toBe(light.text);
+
+    await page.locator('#theme-toggle').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+    const darkText = (await colours()).text;
+    expect(darkText).not.toBe(light.text);
+    await expect.poll(colours).toEqual({ font: darkText, axis: darkText, text: darkText });
+    await expect(graph.locator('canvas')).toHaveCount(1);
+    expect(errors).toEqual([]);
+  });
+
+  test('switching surfaces and scrolling never leaves more live WebGL canvases than 3D graphs near the screen', async ({ page }) => {
+    // Count every WebGL context the page makes; a live one is on a canvas that is still in the page.
+    await page.addInitScript(() => {
+      const made: { canvas: HTMLCanvasElement; context: WebGLRenderingContext }[] = [];
+      (window as unknown as { liveWebGL(): number }).liveWebGL = () =>
+        made.filter(({ canvas, context }) => canvas.isConnected && !context.isContextLost()).length;
+      const original = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, kind: string, ...rest: unknown[]) {
+        const context = (original as (...args: unknown[]) => unknown).call(this, kind, ...rest) as WebGLRenderingContext | null;
+        if (context && kind.startsWith('webgl') && !made.some((m) => m.context === context)) made.push({ canvas: this, context });
+        return context;
+      } as typeof original;
+    });
+    const liveWebGL = () => page.evaluate(() => (window as unknown as { liveWebGL(): number }).liveWebGL());
+    const firstHeight = (graph: Locator) =>
+      graph.locator('.surface3d-plot').evaluate((el: PlotlyElement) => el.data?.[0]?.z?.[0]?.[0] ?? null);
+
+    const graph = await open3D(page, GRADIENT);
+    await expect(page.locator('.surface3d')).toHaveCount(1); // this lesson has one 3D graph
+    expect(await liveWebGL()).toBe(1);
+
+    const surface = page.locator('.playground').first().getByLabel('Surface', { exact: true });
+    for (const id of ['valley', 'bumpy', 'bowl']) {
+      const before = await firstHeight(graph);
+      await surface.selectOption(id);
+      await scrollBack(graph);
+      await expect.poll(() => firstHeight(graph)).not.toBe(before); // the new surface is drawn
+      expect(await liveWebGL()).toBe(1);
+    }
+
+    await scrollToTop(page);
+    await expect.poll(liveWebGL).toBe(0); // no 3D graph near the screen: nothing live
+    await scrollBack(graph);
+    await expect(graph.locator('canvas')).toHaveCount(1, LOAD_3D);
+    expect(await liveWebGL()).toBe(1);
+  });
+});

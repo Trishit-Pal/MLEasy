@@ -81,9 +81,7 @@ export function runOptimizer(
   schedule: ScheduleId = 'constant',
 ): OptRun {
   let p = start;
-  let speed = { x: 0, y: 0 }; // momentum's memory of past gradients
-  let squares = { x: 0, y: 0 }; // memory of past squared gradients
-  let average = { x: 0, y: 0 }; // Adam's average gradient
+  let memory = NO_MEMORY;
 
   const path: Vec2[] = [p];
   const values: number[] = [f(p)];
@@ -91,50 +89,9 @@ export function runOptimizer(
 
   for (let t = 1; t <= steps; t++) {
     const lr = learningRateAt(schedule, hyper.learningRate, t - 1, steps);
-    const g = grad(p);
-    let move: Vec2; // how far to go, before multiplying by the learning rate
-
-    switch (id) {
-      case 'gd':
-        move = g;
-        break;
-      case 'momentum':
-        speed = { x: hyper.momentum * speed.x + g.x, y: hyper.momentum * speed.y + g.y };
-        move = speed;
-        break;
-      case 'nesterov':
-        speed = { x: hyper.momentum * speed.x + g.x, y: hyper.momentum * speed.y + g.y };
-        move = { x: g.x + hyper.momentum * speed.x, y: g.y + hyper.momentum * speed.y };
-        break;
-      case 'adagrad':
-        squares = { x: squares.x + g.x * g.x, y: squares.y + g.y * g.y };
-        move = { x: g.x / (Math.sqrt(squares.x) + ADAGRAD_EPSILON), y: g.y / (Math.sqrt(squares.y) + ADAGRAD_EPSILON) };
-        break;
-      case 'rmsprop':
-        squares = {
-          x: hyper.decay * squares.x + (1 - hyper.decay) * g.x * g.x,
-          y: hyper.decay * squares.y + (1 - hyper.decay) * g.y * g.y,
-        };
-        move = { x: g.x / (Math.sqrt(squares.x) + EPSILON), y: g.y / (Math.sqrt(squares.y) + EPSILON) };
-        break;
-      case 'adam': {
-        average = { x: hyper.beta1 * average.x + (1 - hyper.beta1) * g.x, y: hyper.beta1 * average.y + (1 - hyper.beta1) * g.y };
-        squares = {
-          x: hyper.beta2 * squares.x + (1 - hyper.beta2) * g.x * g.x,
-          y: hyper.beta2 * squares.y + (1 - hyper.beta2) * g.y * g.y,
-        };
-        // the averages start at 0, so early on they are too small; dividing fixes that ("bias correction")
-        const fixAverage = 1 - hyper.beta1 ** t;
-        const fixSquares = 1 - hyper.beta2 ** t;
-        move = {
-          x: average.x / fixAverage / (Math.sqrt(squares.x / fixSquares) + EPSILON),
-          y: average.y / fixAverage / (Math.sqrt(squares.y / fixSquares) + EPSILON),
-        };
-        break;
-      }
-    }
-
-    const next = { x: p.x - lr * move.x, y: p.y - lr * move.y };
+    const step = stepFor(id, grad(p), memory, hyper, t);
+    memory = step.memory;
+    const next = { x: p.x - lr * step.move.x, y: p.y - lr * step.move.y };
     const value = f(next);
     if (!Number.isFinite(next.x) || !Number.isFinite(next.y) || !(value <= limit)) {
       return { path, values, diverged: true };
@@ -144,4 +101,62 @@ export function runOptimizer(
     values.push(value);
   }
   return { path, values, diverged: endedWorse(values) };
+}
+
+/** What an optimizer remembers from the steps before. */
+type Memory = {
+  /** momentum's memory of past gradients */
+  speed: Vec2;
+  /** memory of past squared gradients */
+  squares: Vec2;
+  /** Adam's average gradient */
+  average: Vec2;
+};
+
+const NO_MEMORY: Memory = { speed: { x: 0, y: 0 }, squares: { x: 0, y: 0 }, average: { x: 0, y: 0 } };
+
+/** Step t (counting from 1) of the optimizer: how far to go before multiplying by the learning rate, and the memory for the next step. */
+function stepFor(id: OptimizerId, g: Vec2, memory: Memory, hyper: Hyper, t: number): { move: Vec2; memory: Memory } {
+  switch (id) {
+    case 'gd':
+      return { move: g, memory };
+    case 'momentum': {
+      const speed = { x: hyper.momentum * memory.speed.x + g.x, y: hyper.momentum * memory.speed.y + g.y };
+      return { move: speed, memory: { ...memory, speed } };
+    }
+    case 'nesterov': {
+      const speed = { x: hyper.momentum * memory.speed.x + g.x, y: hyper.momentum * memory.speed.y + g.y };
+      return { move: { x: g.x + hyper.momentum * speed.x, y: g.y + hyper.momentum * speed.y }, memory: { ...memory, speed } };
+    }
+    case 'adagrad': {
+      const squares = { x: memory.squares.x + g.x * g.x, y: memory.squares.y + g.y * g.y };
+      return { move: { x: g.x / (Math.sqrt(squares.x) + ADAGRAD_EPSILON), y: g.y / (Math.sqrt(squares.y) + ADAGRAD_EPSILON) }, memory: { ...memory, squares } };
+    }
+    case 'rmsprop': {
+      const squares = {
+        x: hyper.decay * memory.squares.x + (1 - hyper.decay) * g.x * g.x,
+        y: hyper.decay * memory.squares.y + (1 - hyper.decay) * g.y * g.y,
+      };
+      return { move: { x: g.x / (Math.sqrt(squares.x) + EPSILON), y: g.y / (Math.sqrt(squares.y) + EPSILON) }, memory: { ...memory, squares } };
+    }
+    case 'adam':
+      return adamStep(g, memory, hyper, t);
+  }
+}
+
+/** Adam: the average gradient, divided by the root of the average squared gradient. */
+function adamStep(g: Vec2, memory: Memory, hyper: Hyper, t: number): { move: Vec2; memory: Memory } {
+  const average = { x: hyper.beta1 * memory.average.x + (1 - hyper.beta1) * g.x, y: hyper.beta1 * memory.average.y + (1 - hyper.beta1) * g.y };
+  const squares = {
+    x: hyper.beta2 * memory.squares.x + (1 - hyper.beta2) * g.x * g.x,
+    y: hyper.beta2 * memory.squares.y + (1 - hyper.beta2) * g.y * g.y,
+  };
+  // the averages start at 0, so early on they are too small; dividing fixes that ("bias correction")
+  const fixAverage = 1 - hyper.beta1 ** t;
+  const fixSquares = 1 - hyper.beta2 ** t;
+  const move = {
+    x: average.x / fixAverage / (Math.sqrt(squares.x / fixSquares) + EPSILON),
+    y: average.y / fixAverage / (Math.sqrt(squares.y / fixSquares) + EPSILON),
+  };
+  return { move, memory: { ...memory, average, squares } };
 }

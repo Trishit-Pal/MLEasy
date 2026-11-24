@@ -49,73 +49,37 @@ function kernelValue(kernel: Kernel, gamma: number, a: Point, b: Point): number 
  * mistakes). `gamma` (RBF only) says how fast closeness fades with distance. Returns null without two groups.
  */
 export function fitSvm(points: Labelled[], kernel: Kernel, C: number, gamma: number): SvmModel | null {
-  const n = points.length;
   const side = points.map((p) => (p.label === 1 ? 1 : -1));
   if (!side.includes(1) || !side.includes(-1)) return null;
   const cost = Number.isFinite(C) && C > 0 ? C : 1;
   const width = Number.isFinite(gamma) && gamma > 0 ? gamma : 1;
-
-  const K = points.map((a) => points.map((b) => kernelValue(kernel, width, a, b)));
-  const alphas = new Array<number>(n).fill(0);
-  // F[k] = (sum of alpha * side * K) - side[k]: the decision value without b, minus the wanted side
-  const F = side.map((s) => -s);
+  const solver: Solver = {
+    side,
+    K: points.map((a) => points.map((b) => kernelValue(kernel, width, a, b))),
+    alphas: new Array<number>(points.length).fill(0),
+    // F[k] = (sum of alpha * side * K) - side[k]: the decision value without b, minus the wanted side
+    F: side.map((s) => -s),
+    cost,
+  };
 
   let iterations = 0;
   let converged = false;
-  let high = 0; // the largest -F among points whose alpha may still move "up"
-  let low = 0; // the smallest -F among points whose alpha may still move "down"
+  let pair: Pair = { i: -1, j: -1, high: 0, low: 0 };
   while (iterations < MAX_ITERATIONS) {
-    let i = -1;
-    let j = -1;
-    high = -Infinity;
-    low = Infinity;
-    for (let t = 0; t < n; t++) {
-      const canGoUp = side[t] === 1 ? alphas[t] < cost : alphas[t] > 0;
-      const canGoDown = side[t] === 1 ? alphas[t] > 0 : alphas[t] < cost;
-      if (canGoUp && -F[t] > high) {
-        high = -F[t];
-        i = t;
-      }
-      if (canGoDown && -F[t] < low) {
-        low = -F[t];
-        j = t;
-      }
-    }
-    if (i < 0 || j < 0 || high - low < TOLERANCE) {
+    pair = pickPair(solver);
+    if (pair.i < 0 || pair.j < 0 || pair.high - pair.low < TOLERANCE) {
       converged = true;
       break;
     }
     iterations++;
-
-    // change alpha[i] and alpha[j] together, so that the sum of alpha * side stays 0
-    const curve = Math.max(1e-12, K[i][i] + K[j][j] - 2 * K[i][j]);
-    const sameSide = side[i] === side[j];
-    const lowest = sameSide ? Math.max(0, alphas[i] + alphas[j] - cost) : Math.max(0, alphas[j] - alphas[i]);
-    const highest = sameSide ? Math.min(cost, alphas[i] + alphas[j]) : Math.min(cost, cost + alphas[j] - alphas[i]);
-    const nextJ = snap(Math.min(highest, Math.max(lowest, alphas[j] + (side[j] * (F[i] - F[j])) / curve)), cost);
-    const nextI = snap(alphas[i] + side[i] * side[j] * (alphas[j] - nextJ), cost);
-    const changeI = (nextI - alphas[i]) * side[i];
-    const changeJ = (nextJ - alphas[j]) * side[j];
-    if (changeI === 0 && changeJ === 0) break; // nothing can move any more: stop instead of looping for ever
-    alphas[i] = nextI;
-    alphas[j] = nextJ;
-    for (let k = 0; k < n; k++) F[k] += changeI * K[i][k] + changeJ * K[j][k];
+    if (!updatePair(solver, pair.i, pair.j)) break; // nothing can move any more: stop instead of looping for ever
   }
 
-  const b = Number.isFinite(high) && Number.isFinite(low) ? (high + low) / 2 : Number.isFinite(high) ? high : Number.isFinite(low) ? low : 0;
-  // "above 0" is judged against the largest alpha: with inputs in the thousands all the alphas are tiny numbers
-  const largest = Math.max(...alphas);
-  const supportVectors = alphas.flatMap((alpha, index) => (alpha > IS_SUPPORT * Math.max(largest, Number.MIN_VALUE) ? [index] : []));
-
+  const { alphas } = solver;
+  const b = biasFrom(pair.high, pair.low);
+  const supportVectors = supportVectorsOf(alphas);
   const decision = (p: Point) => supportVectors.reduce((sum, index) => sum + alphas[index] * side[index] * kernelValue(kernel, width, points[index], p), b);
-  let w: [number, number] | null = null;
-  if (kernel === 'linear') {
-    w = [0, 0];
-    for (const index of supportVectors) {
-      w[0] += alphas[index] * side[index] * points[index].x;
-      w[1] += alphas[index] * side[index] * points[index].y;
-    }
-  }
+  const w = kernel === 'linear' ? weightVector(points, alphas, side, supportVectors) : null;
   const length = w ? Math.hypot(w[0], w[1]) : 0;
 
   return {
@@ -129,4 +93,69 @@ export function fitSvm(points: Labelled[], kernel: Kernel, C: number, gamma: num
     converged,
     iterations,
   };
+}
+
+/** The numbers that SMO works on. They are changed in place, step after step. */
+type Solver = { side: number[]; K: number[][]; alphas: number[]; F: number[]; cost: number };
+
+/** The pair to correct next, with the largest -F among the points that may move "up" and the smallest among those that may move "down". */
+type Pair = { i: number; j: number; high: number; low: number };
+
+/** The two points that break the rules the most. i or j is -1 when no point can move that way. */
+function pickPair({ side, alphas, F, cost }: Solver): Pair {
+  let i = -1;
+  let j = -1;
+  let high = -Infinity;
+  let low = Infinity;
+  for (let t = 0; t < side.length; t++) {
+    const canGoUp = side[t] === 1 ? alphas[t] < cost : alphas[t] > 0;
+    const canGoDown = side[t] === 1 ? alphas[t] > 0 : alphas[t] < cost;
+    if (canGoUp && -F[t] > high) {
+      high = -F[t];
+      i = t;
+    }
+    if (canGoDown && -F[t] < low) {
+      low = -F[t];
+      j = t;
+    }
+  }
+  return { i, j, high, low };
+}
+
+/** Changes alpha[i] and alpha[j] together, so that the sum of alpha * side stays 0. False when neither of them can move. */
+function updatePair({ side, K, alphas, F, cost }: Solver, i: number, j: number): boolean {
+  const curve = Math.max(1e-12, K[i][i] + K[j][j] - 2 * K[i][j]);
+  const sameSide = side[i] === side[j];
+  const lowest = sameSide ? Math.max(0, alphas[i] + alphas[j] - cost) : Math.max(0, alphas[j] - alphas[i]);
+  const highest = sameSide ? Math.min(cost, alphas[i] + alphas[j]) : Math.min(cost, cost + alphas[j] - alphas[i]);
+  const nextJ = snap(Math.min(highest, Math.max(lowest, alphas[j] + (side[j] * (F[i] - F[j])) / curve)), cost);
+  const nextI = snap(alphas[i] + side[i] * side[j] * (alphas[j] - nextJ), cost);
+  const changeI = (nextI - alphas[i]) * side[i];
+  const changeJ = (nextJ - alphas[j]) * side[j];
+  if (changeI === 0 && changeJ === 0) return false;
+  alphas[i] = nextI;
+  alphas[j] = nextJ;
+  for (let k = 0; k < F.length; k++) F[k] += changeI * K[i][k] + changeJ * K[j][k];
+  return true;
+}
+
+/** b lies in the middle between the last high and low; when one of them is missing, it is the other one. */
+function biasFrom(high: number, low: number): number {
+  return Number.isFinite(high) && Number.isFinite(low) ? (high + low) / 2 : Number.isFinite(high) ? high : Number.isFinite(low) ? low : 0;
+}
+
+/** The points whose alpha is above 0, judged against the largest alpha: with inputs in the thousands all the alphas are tiny numbers. */
+function supportVectorsOf(alphas: number[]): number[] {
+  const largest = Math.max(...alphas);
+  return alphas.flatMap((alpha, index) => (alpha > IS_SUPPORT * Math.max(largest, Number.MIN_VALUE) ? [index] : []));
+}
+
+/** Linear kernel: the weights of the border, the sum of alpha * side * point over the support vectors. */
+function weightVector(points: Labelled[], alphas: number[], side: number[], supportVectors: number[]): [number, number] {
+  const w: [number, number] = [0, 0];
+  for (const index of supportVectors) {
+    w[0] += alphas[index] * side[index] * points[index].x;
+    w[1] += alphas[index] * side[index] * points[index].y;
+  }
+  return w;
 }

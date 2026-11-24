@@ -2,6 +2,7 @@
 // the backward pass (backpropagation) with every number in between, and gradient descent that keeps its steps.
 // Tested against PyTorch's automatic derivatives (tests/ml/mlp.test.ts).
 
+import { sigmoid } from './logistic';
 import { gaussian, mulberry32 } from './rng';
 import { shuffledIndexes } from './split';
 
@@ -14,7 +15,6 @@ export type Layer = { weights: number[][]; biases: number[] };
 /** The hidden layers use the chosen activation function. The single output neuron always uses the sigmoid: it gives a chance. */
 export type Network = { layers: Layer[]; hidden: Activation };
 
-const sigmoid = (z: number) => (z >= 0 ? 1 / (1 + Math.exp(-z)) : Math.exp(z) / (1 + Math.exp(z)));
 /** A chance is never taken as exactly 0 or 1, so that its logarithm stays a finite number. */
 const SAFE = 1e-12;
 

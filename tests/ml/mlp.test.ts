@@ -17,6 +17,7 @@ import {
   type Layer,
   type Network,
 } from '../../src/ml/mlp';
+import { sigmoid } from '../../src/ml/logistic';
 import { mulberry32 } from '../../src/ml/rng';
 import fixture from '../fixtures/neural.json';
 
@@ -359,5 +360,18 @@ describe('dropout inside training uses the same masked gradients', () => {
       biases: layer.biases.map((bias, j) => bias - 0.2 * gradients[l].biases[j]),
     }));
     expectLayers(run.frames[1].network.layers, expected, 12);
+  });
+});
+
+describe('the sigmoid of the network is the one of logistic regression', () => {
+  // the one-line form mlp.ts had before it took the sigmoid from logistic.ts
+  const oneLine = (z: number) => (z >= 0 ? 1 / (1 + Math.exp(-z)) : Math.exp(z) / (1 + Math.exp(z)));
+  const inputs = [...Array.from({ length: Math.floor(100 / 0.37) + 1 }, (_, i) => -50 + i * 0.37), 0, -0, 745, -745, 1000, -1000];
+
+  test('both forms give exactly the same number (Object.is) for every input, also far out and at -0', () => {
+    for (const z of inputs) {
+      expect(Object.is(sigmoid(z), oneLine(z)), `z = ${z}`).toBe(true);
+      expect(Object.is(activate('sigmoid', z), oneLine(z)), `z = ${z}`).toBe(true);
+    }
   });
 });

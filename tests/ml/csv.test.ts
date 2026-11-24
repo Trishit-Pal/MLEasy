@@ -177,3 +177,30 @@ describe('picking the input and answer columns', () => {
     expect(extractXY(table('x,y\n1,2\n3,4'), 'x', 'nope').ok).toBe(false);
   });
 });
+
+describe('files made to cause trouble', () => {
+  test('a cell of 200,000 digits and one letter is read quickly as "not a number"', () => {
+    const cell = '1'.repeat(200_000) + 'x';
+    const start = performance.now();
+    expect(toNumber(cell)).toBeNull();
+    const parsed = table('a,b\n1,' + cell + '\n2,3\n4,5');
+    // the old pattern tried every way to cut the digits in two: more than a minute for this cell
+    expect(performance.now() - start).toBeLessThan(2000);
+    expect(parsed.columns).toHaveLength(2);
+  });
+
+  test('the number pattern still reads the same cells as numbers', () => {
+    expect(['12', '-3.5', '+4', '12.', '.5', '1e3', '2.5E-2'].map(toNumber)).toEqual([12, -3.5, 4, 12, 0.5, 1000, 0.025]);
+    expect(['', '.', '1,234', '12kg', '1e', 'e3', '--1', '1.2.3'].map(toNumber)).toEqual(Array(8).fill(null));
+  });
+
+  test('a header that already uses the name made for a double column still gives every column its own name', () => {
+    const parsed = table('a,a,a (2)\n1,2,30\n3,4,50\n5,6,70');
+    const names = parsed.columns.map((column) => column.name);
+    expect(new Set(names).size).toBe(3);
+    expect(names.slice(0, 2)).toEqual(['a', 'a (2)']);
+    const third = extractXY(parsed, names[0], names[2]);
+    if (!third.ok) throw new Error(third.message);
+    expect(third.value.points.map((p) => p.y)).toEqual([30, 50, 70]);
+  });
+});

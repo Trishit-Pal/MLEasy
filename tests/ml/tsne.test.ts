@@ -145,3 +145,23 @@ describe('t-SNE', () => {
     expect(last(runTsne([[1, 2], [3, 4], [9, 9]], { perplexity: 5, seed: 1 })).layout).toHaveLength(3);
   });
 });
+
+describe('points that are far from every other point', () => {
+  // exp(−distance) is exactly 0 in the computer once the squared distance passes about 745
+  const farApart = [[0], [31.7], [63.4], [200], [400], [600], [800]];
+
+  test('the closest points still get almost all of the share', () => {
+    const shares = conditionalAffinities(farApart, 2);
+    expect(sum(shares[0])).toBeCloseTo(1, 9);
+    expect(shares[0][1]).toBeGreaterThan(0.5);
+    expect(shares[0][1]).toBeGreaterThan(shares[0][2]);
+    expect(shares[0][6]).toBeLessThan(0.001);
+  });
+
+  test('every row of the digits data reaches the perplexity that was asked for', () => {
+    const shares = conditionalAffinities(DIGITS.rows, 30);
+    const perplexities = shares.map((row) => Math.exp(-sum(row.filter((p) => p > 0).map((p) => p * Math.log(p)))));
+    expect(Math.max(...perplexities)).toBeLessThan(30.01);
+    expect(Math.min(...perplexities)).toBeGreaterThan(29.99);
+  });
+});

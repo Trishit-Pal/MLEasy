@@ -19,7 +19,9 @@ export type CsvTable = {
 export type CsvResult<T> = { ok: true; value: T } | { ok: false; message: string };
 
 const SEPARATORS = [',', ';', '\t'];
-const NUMBER_PATTERN = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/;
+// The digits after the point belong to the point: "\d+\.?\d*" could cut a long run of digits in two in every
+// possible way before giving up, which froze the page on a cell of many digits and one letter.
+const NUMBER_PATTERN = /^[+-]?(\d+(\.\d*)?|\.\d+)([eE][+-]?\d+)?$/;
 
 const fail = (message: string): { ok: false; message: string } => ({ ok: false, message });
 
@@ -82,12 +84,13 @@ function splitRecords(text: string, separator: string): string[][] {
 }
 
 function columnNames(header: string[] | null, width: number): string[] {
-  const seen = new Map<string, number>();
+  const used = new Set<string>();
   return Array.from({ length: width }, (_, i) => {
     const base = header?.[i]?.trim() || `Column ${i + 1}`;
-    const count = (seen.get(base) ?? 0) + 1;
-    seen.set(base, count);
-    return count === 1 ? base : `${base} (${count})`; // two columns with one name must stay tell-apart-able
+    let name = base; // two columns with one name must stay tell-apart-able: "a", "a (2)", "a (3)"
+    for (let count = 2; used.has(name); count++) name = `${base} (${count})`;
+    used.add(name);
+    return name;
   });
 }
 

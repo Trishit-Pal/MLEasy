@@ -48,10 +48,12 @@ export function conditionalAffinities(rows: number[][], perplexity: number): num
         shares[j] = j === i ? 0 : Math.exp(-row[j] * beta);
         total += shares[j];
       }
+      if (n < 2) break; // no other point: nothing to share
       if (!(total > 0)) {
-        // every other point is too far for this width (or there is none): share out evenly
-        shares = row.map((_, j) => (j === i || n < 2 ? 0 : 1 / (n - 1)));
-        break;
+        // every other point is too far for this width (the bell is exactly 0 there): make the bell wider
+        high = beta;
+        beta = (beta + low) / 2;
+        continue;
       }
       let entropy = 0;
       for (let j = 0; j < n; j++) {

@@ -7,9 +7,8 @@ import type { PlotBar, PlotHeatmap, PlotPoint } from '../components/plot/Plot2D'
 import { adaBoostPredict, runAdaBoost, type BoostRun } from '../ml/adaboost';
 import { classCount, regionGrid } from '../ml/classData';
 import type { Point } from '../ml/linearRegression';
-import { INITIAL_DATA, domainsOf, pointsOf, reduceData, type DataAction, type DataState } from './classDataState';
+import { CLASS_SHAPES, INITIAL_DATA, domainsOf, pointsOf, reduceData, type DataAction, type DataState } from './classDataState';
 
-const CLASS_SHAPES = ['circle', 'square', 'triangle', 'diamond'] as const;
 export const ROUNDS_RANGE: Domain = [1, 50];
 export const POINT_CAP = 200;
 const SHOW_LAST = 9999;

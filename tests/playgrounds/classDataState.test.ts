@@ -1,6 +1,17 @@
 import { describe, expect, test } from 'vitest';
 import { CLASS_DATASETS } from '../../src/ml/classData';
-import { INITIAL_DATA, domainsOf, pointsOf, reduceData, type DataAction, type DataState } from '../../src/playgrounds/classDataState';
+import {
+  CLASS_SHAPES,
+  INITIAL_DATA,
+  centreOf,
+  domainsOf,
+  isNewDataAction,
+  onGraph,
+  pointsOf,
+  reduceData,
+  type DataAction,
+  type DataState,
+} from '../../src/playgrounds/classDataState';
 
 function after(...actions: DataAction[]): DataState {
   return actions.reduce((state, action) => reduceData(state, action), INITIAL_DATA);
@@ -76,5 +87,35 @@ describe('domainsOf: the axes for a set of labelled points', () => {
     expect(xDomain[0]).toBeLessThan(100);
     expect(xDomain[1]).toBeGreaterThan(300);
     expect(yDomain[1] - yDomain[0]).toBeGreaterThan(0);
+  });
+});
+
+describe('helpers that the classification playgrounds share', () => {
+  const csv = { points: [{ x: 100, y: 5, label: 0 }, { x: 300, y: 9, label: 1 }], names: ['a', 'b', 'c'] as [string, string, string], classNames: ['a', 'b'] };
+  const withFile = reduceData(INITIAL_DATA, { type: 'setCsv', csv });
+
+  test('class k is drawn with shape k: circle, square, triangle, diamond', () => {
+    expect(CLASS_SHAPES).toEqual(['circle', 'square', 'triangle', 'diamond']);
+  });
+
+  test('the centre of the graph: (5, 5) for built-in data, the middle of the padded axes for a file', () => {
+    expect(centreOf(INITIAL_DATA)).toEqual({ x: 5, y: 5 });
+    const { xDomain, yDomain } = domainsOf(withFile);
+    expect(centreOf(withFile)).toEqual({ x: (xDomain[0] + xDomain[1]) / 2, y: (yDomain[0] + yDomain[1]) / 2 });
+  });
+
+  test('new data means another dataset, a file, or no file any more; points that are added or moved are not new data', () => {
+    const yes: DataAction[] = [{ type: 'setDataset', dataset: 'moons' }, { type: 'setCsv', csv }, { type: 'setCsv', csv: null }, { type: 'clearCsv' }];
+    const no: DataAction[] = [{ type: 'addPoint', p: { x: 1, y: 1 } }, { type: 'movePoint', index: 0, p: { x: 1, y: 1 } }, { type: 'setAddLabel', label: 1 }];
+    for (const action of yes) expect(isNewDataAction(action)).toBe(true);
+    for (const action of no) expect(isNewDataAction(action)).toBe(false);
+  });
+
+  test('a place is kept on the graph: each coordinate is clamped into its axis', () => {
+    expect(onGraph(INITIAL_DATA, { x: 3, y: 7 })).toEqual({ x: 3, y: 7 });
+    expect(onGraph(INITIAL_DATA, { x: -4, y: 12 })).toEqual({ x: 0, y: 10 });
+    expect(onGraph(INITIAL_DATA, { x: NaN, y: 4 })).toEqual({ x: 0, y: 4 });
+    const { xDomain } = domainsOf(withFile);
+    expect(onGraph(withFile, { x: 1000, y: 7 })).toEqual({ x: xDomain[1], y: 7 });
   });
 });

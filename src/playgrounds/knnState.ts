@@ -8,9 +8,8 @@ import { classCount, regionGrid, type Labelled } from '../ml/classData';
 import { knnPredict, type Metric } from '../ml/knn';
 import type { Point } from '../ml/linearRegression';
 import { trainTestSplit } from '../ml/split';
-import { INITIAL_DATA, domainsOf, pointsOf, reduceData, type DataAction, type DataState } from './classDataState';
+import { CLASS_SHAPES, INITIAL_DATA, centreOf, domainsOf, isNewDataAction, onGraph, pointsOf, reduceData, type DataAction, type DataState } from './classDataState';
 
-const CLASS_SHAPES = ['circle', 'square', 'triangle', 'diamond'] as const;
 export const K_RANGE: Domain = [1, 25];
 export const POINT_CAP = 200;
 /** The share of the points that is kept aside to see how well each k does on points it has not seen. */
@@ -36,11 +35,6 @@ export type Action =
   | { type: 'setWeighted'; weighted: boolean }
   | { type: 'moveProbe'; p: Point };
 
-const centreOf = (data: DataState): Point => {
-  const { xDomain, yDomain } = domainsOf(data);
-  return { x: (xDomain[0] + xDomain[1]) / 2, y: (yDomain[0] + yDomain[1]) / 2 };
-};
-
 const MOONS: DataState = { ...INITIAL_DATA, dataset: 'moons' };
 export const INITIAL: State = { data: MOONS, k: 5, metric: 'euclidean', weighted: false, probe: centreOf(MOONS) };
 
@@ -50,7 +44,7 @@ export function reduce(state: State, action: Action): State {
       return INITIAL;
     case 'data': {
       const data = reduceData(state.data, action.action, POINT_CAP);
-      const isNewData = action.action.type === 'setDataset' || action.action.type === 'setCsv' || action.action.type === 'clearCsv';
+      const isNewData = isNewDataAction(action.action);
       return { ...state, data, probe: isNewData ? centreOf(data) : state.probe };
     }
     case 'setK':
@@ -59,10 +53,8 @@ export function reduce(state: State, action: Action): State {
       return { ...state, metric: action.metric === 'manhattan' ? 'manhattan' : 'euclidean' };
     case 'setWeighted':
       return { ...state, weighted: Boolean(action.weighted) };
-    case 'moveProbe': {
-      const { xDomain, yDomain } = domainsOf(state.data);
-      return { ...state, probe: { x: clamp(action.p.x, xDomain), y: clamp(action.p.y, yDomain) } };
-    }
+    case 'moveProbe':
+      return { ...state, probe: onGraph(state.data, action.p) };
   }
 }
 

@@ -12,9 +12,8 @@ import { classCount, regionGrid, type Labelled } from '../ml/classData';
 import type { Point } from '../ml/linearRegression';
 import { trainTestSplit } from '../ml/split';
 import { buildClassTree, buildRegressionTree, leafCount, leafOf, predictTree, type Criterion, type TreeLeaf, type TreeNode } from '../ml/tree';
-import { INITIAL_DATA, classesOf, domainsOf, pointsOf, reduceData, type DataAction, type DataState } from './classDataState';
+import { CLASS_SHAPES, INITIAL_DATA, centreOf, classesOf, domainsOf, isNewDataAction, onGraph, pointsOf, reduceData, type DataAction, type DataState } from './classDataState';
 
-const CLASS_SHAPES = ['circle', 'square', 'triangle', 'diamond'] as const;
 const within = (value: number, range: Domain, fallback: number) => (Number.isFinite(value) ? Math.round(clamp(value, range)) : fallback);
 
 // ---------- Part 1: sorting into groups ----------
@@ -47,11 +46,6 @@ export type Action =
   | { type: 'setCriterion'; criterion: Criterion }
   | { type: 'moveProbe'; p: Point };
 
-const centreOf = (data: DataState): Point => {
-  const { xDomain, yDomain } = domainsOf(data);
-  return { x: (xDomain[0] + xDomain[1]) / 2, y: (yDomain[0] + yDomain[1]) / 2 };
-};
-
 const MOONS: DataState = { ...INITIAL_DATA, dataset: 'moons' };
 export const INITIAL: State = { data: MOONS, maxDepth: 3, minLeaf: 1, criterion: 'gini', probe: centreOf(MOONS) };
 
@@ -61,7 +55,7 @@ export function reduce(state: State, action: Action): State {
       return INITIAL;
     case 'data': {
       const data = reduceData(state.data, action.action, POINT_CAP);
-      const isNewData = action.action.type === 'setDataset' || action.action.type === 'setCsv' || action.action.type === 'clearCsv';
+      const isNewData = isNewDataAction(action.action);
       return { ...state, data, probe: isNewData ? centreOf(data) : state.probe };
     }
     case 'setMaxDepth':
@@ -70,10 +64,8 @@ export function reduce(state: State, action: Action): State {
       return { ...state, minLeaf: within(action.minLeaf, MIN_LEAF_RANGE, state.minLeaf) };
     case 'setCriterion':
       return { ...state, criterion: action.criterion === 'entropy' ? 'entropy' : 'gini' };
-    case 'moveProbe': {
-      const { xDomain, yDomain } = domainsOf(state.data);
-      return { ...state, probe: { x: clamp(action.p.x, xDomain), y: clamp(action.p.y, yDomain) } };
-    }
+    case 'moveProbe':
+      return { ...state, probe: onGraph(state.data, action.p) };
   }
 }
 

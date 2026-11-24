@@ -2,16 +2,14 @@
 // Part 1: one input (hours studied) and an S-curve that the learner shapes by hand.
 // Part 2: two inputs, a model trained by gradient descent, shown as coloured regions and a boundary line.
 
-import { clamp, clampOr, clipImplicitLine, linspace, type Domain } from '../components/plot/geometry';
+import { clampOr, clipImplicitLine, linspace, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotHeatmap, PlotPoint } from '../components/plot/Plot2D';
 import passFail from '../data/datasets/pass-fail.json';
 import { regionGrid, type Labelled } from '../ml/classData';
 import type { Point } from '../ml/linearRegression';
 import { fitLogistic, logLoss, probability, runLogistic, sigmoid, type LogisticModel, type LogisticRun } from '../ml/logistic';
-import { INITIAL_DATA, classesOf, domainsOf, pointsOf, reduceData, type DataAction, type DataState } from './classDataState';
-
-const CLASS_SHAPES = ['circle', 'square', 'triangle', 'diamond'] as const;
+import { CLASS_SHAPES, INITIAL_DATA, centreOf, classesOf, domainsOf, isNewDataAction, onGraph, pointsOf, reduceData, type DataAction, type DataState } from './classDataState';
 
 // ---------- Part 1: the S-curve ----------
 
@@ -121,11 +119,6 @@ export type Action =
   | { type: 'setStepIndex'; i: number }
   | { type: 'moveProbe'; p: Point };
 
-const centreOf = (data: DataState): Point => {
-  const { xDomain, yDomain } = domainsOf(data);
-  return { x: (xDomain[0] + xDomain[1]) / 2, y: (yDomain[0] + yDomain[1]) / 2 };
-};
-
 export const INITIAL: State = { data: INITIAL_DATA, learningRate: 1, steps: 100, stepIndex: MAX_STEPS, probe: centreOf(INITIAL_DATA) };
 
 export function reduce(state: State, action: Action): State {
@@ -134,7 +127,7 @@ export function reduce(state: State, action: Action): State {
       return INITIAL;
     case 'data': {
       const data = reduceData(state.data, action.action, POINT_CAP);
-      const isNewData = action.action.type === 'setDataset' || action.action.type === 'setCsv' || action.action.type === 'clearCsv';
+      const isNewData = isNewDataAction(action.action);
       return { ...state, data, stepIndex: MAX_STEPS, probe: isNewData ? centreOf(data) : state.probe };
     }
     case 'setLearningRate':
@@ -143,10 +136,8 @@ export function reduce(state: State, action: Action): State {
       return { ...state, steps: Math.round(clampOr(action.steps, [1, MAX_STEPS], state.steps)), stepIndex: MAX_STEPS };
     case 'setStepIndex':
       return { ...state, stepIndex: Number.isFinite(action.i) ? Math.max(0, Math.round(action.i)) : state.stepIndex };
-    case 'moveProbe': {
-      const { xDomain, yDomain } = domainsOf(state.data);
-      return { ...state, probe: { x: clamp(action.p.x, xDomain), y: clamp(action.p.y, yDomain) } };
-    }
+    case 'moveProbe':
+      return { ...state, probe: onGraph(state.data, action.p) };
   }
 }
 

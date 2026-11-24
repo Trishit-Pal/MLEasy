@@ -8,9 +8,7 @@ import type { PlotHeatmap, PlotPoint } from '../components/plot/Plot2D';
 import { CLASS_DATASETS, classCount, regionGrid } from '../ml/classData';
 import type { Point } from '../ml/linearRegression';
 import { fitSvm, type Kernel } from '../ml/svm';
-import { INITIAL_DATA, classesOf, domainsOf, pointsOf, reduceData, type DataAction, type DataState } from './classDataState';
-
-const CLASS_SHAPES = ['circle', 'square', 'triangle', 'diamond'] as const;
+import { CLASS_SHAPES, INITIAL_DATA, classesOf, domainsOf, pointsOf, reduceData, type DataAction, type DataState } from './classDataState';
 
 // ---------- Part 1: the border and its street ----------
 

@@ -8,9 +8,8 @@ import { classCount, regionGrid } from '../ml/classData';
 import type { Point } from '../ml/linearRegression';
 import { MAX_EPOCHS, perceptronOutput, runPerceptron, type PerceptronRun } from '../ml/perceptron';
 import { shuffledIndexes } from '../ml/split';
-import { INITIAL_DATA, domainsOf, pointsOf, reduceData, type DataAction, type DataState } from './classDataState';
+import { CLASS_SHAPES, INITIAL_DATA, domainsOf, pointsOf, reduceData, type DataAction, type DataState } from './classDataState';
 
-const CLASS_SHAPES = ['circle', 'square', 'triangle', 'diamond'] as const;
 export const POINT_CAP = 200;
 const SHOW_LAST = 999999;
 

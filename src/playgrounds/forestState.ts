@@ -8,9 +8,8 @@ import { classCount, regionGrid } from '../ml/classData';
 import { MAX_TREES, buildForest, forestVotes, outOfBagCurve, predictForest, type Forest } from '../ml/forest';
 import type { Point } from '../ml/linearRegression';
 import { predictTree } from '../ml/tree';
-import { INITIAL_DATA, classesOf, domainsOf, pointsOf, reduceData, type DataAction, type DataState } from './classDataState';
+import { CLASS_SHAPES, INITIAL_DATA, centreOf, classesOf, domainsOf, isNewDataAction, onGraph, pointsOf, reduceData, type DataAction, type DataState } from './classDataState';
 
-const CLASS_SHAPES = ['circle', 'square', 'triangle', 'diamond'] as const;
 export const TREES_RANGE: Domain = [1, MAX_TREES];
 export const DEPTH_RANGE: Domain = [1, 8];
 /** The axis for the out-of-bag score. It starts at 0: a few small trees on hard data are right for less than half of the points. */
@@ -41,10 +40,6 @@ export type Action =
   | { type: 'newTrees' }
   | { type: 'moveProbe'; p: Point };
 
-const centreOf = (data: DataState): Point => {
-  const { xDomain, yDomain } = domainsOf(data);
-  return { x: (xDomain[0] + xDomain[1]) / 2, y: (yDomain[0] + yDomain[1]) / 2 };
-};
 const whole = (value: number, range: Domain, fallback: number) => (Number.isFinite(value) ? Math.round(clamp(value, range)) : fallback);
 
 const MOONS: DataState = { ...INITIAL_DATA, dataset: 'moons' };
@@ -56,7 +51,7 @@ export function reduce(state: State, action: Action): State {
       return INITIAL;
     case 'data': {
       const data = reduceData(state.data, action.action, POINT_CAP);
-      const isNewData = action.action.type === 'setDataset' || action.action.type === 'setCsv' || action.action.type === 'clearCsv';
+      const isNewData = isNewDataAction(action.action);
       return { ...state, data, probe: isNewData ? centreOf(data) : state.probe };
     }
     case 'setTrees':
@@ -67,10 +62,8 @@ export function reduce(state: State, action: Action): State {
       return { ...state, featuresPerSplit: action.featuresPerSplit === 2 ? 2 : 1 };
     case 'newTrees':
       return { ...state, seed: state.seed + 1 };
-    case 'moveProbe': {
-      const { xDomain, yDomain } = domainsOf(state.data);
-      return { ...state, probe: { x: clamp(action.p.x, xDomain), y: clamp(action.p.y, yDomain) } };
-    }
+    case 'moveProbe':
+      return { ...state, probe: onGraph(state.data, action.p) };
   }
 }
 

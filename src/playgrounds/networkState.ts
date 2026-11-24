@@ -8,9 +8,8 @@ import type { PlotHeatmap, PlotPath, PlotPoint } from '../components/plot/Plot2D
 import { classCount, regionGrid } from '../ml/classData';
 import type { Point } from '../ml/linearRegression';
 import { activate, createNetwork, deadShare, predictChance, slopeOf, trainNetwork, type Activation, type Network, type TrainingFrame } from '../ml/mlp';
-import { INITIAL_DATA, domainsOf, pointsOf, reduceData, type DataAction, type DataState } from './classDataState';
+import { CLASS_SHAPES, INITIAL_DATA, domainsOf, pointsOf, reduceData, type DataAction, type DataState } from './classDataState';
 
-const CLASS_SHAPES = ['circle', 'square', 'triangle', 'diamond'] as const;
 export const POINT_CAP = 200;
 export const LAYER_RANGE: Domain = [1, 2];
 export const NEURON_RANGE: Domain = [1, 8];

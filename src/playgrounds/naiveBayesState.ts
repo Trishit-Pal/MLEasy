@@ -1,16 +1,15 @@
 // State and drawing data for the naive Bayes lesson: what the model learns for each group,
 // the calculation for one new point spelled out, the regions, and the "hills" of the groups in 3D.
 
-import { clamp, linspace, type Domain } from '../components/plot/geometry';
+import { linspace, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotHeatmap, PlotPoint } from '../components/plot/Plot2D';
 import { regionGrid } from '../ml/classData';
 import type { Point } from '../ml/linearRegression';
 import { fitGaussianNB, type GaussianNB } from '../ml/naiveBayes';
 import { normalPdf } from '../ml/probability';
-import { INITIAL_DATA, domainsOf, pointsOf, reduceData, type DataAction, type DataState } from './classDataState';
+import { CLASS_SHAPES, INITIAL_DATA, centreOf, domainsOf, isNewDataAction, onGraph, pointsOf, reduceData, type DataAction, type DataState } from './classDataState';
 
-const CLASS_SHAPES = ['circle', 'square', 'triangle', 'diamond'] as const;
 export const POINT_CAP = 200;
 const SURFACE_GRID = 31;
 const BELL_POINTS = 121;
@@ -23,11 +22,6 @@ export type State = {
 
 export type Action = { type: 'reset' } | { type: 'data'; action: DataAction } | { type: 'moveProbe'; p: Point };
 
-const centreOf = (data: DataState): Point => {
-  const { xDomain, yDomain } = domainsOf(data);
-  return { x: (xDomain[0] + xDomain[1]) / 2, y: (yDomain[0] + yDomain[1]) / 2 };
-};
-
 export const INITIAL: State = { data: INITIAL_DATA, probe: centreOf(INITIAL_DATA) };
 
 export function reduce(state: State, action: Action): State {
@@ -36,13 +30,11 @@ export function reduce(state: State, action: Action): State {
       return INITIAL;
     case 'data': {
       const data = reduceData(state.data, action.action, POINT_CAP);
-      const isNewData = action.action.type === 'setDataset' || action.action.type === 'setCsv' || action.action.type === 'clearCsv';
+      const isNewData = isNewDataAction(action.action);
       return { ...state, data, probe: isNewData ? centreOf(data) : state.probe };
     }
-    case 'moveProbe': {
-      const { xDomain, yDomain } = domainsOf(state.data);
-      return { ...state, probe: { x: clamp(action.p.x, xDomain), y: clamp(action.p.y, yDomain) } };
-    }
+    case 'moveProbe':
+      return { ...state, probe: onGraph(state.data, action.p) };
   }
 }
 

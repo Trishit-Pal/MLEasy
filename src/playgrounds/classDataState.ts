@@ -6,6 +6,8 @@ import { CLASS_DATASETS, type ClassDatasetId, type Labelled } from '../ml/classD
 import type { Point } from '../ml/linearRegression';
 
 export const DEFAULT_CAP = 200;
+/** The shape of each class on the graph: class k is drawn as CLASS_SHAPES[k], so colour is never the only sign. */
+export const CLASS_SHAPES = ['circle', 'square', 'triangle', 'diamond'] as const;
 const BUILT_IN_DOMAIN: Domain = [0, 10];
 
 export type CsvClasses = {
@@ -59,9 +61,21 @@ export function domainsOf(state: DataState): { xDomain: Domain; yDomain: Domain 
   };
 }
 
-function onGraph(state: DataState, p: Point): Point {
+/** The middle of the graph: where a new probe point starts. */
+export function centreOf(state: DataState): Point {
+  const { xDomain, yDomain } = domainsOf(state);
+  return { x: (xDomain[0] + xDomain[1]) / 2, y: (yDomain[0] + yDomain[1]) / 2 };
+}
+
+/** A place kept on the graph: each coordinate clamped into its axis. */
+export function onGraph(state: DataState, p: Point): Point {
   const { xDomain, yDomain } = domainsOf(state);
   return { x: clamp(p.x, xDomain), y: clamp(p.y, yDomain) };
+}
+
+/** Whether the action brings other data (another dataset, a file, or no file any more), so the probe goes back to the centre. */
+export function isNewDataAction(action: DataAction): boolean {
+  return action.type === 'setDataset' || action.type === 'setCsv' || action.type === 'clearCsv';
 }
 
 /**

@@ -8,9 +8,8 @@ import type { PlotBar, PlotHeatmap, PlotPoint } from '../components/plot/Plot2D'
 import { regionGrid } from '../ml/classData';
 import type { Point } from '../ml/linearRegression';
 import { classChances, predictClass, runSoftmax, softmax, type SoftmaxModel, type SoftmaxRun } from '../ml/softmax';
-import { INITIAL_DATA, classesOf, domainsOf, pointsOf, reduceData, type DataAction, type DataState } from './classDataState';
+import { CLASS_SHAPES, INITIAL_DATA, centreOf, classesOf, domainsOf, isNewDataAction, onGraph, pointsOf, reduceData, type DataAction, type DataState } from './classDataState';
 
-const CLASS_SHAPES = ['circle', 'square', 'triangle', 'diamond'] as const;
 const BAR_WIDTH = 0.6;
 const chanceBars = (chances: number[]): PlotBar[] => chances.map((height, k) => ({ x: k, width: BAR_WIDTH, height, series: k }));
 
@@ -73,11 +72,6 @@ export type Action =
   | { type: 'setStepIndex'; i: number }
   | { type: 'moveProbe'; p: Point };
 
-const centreOf = (data: DataState): Point => {
-  const { xDomain, yDomain } = domainsOf(data);
-  return { x: (xDomain[0] + xDomain[1]) / 2, y: (yDomain[0] + yDomain[1]) / 2 };
-};
-
 const THREE_GROUPS: DataState = { ...INITIAL_DATA, dataset: 'three' };
 export const INITIAL: State = { data: THREE_GROUPS, learningRate: 1, steps: 100, stepIndex: MAX_STEPS, probe: centreOf(THREE_GROUPS) };
 
@@ -87,7 +81,7 @@ export function reduce(state: State, action: Action): State {
       return INITIAL;
     case 'data': {
       const data = reduceData(state.data, action.action, POINT_CAP);
-      const isNewData = action.action.type === 'setDataset' || action.action.type === 'setCsv' || action.action.type === 'clearCsv';
+      const isNewData = isNewDataAction(action.action);
       return { ...state, data, stepIndex: MAX_STEPS, probe: isNewData ? centreOf(data) : state.probe };
     }
     case 'setLearningRate':
@@ -96,10 +90,8 @@ export function reduce(state: State, action: Action): State {
       return { ...state, steps: Math.round(clampOr(action.steps, [1, MAX_STEPS], state.steps)), stepIndex: MAX_STEPS };
     case 'setStepIndex':
       return { ...state, stepIndex: Number.isFinite(action.i) ? Math.max(0, Math.round(action.i)) : state.stepIndex };
-    case 'moveProbe': {
-      const { xDomain, yDomain } = domainsOf(state.data);
-      return { ...state, probe: { x: clamp(action.p.x, xDomain), y: clamp(action.p.y, yDomain) } };
-    }
+    case 'moveProbe':
+      return { ...state, probe: onGraph(state.data, action.p) };
   }
 }
 

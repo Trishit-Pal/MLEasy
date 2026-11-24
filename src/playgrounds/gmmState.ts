@@ -1,7 +1,7 @@
 // State and drawing data for the Gaussian mixture lesson: the E and M steps played back,
 // the bells as ellipses, the shares of a movable point, and the mixture as hills in 3D.
 
-import { clamp, type Domain } from '../components/plot/geometry';
+import { clamp, linspace, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotHeatmap, PlotPath, PlotPoint } from '../components/plot/Plot2D';
 import { regionGrid } from '../ml/classData';
@@ -169,7 +169,7 @@ export function view(state: State, steps: GmmStep[] = computeRun(state), kMeansC
 
 /** The finished mixture as hills: its density over a grid of the floor (z[row][column], row = y). */
 export function computeHills(steps: GmmStep[], domain: Domain = [0, 10]): { x: number[]; y: number[]; z: number[][] } {
-  const along = Array.from({ length: HILLS_GRID }, (_, i) => domain[0] + ((domain[1] - domain[0]) * i) / (HILLS_GRID - 1));
+  const along = linspace(...domain, HILLS_GRID);
   const end = steps[steps.length - 1];
   return { x: along, y: along, z: along.map((y) => along.map((x) => (end ? mixtureDensity(end, { x, y }) : 0))) };
 }

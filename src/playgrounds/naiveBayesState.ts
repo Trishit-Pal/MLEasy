@@ -1,7 +1,7 @@
 // State and drawing data for the naive Bayes lesson: what the model learns for each group,
 // the calculation for one new point spelled out, the regions, and the "hills" of the groups in 3D.
 
-import { clamp, type Domain } from '../components/plot/geometry';
+import { clamp, linspace, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotHeatmap, PlotPoint } from '../components/plot/Plot2D';
 import { regionGrid } from '../ml/classData';
@@ -46,8 +46,6 @@ export function reduce(state: State, action: Action): State {
   }
 }
 
-const along = ([low, high]: Domain, count: number) => Array.from({ length: count }, (_, i) => low + ((high - low) * i) / (count - 1));
-
 export type Model = {
   nb: GaussianNB | null;
   /** the group with the highest chance for every small cell of the graph */
@@ -61,8 +59,8 @@ export function computeModel(state: State): Model {
   const data = pointsOf(state.data);
   const { xDomain, yDomain } = domainsOf(state.data);
   const nb = fitGaussianNB(data);
-  const x = along(xDomain, SURFACE_GRID);
-  const y = along(yDomain, SURFACE_GRID);
+  const x = linspace(...xDomain, SURFACE_GRID);
+  const y = linspace(...yDomain, SURFACE_GRID);
   const height = (p: Point) => (nb ? Math.max(...nb.parts(p).map((part) => part.prior * part.fitX * part.fitY)) : 0);
 
   return {
@@ -115,7 +113,7 @@ export function view(state: State, model: Model = computeModel(state)): View {
     spread: { x: Math.sqrt(nb.variances[k].x), y: Math.sqrt(nb.variances[k].y) },
   }));
   const bellFor = (domain: Domain, pick: (p: Point) => number) =>
-    groups.map((group) => along(domain, BELL_POINTS).map((value) => ({ x: value, y: group.prior === 0 ? 0 : normalPdf(value, pick(group.mean), pick(group.spread)) })));
+    groups.map((group) => linspace(...domain, BELL_POINTS).map((value) => ({ x: value, y: group.prior === 0 ? 0 : normalPdf(value, pick(group.mean), pick(group.spread)) })));
   const first = bellFor(xDomain, (p) => p.x);
   const second = bellFor(yDomain, (p) => p.y);
 

@@ -1,5 +1,6 @@
 import { useId, useMemo, useReducer } from 'react';
 import { plainNumber, short } from '../components/plot/format';
+import { linspace } from '../components/plot/geometry';
 import { Plot2D, type PlotArrow, type PlotLine, type PlotPath, type PlotPoint } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
@@ -111,10 +112,6 @@ export function SlopePlayground() {
 const MAP_COLUMNS = 140;
 const MAP_ROWS = 90;
 const GRID_3D = 41;
-
-function linspace(from: number, to: number, count: number): number[] {
-  return Array.from({ length: count }, (_, i) => from + ((to - from) * i) / (count - 1));
-}
 
 /** Move a point on a surface and see its gradient as an arrow; step downhill one step at a time. */
 export function GradientPlayground() {

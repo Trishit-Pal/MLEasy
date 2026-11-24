@@ -16,9 +16,20 @@ export function paddedDomain(values: number[], padFraction = 0.1): Domain {
 }
 
 /** Keeps a value inside the range. Used so a dragged point can never leave the graph. */
-export function clamp(value: number, [low, high]: Domain): number {
+export function clamp(value: number, [low, high]: readonly [number, number]): number {
   if (Number.isNaN(value)) return low;
   return Math.min(high, Math.max(low, value));
+}
+
+/** A setting from a slider or a typed number: kept inside its range, or the fallback when it is not a finite number. */
+export function clampOr(value: number, range: readonly [number, number], fallback: number): number {
+  return Number.isFinite(value) ? clamp(value, range) : fallback;
+}
+
+/** `count` evenly spaced values from `low` to `high`, both included. */
+export function linspace(low: number, high: number, count: number): number[] {
+  // ponytail: count 1 gives [NaN] (0 / 0), as the copies this replaced did; no caller asks for fewer than 2
+  return Array.from({ length: count }, (_, i) => low + ((high - low) * i) / (count - 1));
 }
 
 /**

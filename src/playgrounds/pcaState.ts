@@ -2,7 +2,7 @@
 // Part 1: two inputs. A line through the mean can be turned; the page shows how much spread it keeps.
 // Part 2: three inputs that lie close to a flat sheet. They are squeezed into two numbers and built up again.
 
-import { clamp, type Domain } from '../components/plot/geometry';
+import { clamp, linspace, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotArrow, PlotBar, PlotPath, PlotPoint } from '../components/plot/Plot2D';
 import cloud3d from '../data/datasets/cloud3d.json';
@@ -174,7 +174,7 @@ export function cloudView(state: CloudState): CloudView {
   const projected = project(CLOUD_ROWS, model);
   const rebuilt = reconstruct(projected.map((row) => row.slice(0, state.kept)), model);
   const [nx, ny, nz] = model.components[2];
-  const along = Array.from({ length: SHEET_GRID }, (_, i) => SHEET_DOMAIN[0] + ((SHEET_DOMAIN[1] - SHEET_DOMAIN[0]) * i) / (SHEET_GRID - 1));
+  const along = linspace(...SHEET_DOMAIN, SHEET_GRID);
   const safe = Math.abs(nz) > 1e-9 ? nz : 1e-9;
   const error = CLOUD_ROWS.reduce((sum, row, i) => sum + row.reduce((inner, value, j) => inner + (value - rebuilt[i][j]) ** 2, 0), 0) / CLOUD_ROWS.length;
 

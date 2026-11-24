@@ -1,5 +1,6 @@
 import { useId, useMemo, useReducer } from 'react';
 import { NO_VALUE, short } from '../components/plot/format';
+import { linspace } from '../components/plot/geometry';
 import { Playback } from '../components/plot/Playback';
 import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
@@ -22,10 +23,6 @@ const SLIDERS: Record<HyperControl, { id: string; label: string; min: number; ma
   beta1: { id: 'beta1-slider', label: 'Beta 1 (memory of the gradient direction)', min: 0, max: 0.99, step: 0.01, digits: 2 },
   beta2: { id: 'beta2-slider', label: 'Beta 2 (memory of the gradient size)', min: 0.9, max: 0.9999, step: 0.0001, digits: 4 },
 };
-
-function linspace(from: number, to: number, count: number): number[] {
-  return Array.from({ length: count }, (_, i) => from + ((to - from) * i) / (count - 1));
-}
 
 /** The playground of the optimization lessons: optimizers walking down a surface, side by side. */
 export function OptimizerPlayground(config: OptimizerConfig) {

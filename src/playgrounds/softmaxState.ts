@@ -2,7 +2,7 @@
 // Part 1: three scores turned into three chances.
 // Part 2: a model for three (or 2 to 4) groups, trained by gradient descent and shown as coloured regions.
 
-import { clamp, type Domain } from '../components/plot/geometry';
+import { clamp, clampOr, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotBar, PlotHeatmap, PlotPoint } from '../components/plot/Plot2D';
 import { regionGrid } from '../ml/classData';
@@ -77,7 +77,6 @@ const centreOf = (data: DataState): Point => {
   const { xDomain, yDomain } = domainsOf(data);
   return { x: (xDomain[0] + xDomain[1]) / 2, y: (yDomain[0] + yDomain[1]) / 2 };
 };
-const within = (value: number, range: Domain, fallback: number) => (Number.isFinite(value) ? clamp(value, range) : fallback);
 
 const THREE_GROUPS: DataState = { ...INITIAL_DATA, dataset: 'three' };
 export const INITIAL: State = { data: THREE_GROUPS, learningRate: 1, steps: 100, stepIndex: MAX_STEPS, probe: centreOf(THREE_GROUPS) };
@@ -92,9 +91,9 @@ export function reduce(state: State, action: Action): State {
       return { ...state, data, stepIndex: MAX_STEPS, probe: isNewData ? centreOf(data) : state.probe };
     }
     case 'setLearningRate':
-      return { ...state, learningRate: within(action.learningRate, LEARNING_RATE_RANGE, state.learningRate), stepIndex: MAX_STEPS };
+      return { ...state, learningRate: clampOr(action.learningRate, LEARNING_RATE_RANGE, state.learningRate), stepIndex: MAX_STEPS };
     case 'setSteps':
-      return { ...state, steps: Math.round(within(action.steps, [1, MAX_STEPS], state.steps)), stepIndex: MAX_STEPS };
+      return { ...state, steps: Math.round(clampOr(action.steps, [1, MAX_STEPS], state.steps)), stepIndex: MAX_STEPS };
     case 'setStepIndex':
       return { ...state, stepIndex: Number.isFinite(action.i) ? Math.max(0, Math.round(action.i)) : state.stepIndex };
     case 'moveProbe': {

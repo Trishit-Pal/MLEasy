@@ -3,7 +3,7 @@
 // Part 2: a tree that predicts a number from one input (a step function).
 // Part 3: a tree that predicts a number from two inputs (boxes on the floor, each with one height), for the 3D graph.
 
-import { clamp, type Domain } from '../components/plot/geometry';
+import { clamp, linspace, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotHeatmap, PlotPoint } from '../components/plot/Plot2D';
 import ageSalary from '../data/datasets/age-salary.json';
@@ -282,9 +282,8 @@ export type StairsView = {
 
 export function stairsView(state: StairsState): StairsView {
   const tree = buildRegressionTree(PEOPLE_INPUTS, PEOPLE_ANSWERS, { maxDepth: state.maxDepth });
-  const along = ([low, high]: Domain) => Array.from({ length: STAIRS_GRID }, (_, i) => low + ((high - low) * i) / (STAIRS_GRID - 1));
-  const x = along(AGE_DOMAIN);
-  const y = along(SALARY_DOMAIN);
+  const x = linspace(...AGE_DOMAIN, STAIRS_GRID);
+  const y = linspace(...SALARY_DOMAIN, STAIRS_GRID);
   return {
     tree,
     surface: { x, y, z: y.map((yy) => x.map((xx) => predictTree(tree, { x: xx, y: yy }))), points: PEOPLE },

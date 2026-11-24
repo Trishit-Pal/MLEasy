@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { clamp, clipLineToBox, nearestPointIndex, paddedDomain } from '../../src/components/plot/geometry';
+import { clamp, clampOr, clipLineToBox, linspace, nearestPointIndex, paddedDomain } from '../../src/components/plot/geometry';
 
 describe('axis range from data', () => {
   test('adds 10% of the range on each side', () => {
@@ -95,5 +95,36 @@ describe('which point a press grabs', () => {
 
   test('no points means nothing to grab', () => {
     expect(nearestPointIndex([], { x: 1, y: 1 }, 16)).toBeNull();
+  });
+});
+
+describe('evenly spaced values', () => {
+  test('count values from low to high, both ends included', () => {
+    expect(linspace(0, 10, 5)).toEqual([0, 2.5, 5, 7.5, 10]);
+    expect(linspace(-3, 3, 2)).toEqual([-3, 3]);
+  });
+
+  test('every value is low + (high - low) * i / (count - 1), to the last bit, as in the copies it replaces', () => {
+    const [low, high, count] = [0.3, 9.7, 61];
+    linspace(low, high, count).forEach((value, i) => expect(value).toBe(low + ((high - low) * i) / (count - 1)));
+  });
+
+  test('count 0 gives no values and count 1 gives one value that is not a number, as the old copies did', () => {
+    expect(linspace(0, 10, 0)).toEqual([]);
+    expect(linspace(0, 10, 1)).toEqual([NaN]);
+  });
+});
+
+describe('a setting kept inside its range', () => {
+  test('a finite value is clamped into the range', () => {
+    expect(clampOr(5, [0, 10], 3)).toBe(5);
+    expect(clampOr(-2, [0, 10], 3)).toBe(0);
+    expect(clampOr(12, [0, 10], 3)).toBe(10);
+  });
+
+  test('a value that is not a finite number gives the fallback, unchanged', () => {
+    expect(clampOr(NaN, [0, 10], 3.5)).toBe(3.5);
+    expect(clampOr(Infinity, [0, 10], 3.5)).toBe(3.5);
+    expect(clampOr(-Infinity, [0, 10], 3.5)).toBe(3.5);
   });
 });

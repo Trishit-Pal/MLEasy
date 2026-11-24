@@ -2,7 +2,7 @@
 // Part 1: one input (hours studied) and an S-curve that the learner shapes by hand.
 // Part 2: two inputs, a model trained by gradient descent, shown as coloured regions and a boundary line.
 
-import { clamp, clipImplicitLine, type Domain } from '../components/plot/geometry';
+import { clamp, clampOr, clipImplicitLine, linspace, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotHeatmap, PlotPoint } from '../components/plot/Plot2D';
 import passFail from '../data/datasets/pass-fail.json';
@@ -41,18 +41,16 @@ export type CurveAction =
 
 export const CURVE_INITIAL: CurveState = { steepness: 0.5, middle: 3, threshold: 0.5 };
 
-const within = (value: number, range: Domain, fallback: number) => (Number.isFinite(value) ? clamp(value, range) : fallback);
-
 export function reduceCurve(state: CurveState, action: CurveAction): CurveState {
   switch (action.type) {
     case 'reset':
       return CURVE_INITIAL;
     case 'setSteepness':
-      return { ...state, steepness: within(action.steepness, STEEPNESS_RANGE, state.steepness) };
+      return { ...state, steepness: clampOr(action.steepness, STEEPNESS_RANGE, state.steepness) };
     case 'setMiddle':
-      return { ...state, middle: within(action.middle, HOURS_DOMAIN, state.middle) };
+      return { ...state, middle: clampOr(action.middle, HOURS_DOMAIN, state.middle) };
     case 'setThreshold':
-      return { ...state, threshold: within(action.threshold, THRESHOLD_RANGE, state.threshold) };
+      return { ...state, threshold: clampOr(action.threshold, THRESHOLD_RANGE, state.threshold) };
     case 'useBest':
       return { ...state, steepness: BEST_MODEL.w[0], middle: -BEST_MODEL.b / BEST_MODEL.w[0] };
   }
@@ -140,9 +138,9 @@ export function reduce(state: State, action: Action): State {
       return { ...state, data, stepIndex: MAX_STEPS, probe: isNewData ? centreOf(data) : state.probe };
     }
     case 'setLearningRate':
-      return { ...state, learningRate: within(action.learningRate, LEARNING_RATE_RANGE, state.learningRate), stepIndex: MAX_STEPS };
+      return { ...state, learningRate: clampOr(action.learningRate, LEARNING_RATE_RANGE, state.learningRate), stepIndex: MAX_STEPS };
     case 'setSteps':
-      return { ...state, steps: Math.round(within(action.steps, [1, MAX_STEPS], state.steps)), stepIndex: MAX_STEPS };
+      return { ...state, steps: Math.round(clampOr(action.steps, [1, MAX_STEPS], state.steps)), stepIndex: MAX_STEPS };
     case 'setStepIndex':
       return { ...state, stepIndex: Number.isFinite(action.i) ? Math.max(0, Math.round(action.i)) : state.stepIndex };
     case 'moveProbe': {
@@ -194,9 +192,8 @@ export function view(state: State, run: LogisticRun | null = computeRun(state)):
     { ...state.probe, series: 3, shape: 'diamond' as const },
   ];
 
-  const along = ([low, high]: Domain) => Array.from({ length: SURFACE_GRID }, (_, i) => low + ((high - low) * i) / (SURFACE_GRID - 1));
-  const gridX = along(xDomain);
-  const gridY = along(yDomain);
+  const gridX = linspace(...xDomain, SURFACE_GRID);
+  const gridY = linspace(...yDomain, SURFACE_GRID);
   const surfaceOf = (chance: (p: Point) => number) => ({
     x: gridX,
     y: gridY,

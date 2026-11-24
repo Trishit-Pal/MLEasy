@@ -2,7 +2,7 @@
 // Part 1: a border with its "street" (the margin), the support vectors, and the settings C and gamma.
 // Part 2: the lifting picture, which shows how a ring becomes separable by a flat plane when a third number is added.
 
-import { clamp, clipImplicitLine, type Domain } from '../components/plot/geometry';
+import { clamp, clampOr, clipImplicitLine, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotHeatmap, PlotPoint } from '../components/plot/Plot2D';
 import { CLASS_DATASETS, classCount, regionGrid } from '../ml/classData';
@@ -30,8 +30,6 @@ export type Action =
 
 export const INITIAL: State = { data: INITIAL_DATA, kernel: 'linear', logC: 0, logGamma: 0 };
 
-const within = (value: number, range: Domain, fallback: number) => (Number.isFinite(value) ? clamp(value, range) : fallback);
-
 export function reduce(state: State, action: Action): State {
   switch (action.type) {
     case 'reset':
@@ -41,9 +39,9 @@ export function reduce(state: State, action: Action): State {
     case 'setKernel':
       return { ...state, kernel: action.kernel === 'rbf' ? 'rbf' : 'linear' };
     case 'setLogC':
-      return { ...state, logC: within(action.logC, LOG_C_RANGE, state.logC) };
+      return { ...state, logC: clampOr(action.logC, LOG_C_RANGE, state.logC) };
     case 'setLogGamma':
-      return { ...state, logGamma: within(action.logGamma, LOG_GAMMA_RANGE, state.logGamma) };
+      return { ...state, logGamma: clampOr(action.logGamma, LOG_GAMMA_RANGE, state.logGamma) };
   }
 }
 

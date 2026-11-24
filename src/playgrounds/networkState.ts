@@ -2,7 +2,7 @@
 // Part 1: a small network trained on two groups, played back step by step.
 // Part 2: the activation functions and their slopes in one graph.
 
-import { clamp, type Domain } from '../components/plot/geometry';
+import { clamp, linspace, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotHeatmap, PlotPath, PlotPoint } from '../components/plot/Plot2D';
 import { classCount, regionGrid } from '../ml/classData';
@@ -152,9 +152,8 @@ export function view(state: State, run: Run | null = computeRun(state)): View {
   const data = pointsOf(state.data);
   const { xDomain, yDomain } = domainsOf(state.data);
   const groups = classCount(data);
-  const along = ([low, high]: Domain) => Array.from({ length: SURFACE_GRID }, (_, i) => low + ((high - low) * i) / (SURFACE_GRID - 1));
-  const gridX = along(xDomain);
-  const gridY = along(yDomain);
+  const gridX = linspace(...xDomain, SURFACE_GRID);
+  const gridY = linspace(...yDomain, SURFACE_GRID);
   const surfaceOf = (chance: (p: Point) => number) => ({
     x: gridX,
     y: gridY,

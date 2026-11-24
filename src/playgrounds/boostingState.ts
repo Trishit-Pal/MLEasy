@@ -2,7 +2,7 @@
 // Part 1: one input. The rounds are played back: the model so far, the errors that are left, the small tree fitted to them.
 // Part 2: two inputs. The sum of small trees as a surface in 3D.
 
-import { clamp, type Domain } from '../components/plot/geometry';
+import { clamp, linspace, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotPoint } from '../components/plot/Plot2D';
 import { boostedPredict, runGradientBoosting, stagedLoss, type BoostedModel } from '../ml/gradientBoosting';
@@ -200,9 +200,8 @@ export type SurfaceView = {
 };
 
 export function surfaceView(state: SurfaceState, model: BoostedModel = computeSurfaceModel(state)): SurfaceView {
-  const along = ([low, high]: Domain) => Array.from({ length: STAIRS_GRID }, (_, i) => low + ((high - low) * i) / (STAIRS_GRID - 1));
-  const x = along(AGE_DOMAIN);
-  const y = along(SALARY_DOMAIN);
+  const x = linspace(...AGE_DOMAIN, STAIRS_GRID);
+  const y = linspace(...SALARY_DOMAIN, STAIRS_GRID);
   return {
     surface: { x, y, z: y.map((yy) => x.map((xx) => boostedPredict(model, { x: xx, y: yy }, state.rounds))), points: PEOPLE },
     loss: stagedLoss(model, PEOPLE_INPUTS, PEOPLE_ANSWERS)[state.rounds],

@@ -1,7 +1,7 @@
 // Everything the Linear regression playground knows and shows, with no drawing code.
 // reduce() changes the state; view() works out what to draw from it. Both are pure, so they are easy to test.
 
-import { paddedDomain, type Domain } from '../components/plot/geometry';
+import { linspace, paddedDomain, type Domain } from '../components/plot/geometry';
 import type { PlotPoint } from '../components/plot/Plot2D';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import { HOURS_SCORE, generate, type GeneratorId } from '../ml/datasets';
@@ -198,10 +198,6 @@ export type Fit = {
   /** how many steps of the run stay on the surface (a run that blows up leaves it) */
   stepsOnSurface: number;
 };
-
-function linspace(from: number, to: number, count: number): number[] {
-  return Array.from({ length: count }, (_, i) => from + ((to - from) * i) / (count - 1));
-}
 
 function axisValues(values: number[]): number[] {
   const low = Math.min(...values);

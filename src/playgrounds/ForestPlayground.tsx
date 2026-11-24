@@ -5,6 +5,7 @@ import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { RegionThumb } from '../components/plot/RegionThumb';
 import { Slider } from '../components/plot/Slider';
+import { useResetKey } from '../components/plot/useResetKey';
 import type { ClassDatasetId } from '../ml/classData';
 import { DEPTH_RANGE, INITIAL, OOB_AXIS, POINT_CAP, TREES_RANGE, computeForest, computeModel, reduce, view } from './forestState';
 
@@ -15,11 +16,7 @@ export function ForestPlayground() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
   // Reset must also clear the file form of the data row, which keeps its own state: a new key builds that row again.
-  const [resets, countReset] = useReducer((count: number) => count + 1, 0);
-  const reset = () => {
-    dispatch({ type: 'reset' });
-    countReset();
-  };
+  const { resets, reset } = useResetKey(dispatch, { type: 'reset' });
   // The 100 trees are grown only when the data or a growing setting changes. The slider for the number of trees
   // only switches trees on and off, and dragging the new point changes nothing but its votes.
   const forest = useMemo(() => computeForest(state), [state.data, state.maxDepth, state.featuresPerSplit, state.seed]);

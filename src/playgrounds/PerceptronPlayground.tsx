@@ -5,6 +5,7 @@ import { NeuronDiagram } from '../components/plot/NeuronDiagram';
 import { Playback } from '../components/plot/Playback';
 import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
+import { useResetKey } from '../components/plot/useResetKey';
 import type { ClassDatasetId } from '../ml/classData';
 import { INITIAL, POINT_CAP, computeRun, reduce, view } from './perceptronState';
 
@@ -14,11 +15,7 @@ const DATASETS: ClassDatasetId[] = ['blobs', 'overlap', 'moons', 'xor', 'circles
 export function PerceptronPlayground() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   // Reset must also clear the file form of the data row, which keeps its own state: a new key builds that row again.
-  const [resets, countReset] = useReducer((count: number) => count + 1, 0);
-  const reset = () => {
-    dispatch({ type: 'reset' });
-    countReset();
-  };
+  const { resets, reset } = useResetKey(dispatch, { type: 'reset' });
   // The run is only calculated again when the data or the order changes, not on every playback frame.
   const run = useMemo(() => computeRun(state), [state.data, state.orderSeed]);
   const shown = useMemo(() => view(state, run), [state, run]);

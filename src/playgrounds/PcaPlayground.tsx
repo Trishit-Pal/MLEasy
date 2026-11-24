@@ -5,6 +5,7 @@ import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { Surface3D } from '../components/plot/Surface3D';
+import { useResetKey } from '../components/plot/useResetKey';
 import type { ClusterDatasetId } from '../ml/clusterData';
 import { ANGLE_RANGE, CLOUD_INITIAL, INITIAL, KEPT_RANGE, POINT_CAP, cloudView, reduce, reduceCloud, view } from './pcaState';
 
@@ -16,11 +17,7 @@ const SHEET_VIEW = { x: -0.6, y: -1.8, z: 1.4 };
 export function PcaPlayground() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   // Reset must also clear the file form of the data row, which keeps its own state: a new key builds that row again.
-  const [resets, countReset] = useReducer((count: number) => count + 1, 0);
-  const reset = () => {
-    dispatch({ type: 'reset' });
-    countReset();
-  };
+  const { resets, reset } = useResetKey(dispatch, { type: 'reset' });
   const shown = useMemo(() => view(state), [state]);
   const dataIndexes = useMemo(() => Array.from({ length: shown.dataCount }, (_, i) => i), [shown.dataCount]);
 

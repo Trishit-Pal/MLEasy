@@ -5,6 +5,7 @@ import { Playback } from '../components/plot/Playback';
 import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
+import { useResetKey } from '../components/plot/useResetKey';
 import { INITIAL, INPUT_RANGE, LEARNING_RATE_RANGE, NUDGE, PARAM_NAMES, PARAM_RANGE, STAGES, reduce, view, type Hidden } from './backpropState';
 
 const ACTIVATION_LABELS: Record<Hidden, string> = { relu: 'ReLU', sigmoid: 'Sigmoid', tanh: 'Tanh' };
@@ -20,11 +21,7 @@ const six = (value: number) => orDash(value, (v) => v.toFixed(6));
 export function BackpropPlayground() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
-  const [resets, countReset] = useReducer((count: number) => count + 1, 0);
-  const reset = () => {
-    dispatch({ type: 'reset' });
-    countReset();
-  };
+  const { resets, reset } = useResetKey(dispatch, { type: 'reset' });
   const shown = useMemo(() => view(state), [state]);
   const [hidden1, hidden2, output] = shown.neurons;
 

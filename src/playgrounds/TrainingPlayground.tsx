@@ -5,6 +5,7 @@ import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { useIsBrowser } from '../components/plot/useIsBrowser';
+import { useResetKey } from '../components/plot/useResetKey';
 import {
   BATCH_SIZES,
   DEEP_LAYERS,
@@ -46,11 +47,7 @@ export function TrainingPlayground() {
 function TrainingPlaygroundInBrowser() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
-  const [resets, countReset] = useReducer((count: number) => count + 1, 0);
-  const reset = () => {
-    dispatch({ type: 'reset' });
-    countReset();
-  };
+  const { resets, reset } = useResetKey(dispatch, { type: 'reset' });
   // Training only runs again when a setting changes, not on every playback frame.
   const run = useMemo(
     () => computeRun(state),

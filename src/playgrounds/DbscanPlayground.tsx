@@ -5,6 +5,7 @@ import { Playback } from '../components/plot/Playback';
 import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
+import { useResetKey } from '../components/plot/useResetKey';
 import type { ClusterDatasetId } from '../ml/clusterData';
 import { EPS_RANGE, INITIAL, MIN_POINTS_RANGE, POINT_CAP, computeRun, reduce, view } from './dbscanState';
 
@@ -15,11 +16,7 @@ const ordinal = (n: number) => `${n}${n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 
 export function DbscanPlayground() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   // Reset must also clear the file form of the data row, which keeps its own state: a new key builds that row again.
-  const [resets, countReset] = useReducer((count: number) => count + 1, 0);
-  const reset = () => {
-    dispatch({ type: 'reset' });
-    countReset();
-  };
+  const { resets, reset } = useResetKey(dispatch, { type: 'reset' });
   // The clusters are only calculated again when the data or a setting changes, not when the probe or the playback moves.
   const run = useMemo(() => computeRun(state), [state.data, state.eps, state.minPoints]);
   const shown = useMemo(() => view(state, run), [state, run]);

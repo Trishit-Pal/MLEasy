@@ -5,6 +5,7 @@ import { Playback } from '../components/plot/Playback';
 import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
+import { useResetKey } from '../components/plot/useResetKey';
 import type { ClusterDatasetId } from '../ml/clusterData';
 import type { Linkage } from '../ml/hierarchical';
 import { INITIAL, K_SLIDER_RANGE, POINT_CAP, computeMerges, reduce, view } from './hierarchicalState';
@@ -22,11 +23,7 @@ export function HierarchicalPlayground() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
   // Reset must also clear the file form of the data row, which keeps its own state: a new key builds that row again.
-  const [resets, countReset] = useReducer((count: number) => count + 1, 0);
-  const reset = () => {
-    dispatch({ type: 'reset' });
-    countReset();
-  };
+  const { resets, reset } = useResetKey(dispatch, { type: 'reset' });
   // The joins are only calculated again when the data or the linkage changes, not when the tree is cut elsewhere.
   const merges = useMemo(() => computeMerges(state), [state.data, state.linkage]);
   const shown = useMemo(() => view(state, merges), [state, merges]);

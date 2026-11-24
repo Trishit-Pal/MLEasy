@@ -5,6 +5,7 @@ import { Plot2D, type PlotPath } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { Surface3D } from '../components/plot/Surface3D';
+import { useResetKey } from '../components/plot/useResetKey';
 import type { ClassDatasetId } from '../ml/classData';
 import type { Kernel } from '../ml/svm';
 import { INITIAL, LIFT_INITIAL, LIFT_RANGE, LOG_C_RANGE, LOG_GAMMA_RANGE, POINT_CAP, liftView, reduce, reduceLift, view } from './svmState';
@@ -18,11 +19,7 @@ export function SvmPlayground() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
   // Reset must also clear the file form of the data row, which keeps its own state: a new key builds that row again.
-  const [resets, countReset] = useReducer((count: number) => count + 1, 0);
-  const reset = () => {
-    dispatch({ type: 'reset' });
-    countReset();
-  };
+  const { resets, reset } = useResetKey(dispatch, { type: 'reset' });
   const shown = useMemo(() => view(state), [state]);
   const isLinear = state.kernel === 'linear';
 

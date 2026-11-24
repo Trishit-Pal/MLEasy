@@ -4,6 +4,7 @@ import { plural, short } from '../components/plot/format';
 import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
+import { useResetKey } from '../components/plot/useResetKey';
 import type { ClusterDatasetId } from '../ml/clusterData';
 import { INITIAL, POINT_CAP, SHARE_RANGE, TREES, computeModel, reduce, view, type Method } from './anomalyState';
 
@@ -14,11 +15,7 @@ export function AnomalyPlayground() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
   // Reset must also clear the file form of the data row, which keeps its own state: a new key builds that row again.
-  const [resets, countReset] = useReducer((count: number) => count + 1, 0);
-  const reset = () => {
-    dispatch({ type: 'reset' });
-    countReset();
-  };
+  const { resets, reset } = useResetKey(dispatch, { type: 'reset' });
   // The scores are only calculated again when the data, the method or the random trees change.
   const model = useMemo(() => computeModel(state), [state.data, state.method, state.seed]);
   const shown = useMemo(() => view(state, model), [state, model]);

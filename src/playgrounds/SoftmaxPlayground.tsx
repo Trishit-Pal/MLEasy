@@ -5,6 +5,7 @@ import { Playback } from '../components/plot/Playback';
 import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
+import { useResetKey } from '../components/plot/useResetKey';
 import type { ClassDatasetId } from '../ml/classData';
 import {
   INITIAL,
@@ -95,11 +96,7 @@ export function ScoresPlayground() {
 export function SoftmaxPlayground() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   // Reset must also clear the file form of the data row, which keeps its own state: a new key builds that row again.
-  const [resets, countReset] = useReducer((count: number) => count + 1, 0);
-  const reset = () => {
-    dispatch({ type: 'reset' });
-    countReset();
-  };
+  const { resets, reset } = useResetKey(dispatch, { type: 'reset' });
   // Training only runs again when the data or a training setting changes, not on every playback frame.
   const run = useMemo(() => computeRun(state), [state.data, state.learningRate, state.steps]);
   const shown = useMemo(() => view(state, run), [state, run]);

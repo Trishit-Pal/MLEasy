@@ -6,6 +6,7 @@ import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { Surface3D } from '../components/plot/Surface3D';
 import { TreeDiagram } from '../components/plot/TreeDiagram';
+import { useResetKey } from '../components/plot/useResetKey';
 import type { ClassDatasetId } from '../ml/classData';
 import type { Criterion } from '../ml/tree';
 import { classesOf } from './classDataState';
@@ -37,11 +38,7 @@ export function TreePlayground() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
   // Reset must also clear the file form of the data row, which keeps its own state: a new key builds that row again.
-  const [resets, countReset] = useReducer((count: number) => count + 1, 0);
-  const reset = () => {
-    dispatch({ type: 'reset' });
-    countReset();
-  };
+  const { resets, reset } = useResetKey(dispatch, { type: 'reset' });
   // The tree does not depend on the place of the new point, so dragging that point stays smooth.
   const model = useMemo(() => computeModel(state), [state.data, state.maxDepth, state.minLeaf, state.criterion]);
   const shown = useMemo(() => view(state, model), [state, model]);

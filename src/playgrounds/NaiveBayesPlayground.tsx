@@ -4,6 +4,7 @@ import { percent, plainNumber, short } from '../components/plot/format';
 import { Plot2D, type PlotPath } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Surface3D } from '../components/plot/Surface3D';
+import { useResetKey } from '../components/plot/useResetKey';
 import type { ClassDatasetId } from '../ml/classData';
 import type { Point } from '../ml/linearRegression';
 import { INITIAL, POINT_CAP, computeModel, reduce, view } from './naiveBayesState';
@@ -36,11 +37,7 @@ function BellGraph(props: { curves: Point[][]; top: number; at: number; domain: 
 export function NaiveBayesPlayground() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   // Reset must also clear the file form of the data row, which keeps its own state: a new key builds that row again.
-  const [resets, countReset] = useReducer((count: number) => count + 1, 0);
-  const reset = () => {
-    dispatch({ type: 'reset' });
-    countReset();
-  };
+  const { resets, reset } = useResetKey(dispatch, { type: 'reset' });
   // The model depends on the data only, so dragging the new point does not fit it again.
   const model = useMemo(() => computeModel(state), [state.data]);
   const shown = useMemo(() => view(state, model), [state, model]);

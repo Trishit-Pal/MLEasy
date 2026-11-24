@@ -4,6 +4,7 @@ import { percent, plainNumber, short } from '../components/plot/format';
 import { Plot2D, type PlotArrow } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
+import { useResetKey } from '../components/plot/useResetKey';
 import type { ClassDatasetId } from '../ml/classData';
 import type { Metric } from '../ml/knn';
 import { INITIAL, K_RANGE, POINT_CAP, computeModel, reduce, view } from './knnState';
@@ -15,11 +16,7 @@ export function KnnPlayground() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
   // Reset must also clear the file form of the data row, which keeps its own state: a new key builds that row again.
-  const [resets, countReset] = useReducer((count: number) => count + 1, 0);
-  const reset = () => {
-    dispatch({ type: 'reset' });
-    countReset();
-  };
+  const { resets, reset } = useResetKey(dispatch, { type: 'reset' });
   // The regions and the accuracy curves do not depend on the place of the new point, so dragging it stays smooth.
   const model = useMemo(() => computeModel(state), [state.data, state.k, state.metric, state.weighted]);
   const shown = useMemo(() => view(state, model), [state, model]);

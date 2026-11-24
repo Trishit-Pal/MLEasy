@@ -6,6 +6,7 @@ import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { Surface3D } from '../components/plot/Surface3D';
+import { useResetKey } from '../components/plot/useResetKey';
 import type { ClusterDatasetId } from '../ml/clusterData';
 import { clusterPointsOf } from './clusterDataState';
 import { INITIAL, K_RANGE, POINT_CAP, computeHills, computeKMeans, computeRun, reduce, view, type RegionChoice } from './gmmState';
@@ -20,11 +21,7 @@ export function GmmPlayground() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
   // Reset must also clear the file form of the data row, which keeps its own state: a new key builds that row again.
-  const [resets, countReset] = useReducer((count: number) => count + 1, 0);
-  const reset = () => {
-    dispatch({ type: 'reset' });
-    countReset();
-  };
+  const { resets, reset } = useResetKey(dispatch, { type: 'reset' });
   // EM is only run again when the data, the number of bells or the start changes, not on every playback frame.
   const steps = useMemo(() => computeRun(state), [state.data, state.k, state.seed]);
   const centres = useMemo(() => computeKMeans(state), [state.data, state.k, state.seed]);

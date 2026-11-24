@@ -9,6 +9,7 @@ import { SHOW_LAST } from '../components/plot/playbackTiming';
 import { classCount, regionGrid } from '../ml/classData';
 import type { Point } from '../ml/linearRegression';
 import { activate, createNetwork, deadShare, predictChance, slopeOf, trainNetwork, type Activation, type Network, type TrainingFrame } from '../ml/mlp';
+import { standardizeInputs } from '../ml/scaling';
 import { CLASS_SHAPES, INITIAL_DATA, domainsOf, pointsOf, reduceData, type DataAction, type DataState } from './classDataState';
 
 export const POINT_CAP = 200;
@@ -90,12 +91,9 @@ export type Scale = { mean: [number, number]; spread: [number, number] };
 export type Run = { frames: TrainingFrame[]; blewUp: boolean; scale: Scale };
 
 function scaleOf(points: Point[]): Scale {
-  const n = Math.max(1, points.length);
-  const mean: [number, number] = [points.reduce((sum, p) => sum + p.x, 0) / n, points.reduce((sum, p) => sum + p.y, 0) / n];
-  const spreadOf = (pick: (p: Point) => number, middle: number) => Math.sqrt(points.reduce((sum, p) => sum + (pick(p) - middle) * (pick(p) - middle), 0) / n);
-  const spread: [number, number] = [spreadOf((p) => p.x, mean[0]), spreadOf((p) => p.y, mean[1])];
+  const { centre, spread } = standardizeInputs(points);
   // an input that is the same for every point has no spread: it is only moved, not stretched
-  return { mean, spread: [spread[0] > 0 ? spread[0] : 1, spread[1] > 0 ? spread[1] : 1] };
+  return { mean: centre, spread: [spread[0] > 0 ? spread[0] : 1, spread[1] > 0 ? spread[1] : 1] };
 }
 
 const scaled = (scale: Scale, p: Point): number[] => [(p.x - scale.mean[0]) / scale.spread[0], (p.y - scale.mean[1]) / scale.spread[1]];

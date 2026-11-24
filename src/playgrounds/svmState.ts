@@ -7,6 +7,7 @@ import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotHeatmap, PlotPoint } from '../components/plot/Plot2D';
 import { CLASS_DATASETS, classCount, regionGrid } from '../ml/classData';
 import type { Point } from '../ml/linearRegression';
+import { standardizeInputs } from '../ml/scaling';
 import { fitSvm, type Kernel } from '../ml/svm';
 import { CLASS_SHAPES, INITIAL_DATA, classesOf, domainsOf, pointsOf, reduceData, type DataAction, type DataState } from './classDataState';
 
@@ -79,10 +80,9 @@ export function view(state: State): View {
   // The numbers of an uploaded file can be of any size (an age next to a salary). An SVM works with distances, so such
   // inputs are first scaled to mean 0 and spread 1, as the lesson advises. The built-in data is used as it is.
   const isScaled = state.data.csv !== null;
-  const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / Math.max(1, values.length);
-  const spreadOf = (values: number[]) => Math.sqrt(mean(values.map((v) => (v - mean(values)) ** 2))) || 1;
-  const centre = isScaled ? { x: mean(data.map((p) => p.x)), y: mean(data.map((p) => p.y)) } : { x: 0, y: 0 };
-  const spread = isScaled ? { x: spreadOf(data.map((p) => p.x)), y: spreadOf(data.map((p) => p.y)) } : { x: 1, y: 1 };
+  const inputs = isScaled ? standardizeInputs(data) : null;
+  const centre = inputs ? { x: inputs.centre[0], y: inputs.centre[1] } : { x: 0, y: 0 };
+  const spread = inputs ? { x: inputs.spread[0] || 1, y: inputs.spread[1] || 1 } : { x: 1, y: 1 }; // an input with no spread is only moved
   const scaled = (p: Point): Point => ({ x: (p.x - centre.x) / spread.x, y: (p.y - centre.y) / spread.y });
 
   const fitted = classCount(data) < 2 ? null : fitSvm(data.map((p) => ({ ...scaled(p), label: p.label })), state.kernel, C, gamma);

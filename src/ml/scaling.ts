@@ -14,6 +14,21 @@ function meanAndSpread(values: number[]): { mean: number; sd: number } {
   return { mean: centre, sd };
 }
 
+/**
+ * The two inputs of a classifier brought to mean 0 and spread 1 (training works much better on them).
+ * An input that never changes (spread 0) carries no information: it becomes 0 in every row.
+ * The centre and the spread are returned too, so a caller can write its weights back in the data's units.
+ */
+export function standardizeInputs(points: Point[]): { rows: number[][]; centre: [number, number]; spread: [number, number] } {
+  const centre: [number, number] = [mean(points.map((p) => p.x)), mean(points.map((p) => p.y))];
+  const spread: [number, number] = [
+    Math.sqrt(mean(points.map((p) => (p.x - centre[0]) ** 2))),
+    Math.sqrt(mean(points.map((p) => (p.y - centre[1]) ** 2))),
+  ];
+  const rows = points.map((p) => [spread[0] > 0 ? (p.x - centre[0]) / spread[0] : 0, spread[1] > 0 ? (p.y - centre[1]) / spread[1] : 0]);
+  return { rows, centre, spread };
+}
+
 /** Min-max scaling of one column: the smallest value becomes 0 and the largest becomes 1. */
 export function minMaxScale(values: number[]): number[] {
   if (values.length === 0) return [];

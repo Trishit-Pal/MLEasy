@@ -3,7 +3,7 @@
 
 import type { Labelled } from './classData';
 import type { Point } from './linearRegression';
-import { mean } from './stats';
+import { standardizeInputs } from './scaling';
 
 /** The model: the score is z = w[0]*x + w[1]*y + b, and the chance of class 1 is sigmoid(z). In the units of the data. */
 export type LogisticModel = { w: [number, number]; b: number };
@@ -39,13 +39,8 @@ const hasBothClasses = (points: Labelled[]) => points.some((p) => p.label === 1)
 
 /** The inputs scaled to mean 0 and spread 1 (training works much better on them), and the way back to the data's units. */
 function scaled(points: Labelled[]) {
-  const centre = [mean(points.map((p) => p.x)), mean(points.map((p) => p.y))];
-  const spread = [
-    Math.sqrt(mean(points.map((p) => (p.x - centre[0]) ** 2))),
-    Math.sqrt(mean(points.map((p) => (p.y - centre[1]) ** 2))),
-  ];
   // an input that never changes carries no information: it is left out (its weight stays 0)
-  const rows = points.map((p) => [spread[0] > 0 ? (p.x - centre[0]) / spread[0] : 0, spread[1] > 0 ? (p.y - centre[1]) / spread[1] : 0]);
+  const { rows, centre, spread } = standardizeInputs(points);
   const toDataUnits = (w: number[], b: number): LogisticModel => {
     const w0 = spread[0] > 0 ? w[0] / spread[0] : 0;
     const w1 = spread[1] > 0 ? w[1] / spread[1] : 0;

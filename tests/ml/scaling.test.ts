@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import fixture from '../fixtures/linear-regression.json';
 import { HOURS_SCORE } from '../../src/ml/datasets';
 import { fitExact, mse } from '../../src/ml/linearRegression';
-import { standardize, standardizeX } from '../../src/ml/scaling';
+import { standardize, standardizeInputs, standardizeX } from '../../src/ml/scaling';
 
 function meanAndSd(values: number[]): { mean: number; sd: number } {
   const mean = values.reduce((sum, v) => sum + v, 0) / values.length;
@@ -79,5 +79,23 @@ describe('scaling only the input', () => {
 
   test('data with no spread in y can still be scaled', () => {
     expect(standardizeX([{ x: 1, y: 4 }, { x: 2, y: 4 }])).not.toBeNull();
+  });
+});
+
+describe('standardizeInputs: the two inputs of a classifier brought to mean 0 and spread 1', () => {
+  test('every input loses its centre and is divided by its spread, and both numbers are returned for the way back', () => {
+    const scaled = standardizeInputs([{ x: 1, y: 2 }, { x: 3, y: 6 }]);
+    expect(scaled.centre).toEqual([2, 4]);
+    expect(scaled.spread).toEqual([1, 2]);
+    expect(scaled.rows).toEqual([[-1, -1], [1, 1]]);
+  });
+
+  test('an input that never changes has spread 0 and becomes 0 in every row', () => {
+    const scaled = standardizeInputs([{ x: 2, y: 1 }, { x: 2, y: 5 }, { x: 2, y: 3 }]);
+    expect(scaled.spread[0]).toBe(0);
+    expect(scaled.centre).toEqual([2, 3]);
+    expect(scaled.rows.map((row) => row[0])).toEqual([0, 0, 0]);
+    const spreadY = Math.sqrt(8 / 3);
+    expect(scaled.rows.map((row) => row[1])).toEqual([-2 / spreadY, 2 / spreadY, 0]);
   });
 });

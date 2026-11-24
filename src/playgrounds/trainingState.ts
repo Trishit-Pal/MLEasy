@@ -10,6 +10,7 @@ import noisyMoons from '../data/datasets/noisy-moons.json';
 import { regionGrid, type Labelled } from '../ml/classData';
 import type { Point } from '../ml/linearRegression';
 import { createNetwork, logLossOf, meanGradients, predictChance, trainNetwork, type Activation, type Network } from '../ml/mlp';
+import { standardizeInputs } from '../ml/scaling';
 
 const CLASS_SHAPES = ['circle', 'square'] as const;
 export const TRAIN_POINTS: Labelled[] = noisyMoons.train;
@@ -88,11 +89,7 @@ export function reduce(state: State, action: Action): State {
 }
 
 // The inputs are brought to mean 0 and spread 1, measured on the training points only (the held-back points must not be looked at).
-const MEAN: [number, number] = [TRAIN_POINTS.reduce((sum, p) => sum + p.x, 0) / TRAIN_POINTS.length, TRAIN_POINTS.reduce((sum, p) => sum + p.y, 0) / TRAIN_POINTS.length];
-const SPREAD: [number, number] = [
-  Math.sqrt(TRAIN_POINTS.reduce((sum, p) => sum + (p.x - MEAN[0]) * (p.x - MEAN[0]), 0) / TRAIN_POINTS.length),
-  Math.sqrt(TRAIN_POINTS.reduce((sum, p) => sum + (p.y - MEAN[1]) * (p.y - MEAN[1]), 0) / TRAIN_POINTS.length),
-];
+const { centre: MEAN, spread: SPREAD } = standardizeInputs(TRAIN_POINTS);
 const scaled = (p: Point): number[] => [(p.x - MEAN[0]) / SPREAD[0], (p.y - MEAN[1]) / SPREAD[1]];
 const TRAIN_ROWS = TRAIN_POINTS.map(scaled);
 const TRAIN_LABELS = TRAIN_POINTS.map((p) => p.label);

@@ -1,0 +1,8 @@
+# Security headers for hosts that read this file (Cloudflare Pages, Netlify). vercel.json holds the same values for Vercel.
+# The content security policy itself is a <meta> tag in every page (see astro.config.mjs), so it also holds on hosts
+# that cannot set headers (GitHub Pages) and when the site is saved for offline use.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Strict-Transport-Security: max-age=31536000

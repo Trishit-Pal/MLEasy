@@ -2065,3 +2065,54 @@ test.describe('all lessons are written', () => {
     await expect(page.locator('main')).not.toContainText('not written yet');
   });
 });
+
+test.describe('footer and security policy', () => {
+  for (const url of ['/', '/topics/regression/linear-regression/', '/compare/', '/glossary/']) {
+    test(`${url} names the author in the footer and carries a content security policy`, async ({ page }) => {
+      await page.goto(url);
+      await expect(page.locator('footer.site-footer')).toHaveText('This project is developed by Trishit Pal for learning purposes only.');
+
+      const policy = (await page.locator('meta[http-equiv="content-security-policy"]').getAttribute('content')) ?? '';
+      const directive = (name: string) => policy.split(';').map((part) => part.trim()).find((part) => part.startsWith(`${name} `)) ?? '';
+      expect(directive('default-src')).toBe("default-src 'self'");
+      expect(directive('object-src')).toBe("object-src 'none'");
+      expect(directive('base-uri')).toBe("base-uri 'self'");
+      expect(directive('form-action')).toBe("form-action 'none'");
+      expect(directive('script-src')).toContain("'self'");
+      expect(directive('script-src')).not.toContain("'unsafe-inline'");
+      expect(directive('script-src')).not.toMatch(/https?:|\*/);
+      expect(await page.locator('meta[name="referrer"]').getAttribute('content')).toBe('no-referrer');
+    });
+  }
+
+  test('the policy stops a script that is added to the page, and the page\'s own scripts still run', async ({ page }) => {
+    const blocked: string[] = [];
+    page.on('console', (message) => message.text().includes('Content Security Policy') && blocked.push(message.text()));
+    await page.goto('/');
+    // the page's own first script set the theme
+    expect(await page.evaluate(() => document.documentElement.dataset.theme)).toMatch(/^(light|dark)$/);
+    await page.getByRole('button', { name: 'Dark theme' }).click();
+    expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
+    expect(blocked).toEqual([]);
+
+    await page.evaluate(() => {
+      const script = document.createElement('script');
+      script.textContent = 'window.addedByAStranger = true';
+      document.body.appendChild(script);
+    });
+    expect(await page.evaluate(() => 'addedByAStranger' in window)).toBe(false);
+    expect(blocked).toHaveLength(1);
+  });
+
+  test('the 3D graph still loads under the policy', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('/topics/regression/linear-regression/');
+    const surface = page.locator('.surface3d').first();
+    await surface.scrollIntoViewIfNeeded();
+    await expect(surface.locator('canvas').first()).toBeVisible({ timeout: 20000 });
+    await page.waitForTimeout(500);
+    expect(errors).toEqual([]);
+  });
+});

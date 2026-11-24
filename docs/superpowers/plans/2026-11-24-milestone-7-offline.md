@@ -91,3 +91,7 @@ Each line has its test in the task that owns the code.
 - Follow the spec's check by hand once: load the site, turn the network off in the browser, reload and visit a few topics.
 - Whole-branch review by a fresh reviewer with this plan's Review Focus; one fix pass, each fix RED→GREEN; report every `Ruling:` and deferred minor.
 - Note for the host choice (part 2): `sw.js` must be served with a short cache time (for example `Cache-Control: no-cache`), or learners can stay on an old version for up to a day.
+- Notes for publishing (part 2), from the security review of 2026-11-24:
+  - Security headers are set at the host: a Content-Security-Policy (`default-src 'self'`; the small theme script in `Base.astro` is inline, so it needs a hash or a move to a file; Plotly needs `style-src 'unsafe-inline'` and `img-src data: blob:`, to be measured), `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, and a `Permissions-Policy` that switches off camera, microphone and location.
+  - Every commit carries the owner's personal email address as author, and line 5 of the design document holds a Windows user path. Both become public with a public repository. Decide with the owner before the first push (GitHub's no-reply address needs a history rewrite).
+  - `gitleaks` is not installed on this machine; the history was searched for secrets by pattern only (nothing found). Run a real scan before the first push if the owner installs it.

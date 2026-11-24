@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { playbackTickMs } from '../../src/components/plot/playbackTiming';
+import { playbackTickMs, stepIndexOr } from '../../src/components/plot/playbackTiming';
 
 describe('how long one playback frame stays on the screen', () => {
   test('a short run is slow enough to watch: k-means with 6 steps takes about 4 seconds, not a third of a second', () => {
@@ -19,5 +19,23 @@ describe('how long one playback frame stays on the screen', () => {
 
   test('a bad value falls back to the fast frame', () => {
     expect(playbackTickMs(NaN)).toBe(50);
+  });
+});
+
+describe('the step a playback jumps to', () => {
+  test('a whole step index stays as it is', () => {
+    expect(stepIndexOr(0, 3)).toBe(0);
+    expect(stepIndexOr(7, 3)).toBe(7);
+  });
+
+  test('a fraction is rounded and a negative index becomes the first step', () => {
+    expect(stepIndexOr(2.6, 3)).toBe(3);
+    expect(stepIndexOr(-4, 3)).toBe(0);
+  });
+
+  test('an index that is not a finite number keeps the current step', () => {
+    expect(stepIndexOr(NaN, 3)).toBe(3);
+    expect(stepIndexOr(Infinity, 3)).toBe(3);
+    expect(stepIndexOr(-Infinity, 3)).toBe(3);
   });
 });

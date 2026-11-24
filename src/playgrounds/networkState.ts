@@ -1,10 +1,10 @@
 // State and drawing data for the lesson on networks of several layers, part 1: a small network trained on two groups,
 // played back step by step. Part 2 (the activation functions) is in activationState.ts.
 
-import { clamp, linspace, type Domain } from '../components/plot/geometry';
+import { clamp, clampOr, linspace, wholeOr, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotHeatmap, PlotPoint } from '../components/plot/Plot2D';
-import { SHOW_LAST } from '../components/plot/playbackTiming';
+import { SHOW_LAST, stepIndexOr } from '../components/plot/playbackTiming';
 import { classCount, regionGrid, type Labelled } from '../ml/classData';
 import type { Point } from '../ml/linearRegression';
 import { createNetwork, deadShare, predictChance, type Activation, type Network } from '../ml/mlp';
@@ -59,7 +59,6 @@ export const INITIAL: State = {
   stepIndex: SHOW_LAST,
 };
 
-const whole = (value: number, range: Domain, fallback: number) => (Number.isFinite(value) ? clamp(Math.round(value), range) : fallback);
 
 export function reduce(state: State, action: Action): State {
   const fresh = (next: Partial<State>): State => ({ ...state, ...next, stepIndex: SHOW_LAST });
@@ -69,20 +68,20 @@ export function reduce(state: State, action: Action): State {
     case 'data':
       return fresh({ data: reduceData(state.data, action.action, POINT_CAP) });
     case 'setLayers':
-      return fresh({ layers: whole(action.layers, LAYER_RANGE, INITIAL.layers) });
+      return fresh({ layers: wholeOr(action.layers, LAYER_RANGE, INITIAL.layers) });
     case 'setNeurons':
-      return fresh({ neurons: whole(action.neurons, NEURON_RANGE, INITIAL.neurons) });
+      return fresh({ neurons: wholeOr(action.neurons, NEURON_RANGE, INITIAL.neurons) });
     case 'setActivation':
       return fresh({ activation: action.activation });
     case 'setLearningRate':
-      return fresh({ learningRate: Number.isFinite(action.learningRate) ? clamp(action.learningRate, LEARNING_RATE_RANGE) : INITIAL.learningRate });
+      return fresh({ learningRate: clampOr(action.learningRate, LEARNING_RATE_RANGE, INITIAL.learningRate) });
     case 'setSteps':
       // whole hundreds, so that every frame of the playback stands for the same number of steps
       return fresh({ steps: Number.isFinite(action.steps) ? clamp(Math.round(action.steps / 100) * 100, STEP_RANGE) : INITIAL.steps });
     case 'newStart':
       return fresh({ seed: state.seed + 1 });
     case 'setStepIndex':
-      return { ...state, stepIndex: Number.isFinite(action.i) ? Math.max(0, Math.round(action.i)) : state.stepIndex };
+      return { ...state, stepIndex: stepIndexOr(action.i, state.stepIndex) };
   }
 }
 

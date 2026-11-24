@@ -2,7 +2,7 @@
 // points, a curve of a chosen degree, its formula, and a prediction for a new input.
 
 import { plainNumber, short } from '../components/plot/format';
-import { clamp, paddedDomain, type Domain } from '../components/plot/geometry';
+import { clamp, clampOr, paddedDomain, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotPoint } from '../components/plot/Plot2D';
 import braking from '../data/datasets/braking.json';
@@ -86,7 +86,7 @@ export function reduce(state: State, action: Action): State {
       return { ...state, added: state.added.map((p, i) => (i === addedIndex ? onGraph(action.p) : p)) };
     }
     case 'setProbe':
-      return { ...state, probeX: Number.isFinite(action.x) ? clamp(action.x, xDomain) : state.probeX };
+      return { ...state, probeX: clampOr(action.x, xDomain, state.probeX) };
   }
 }
 

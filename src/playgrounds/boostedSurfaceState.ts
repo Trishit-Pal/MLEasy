@@ -1,8 +1,7 @@
 // State and drawing data for the gradient boosting lesson, part 2: two inputs. The sum of small trees as a surface in 3D.
 
-import { linspace, type Domain } from '../components/plot/geometry';
+import { linspace, wholeOr, type Domain } from '../components/plot/geometry';
 import { boostedPredict, runGradientBoosting, stagedLoss, type BoostedModel } from '../ml/gradientBoosting';
-import { whole } from './boostingState';
 import { AGE_DOMAIN, PEOPLE, PEOPLE_ANSWERS, PEOPLE_INPUTS, SALARY_DOMAIN, STAIRS_GRID } from './stairsState';
 
 export const SURFACE_ROUNDS_RANGE: Domain = [0, 50];
@@ -14,7 +13,7 @@ export const INITIAL: State = { rounds: 5 };
 
 export function reduce(state: State, action: Action): State {
   if (action.type === 'reset') return INITIAL;
-  return { rounds: whole(action.rounds, SURFACE_ROUNDS_RANGE, state.rounds) };
+  return { rounds: wholeOr(action.rounds, SURFACE_ROUNDS_RANGE, state.rounds) };
 }
 
 /** All 50 trees. The slider only chooses how many of them are added up. */

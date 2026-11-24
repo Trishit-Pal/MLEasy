@@ -1,10 +1,10 @@
 // State and drawing data for the AdaBoost lesson: the rounds played back one by one,
 // with the weight of every point, the newest stump, and the regions of all the stumps so far.
 
-import { clamp, type Domain } from '../components/plot/geometry';
+import { wholeOr, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotBar, PlotHeatmap, PlotPoint } from '../components/plot/Plot2D';
-import { SHOW_LAST } from '../components/plot/playbackTiming';
+import { SHOW_LAST, stepIndexOr } from '../components/plot/playbackTiming';
 import { adaBoostPredict, runAdaBoost, type BoostRun } from '../ml/adaboost';
 import { classCount, regionGrid } from '../ml/classData';
 import type { Point } from '../ml/linearRegression';
@@ -37,9 +37,9 @@ export function reduce(state: State, action: Action): State {
     case 'data':
       return { ...state, data: reduceData(state.data, action.action, POINT_CAP), stepIndex: SHOW_LAST };
     case 'setRounds':
-      return { ...state, rounds: Number.isFinite(action.rounds) ? Math.round(clamp(action.rounds, ROUNDS_RANGE)) : state.rounds, stepIndex: SHOW_LAST };
+      return { ...state, rounds: wholeOr(action.rounds, ROUNDS_RANGE, state.rounds), stepIndex: SHOW_LAST };
     case 'setStepIndex':
-      return { ...state, stepIndex: Number.isFinite(action.i) ? Math.max(0, Math.round(action.i)) : state.stepIndex };
+      return { ...state, stepIndex: stepIndexOr(action.i, state.stepIndex) };
   }
 }
 

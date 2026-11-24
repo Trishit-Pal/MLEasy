@@ -1,7 +1,7 @@
 // State and drawing data for the ridge / lasso / elastic net lesson, part 2: two weights only, to show why lasso reaches
 // exactly 0 (the diamond) and ridge does not (the circle).
 
-import { clamp, type Domain } from '../components/plot/geometry';
+import { clampOr, type Domain } from '../components/plot/geometry';
 import type { PlotHeatmap } from '../components/plot/Plot2D';
 import type { Point } from '../ml/linearRegression';
 import { softThreshold } from '../ml/regularized';
@@ -27,7 +27,7 @@ export function reduce(state: State, action: Action): State {
     case 'setPenalty':
       return { ...state, penalty: action.penalty };
     case 'setAlpha':
-      return { ...state, alpha: Number.isFinite(action.alpha) ? clamp(action.alpha, SHAPE_ALPHA_RANGE) : state.alpha };
+      return { ...state, alpha: clampOr(action.alpha, SHAPE_ALPHA_RANGE, state.alpha) };
   }
 }
 

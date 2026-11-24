@@ -7,6 +7,11 @@ const SHORT_RUN_MS = 4000; // a run with few steps is spread over about this lon
 /** The step index that means "show the last step". Every view clamps the index to its last frame. */
 export const SHOW_LAST = 999999;
 
+/** The step a playback jumps to: rounded and never below 0, or the current step when `i` is not a finite number. */
+export function stepIndexOr(i: number, current: number): number {
+  return Number.isFinite(i) ? Math.max(0, Math.round(i)) : current;
+}
+
 /** The time one frame stays on the screen when a run has `lastIndex` steps to play. */
 export function playbackTickMs(lastIndex: number): number {
   if (!Number.isFinite(lastIndex)) return FAST_TICK_MS;

@@ -1,7 +1,7 @@
 // State and drawing data for the anomaly detection lesson: a score for every point and every place,
 // the points with the highest scores flagged, and (for the isolation forest) the random cuts around a movable place.
 
-import { clamp, type Domain } from '../components/plot/geometry';
+import { clamp, clampOr, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotHeatmap, PlotPath, PlotPoint } from '../components/plot/Plot2D';
 import { averagePathLength, buildIsolationForest, distancesInSpreads, isolationPath, isolationScore, pathLength, pointsLeftInBox, type IsolationForest } from '../ml/anomaly';
@@ -51,7 +51,7 @@ export function reduce(state: State, action: Action): State {
     case 'setMethod':
       return { ...state, method: action.method === 'isolation' ? 'isolation' : action.method === 'spreads' ? 'spreads' : state.method };
     case 'setShare':
-      return { ...state, share: Number.isFinite(action.share) ? clamp(action.share, SHARE_RANGE) : state.share };
+      return { ...state, share: clampOr(action.share, SHARE_RANGE, state.share) };
     case 'moveProbe': {
       if (!Number.isFinite(action.p.x) || !Number.isFinite(action.p.y)) return state;
       const { xDomain, yDomain } = clusterDomainsOf(state.data);

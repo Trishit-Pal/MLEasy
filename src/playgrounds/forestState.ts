@@ -1,7 +1,7 @@
 // State and drawing data for the "bagging and random forest" lesson:
 // the regions of the whole forest, small pictures of single trees, the votes for a new point, and the out-of-bag score.
 
-import { clamp, type Domain } from '../components/plot/geometry';
+import { wholeOr, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotHeatmap, PlotPoint } from '../components/plot/Plot2D';
 import { classCount, regionGrid } from '../ml/classData';
@@ -40,7 +40,6 @@ export type Action =
   | { type: 'newTrees' }
   | { type: 'moveProbe'; p: Point };
 
-const whole = (value: number, range: Domain, fallback: number) => (Number.isFinite(value) ? Math.round(clamp(value, range)) : fallback);
 
 const MOONS: DataState = { ...INITIAL_DATA, dataset: 'moons' };
 export const INITIAL: State = { data: MOONS, trees: 25, maxDepth: 8, featuresPerSplit: 1, seed: 1, probe: centreOf(MOONS) };
@@ -55,9 +54,9 @@ export function reduce(state: State, action: Action): State {
       return { ...state, data, probe: isNewData ? centreOf(data) : state.probe };
     }
     case 'setTrees':
-      return { ...state, trees: whole(action.trees, TREES_RANGE, state.trees) };
+      return { ...state, trees: wholeOr(action.trees, TREES_RANGE, state.trees) };
     case 'setMaxDepth':
-      return { ...state, maxDepth: whole(action.maxDepth, DEPTH_RANGE, state.maxDepth) };
+      return { ...state, maxDepth: wholeOr(action.maxDepth, DEPTH_RANGE, state.maxDepth) };
     case 'setFeatures':
       return { ...state, featuresPerSplit: action.featuresPerSplit === 2 ? 2 : 1 };
     case 'newTrees':

@@ -1,10 +1,10 @@
 // State and drawing data for the DBSCAN lesson: clusters grown from core point to core point,
 // a probe circle that shows what "dense" means, and the curve that helps to choose the radius.
 
-import { clamp, type Domain } from '../components/plot/geometry';
+import { clamp, clampOr, wholeOr, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotPoint } from '../components/plot/Plot2D';
-import { SHOW_LAST } from '../components/plot/playbackTiming';
+import { SHOW_LAST, stepIndexOr } from '../components/plot/playbackTiming';
 import { clusterLook } from '../ml/clusterData';
 import { dbscan, kDistances, type DbscanResult } from '../ml/dbscan';
 import type { Point } from '../ml/linearRegression';
@@ -44,16 +44,16 @@ export function reduce(state: State, action: Action): State {
     case 'data':
       return { ...state, data: reduceClusterData(state.data, action.action, POINT_CAP), stepIndex: SHOW_LAST };
     case 'setEps':
-      return { ...state, eps: Number.isFinite(action.eps) ? clamp(action.eps, EPS_RANGE) : state.eps, stepIndex: SHOW_LAST };
+      return { ...state, eps: clampOr(action.eps, EPS_RANGE, state.eps), stepIndex: SHOW_LAST };
     case 'setMinPoints':
-      return { ...state, minPoints: Number.isFinite(action.minPoints) ? Math.round(clamp(action.minPoints, MIN_POINTS_RANGE)) : state.minPoints, stepIndex: SHOW_LAST };
+      return { ...state, minPoints: wholeOr(action.minPoints, MIN_POINTS_RANGE, state.minPoints), stepIndex: SHOW_LAST };
     case 'moveProbe': {
       if (!Number.isFinite(action.p.x) || !Number.isFinite(action.p.y)) return state;
       const { xDomain, yDomain } = clusterDomainsOf(state.data);
       return { ...state, probe: { x: clamp(action.p.x, xDomain), y: clamp(action.p.y, yDomain) } };
     }
     case 'setStepIndex':
-      return { ...state, stepIndex: Number.isFinite(action.i) ? Math.max(0, Math.round(action.i)) : state.stepIndex };
+      return { ...state, stepIndex: stepIndexOr(action.i, state.stepIndex) };
   }
 }
 

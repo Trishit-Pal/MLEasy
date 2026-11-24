@@ -26,6 +26,11 @@ export function clampOr(value: number, range: readonly [number, number], fallbac
   return Number.isFinite(value) ? clamp(value, range) : fallback;
 }
 
+/** A whole-number setting (a depth, a count): kept inside its range and rounded, or the fallback when it is not a finite number. */
+export function wholeOr(value: number, range: readonly [number, number], fallback: number): number {
+  return Number.isFinite(value) ? Math.round(clamp(value, range)) : fallback;
+}
+
 /** `count` evenly spaced values from `low` to `high`, both included. */
 export function linspace(low: number, high: number, count: number): number[] {
   // ponytail: count 1 gives [NaN] (0 / 0), as the copies this replaced did; no caller asks for fewer than 2

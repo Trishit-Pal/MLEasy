@@ -1,7 +1,7 @@
 // State and drawing data for the backpropagation lesson: one small network (2 inputs, 2 hidden neurons, 1 output),
 // one training example, and the four stages of one training step: forward pass, loss, backward pass, update.
 
-import { clamp, type Domain } from '../components/plot/geometry';
+import { clamp, clampOr, type Domain } from '../components/plot/geometry';
 import { short } from '../components/plot/format';
 import { activate, backward, forward, slopeOf, type Network } from '../ml/mlp';
 import type { Point } from '../ml/linearRegression';
@@ -121,7 +121,7 @@ export function reduce(state: State, action: Action): State {
     case 'setActivation':
       return { ...state, activation: action.activation, stage: 0 };
     case 'setLearningRate':
-      return { ...state, learningRate: Number.isFinite(action.learningRate) ? clamp(action.learningRate, LEARNING_RATE_RANGE) : INITIAL.learningRate };
+      return { ...state, learningRate: clampOr(action.learningRate, LEARNING_RATE_RANGE, INITIAL.learningRate) };
     case 'setStage':
       return { ...state, stage: Number.isFinite(action.stage) ? clamp(Math.round(action.stage), [0, STAGES.length - 1]) : 0 };
     case 'setCheck':

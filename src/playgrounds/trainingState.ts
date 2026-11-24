@@ -1,10 +1,10 @@
 // State and drawing data for the lesson on training tricks, part 1: one fixed network on noisy data with points held back;
 // the learner switches the tricks on and off. Part 2 (the gradient in every layer) is in deepGradientState.ts.
 
-import { clamp, type Domain } from '../components/plot/geometry';
+import { clampOr, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotHeatmap, PlotPoint } from '../components/plot/Plot2D';
-import { SHOW_LAST } from '../components/plot/playbackTiming';
+import { SHOW_LAST, stepIndexOr } from '../components/plot/playbackTiming';
 import noisyMoons from '../data/datasets/noisy-moons.json';
 import { regionGrid, type Labelled } from '../ml/classData';
 import type { Point } from '../ml/linearRegression';
@@ -57,7 +57,6 @@ export type Action =
 
 export const INITIAL: State = { scale: 1, batchSize: 80, learningRate: 1, weightDecay: 0, dropout: 0, earlyStopping: false, patience: 150, seed: 1, stepIndex: SHOW_LAST };
 
-const kept = (value: number, range: Domain, fallback: number) => (Number.isFinite(value) ? clamp(value, range) : fallback);
 
 export function reduce(state: State, action: Action): State {
   const fresh = (next: Partial<State>): State => ({ ...state, ...next, stepIndex: SHOW_LAST });
@@ -65,26 +64,26 @@ export function reduce(state: State, action: Action): State {
     case 'reset':
       return INITIAL;
     case 'setScale':
-      return fresh({ scale: kept(action.scale, SCALE_RANGE, INITIAL.scale) });
+      return fresh({ scale: clampOr(action.scale, SCALE_RANGE, INITIAL.scale) });
     case 'setBatchSize': {
       if (!Number.isFinite(action.batchSize)) return fresh({ batchSize: INITIAL.batchSize });
       const closest = BATCH_SIZES.reduce((best, size) => (Math.abs(size - action.batchSize) < Math.abs(best - action.batchSize) ? size : best));
       return fresh({ batchSize: closest });
     }
     case 'setLearningRate':
-      return fresh({ learningRate: kept(action.learningRate, LEARNING_RATE_RANGE, INITIAL.learningRate) });
+      return fresh({ learningRate: clampOr(action.learningRate, LEARNING_RATE_RANGE, INITIAL.learningRate) });
     case 'setWeightDecay':
-      return fresh({ weightDecay: kept(action.weightDecay, WEIGHT_DECAY_RANGE, INITIAL.weightDecay) });
+      return fresh({ weightDecay: clampOr(action.weightDecay, WEIGHT_DECAY_RANGE, INITIAL.weightDecay) });
     case 'setDropout':
-      return fresh({ dropout: kept(action.dropout, DROPOUT_RANGE, INITIAL.dropout) });
+      return fresh({ dropout: clampOr(action.dropout, DROPOUT_RANGE, INITIAL.dropout) });
     case 'setEarlyStopping':
       return fresh({ earlyStopping: action.on === true });
     case 'setPatience':
-      return fresh({ patience: Math.round(kept(action.patience, PATIENCE_RANGE, INITIAL.patience)) });
+      return fresh({ patience: Math.round(clampOr(action.patience, PATIENCE_RANGE, INITIAL.patience)) });
     case 'newStart':
       return fresh({ seed: state.seed + 1 });
     case 'setStepIndex':
-      return { ...state, stepIndex: Number.isFinite(action.i) ? Math.max(0, Math.round(action.i)) : state.stepIndex };
+      return { ...state, stepIndex: stepIndexOr(action.i, state.stepIndex) };
   }
 }
 

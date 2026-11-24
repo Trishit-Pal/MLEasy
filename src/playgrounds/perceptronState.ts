@@ -4,7 +4,7 @@
 import { clipImplicitLine, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotBar, PlotHeatmap, PlotPoint } from '../components/plot/Plot2D';
-import { SHOW_LAST } from '../components/plot/playbackTiming';
+import { SHOW_LAST, stepIndexOr } from '../components/plot/playbackTiming';
 import { classCount, regionGrid } from '../ml/classData';
 import type { Point } from '../ml/linearRegression';
 import { MAX_EPOCHS, perceptronOutput, runPerceptron, type PerceptronRun } from '../ml/perceptron';
@@ -33,7 +33,7 @@ export function reduce(state: State, action: Action): State {
     case 'newOrder':
       return { ...state, orderSeed: state.orderSeed + 1, stepIndex: SHOW_LAST };
     case 'setStepIndex':
-      return { ...state, stepIndex: Number.isFinite(action.i) ? Math.max(0, Math.round(action.i)) : state.stepIndex };
+      return { ...state, stepIndex: stepIndexOr(action.i, state.stepIndex) };
   }
 }
 

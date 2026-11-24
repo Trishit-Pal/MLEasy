@@ -1,10 +1,10 @@
 // State and drawing data for the k-means lesson: the run played back step by step,
 // the regions of the centres, and the inertia for every k (the elbow curve).
 
-import { clamp, type Domain } from '../components/plot/geometry';
+import { clamp, wholeOr, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotHeatmap, PlotPoint } from '../components/plot/Plot2D';
-import { SHOW_LAST } from '../components/plot/playbackTiming';
+import { SHOW_LAST, stepIndexOr } from '../components/plot/playbackTiming';
 import { regionGrid } from '../ml/classData';
 import { MAX_CLUSTERS, clusterLook } from '../ml/clusterData';
 import { MAX_KMEANS_MOVES, elbowCurve, nearestCentre, runKMeans, type KMeansStep } from '../ml/kmeans';
@@ -59,7 +59,7 @@ export function reduce(state: State, action: Action): State {
     case 'data':
       return { ...state, ...fresh, data: reduceClusterData(state.data, action.action, POINT_CAP) };
     case 'setK':
-      return { ...state, ...fresh, k: Number.isFinite(action.k) ? Math.round(clamp(action.k, K_RANGE)) : state.k };
+      return { ...state, ...fresh, k: wholeOr(action.k, K_RANGE, state.k) };
     case 'setInit':
       return { ...state, ...fresh, init: action.init === 'plusplus' ? 'plusplus' : 'random' };
     case 'newStart':
@@ -76,7 +76,7 @@ export function reduce(state: State, action: Action): State {
       return { ...state, customCentres: shown.map((centre, i) => (i === centreIndex ? place : centre)), stepIndex: 0 };
     }
     case 'setStepIndex':
-      return { ...state, stepIndex: Number.isFinite(action.i) ? Math.max(0, Math.round(action.i)) : state.stepIndex };
+      return { ...state, stepIndex: stepIndexOr(action.i, state.stepIndex) };
   }
 }
 

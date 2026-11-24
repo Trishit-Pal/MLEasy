@@ -1,9 +1,9 @@
 // State and drawing data for the lesson on t-SNE and UMAP: the picture forming step by step,
 // and the flat picture of PCA of the same data beside it.
 
-import { clamp, type Domain } from '../components/plot/geometry';
+import { wholeOr, type Domain } from '../components/plot/geometry';
 import type { PlotPoint } from '../components/plot/Plot2D';
-import { SHOW_LAST } from '../components/plot/playbackTiming';
+import { SHOW_LAST, stepIndexOr } from '../components/plot/playbackTiming';
 import manyInputs from '../data/datasets/many-inputs.json';
 import { clusterLook } from '../ml/clusterData';
 import type { Point } from '../ml/linearRegression';
@@ -36,11 +36,11 @@ export function reduce(state: State, action: Action): State {
     case 'setDataset':
       return action.dataset in MANY_DATASETS ? { ...state, dataset: action.dataset, stepIndex: SHOW_LAST } : state;
     case 'setPerplexity':
-      return { ...state, perplexity: Number.isFinite(action.perplexity) ? Math.round(clamp(action.perplexity, PERPLEXITY_RANGE)) : state.perplexity, stepIndex: SHOW_LAST };
+      return { ...state, perplexity: wholeOr(action.perplexity, PERPLEXITY_RANGE, state.perplexity), stepIndex: SHOW_LAST };
     case 'newStart':
       return { ...state, seed: state.seed + 1, stepIndex: SHOW_LAST };
     case 'setStepIndex':
-      return { ...state, stepIndex: Number.isFinite(action.i) ? Math.max(0, Math.round(action.i)) : state.stepIndex };
+      return { ...state, stepIndex: stepIndexOr(action.i, state.stepIndex) };
   }
 }
 

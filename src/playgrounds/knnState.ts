@@ -1,7 +1,7 @@
 // State and drawing data for the k-nearest neighbours lesson:
 // coloured regions, a new point with its k neighbours and their votes, and how good each k is.
 
-import { clamp, type Domain } from '../components/plot/geometry';
+import { wholeOr, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotHeatmap, PlotPoint } from '../components/plot/Plot2D';
 import { classCount, regionGrid, type Labelled } from '../ml/classData';
@@ -48,7 +48,7 @@ export function reduce(state: State, action: Action): State {
       return { ...state, data, probe: isNewData ? centreOf(data) : state.probe };
     }
     case 'setK':
-      return { ...state, k: Number.isFinite(action.k) ? Math.round(clamp(action.k, K_RANGE)) : state.k };
+      return { ...state, k: wholeOr(action.k, K_RANGE, state.k) };
     case 'setMetric':
       return { ...state, metric: action.metric === 'manhattan' ? 'manhattan' : 'euclidean' };
     case 'setWeighted':

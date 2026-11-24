@@ -3,7 +3,7 @@
 
 import { clamp, type Domain } from '../components/plot/geometry';
 import type { PlotPoint } from '../components/plot/Plot2D';
-import { SHOW_LAST } from '../components/plot/playbackTiming';
+import { SHOW_LAST, stepIndexOr } from '../components/plot/playbackTiming';
 import { boostedPredict, stagedLoss, type BoostedModel } from '../ml/gradientBoosting';
 import type { Point } from '../ml/linearRegression';
 import { leafCount } from '../ml/tree';
@@ -48,7 +48,7 @@ export function reduce(state: State, action: Action): State {
     case 'setMaxDepth':
       return { ...state, maxDepth: Math.round(inRange(action.maxDepth, DEPTH_RANGE, state.maxDepth)), stepIndex: SHOW_LAST };
     case 'setStepIndex':
-      return { ...state, stepIndex: Number.isFinite(action.i) ? Math.max(0, Math.round(action.i)) : state.stepIndex };
+      return { ...state, stepIndex: stepIndexOr(action.i, state.stepIndex) };
   }
 }
 

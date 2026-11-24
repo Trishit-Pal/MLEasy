@@ -1,10 +1,9 @@
 // State and drawing data for the decision tree lesson, part 2: a tree that predicts a number from one input (a step function).
 
-import type { Domain } from '../components/plot/geometry';
+import { wholeOr, type Domain } from '../components/plot/geometry';
 import wavy from '../data/datasets/wavy.json';
 import type { Point } from '../ml/linearRegression';
 import { buildRegressionTree, leafCount, predictTree, type TreeNode } from '../ml/tree';
-import { within } from './treeState';
 
 export const WAVY: Point[] = wavy;
 export const NUMBER_DEPTH_RANGE: Domain = [0, 6];
@@ -19,7 +18,7 @@ export const INITIAL: State = { maxDepth: 2 };
 
 export function reduce(state: State, action: Action): State {
   if (action.type === 'reset') return INITIAL;
-  return { maxDepth: within(action.maxDepth, NUMBER_DEPTH_RANGE, state.maxDepth) };
+  return { maxDepth: wholeOr(action.maxDepth, NUMBER_DEPTH_RANGE, state.maxDepth) };
 }
 
 export const thresholdsOf = (node: TreeNode): number[] => (node.kind === 'leaf' ? [] : [...thresholdsOf(node.left), node.threshold, ...thresholdsOf(node.right)]);

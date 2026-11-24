@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { clamp, clampOr, clipLineToBox, linspace, nearestPointIndex, paddedDomain } from '../../src/components/plot/geometry';
+import { clamp, clampOr, clipLineToBox, linspace, nearestPointIndex, paddedDomain, wholeOr } from '../../src/components/plot/geometry';
 
 describe('axis range from data', () => {
   test('adds 10% of the range on each side', () => {
@@ -126,5 +126,25 @@ describe('a setting kept inside its range', () => {
     expect(clampOr(NaN, [0, 10], 3.5)).toBe(3.5);
     expect(clampOr(Infinity, [0, 10], 3.5)).toBe(3.5);
     expect(clampOr(-Infinity, [0, 10], 3.5)).toBe(3.5);
+  });
+});
+
+describe('a whole-number setting kept inside its range', () => {
+  test('a value in the range stays, one below or above is moved to the nearest end', () => {
+    expect(wholeOr(4, [1, 8], 3)).toBe(4);
+    expect(wholeOr(-2, [1, 8], 3)).toBe(1);
+    expect(wholeOr(12, [1, 8], 3)).toBe(8);
+  });
+
+  test('a fraction is rounded to the nearest whole number', () => {
+    expect(wholeOr(4.4, [1, 8], 3)).toBe(4);
+    expect(wholeOr(4.5, [1, 8], 3)).toBe(5);
+    expect(wholeOr(0.6, [0.5, 8], 3)).toBe(1);
+  });
+
+  test('a value that is not a finite number gives the fallback, unchanged', () => {
+    expect(wholeOr(NaN, [1, 8], 3.5)).toBe(3.5);
+    expect(wholeOr(Infinity, [1, 8], 3.5)).toBe(3.5);
+    expect(wholeOr(-Infinity, [1, 8], 3.5)).toBe(3.5);
   });
 });

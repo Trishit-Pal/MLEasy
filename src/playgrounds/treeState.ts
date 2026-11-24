@@ -1,7 +1,7 @@
 // State and drawing data for the decision tree lesson, part 1: a tree that sorts points into groups (regions made of
 // rectangles, the tree itself, the path of a new point). Part 2 is in numberTreeState.ts, part 3 in stairsState.ts.
 
-import { clamp, type Domain } from '../components/plot/geometry';
+import { wholeOr, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotHeatmap, PlotPoint } from '../components/plot/Plot2D';
 import { classCount, regionGrid, type Labelled } from '../ml/classData';
@@ -11,7 +11,6 @@ import { buildClassTree, leafCount, leafOf, predictTree, type Criterion, type Tr
 import { CLASS_SHAPES, INITIAL_DATA, centreOf, classesOf, domainsOf, isNewDataAction, onGraph, pointsOf, reduceData, type DataAction, type DataState } from './classDataState';
 
 /** A whole number inside the range; a value that is not a number keeps the old one. */
-export const within = (value: number, range: Domain, fallback: number) => (Number.isFinite(value) ? Math.round(clamp(value, range)) : fallback);
 
 export const DEPTH_RANGE: Domain = [0, 8];
 /** The axis for a share of right answers. It starts at 0: with three or four groups a tree without a question is right for well under a third. */
@@ -54,9 +53,9 @@ export function reduce(state: State, action: Action): State {
       return { ...state, data, probe: isNewData ? centreOf(data) : state.probe };
     }
     case 'setMaxDepth':
-      return { ...state, maxDepth: within(action.maxDepth, DEPTH_RANGE, state.maxDepth) };
+      return { ...state, maxDepth: wholeOr(action.maxDepth, DEPTH_RANGE, state.maxDepth) };
     case 'setMinLeaf':
-      return { ...state, minLeaf: within(action.minLeaf, MIN_LEAF_RANGE, state.minLeaf) };
+      return { ...state, minLeaf: wholeOr(action.minLeaf, MIN_LEAF_RANGE, state.minLeaf) };
     case 'setCriterion':
       return { ...state, criterion: action.criterion === 'entropy' ? 'entropy' : 'gini' };
     case 'moveProbe':

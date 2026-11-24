@@ -1,11 +1,10 @@
 // State and drawing data for the decision tree lesson, part 3: a tree that predicts a number from two inputs (boxes on the floor,
 // each with one height), for the 3D graph.
 
-import { linspace, type Domain } from '../components/plot/geometry';
+import { linspace, wholeOr, type Domain } from '../components/plot/geometry';
 import ageSalary from '../data/datasets/age-salary.json';
 import type { Point } from '../ml/linearRegression';
 import { buildRegressionTree, leafCount, predictTree, type TreeNode } from '../ml/tree';
-import { within } from './treeState';
 
 /** 40 people: their age, their salary in thousands, and the money they spend on travel in a month. */
 export const PEOPLE = ageSalary.map((row) => ({ x: row.age, y: row.salary / 1000, z: row.spend }));
@@ -22,7 +21,7 @@ export const INITIAL: State = { maxDepth: 2 };
 
 export function reduce(state: State, action: Action): State {
   if (action.type === 'reset') return INITIAL;
-  return { maxDepth: within(action.maxDepth, STAIRS_DEPTH_RANGE, state.maxDepth) };
+  return { maxDepth: wholeOr(action.maxDepth, STAIRS_DEPTH_RANGE, state.maxDepth) };
 }
 
 export type View = {

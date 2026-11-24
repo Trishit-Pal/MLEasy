@@ -1,7 +1,7 @@
 // State and drawing data for the ridge / lasso / elastic net lesson, part 1: a degree 9 curve through 15 points, with a
 // penalty on its nine weights. Part 2 (the circle and the diamond) is in penaltyShapeState.ts.
 
-import { clamp, paddedDomain, type Domain } from '../components/plot/geometry';
+import { clamp, clampOr, paddedDomain, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotBar } from '../components/plot/Plot2D';
 import wavy from '../data/datasets/wavy.json';
@@ -44,9 +44,9 @@ export function reduce(state: State, action: Action): State {
     case 'setPenalty':
       return { ...state, penalty: action.penalty };
     case 'setLogAlpha':
-      return { ...state, logAlpha: Number.isFinite(action.logAlpha) ? clamp(action.logAlpha, LOG_ALPHA_RANGE) : state.logAlpha };
+      return { ...state, logAlpha: clampOr(action.logAlpha, LOG_ALPHA_RANGE, state.logAlpha) };
     case 'setMix':
-      return { ...state, mix: Number.isFinite(action.mix) ? clamp(action.mix, MIX_RANGE) : state.mix };
+      return { ...state, mix: clampOr(action.mix, MIX_RANGE, state.mix) };
     case 'movePoint':
       if (!Number.isInteger(action.index) || action.index < 0 || action.index >= TRAIN.length) return state;
       return { ...state, moved: { ...state.moved, [action.index]: { x: clamp(action.p.x, X_DOMAIN), y: clamp(action.p.y, Y_DOMAIN) } } };

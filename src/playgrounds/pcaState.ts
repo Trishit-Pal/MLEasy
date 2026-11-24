@@ -1,7 +1,7 @@
 // State and drawing data for the PCA lesson, part 1: two inputs. A line through the mean can be turned; the page shows how
 // much spread it keeps. Part 2 (three inputs close to a flat sheet) is in cloudState.ts.
 
-import { clamp, type Domain } from '../components/plot/geometry';
+import { wholeOr, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotArrow, PlotPath, PlotPoint } from '../components/plot/Plot2D';
 import type { Point } from '../ml/linearRegression';
@@ -46,7 +46,7 @@ export function reduce(state: State, action: Action): State {
     case 'data':
       return { ...state, data: reduceClusterData(state.data, action.action, POINT_CAP) };
     case 'setAngle':
-      return { ...state, angle: Number.isFinite(action.angle) ? Math.round(clamp(action.angle, ANGLE_RANGE)) : state.angle };
+      return { ...state, angle: wholeOr(action.angle, ANGLE_RANGE, state.angle) };
     case 'snapToBest':
       return { ...state, angle: Math.round(factsOf(clusterPointsOf(state.data)).bestAngle) };
   }

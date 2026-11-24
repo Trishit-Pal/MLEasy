@@ -1,7 +1,7 @@
 // State and drawing data for the PCA lesson, part 2: three inputs that lie close to a flat sheet. They are squeezed into two
 // numbers and built up again.
 
-import { clamp, linspace, type Domain } from '../components/plot/geometry';
+import { linspace, wholeOr, type Domain } from '../components/plot/geometry';
 import type { PlotBar } from '../components/plot/Plot2D';
 import cloud3d from '../data/datasets/cloud3d.json';
 import type { Point } from '../ml/linearRegression';
@@ -19,7 +19,7 @@ export const INITIAL: State = { kept: 2 };
 
 export function reduce(state: State, action: Action): State {
   if (action.type === 'reset') return INITIAL;
-  return Number.isFinite(action.kept) ? { kept: Math.round(clamp(action.kept, KEPT_RANGE)) } : state;
+  return { kept: wholeOr(action.kept, KEPT_RANGE, state.kept) };
 }
 
 type Point3 = { x: number; y: number; z: number };

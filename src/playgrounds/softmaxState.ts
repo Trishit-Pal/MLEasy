@@ -2,6 +2,7 @@
 // gradient descent and shown as coloured regions. Part 1 (from scores to chances) is in scoresState.ts.
 
 import { clampOr, type Domain } from '../components/plot/geometry';
+import { stepIndexOr } from '../components/plot/playbackTiming';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotBar, PlotHeatmap, PlotPoint } from '../components/plot/Plot2D';
 import { regionGrid } from '../ml/classData';
@@ -52,7 +53,7 @@ export function reduce(state: State, action: Action): State {
     case 'setSteps':
       return { ...state, steps: Math.round(clampOr(action.steps, [1, MAX_STEPS], state.steps)), stepIndex: MAX_STEPS };
     case 'setStepIndex':
-      return { ...state, stepIndex: Number.isFinite(action.i) ? Math.max(0, Math.round(action.i)) : state.stepIndex };
+      return { ...state, stepIndex: stepIndexOr(action.i, state.stepIndex) };
     case 'moveProbe':
       return { ...state, probe: onGraph(state.data, action.p) };
   }

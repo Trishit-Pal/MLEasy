@@ -1,10 +1,10 @@
 // State and drawing data for the Gaussian mixture lesson: the E and M steps played back,
 // the bells as ellipses, the shares of a movable point, and the mixture as hills in 3D.
 
-import { clamp, linspace, type Domain } from '../components/plot/geometry';
+import { clamp, linspace, wholeOr, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotHeatmap, PlotPath, PlotPoint } from '../components/plot/Plot2D';
-import { SHOW_LAST } from '../components/plot/playbackTiming';
+import { SHOW_LAST, stepIndexOr } from '../components/plot/playbackTiming';
 import { regionGrid } from '../ml/classData';
 import { clusterLook } from '../ml/clusterData';
 import { MAX_GMM_ROUNDS, ellipseOf, mixtureDensity, responsibilitiesOf, runGmm, type GmmStep } from '../ml/gmm';
@@ -49,7 +49,7 @@ export function reduce(state: State, action: Action): State {
     case 'data':
       return { ...state, data: reduceClusterData(state.data, action.action, POINT_CAP), stepIndex: SHOW_LAST };
     case 'setK':
-      return { ...state, k: Number.isFinite(action.k) ? Math.round(clamp(action.k, K_RANGE)) : state.k, stepIndex: SHOW_LAST };
+      return { ...state, k: wholeOr(action.k, K_RANGE, state.k), stepIndex: SHOW_LAST };
     case 'newStart':
       return { ...state, seed: state.seed + 1, stepIndex: SHOW_LAST };
     case 'moveProbe': {
@@ -60,7 +60,7 @@ export function reduce(state: State, action: Action): State {
     case 'setRegions':
       return { ...state, regions: action.regions === 'kmeans' || action.regions === 'none' ? action.regions : 'mixture' };
     case 'setStepIndex':
-      return { ...state, stepIndex: Number.isFinite(action.i) ? Math.max(0, Math.round(action.i)) : state.stepIndex };
+      return { ...state, stepIndex: stepIndexOr(action.i, state.stepIndex) };
   }
 }
 

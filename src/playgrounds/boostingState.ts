@@ -1,10 +1,10 @@
 // State and drawing data for the gradient boosting lesson, part 1: one input. The rounds are played back: the model so far,
 // the errors that are left, the small tree fitted to them. Part 2 (the surface in 3D) is in boostedSurfaceState.ts.
 
-import { clamp, type Domain } from '../components/plot/geometry';
+import { clamp, clampOr, wholeOr, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotPoint } from '../components/plot/Plot2D';
-import { SHOW_LAST } from '../components/plot/playbackTiming';
+import { SHOW_LAST, stepIndexOr } from '../components/plot/playbackTiming';
 import { boostedPredict, runGradientBoosting, stagedLoss, type BoostedModel } from '../ml/gradientBoosting';
 import type { Point } from '../ml/linearRegression';
 import { predictTree, type TreeNode } from '../ml/tree';
@@ -46,20 +46,19 @@ export const INITIAL: State = { train: TRAIN_POINTS, learningRate: 0.1, maxDepth
 const inGraph = (p: Point): Point => ({ x: clamp(p.x, WAVY_X_DOMAIN), y: clamp(p.y, WAVY_Y_DOMAIN) });
 const isPoint = (p: Point) => Number.isFinite(p.x) && Number.isFinite(p.y);
 /** A whole number inside the range; a value that is not a number keeps the old one. */
-export const whole = (value: number, range: Domain, fallback: number) => (Number.isFinite(value) ? Math.round(clamp(value, range)) : fallback);
 
 export function reduce(state: State, action: Action): State {
   switch (action.type) {
     case 'reset':
       return INITIAL;
     case 'setLearningRate':
-      return { ...state, learningRate: Number.isFinite(action.learningRate) ? clamp(action.learningRate, RATE_RANGE) : state.learningRate, stepIndex: SHOW_LAST };
+      return { ...state, learningRate: clampOr(action.learningRate, RATE_RANGE, state.learningRate), stepIndex: SHOW_LAST };
     case 'setMaxDepth':
-      return { ...state, maxDepth: whole(action.maxDepth, DEPTH_RANGE, state.maxDepth), stepIndex: SHOW_LAST };
+      return { ...state, maxDepth: wholeOr(action.maxDepth, DEPTH_RANGE, state.maxDepth), stepIndex: SHOW_LAST };
     case 'setTrees':
-      return { ...state, trees: whole(action.trees, TREES_RANGE, state.trees), stepIndex: SHOW_LAST };
+      return { ...state, trees: wholeOr(action.trees, TREES_RANGE, state.trees), stepIndex: SHOW_LAST };
     case 'setStepIndex':
-      return { ...state, stepIndex: Number.isFinite(action.i) ? Math.max(0, Math.round(action.i)) : state.stepIndex };
+      return { ...state, stepIndex: stepIndexOr(action.i, state.stepIndex) };
     case 'addPoint':
       if (!isPoint(action.p) || state.train.length >= POINT_CAP) return state;
       return { ...state, train: [...state.train, inGraph(action.p)], stepIndex: SHOW_LAST };

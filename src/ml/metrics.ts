@@ -1,7 +1,8 @@
 // Numbers that say how good a model is. Tested against scikit-learn (tests/ml/metrics.test.ts).
 // A metric that cannot be worked out (for example a division by zero) returns null, never NaN.
 
-import { mean } from './stats';
+import type { Point } from './linearRegression';
+import { mean, squaredDistances } from './stats';
 
 // ---------- Predicting a number (regression) ----------
 
@@ -126,4 +127,27 @@ export function areaUnderCurve(curve: RocPoint[]): number | null {
     area += ((curve[i].fpr - curve[i - 1].fpr) * (curve[i].tpr + curve[i - 1].tpr)) / 2;
   }
   return area;
+}
+
+// ---------- Pictures of data with many inputs ----------
+
+/**
+ * How well a picture keeps the neighbours, between 0 and 1 (as scikit-learn's `trustworthiness`):
+ * it is lowered for every point that is among the k closest in the picture but was not among the k closest in the data,
+ * the more so the farther away that point really was.
+ */
+export function trustworthiness(rows: number[][], layout: Point[], k: number): number {
+  const n = rows.length;
+  if (n < 2 * k + 2 || k < 1) return 1;
+  const data = squaredDistances(rows);
+  let penalty = 0;
+  for (let i = 0; i < n; i++) {
+    const others = rows.map((_, j) => j).filter((j) => j !== i);
+    const byData = others.slice().sort((a, b) => data[i][a] - data[i][b] || a - b);
+    const rank = new Map(byData.map((j, position) => [j, position + 1])); // 1 = the closest in the data
+    const flat = (j: number) => (layout[i].x - layout[j].x) * (layout[i].x - layout[j].x) + (layout[i].y - layout[j].y) * (layout[i].y - layout[j].y);
+    const byPicture = others.slice().sort((a, b) => flat(a) - flat(b) || a - b).slice(0, k);
+    for (const j of byPicture) penalty += Math.max(0, rank.get(j)! - k);
+  }
+  return 1 - (2 / (n * k * (2 * n - 3 * k - 1))) * penalty;
 }

@@ -1,5 +1,5 @@
 import { useId, useMemo, useReducer } from 'react';
-import { ClassControls, className } from '../components/plot/ClassControls';
+import { ClassControls } from '../components/plot/ClassControls';
 import { percent, plural, short } from '../components/plot/format';
 import { Plot2D, type PlotPath } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
@@ -8,7 +8,7 @@ import { TreeDiagram } from '../components/plot/TreeDiagram';
 import { useResetKey } from '../components/plot/useResetKey';
 import type { ClassDatasetId } from '../ml/classData';
 import type { Criterion } from '../ml/tree';
-import { classesOf } from './classDataState';
+import { className, classesOf } from './classDataState';
 import { ACCURACY_AXIS, DEPTH_RANGE, INITIAL, MIN_LEAF_RANGE, POINT_CAP, computeModel, reduce, view } from './treeState';
 
 const DATASETS: ClassDatasetId[] = ['moons', 'overlap', 'three', 'circles', 'xor'];

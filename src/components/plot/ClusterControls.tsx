@@ -1,7 +1,8 @@
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { CLUSTER_DATASETS, type ClusterDatasetId } from '../../ml/clusterData';
 import { clusterPointsOf, isCsvScaled, type ClusterDataAction, type ClusterDataState } from '../../playgrounds/clusterDataState';
 import { CsvUpload } from './CsvUpload';
+import { FullNote, useDataSource } from './useDataSource';
 
 type Props = {
   data: ClusterDataState;
@@ -14,17 +15,9 @@ type Props = {
 /** The data row of every unsupervised playground: which data, or "my own file" with two columns of numbers. */
 export function ClusterControls({ data, dispatch, datasets, cap }: Props) {
   const id = useId();
-  const [isCsvOpen, setIsCsvOpen] = useState(false);
-  const [notice, setNotice] = useState('');
+  const { isCsvOpen, notice, pickSource, noteFile, clearFile } = useDataSource(dispatch, cap);
   const offered = datasets ?? (Object.keys(CLUSTER_DATASETS) as ClusterDatasetId[]);
   const isFull = clusterPointsOf(data).length >= cap;
-
-  function pickSource(value: string) {
-    setNotice('');
-    setIsCsvOpen(value === 'csv');
-    if (value === 'csv') dispatch({ type: 'clearCsv' });
-    else dispatch({ type: 'setDataset', dataset: value as ClusterDatasetId });
-  }
 
   return (
     <>
@@ -47,13 +40,10 @@ export function ClusterControls({ data, dispatch, datasets, cap }: Props) {
           labels={['First input', 'Second input']}
           note="The file needs two columns of numbers. No answer column is needed."
           onData={({ points, xName, yName, notice: fileNotice }) => {
-            setNotice(points.length > cap ? `${fileNotice} This graph uses ${cap} of the rows, taken evenly from the whole file.`.trim() : fileNotice);
+            noteFile(fileNotice, points.length);
             dispatch({ type: 'setCsv', csv: { points, names: [xName, yName] } });
           }}
-          onClear={() => {
-            setNotice('');
-            dispatch({ type: 'clearCsv' });
-          }}
+          onClear={clearFile}
         />
       )}
       {notice && <p className="playground-note">{notice}</p>}
@@ -63,11 +53,7 @@ export function ClusterControls({ data, dispatch, datasets, cap }: Props) {
           would otherwise decide everything.
         </p>
       )}
-      {isFull && (
-        <p className="playground-note" role="status">
-          The graph is full: it holds at most {cap} points. Press Reset to start again.
-        </p>
-      )}
+      {isFull && <FullNote cap={cap} />}
     </>
   );
 }

@@ -1,5 +1,5 @@
 import { useMemo, useReducer } from 'react';
-import { ClassControls, className } from '../components/plot/ClassControls';
+import { ClassControls } from '../components/plot/ClassControls';
 import { short } from '../components/plot/format';
 import { NeuronDiagram } from '../components/plot/NeuronDiagram';
 import { Playback } from '../components/plot/Playback';
@@ -7,6 +7,7 @@ import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { useResetKey } from '../components/plot/useResetKey';
 import type { ClassDatasetId } from '../ml/classData';
+import { className } from './classDataState';
 import { INITIAL, POINT_CAP, computeRun, reduce, view } from './perceptronState';
 
 const DATASETS: ClassDatasetId[] = ['blobs', 'overlap', 'moons', 'xor', 'circles'];

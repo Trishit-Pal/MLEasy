@@ -1,5 +1,5 @@
 import { useMemo, useReducer } from 'react';
-import { ClassControls, className } from '../components/plot/ClassControls';
+import { ClassControls } from '../components/plot/ClassControls';
 import { percent, plainNumber, short } from '../components/plot/format';
 import { Plot2D, type PlotPath } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
@@ -7,6 +7,7 @@ import { Surface3D } from '../components/plot/Surface3D';
 import { useResetKey } from '../components/plot/useResetKey';
 import type { ClassDatasetId } from '../ml/classData';
 import type { Point } from '../ml/linearRegression';
+import { className } from './classDataState';
 import { INITIAL, POINT_CAP, computeModel, reduce, view } from './naiveBayesState';
 
 const DATASETS: ClassDatasetId[] = ['overlap', 'blobs', 'three', 'circles', 'moons', 'xor'];

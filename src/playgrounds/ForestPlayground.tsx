@@ -1,5 +1,5 @@
 import { useId, useMemo, useReducer } from 'react';
-import { ClassControls, className } from '../components/plot/ClassControls';
+import { ClassControls } from '../components/plot/ClassControls';
 import { percent, plural } from '../components/plot/format';
 import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
@@ -7,6 +7,7 @@ import { RegionThumb } from '../components/plot/RegionThumb';
 import { Slider } from '../components/plot/Slider';
 import { useResetKey } from '../components/plot/useResetKey';
 import type { ClassDatasetId } from '../ml/classData';
+import { className } from './classDataState';
 import { DEPTH_RANGE, INITIAL, OOB_AXIS, POINT_CAP, TREES_RANGE, computeForest, computeModel, reduce, view } from './forestState';
 
 const DATASETS: ClassDatasetId[] = ['moons', 'xor', 'circles', 'overlap', 'three'];

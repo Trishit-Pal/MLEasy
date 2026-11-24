@@ -1,5 +1,5 @@
 import { useMemo, useReducer } from 'react';
-import { ClassControls, className } from '../components/plot/ClassControls';
+import { ClassControls } from '../components/plot/ClassControls';
 import { percent, short } from '../components/plot/format';
 import { Playback } from '../components/plot/Playback';
 import { Plot2D, type PlotPath } from '../components/plot/Plot2D';
@@ -8,6 +8,7 @@ import { Slider } from '../components/plot/Slider';
 import { Surface3D } from '../components/plot/Surface3D';
 import { useResetKey } from '../components/plot/useResetKey';
 import type { ClassDatasetId } from '../ml/classData';
+import { className } from './classDataState';
 import { INITIAL, LEARNING_RATE_RANGE, MAX_STEPS, POINT_CAP, computeRun, reduce, view } from './logisticState';
 
 const TWO_GROUP_DATASETS: ClassDatasetId[] = ['overlap', 'blobs', 'moons', 'circles', 'xor'];

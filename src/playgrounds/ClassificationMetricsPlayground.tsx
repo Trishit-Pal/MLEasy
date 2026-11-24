@@ -76,7 +76,7 @@ export function ClassificationMetricsPlayground() {
       </div>
 
       <ConfusionTable
-        caption="Confusion matrix: how the 40 examples were sorted"
+        caption={`Confusion matrix: how the ${EXAMPLES.length} examples were sorted`}
         columnLabels={['Model said "yes"', 'Model said "no"']}
         rowLabels={['Really "yes"', 'Really "no"']}
         table={table}

@@ -1,5 +1,5 @@
 import { useId, useMemo, useReducer } from 'react';
-import { ClassControls, className } from '../components/plot/ClassControls';
+import { ClassControls } from '../components/plot/ClassControls';
 import { percent, plainNumber, short } from '../components/plot/format';
 import { Plot2D, type PlotArrow } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
@@ -7,6 +7,7 @@ import { Slider } from '../components/plot/Slider';
 import { useResetKey } from '../components/plot/useResetKey';
 import type { ClassDatasetId } from '../ml/classData';
 import type { Metric } from '../ml/knn';
+import { className } from './classDataState';
 import { INITIAL, K_RANGE, POINT_CAP, computeModel, reduce, view } from './knnState';
 
 const DATASETS: ClassDatasetId[] = ['moons', 'circles', 'xor', 'overlap', 'three'];

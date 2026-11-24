@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import fixture from '../fixtures/core.json';
+import unsupervised from '../fixtures/unsupervised.json';
+import manyInputs from '../../src/data/datasets/many-inputs.json';
 import scores from '../../src/data/datasets/scores.json';
 import {
   accuracy,
@@ -13,7 +15,9 @@ import {
   recall,
   rmse,
   rocCurve,
+  trustworthiness,
 } from '../../src/ml/metrics';
+import { pca, project } from '../../src/ml/pca';
 
 const labels = scores.map((row) => row.label);
 const values = scores.map((row) => row.score);
@@ -114,3 +118,23 @@ describe('ROC curve', () => {
     expect(areaUnderCurve([])).toBeNull();
   });
 });
+
+describe('how well a picture keeps the neighbours', () => {
+  test.each(unsupervised.pictures)('agrees with scikit-learn for the PCA picture of $dataset', (expected) => {
+    const rows = manyInputs[expected.dataset as 'groups8' | 'digits'].rows;
+    const flat = project(rows, pca(rows), 2).map(([x, y]) => ({ x, y }));
+    // the digit pictures hold whole numbers, so some distances are exactly equal, and the two programs
+    // put such ties in a different order: there the agreement is to 4 decimals, elsewhere to 9
+    const digits = expected.dataset === 'digits' ? 4 : 9;
+    expect(trustworthiness(rows, flat, 5)).toBeCloseTo(expected.pcaTrustworthiness['5'], digits);
+    expect(trustworthiness(rows, flat, 10)).toBeCloseTo(expected.pcaTrustworthiness['10'], digits);
+  });
+
+  test('a picture that keeps every neighbour scores 1; a random picture scores about one half', () => {
+    const rows = [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0], [6, 0], [7, 0], [8, 0], [9, 0], [10, 0], [11, 0]];
+    expect(trustworthiness(rows, rows.map(([x, y]) => ({ x, y })), 2)).toBe(1);
+    const shuffled = [5, 0, 9, 2, 11, 7, 1, 10, 3, 8, 4, 6].map((x) => ({ x, y: 0 }));
+    expect(trustworthiness(rows, shuffled, 2)).toBeLessThan(0.8);
+  });
+});
+

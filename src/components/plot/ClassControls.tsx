@@ -1,16 +1,8 @@
-import { useId, useState } from 'react';
+import { useId } from 'react';
 import { CLASS_DATASETS, type ClassDatasetId } from '../../ml/classData';
-import { classesOf, pointsOf, type DataAction, type DataState } from '../../playgrounds/classDataState';
+import { className, classesOf, pointsOf, type DataAction, type DataState } from '../../playgrounds/classDataState';
 import { CsvClassUpload } from './CsvUpload';
-
-const SHAPE_NAMES = ['circles', 'squares', 'triangles', 'diamonds'];
-const COLOUR_NAMES = ['blue', 'orange', 'green', 'pink'];
-
-/** The name of a class as shown to the learner: the text from an uploaded file, or "group A (blue circles)". */
-export function className(data: DataState, label: number): string {
-  const marks = `${COLOUR_NAMES[label]} ${SHAPE_NAMES[label]}`;
-  return data.csv ? `${data.csv.classNames[label]} (${marks})` : `group ${'ABCD'[label]} (${marks})`;
-}
+import { FullNote, useDataSource } from './useDataSource';
 
 type Props = {
   data: DataState;
@@ -23,17 +15,9 @@ type Props = {
 /** The data row of every classification playground: which data, which group a click adds to, and "my own file". */
 export function ClassControls({ data, dispatch, datasets, cap }: Props) {
   const id = useId();
-  const [isCsvOpen, setIsCsvOpen] = useState(false);
-  const [notice, setNotice] = useState('');
+  const { isCsvOpen, notice, pickSource, noteFile, clearFile } = useDataSource(dispatch, cap);
   const offered = datasets ?? (Object.keys(CLASS_DATASETS) as ClassDatasetId[]);
   const isFull = pointsOf(data).length >= cap;
-
-  function pickSource(value: string) {
-    setNotice('');
-    setIsCsvOpen(value === 'csv');
-    if (value === 'csv') dispatch({ type: 'clearCsv' });
-    else dispatch({ type: 'setDataset', dataset: value as ClassDatasetId });
-  }
 
   return (
     <>
@@ -64,21 +48,14 @@ export function ClassControls({ data, dispatch, datasets, cap }: Props) {
       {isCsvOpen && (
         <CsvClassUpload
           onData={({ notice: fileNotice, ...csv }) => {
-            setNotice(csv.points.length > cap ? `${fileNotice} This graph uses ${cap} of the rows, taken evenly from the whole file.`.trim() : fileNotice);
+            noteFile(fileNotice, csv.points.length);
             dispatch({ type: 'setCsv', csv });
           }}
-          onClear={() => {
-            setNotice('');
-            dispatch({ type: 'clearCsv' });
-          }}
+          onClear={clearFile}
         />
       )}
       {notice && <p className="playground-note">{notice}</p>}
-      {isFull && (
-        <p className="playground-note" role="status">
-          The graph is full: it holds at most {cap} points. Press Reset to start again.
-        </p>
-      )}
+      {isFull && <FullNote cap={cap} />}
     </>
   );
 }

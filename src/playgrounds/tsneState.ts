@@ -8,7 +8,8 @@ import manyInputs from '../data/datasets/many-inputs.json';
 import { clusterLook } from '../ml/clusterData';
 import type { Point } from '../ml/linearRegression';
 import { pca, project } from '../ml/pca';
-import { EXAGGERATION_ITERATIONS, runTsne, trustworthiness, type TsneFrame } from '../ml/tsne';
+import { trustworthiness } from '../ml/metrics';
+import { EXAGGERATION_ITERATIONS, runTsne, type TsneFrame } from '../ml/tsne';
 
 export type ManyDatasetId = 'digits' | 'groups8';
 export const MANY_DATASETS: Record<ManyDatasetId, { label: string; rows: number[][]; truth: number[] }> = manyInputs;

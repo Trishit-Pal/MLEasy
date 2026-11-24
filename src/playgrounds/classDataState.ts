@@ -39,6 +39,15 @@ export type DataAction =
 
 export const INITIAL_DATA: DataState = { dataset: 'overlap', added: [], moved: {}, addLabel: 0, csv: null };
 
+const SHAPE_NAMES = ['circles', 'squares', 'triangles', 'diamonds'];
+const COLOUR_NAMES = ['blue', 'orange', 'green', 'pink'];
+
+/** The name of a class as shown to the learner: the text from an uploaded file, or "group A (blue circles)". */
+export function className(data: DataState, label: number): string {
+  const marks = `${COLOUR_NAMES[label]} ${SHAPE_NAMES[label]}`;
+  return data.csv ? `${data.csv.classNames[label]} (${marks})` : `group ${'ABCD'[label]} (${marks})`;
+}
+
 const basePoints = (state: DataState): Labelled[] => state.csv?.points ?? CLASS_DATASETS[state.dataset].points;
 
 /** How many classes the current data has (a file brings its own classes). */

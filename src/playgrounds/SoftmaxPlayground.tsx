@@ -1,5 +1,5 @@
 import { useMemo, useReducer } from 'react';
-import { ClassControls, className } from '../components/plot/ClassControls';
+import { ClassControls } from '../components/plot/ClassControls';
 import { percent, short } from '../components/plot/format';
 import { Playback } from '../components/plot/Playback';
 import { Plot2D } from '../components/plot/Plot2D';
@@ -7,6 +7,7 @@ import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { useResetKey } from '../components/plot/useResetKey';
 import type { ClassDatasetId } from '../ml/classData';
+import { className } from './classDataState';
 import { INITIAL, LEARNING_RATE_RANGE, MAX_STEPS, POINT_CAP, computeRun, reduce, view } from './softmaxState';
 
 const DATASETS: ClassDatasetId[] = ['three', 'overlap', 'blobs', 'moons'];

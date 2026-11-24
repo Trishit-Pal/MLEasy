@@ -3,7 +3,7 @@ import { short } from '../components/plot/format';
 import { Plot2D, type PlotPath } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
-import { HOURS_DOMAIN, INITIAL, STEEPNESS_RANGE, THRESHOLD_RANGE, reduce, view } from './sCurveState';
+import { HOURS, HOURS_DOMAIN, INITIAL, STEEPNESS_RANGE, THRESHOLD_RANGE, reduce, view } from './sCurveState';
 
 const CHANCE_DOMAIN: [number, number] = [-0.1, 1.1];
 
@@ -44,7 +44,7 @@ export function SCurvePlayground() {
         Called "pass": {counts.rightPass + counts.wrongPass} students ({counts.rightPass} right, {counts.wrongPass} wrong) · called "fail":{' '}
         {counts.rightFail + counts.wrongFail} students ({counts.rightFail} right, {counts.wrongFail} wrong)
         <br />
-        Right for <strong>{counts.rightPass + counts.rightFail} of 24</strong> students
+        Right for <strong>{counts.rightPass + counts.rightFail} of {HOURS.length}</strong> students
       </p>
 
       <div className="playground-row">

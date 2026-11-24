@@ -115,13 +115,9 @@ export function CsvUpload({ onData, onClear, labels = XY_LABELS, note = XY_NOTE 
   const id = useId();
   const [xName, setXName] = useState('');
   const [yName, setYName] = useState('');
-  const file = useCsvFile((table) => {
-    const numbers = table.columns.filter((c) => c.kind === 'number').map((c) => c.name);
-    use(table, numbers[0], numbers[1]);
-  }, onClear);
-  const numberColumns = file.table?.columns.filter((c) => c.kind === 'number').map((c) => c.name) ?? [];
 
-  function use(table: CsvTable, nextX: string, nextY: string) {
+  /** Reads the two chosen columns of the table and hands the points on. It runs only after the file below has been read. */
+  function applyColumns(table: CsvTable, nextX: string, nextY: string) {
     setXName(nextX);
     setYName(nextY);
     const result = extractXY(table, nextX, nextY);
@@ -130,9 +126,15 @@ export function CsvUpload({ onData, onClear, labels = XY_LABELS, note = XY_NOTE 
     onData({ points: result.value.points, xName: nextX, yName: nextY, notice: noticeFor(table, result.value.skipped, 'empty or non-number cells') });
   }
 
+  const file = useCsvFile((table) => {
+    const numbers = table.columns.filter((c) => c.kind === 'number').map((c) => c.name);
+    applyColumns(table, numbers[0], numbers[1]);
+  }, onClear);
+  const numberColumns = file.table?.columns.filter((c) => c.kind === 'number').map((c) => c.name) ?? [];
+
   // picking the other column's name swaps the two
-  const pickX = (name: string) => file.table && use(file.table, name, name === yName ? xName : yName);
-  const pickY = (name: string) => file.table && use(file.table, name === xName ? yName : xName, name);
+  const pickX = (name: string) => file.table && applyColumns(file.table, name, name === yName ? xName : yName);
+  const pickY = (name: string) => file.table && applyColumns(file.table, name === xName ? yName : xName, name);
 
   return (
     <UploadFrame file={file} note={note}>
@@ -151,15 +153,9 @@ type ClassProps = {
 export function CsvClassUpload({ onData, onClear }: ClassProps) {
   const id = useId();
   const [names, setNames] = useState<[string, string, string]>(['', '', '']);
-  const file = useCsvFile((table) => {
-    const guess = defaultClassColumns(table);
-    if (!guess.ok) return file.reject(guess.message);
-    use(table, guess.value);
-  }, onClear);
-  const allColumns = file.table?.columns.map((c) => c.name) ?? [];
-  const numberColumns = file.table?.columns.filter((c) => c.kind === 'number').map((c) => c.name) ?? [];
 
-  function use(table: CsvTable, next: [string, string, string]) {
+  /** Reads the three chosen columns of the table and hands the points on. It runs only after the file below has been read. */
+  function applyColumns(table: CsvTable, next: [string, string, string]) {
     setNames(next);
     const result = extractClasses(table, ...next);
     if (!result.ok) return file.reject(result.message);
@@ -168,9 +164,17 @@ export function CsvClassUpload({ onData, onClear }: ClassProps) {
     onData({ points, names: next, classNames, notice: noticeFor(table, skipped, 'an empty cell or an input that is not a number') });
   }
 
+  const file = useCsvFile((table) => {
+    const guess = defaultClassColumns(table);
+    if (!guess.ok) return file.reject(guess.message);
+    applyColumns(table, guess.value);
+  }, onClear);
+  const allColumns = file.table?.columns.map((c) => c.name) ?? [];
+  const numberColumns = file.table?.columns.filter((c) => c.kind === 'number').map((c) => c.name) ?? [];
+
   /** Puts `name` in one of the three slots (see pickClassColumn for what happens to the column it replaces). */
   function pick(slot: 0 | 1 | 2, name: string) {
-    if (file.table) use(file.table, pickClassColumn(file.table, names, slot, name));
+    if (file.table) applyColumns(file.table, pickClassColumn(file.table, names, slot, name));
   }
 
   return (

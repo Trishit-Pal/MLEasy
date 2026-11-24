@@ -1,7 +1,8 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { allTopics } from '../../src/data/sections';
-import { INITIAL, QUESTIONS, RULES, matchingRules, reduce, view, type Action, type State } from '../../src/playgrounds/chooserState';
+import { RULES } from '../../src/playgrounds/chooserRules';
+import { INITIAL, QUESTIONS, matchingRules, reduce, view, type Action, type State } from '../../src/playgrounds/chooserState';
 
 function after(...actions: Action[]): State {
   return actions.reduce(reduce, INITIAL);

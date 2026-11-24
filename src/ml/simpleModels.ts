@@ -28,7 +28,7 @@ export function nearestMean(points: Labelled[]): NearestMean | null {
   return { means, predict: (p) => nearestCentre(p, means) };
 }
 
-export type KMeansStep = {
+export type FirstLessonStep = {
   centres: Point[];
   /** assignments[i] is the number of the group that point i belongs to at this step */
   assignments: number[];
@@ -39,7 +39,7 @@ export type KMeansStep = {
  * is the state after "give every point to its closest centre". The k-means lesson shows the steps in between
  * (see kmeans.ts, which does the work).
  */
-export function kMeans(points: Point[], k: number, seed: number): KMeansStep[] {
+export function kMeans(points: Point[], k: number, seed: number): FirstLessonStep[] {
   return runKMeans(points, k, { init: 'random', seed })
     .filter((step) => step.phase === 'assign')
     .map(({ centres, assignments }) => ({ centres, assignments }));

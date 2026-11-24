@@ -4,6 +4,7 @@
 
 import type { Point } from './linearRegression';
 import { gaussian, mulberry32 } from './rng';
+import { squaredDistances } from './stats';
 
 export const TSNE_ITERATIONS = 500;
 const FRAME_EVERY = 10;
@@ -20,12 +21,6 @@ export function effectivePerplexity(n: number, perplexity: number): number {
   const highest = Math.max(1, (n - 1) / 3);
   if (!Number.isFinite(perplexity)) return Math.min(2, highest);
   return Math.min(highest, Math.max(Math.min(2, highest), perplexity));
-}
-
-function squaredDistances(rows: number[][]): number[][] {
-  // squares are written as plain multiplications: the power operator can differ in its last digit between slow and optimised
-  // code, and t-SNE magnifies that until the same seed gives another picture
-  return rows.map((a) => rows.map((b) => a.reduce((sum, value, k) => sum + (value - b[k]) * (value - b[k]), 0)));
 }
 
 /**
@@ -165,25 +160,4 @@ export function runTsne(rows: number[][], options: { perplexity: number; seed: n
     if (iteration % FRAME_EVERY === 0) frames.push(frame(iteration, measure()));
   }
   return frames;
-}
-
-/**
- * How well a picture keeps the neighbours, between 0 and 1 (as scikit-learn's `trustworthiness`):
- * it is lowered for every point that is among the k closest in the picture but was not among the k closest in the data,
- * the more so the farther away that point really was.
- */
-export function trustworthiness(rows: number[][], layout: Point[], k: number): number {
-  const n = rows.length;
-  if (n < 2 * k + 2 || k < 1) return 1;
-  const data = squaredDistances(rows);
-  let penalty = 0;
-  for (let i = 0; i < n; i++) {
-    const others = rows.map((_, j) => j).filter((j) => j !== i);
-    const byData = others.slice().sort((a, b) => data[i][a] - data[i][b] || a - b);
-    const rank = new Map(byData.map((j, position) => [j, position + 1])); // 1 = the closest in the data
-    const flat = (j: number) => (layout[i].x - layout[j].x) * (layout[i].x - layout[j].x) + (layout[i].y - layout[j].y) * (layout[i].y - layout[j].y);
-    const byPicture = others.slice().sort((a, b) => flat(a) - flat(b) || a - b).slice(0, k);
-    for (const j of byPicture) penalty += Math.max(0, rank.get(j)! - k);
-  }
-  return 1 - (2 / (n * k * (2 * n - 3 * k - 1))) * penalty;
 }

@@ -2,6 +2,7 @@
 // Nothing is trained here: everything comes from the saved results of python/full-project/project.py.
 // Only the confusion matrix is worked out again, for the threshold the learner picks.
 
+import type { PlotPath, PlotPoint, PointShape } from '../components/plot/Plot2D';
 import results from '../../python/full-project/results.json';
 import type { Point } from '../ml/linearRegression';
 import { accuracy, confusion, precision, recall, type Confusion } from '../ml/metrics';
@@ -64,3 +65,35 @@ const curvePoints = (metric: (t: Confusion) => number | null): Point[] =>
 
 /** Precision and recall for every threshold from 0 to 1 (a threshold where one has no value is left out). */
 export const CURVES = { precision: curvePoints(precision), recall: curvePoints(recall) };
+
+const SHAPES: PointShape[] = ['circle', 'square', 'triangle', 'diamond'];
+
+/** One line per model through its five fold scores, with a mark on each fold. */
+function foldPaths(rows: { name: string; folds: number[] }[], firstSeries: number) {
+  const paths: PlotPath[] = rows.map((row, i) => ({
+    id: row.name,
+    points: row.folds.map((y, fold) => ({ x: fold + 1, y })),
+    series: firstSeries + i,
+    label: row.name,
+  }));
+  const points: PlotPoint[] = rows.flatMap((row, i) =>
+    row.folds.map((y, fold) => ({ x: fold + 1, y, series: firstSeries + i, shape: SHAPES[firstSeries + i] })),
+  );
+  return { paths, points };
+}
+
+/** The fold scores of the three models, for the first graph. */
+export const MODEL_PLOT = foldPaths(MODELS, 0);
+
+const LEAK_ROWS = [
+  { name: 'random forest without the leaking column', folds: LEAK.without },
+  { name: 'random forest with days_since_last_payment', folds: LEAK.with },
+];
+/** The fold scores of the forest with and without the leaking column. */
+export const LEAK_PLOT = foldPaths(LEAK_ROWS, 1);
+
+/** The precision and recall curves over the threshold. */
+export const CURVE_PATHS: PlotPath[] = [
+  { id: 'recall', points: CURVES.recall, series: 0, label: 'Recall: share of leaving customers found' },
+  { id: 'precision', points: CURVES.precision, series: 1, label: 'Precision: share of warnings that are right' },
+];

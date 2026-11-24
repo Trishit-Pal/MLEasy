@@ -1,17 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { SURFACES } from '../../src/ml/surfaces';
-import {
-  SERIES_OF,
-  computeRuns,
-  heightGrid,
-  initialState,
-  reachedLabel,
-  reduce,
-  view,
-  type Action,
-  type OptimizerConfig,
-  type State,
-} from '../../src/playgrounds/optimizerState';
+import { SERIES_OF, computeRuns, initialState, reachedLabel, reduce, view, type Action, type OptimizerConfig, type State } from '../../src/playgrounds/optimizerState';
 
 const CONFIG: OptimizerConfig = {
   optimizers: ['gd', 'momentum', 'adam'],
@@ -180,17 +169,6 @@ describe('learning rate schedule graph', () => {
 
   test('a constant schedule is a flat line', () => {
     expect(show(INITIAL).rates.every((p) => p.y === 0.04)).toBe(true);
-  });
-});
-
-describe('height grid for the colour map', () => {
-  test('row 0 is the bottom of the graph and column 0 the left', () => {
-    const grid = heightGrid(SURFACES.valley, 5, 3);
-    expect(grid).toHaveLength(3);
-    expect(grid[0]).toHaveLength(5);
-    expect(grid[0][0]).toBe(SURFACES.valley.f({ x: -5, y: -2.5 }));
-    expect(grid[2][4]).toBe(SURFACES.valley.f({ x: 5, y: 2.5 }));
-    expect(grid[1][2]).toBe(0); // the middle of the valley
   });
 });
 

@@ -69,3 +69,14 @@ export const SURFACES: Record<SurfaceId, Surface> = {
     scale: 'linear',
   },
 };
+
+/** Heights of the surface on a grid: values[row][column], row 0 at the bottom of the graph. */
+export function heightGrid(surface: Surface, columns: number, rows: number): number[][] {
+  const [x0, x1] = surface.xDomain;
+  const [y0, y1] = surface.yDomain;
+  return Array.from({ length: rows }, (_, row) =>
+    Array.from({ length: columns }, (_, column) =>
+      surface.f({ x: x0 + ((x1 - x0) * column) / (columns - 1), y: y0 + ((y1 - y0) * row) / (rows - 1) }),
+    ),
+  );
+}

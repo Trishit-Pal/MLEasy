@@ -1,9 +1,10 @@
 // State and drawing data for the optimizer playground, shared by all six optimization lessons.
 // Each lesson passes a config that says which optimizers, surfaces and sliders it uses.
-// No drawing code here: reduce() changes the state, computeRuns() does the walking, view() says what to draw.
+// No drawing code here: reduce() changes the state, computeRuns() does the walking, computePictures() makes the map and
+// the 3D grid of the surface, view() says what to draw.
 
-import { clamp } from '../components/plot/geometry';
-import type { PlotPath } from '../components/plot/Plot2D';
+import { clamp, linspace } from '../components/plot/geometry';
+import type { PlotHeatmap, PlotPath, PlotPoint } from '../components/plot/Plot2D';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { Point } from '../ml/linearRegression';
 import {
@@ -16,7 +17,7 @@ import {
   type OptRun,
   type ScheduleId,
 } from '../ml/optimizers';
-import { SURFACES, type Surface, type SurfaceId, type Vec2 } from '../ml/surfaces';
+import { SURFACES, heightGrid, type Surface, type SurfaceId, type Vec2 } from '../ml/surfaces';
 
 export type Control = 'learningRate' | 'momentum' | 'decay' | 'beta1' | 'beta2' | 'steps' | 'schedule';
 
@@ -57,6 +58,9 @@ export const SERIES_OF: Record<OptimizerId, number> = { gd: 0, momentum: 1, nest
 /** "Almost at the bottom" = within this share of the drop from the start to the lowest point. */
 const NEAR_BOTTOM_SHARE = 0.01;
 const LOG_FLOOR = 1e-3; // a log-scale 3D graph cannot show a height of 0
+const MAP_COLUMNS = 140;
+const MAP_ROWS = 90;
+const GRID_3D = 41;
 
 export function initialState(config: OptimizerConfig): State {
   const { steps = DEFAULT_STEPS, enabled = config.optimizers, schedule = 'constant', ...hyper } = config.defaults ?? {};
@@ -108,22 +112,27 @@ export function reduce(state: State, action: Action): State {
   }
 }
 
-/** Heights of the surface on a grid: values[row][column], row 0 at the bottom of the graph. */
-export function heightGrid(surface: Surface, columns: number, rows: number): number[][] {
-  const [x0, x1] = surface.xDomain;
-  const [y0, y1] = surface.yDomain;
-  return Array.from({ length: rows }, (_, row) =>
-    Array.from({ length: columns }, (_, column) =>
-      surface.f({ x: x0 + ((x1 - x0) * column) / (columns - 1), y: y0 + ((y1 - y0) * row) / (rows - 1) }),
-    ),
-  );
-}
-
 const lowestCache = new Map<SurfaceId, number>();
 /** The lowest height on the surface (found on a fine grid, which is exact enough for "almost at the bottom"). */
 function lowestHeight(surface: Surface): number {
   if (!lowestCache.has(surface.id)) lowestCache.set(surface.id, Math.min(...heightGrid(surface, 161, 161).flat()));
   return lowestCache.get(surface.id)!;
+}
+
+export type Pictures = { map: PlotHeatmap; grid3d: { x: number[]; y: number[]; z: number[][] } };
+
+/** The map seen from above and the grid of the 3D graph. They depend on the surface only, not on the walks. */
+export function computePictures(state: Pick<State, 'surface'>): Pictures {
+  const surface = SURFACES[state.surface];
+  const floor = surface.scale === 'log' ? LOG_FLOOR : -Infinity;
+  return {
+    map: { values: heightGrid(surface, MAP_COLUMNS, MAP_ROWS), scale: surface.scale },
+    grid3d: {
+      x: linspace(surface.xDomain[0], surface.xDomain[1], GRID_3D),
+      y: linspace(surface.yDomain[0], surface.yDomain[1], GRID_3D),
+      z: heightGrid(surface, GRID_3D, GRID_3D).map((row) => row.map((value) => Math.max(value, floor))),
+    },
+  };
 }
 
 export type Runs = { id: OptimizerId; run: OptRun }[];
@@ -165,6 +174,10 @@ export type View = {
   message: PlaygroundMessage | null;
   /** the learning rate used at each step, for the schedule graph */
   rates: Point[];
+  /** the square at the start of the walks */
+  startMarker: PlotPoint[];
+  /** the schedule graph: the learning rates, with a mark at the shown step */
+  ratePath: PlotPath[];
 };
 
 function listNames(names: string[]): string {
@@ -214,5 +227,15 @@ export function view(state: State, runs: Runs = computeRuns(state)): View {
     y: learningRateAt(state.schedule, state.hyper.learningRate, step, state.steps),
   }));
 
-  return { stepIndex, lastStep, paths, paths3d, rows, message, rates };
+  return {
+    stepIndex,
+    lastStep,
+    paths,
+    paths3d,
+    rows,
+    message,
+    rates,
+    startMarker: [{ ...state.start, shape: 'square' as const }],
+    ratePath: [{ id: 'rate', points: rates, series: 0, label: '', headIndex: Math.min(stepIndex, rates.length - 1) }],
+  };
 }

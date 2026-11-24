@@ -1,17 +1,11 @@
 import { useId, useMemo, useReducer } from 'react';
 import { short } from '../components/plot/format';
-import { linspace } from '../components/plot/geometry';
 import { Plot2D, type PlotArrow, type PlotPath, type PlotPoint } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { Surface3D } from '../components/plot/Surface3D';
 import { SURFACES, type SurfaceId } from '../ml/surfaces';
-import { GRADIENT_SURFACES, INITIAL, STEP_SIZE_RANGE, reduce, view } from './gradientState';
-import { heightGrid } from './optimizerState';
-
-const MAP_COLUMNS = 140;
-const MAP_ROWS = 90;
-const GRID_3D = 41;
+import { GRADIENT_SURFACES, INITIAL, STEP_SIZE_RANGE, computePictures, reduce, view } from './gradientState';
 
 /** Move a point on a surface and see its gradient as an arrow; step downhill one step at a time. */
 export function GradientPlayground() {
@@ -20,15 +14,8 @@ export function GradientPlayground() {
   const shown = useMemo(() => view(state), [state]);
   const surface = SURFACES[state.surface];
 
-  const map = useMemo(() => ({ values: heightGrid(surface, MAP_COLUMNS, MAP_ROWS), scale: surface.scale }), [surface]);
-  const grid3d = useMemo(
-    () => ({
-      x: linspace(surface.xDomain[0], surface.xDomain[1], GRID_3D),
-      y: linspace(surface.yDomain[0], surface.yDomain[1], GRID_3D),
-      z: heightGrid(surface, GRID_3D, GRID_3D),
-    }),
-    [surface],
-  );
+  // The map and the 3D grid are only made again when the surface changes.
+  const { map, grid3d } = useMemo(() => computePictures(state), [state.surface]);
   const path3d = useMemo(
     () => [{ x: shown.path.map((p) => p.x), y: shown.path.map((p) => p.y), z: shown.path.map((p) => surface.f(p)), series: 0, name: 'Where the point has been' }],
     [shown.path, surface],

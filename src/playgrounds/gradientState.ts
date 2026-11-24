@@ -1,7 +1,8 @@
 // State and drawing data for the "Slopes, derivatives and gradients" lesson, part 2: the gradient of a surface at a point.
 
-import { clamp, type Domain } from '../components/plot/geometry';
-import { SURFACES, type SurfaceId, type Vec2 } from '../ml/surfaces';
+import { clamp, linspace, type Domain } from '../components/plot/geometry';
+import type { PlotHeatmap } from '../components/plot/Plot2D';
+import { SURFACES, heightGrid, type SurfaceId, type Vec2 } from '../ml/surfaces';
 
 export const GRADIENT_SURFACES: SurfaceId[] = ['bowl', 'valley'];
 export const MAX_TRAIL = 200;
@@ -10,6 +11,9 @@ export const STEP_SIZE_RANGE: Domain = [0.01, 0.3];
 const ARROW_SCALE = 0.15;
 const MAX_ARROW = 1.5;
 const FLAT_GRADIENT = 0.01;
+const MAP_COLUMNS = 140;
+const MAP_ROWS = 90;
+const GRID_3D = 41;
 
 export type State = { surface: SurfaceId; p: Vec2; stepSize: number; trail: Vec2[] };
 export type Action =
@@ -42,6 +46,21 @@ export function reduce(state: State, action: Action): State {
     case 'setStepSize':
       return { ...state, stepSize: clamp(action.stepSize, STEP_SIZE_RANGE) };
   }
+}
+
+export type Pictures = { map: PlotHeatmap; grid3d: { x: number[]; y: number[]; z: number[][] } };
+
+/** The map seen from above and the grid of the 3D graph. They depend on the surface only. */
+export function computePictures(state: Pick<State, 'surface'>): Pictures {
+  const surface = SURFACES[state.surface];
+  return {
+    map: { values: heightGrid(surface, MAP_COLUMNS, MAP_ROWS), scale: surface.scale },
+    grid3d: {
+      x: linspace(surface.xDomain[0], surface.xDomain[1], GRID_3D),
+      y: linspace(surface.yDomain[0], surface.yDomain[1], GRID_3D),
+      z: heightGrid(surface, GRID_3D, GRID_3D),
+    },
+  };
 }
 
 export type Arrow = { from: Vec2; to: Vec2 };

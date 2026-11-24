@@ -15,12 +15,12 @@ import { createNetwork, logLossOf, type Activation } from '../../src/ml/mlp';
 import { meanGradients } from '../../src/ml/mlpGradients';
 import { trainNetwork, type TrainingOptions } from '../../src/ml/mlpTraining';
 import { fitGaussianNB } from '../../src/ml/naiveBayes';
-import { DEFAULT_HYPER, runOptimizer, type OptimizerId, type ScheduleId } from '../../src/ml/optimizers';
+import { DEFAULT_HYPER, SCHEDULE_LABELS, runOptimizer, type OptimizerId, type ScheduleId } from '../../src/ml/optimizers';
 import { average, standardDeviation } from '../../src/ml/probability';
 import { fitRegularized, polynomialTable } from '../../src/ml/regularized';
 import { minMaxScale, standardScale, standardize, standardizeX } from '../../src/ml/scaling';
 import { runSoftmax } from '../../src/ml/softmax';
-import { SURFACES } from '../../src/ml/surfaces';
+import { SURFACES, type SurfaceId } from '../../src/ml/surfaces';
 import { fitSvm } from '../../src/ml/svm';
 import { twoInputProblem } from '../../src/ml/twoInputRegression';
 import * as anomaly from '../../src/playgrounds/anomalyState';
@@ -29,9 +29,11 @@ import * as boostedSurface from '../../src/playgrounds/boostedSurfaceState';
 import * as boosting from '../../src/playgrounds/boostingState';
 import type { CsvClasses } from '../../src/playgrounds/classDataState';
 import * as classificationMetrics from '../../src/playgrounds/classificationMetricsState';
+import * as gradient from '../../src/playgrounds/gradientState';
 import * as linearRegression from '../../src/playgrounds/linearRegressionState';
 import * as logistic from '../../src/playgrounds/logisticState';
 import * as naiveBayes from '../../src/playgrounds/naiveBayesState';
+import * as optimizer from '../../src/playgrounds/optimizerState';
 import * as network from '../../src/playgrounds/networkState';
 import * as project from '../../src/playgrounds/projectState';
 import * as regressionMetrics from '../../src/playgrounds/regressionMetricsState';
@@ -294,6 +296,26 @@ describe('numbers that must stay the same through the split of the network modul
       anomaly: anomalyStates.map((state) => anomaly.view(state)),
       anomalyModels: anomalyStates.map((state) => anomaly.computeModel(state).scores),
       svm: svmStates.map((state) => svm.view(state)),
+    });
+  });
+
+  test('the drawing data that the optimizer, gradient and project playgrounds build', async () => {
+    const surfaceIds = Object.keys(SURFACES) as SurfaceId[];
+    const optimizerStates = surfaceIds.flatMap((surface) =>
+      (Object.keys(SCHEDULE_LABELS) as ScheduleId[]).flatMap((schedule) =>
+        [0, 37, 9999].map((stepIndex) => ({
+          ...optimizer.initialState({ optimizers: ['gd', 'momentum', 'adam'], surfaces: [surface], controls: [], defaults: { schedule, steps: 80 } }),
+          stepIndex,
+        })),
+      ),
+    );
+    const starts = [...surfaceIds.map((id) => SURFACES[id].start), { x: 1.5, y: -0.5 }];
+    await recorded('drawingData', {
+      optimizerPictures: surfaceIds.map((surface) => optimizer.computePictures({ surface })),
+      optimizerStartMarkers: starts.map((start) => optimizer.view({ ...optimizerStates[0], start }).startMarker),
+      optimizerRatePaths: optimizerStates.map((state) => optimizer.view(state).ratePath),
+      gradientPictures: surfaceIds.map((surface) => gradient.computePictures({ surface })),
+      projectPlots: { models: project.MODEL_PLOT, leak: project.LEAK_PLOT, curves: project.CURVE_PATHS },
     });
   });
 });

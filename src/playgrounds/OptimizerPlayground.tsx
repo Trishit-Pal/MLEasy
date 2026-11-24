@@ -1,6 +1,5 @@
 import { useId, useMemo, useReducer } from 'react';
 import { NO_VALUE, short } from '../components/plot/format';
-import { linspace } from '../components/plot/geometry';
 import { Playback } from '../components/plot/Playback';
 import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
@@ -8,12 +7,7 @@ import { Slider } from '../components/plot/Slider';
 import { Surface3D } from '../components/plot/Surface3D';
 import { OPTIMIZER_LABELS, SCHEDULE_LABELS, type Hyper, type ScheduleId } from '../ml/optimizers';
 import { SURFACES, type SurfaceId } from '../ml/surfaces';
-import { computeRuns, heightGrid, initialState, reachedLabel, reduce, view, type Control, type OptimizerConfig } from './optimizerState';
-
-const MAP_COLUMNS = 140;
-const MAP_ROWS = 90;
-const GRID_3D = 41;
-const LOG_FLOOR = 1e-3;
+import { computePictures, computeRuns, initialState, reachedLabel, reduce, view, type Control, type OptimizerConfig } from './optimizerState';
 
 type HyperControl = Exclude<Control, 'steps' | 'schedule'>;
 const SLIDERS: Record<HyperControl, { id: string; label: string; min: number; max: number; step: number; digits: number }> = {
@@ -38,20 +32,9 @@ export function OptimizerPlayground(config: OptimizerConfig) {
   );
   const shown = useMemo(() => view(state, runs), [state, runs]);
 
-  const map = useMemo(() => ({ values: heightGrid(surface, MAP_COLUMNS, MAP_ROWS), scale: surface.scale }), [surface]);
-  const grid3d = useMemo(() => {
-    const floor = surface.scale === 'log' ? LOG_FLOOR : -Infinity;
-    return {
-      x: linspace(surface.xDomain[0], surface.xDomain[1], GRID_3D),
-      y: linspace(surface.yDomain[0], surface.yDomain[1], GRID_3D),
-      z: heightGrid(surface, GRID_3D, GRID_3D).map((row) => row.map((value) => Math.max(value, floor))),
-    };
-  }, [surface]);
-  const startMarker = useMemo(() => [{ ...state.start, shape: 'square' as const }], [state.start]);
-  const ratePath = useMemo(
-    () => [{ id: 'rate', points: shown.rates, series: 0, label: '', headIndex: Math.min(shown.stepIndex, shown.rates.length - 1) }],
-    [shown.rates, shown.stepIndex],
-  );
+  // The map and the 3D grid are only made again when the surface changes.
+  const { map, grid3d } = useMemo(() => computePictures(state), [state.surface]);
+  const { startMarker, ratePath } = shown;
 
   const hasSchedule = config.controls.includes('schedule');
   const hyperControls = config.controls.filter((control): control is HyperControl => control in SLIDERS);

@@ -2,11 +2,11 @@ import { useId, useReducer } from 'react';
 import { ConfusionTable } from '../components/plot/ConfusionTable';
 import { orDash } from '../components/plot/format';
 import { paddedDomain, type Domain } from '../components/plot/geometry';
-import { Plot2D, type PlotLine, type PlotPath, type PlotPoint, type PointShape } from '../components/plot/Plot2D';
+import { Plot2D, type PlotLine, type PlotPath } from '../components/plot/Plot2D';
 import { MetricTile } from '../components/plot/MetricTile';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
-import { BASELINE, CURVES, INITIAL, LEAK, MODELS, TEST, reduce, view, type Show, type State } from './projectState';
+import { BASELINE, CURVE_PATHS, INITIAL, LEAK, LEAK_PLOT, MODELS, MODEL_PLOT, TEST, reduce, view, type Show, type State } from './projectState';
 
 const three = (value: number | null) => orDash(value, (v) => v.toFixed(3));
 
@@ -17,38 +17,11 @@ const VIEWS: { value: Show; label: string }[] = [
 ];
 
 const FOLD_DOMAIN: Domain = [0.7, 5.3];
-const SHAPES: PointShape[] = ['circle', 'square', 'triangle', 'diamond'];
 const SHARE_DOMAIN: Domain = [0, 1];
 
-/** One line per model through its five fold scores, with a mark on each fold. */
-function foldPaths(rows: { name: string; folds: number[] }[], firstSeries: number) {
-  const paths: PlotPath[] = rows.map((row, i) => ({
-    id: row.name,
-    points: row.folds.map((y, fold) => ({ x: fold + 1, y })),
-    series: firstSeries + i,
-    label: row.name,
-  }));
-  const points: PlotPoint[] = rows.flatMap((row, i) =>
-    row.folds.map((y, fold) => ({ x: fold + 1, y, series: firstSeries + i, shape: SHAPES[firstSeries + i] })),
-  );
-  return { paths, points };
-}
-
-const MODEL_PLOT = foldPaths(MODELS, 0);
 const BASELINE_LINE: PlotLine[] = [{ id: 'baseline', w: 0, b: BASELINE, style: 'ghost', label: 'Always "stays" (the baseline)' }];
 const MODEL_DOMAIN = paddedDomain([BASELINE, ...MODELS.flatMap((m) => m.folds)]);
-
-const LEAK_ROWS = [
-  { name: 'random forest without the leaking column', folds: LEAK.without },
-  { name: 'random forest with days_since_last_payment', folds: LEAK.with },
-];
-const LEAK_PLOT = foldPaths(LEAK_ROWS, 1);
 const LEAK_DOMAIN = paddedDomain([BASELINE, 1, ...LEAK.with, ...LEAK.without]);
-
-const CURVE_PATHS: PlotPath[] = [
-  { id: 'recall', points: CURVES.recall, series: 0, label: 'Recall: share of leaving customers found' },
-  { id: 'precision', points: CURVES.precision, series: 1, label: 'Precision: share of warnings that are right' },
-];
 
 function ModelsView() {
   return (

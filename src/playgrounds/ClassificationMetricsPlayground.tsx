@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import { ConfusionTable } from '../components/plot/ConfusionTable';
+import { shortOrDash } from '../components/plot/format';
 import type { Domain } from '../components/plot/geometry';
 import { Plot2D, type PlotPath, type PlotPoint } from '../components/plot/Plot2D';
 import { MetricTile } from '../components/plot/MetricTile';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { EXAMPLES, view } from './classificationMetricsState';
-import { shown } from './RegressionMetricsPlayground';
 
 const SCORE_DOMAIN: Domain = [0, 1];
 const CLASS_DOMAIN: Domain = [-0.7, 1.7];
@@ -24,14 +24,14 @@ const EXAMPLE_POINTS: PlotPoint[] = EXAMPLES.map((example, i) => ({
 /** Slide the threshold and watch the four outcomes, the metrics and the place on the ROC curve. */
 export function ClassificationMetricsPlayground() {
   const [threshold, setThreshold] = useState(DEFAULT_THRESHOLD);
-  const metrics = useMemo(() => view(threshold), [threshold]);
-  const { table } = metrics;
+  const shown = useMemo(() => view(threshold), [threshold]);
+  const { table } = shown;
 
   const thresholdLine: PlotPath[] = [
     { id: 'threshold', points: [{ x: threshold, y: CLASS_DOMAIN[0] }, { x: threshold, y: CLASS_DOMAIN[1] }], series: 3, label: 'Threshold: a score to the right of it is called "yes"' },
   ];
-  const rocPaths: PlotPath[] = [{ id: 'roc', points: metrics.roc, series: 0, label: 'ROC curve' }, DIAGONAL];
-  const rocMarker: PlotPoint[] = [{ ...metrics.current, series: 3, shape: 'diamond' }];
+  const rocPaths: PlotPath[] = [{ id: 'roc', points: shown.roc, series: 0, label: 'ROC curve' }, DIAGONAL];
+  const rocMarker: PlotPoint[] = [{ ...shown.current, series: 3, shape: 'diamond' }];
 
   return (
     <PlaygroundFrame title="Where to draw the line between yes and no" onReset={() => setThreshold(DEFAULT_THRESHOLD)}>
@@ -83,12 +83,12 @@ export function ClassificationMetricsPlayground() {
       />
 
       <div className="metric-tiles" role="status">
-        <MetricTile name="Accuracy" value={shown(metrics.accuracy)} meaning="share of all answers that are right" />
-        <MetricTile name="Precision" value={shown(metrics.precision)} meaning={'of everything called "yes", the share that really is'} />
-        <MetricTile name="Recall" value={shown(metrics.recall)} meaning={'of everything that really is "yes", the share that was found'} />
-        <MetricTile name="F1" value={shown(metrics.f1)} meaning="high only when precision and recall are both high" />
+        <MetricTile name="Accuracy" value={shortOrDash(shown.accuracy)} meaning="share of all answers that are right" />
+        <MetricTile name="Precision" value={shortOrDash(shown.precision)} meaning={'of everything called "yes", the share that really is'} />
+        <MetricTile name="Recall" value={shortOrDash(shown.recall)} meaning={'of everything that really is "yes", the share that was found'} />
+        <MetricTile name="F1" value={shortOrDash(shown.f1)} meaning="high only when precision and recall are both high" />
       </div>
-      {metrics.notes.map((note) => (
+      {shown.notes.map((note) => (
         <p key={note} className="playground-note">
           {note}
         </p>
@@ -97,7 +97,7 @@ export function ClassificationMetricsPlayground() {
       <h4>The ROC curve</h4>
       <p className="playground-note">
         Every threshold is one point on this curve. The diamond is the threshold you chose. Area under the curve ={' '}
-        {shown(metrics.auc)} (1 is perfect, 0.5 is guessing).
+        {shortOrDash(shown.auc)} (1 is perfect, 0.5 is guessing).
       </p>
       <div className="plot-roc">
         <Plot2D

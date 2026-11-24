@@ -1,5 +1,5 @@
 // The optimizers taught on the site, for a problem with two parameters.
-// The update rules are the same as PyTorch's, step for step (see scripts/make_fixtures.py).
+// The update rules are the same as PyTorch's, step for step (see scripts/fixtures/optimizers.py).
 
 import { DIVERGE_FACTOR, endedWorse } from './linearRegression';
 import type { Vec2 } from './surfaces';

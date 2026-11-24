@@ -1,5 +1,5 @@
 import { useId, useMemo, useReducer } from 'react';
-import { orDash, short } from '../components/plot/format';
+import { short, shortOrDash } from '../components/plot/format';
 import { paddedDomain } from '../components/plot/geometry';
 import { Plot2D, type PlotLine, type PlotPoint } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
@@ -9,7 +9,6 @@ import { INITIAL, POINTS, reduce, view, type Mode } from './splitState';
 
 const X_DOMAIN = paddedDomain(POINTS.map((p) => p.x));
 const Y_DOMAIN = paddedDomain(POINTS.map((p) => p.y));
-const lossText = (loss: number | null) => orDash(loss, short);
 
 /** Keep some points aside for testing: once (hold-out), or in turns (k-fold cross-validation). */
 export function SplitPlayground() {
@@ -53,12 +52,12 @@ export function SplitPlayground() {
 
       <p className="playground-readout" role="status">
         {isKFold ? `Fold ${state.fold + 1} of ${state.k} is the test fold · ` : ''}
-        {shown.train.length} points for training, {shown.test.length} for testing · training loss = {lossText(shown.trainLoss)} · test
-        loss = {lossText(shown.testLoss)}
+        {shown.train.length} points for training, {shown.test.length} for testing · training loss = {shortOrDash(shown.trainLoss)} · test
+        loss = {shortOrDash(shown.testLoss)}
         {isKFold && shown.foldRange && (
           <>
             <br />
-            Average test loss of all {state.k} folds = {lossText(shown.averageTestLoss)} (the folds go from {short(shown.foldRange[0])} to{' '}
+            Average test loss of all {state.k} folds = {shortOrDash(shown.averageTestLoss)} (the folds go from {short(shown.foldRange[0])} to{' '}
             {short(shown.foldRange[1])})
           </>
         )}

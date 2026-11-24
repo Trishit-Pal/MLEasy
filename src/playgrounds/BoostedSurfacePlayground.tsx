@@ -4,7 +4,7 @@ import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { Surface3D } from '../components/plot/Surface3D';
 import { INITIAL, SURFACE_ROUNDS_RANGE, computeModel, reduce, view } from './boostedSurfaceState';
-import { STAIRS_VIEW } from './StairsPlayground';
+import { STAIRS_VIEW } from './stairsState';
 
 /** Two inputs: the sum of small trees as a surface that gets finer with every tree. */
 export function BoostedSurfacePlayground() {

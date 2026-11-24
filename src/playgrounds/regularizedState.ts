@@ -1,7 +1,7 @@
 // State and drawing data for the ridge / lasso / elastic net lesson, part 1: a degree 9 curve through 15 points, with a
 // penalty on its nine weights. Part 2 (the circle and the diamond) is in penaltyShapeState.ts.
 
-import { clamp, clampOr, paddedDomain, type Domain } from '../components/plot/geometry';
+import { clamp, clampOr, linspace, paddedDomain, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotBar } from '../components/plot/Plot2D';
 import wavy from '../data/datasets/wavy.json';
@@ -92,7 +92,7 @@ export function view(state: State): View {
   // keep the curves' numbers sane: a wild curve is cut just outside the graph, where it is not drawn anyway
   const span = Y_DOMAIN[1] - Y_DOMAIN[0];
   const drawable: Domain = [Y_DOMAIN[0] - span, Y_DOMAIN[1] + span];
-  const curveInputs = Array.from({ length: CURVE_POINTS }, (_, i) => X_DOMAIN[0] + ((X_DOMAIN[1] - X_DOMAIN[0]) * i) / (CURVE_POINTS - 1));
+  const curveInputs = linspace(...X_DOMAIN, CURVE_POINTS);
   const curveTable = polynomialTable(curveInputs, DEGREE, range);
   const curveOf = (predict: (row: number[]) => number) => curveInputs.map((x, i) => ({ x, y: clamp(predict(curveTable[i]), drawable) }));
 

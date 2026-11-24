@@ -112,7 +112,8 @@ def svm(classes):
 def classification():
     classes = load("classes.json")
     pass_fail = load("pass-fail.json")
-    # computed in the order of the script before the split; the keys are written in the order of the old file
+    # the parts are computed in this fixed order, and the keys are written in the order the saved file has,
+    # so running the script again gives the same file byte for byte
     logistic_part = logistic(classes, pass_fail)
     softmax_part = softmax(classes)
     knn_part = knn(classes)

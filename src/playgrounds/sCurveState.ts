@@ -1,7 +1,7 @@
 // State and drawing data for the logistic regression lesson, part 1: one input (hours studied) and an S-curve that the
 // learner shapes by hand.
 
-import { clampOr, type Domain } from '../components/plot/geometry';
+import { clampOr, linspace, type Domain } from '../components/plot/geometry';
 import type { PlotPoint } from '../components/plot/Plot2D';
 import passFail from '../data/datasets/pass-fail.json';
 import type { Labelled } from '../ml/classData';
@@ -78,10 +78,7 @@ export function view(state: State): View {
 
   return {
     points: HOURS.map((p) => ({ x: p.x, y: p.label, series: p.label, shape: CLASS_SHAPES[p.label] })),
-    curve: Array.from({ length: CURVE_POINTS }, (_, i) => {
-      const x = HOURS_DOMAIN[0] + ((HOURS_DOMAIN[1] - HOURS_DOMAIN[0]) * i) / (CURVE_POINTS - 1);
-      return { x, y: chance(x) };
-    }),
+    curve: linspace(...HOURS_DOMAIN, CURVE_POINTS).map((x) => ({ x, y: chance(x) })),
     loss: logLoss(HOURS_POINTS, model),
     bestLoss: logLoss(HOURS_POINTS, BEST_MODEL),
     cutX: cut >= HOURS_DOMAIN[0] && cut <= HOURS_DOMAIN[1] ? cut : null,

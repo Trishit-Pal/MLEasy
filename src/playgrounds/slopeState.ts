@@ -1,7 +1,7 @@
 // State and drawing data for the "Slopes, derivatives and gradients" lesson, part 1: the slope of a curve at a point.
 // Part 2 (the gradient of a surface) is in gradientState.ts.
 
-import { clamp, type Domain } from '../components/plot/geometry';
+import { clamp, linspace, type Domain } from '../components/plot/geometry';
 import type { Line, Point } from '../ml/linearRegression';
 
 export type CurveId = 'square' | 'cubic' | 'wave';
@@ -71,10 +71,7 @@ export function view(state: State): View {
   const yDomain = Y_RANGES[state.curve];
 
   return {
-    curve: Array.from({ length: CURVE_POINTS }, (_, i) => {
-      const x = X_RANGE[0] + ((X_RANGE[1] - X_RANGE[0]) * i) / (CURVE_POINTS - 1);
-      return { x, y: f(x) };
-    }),
+    curve: linspace(...X_RANGE, CURVE_POINTS).map((x) => ({ x, y: f(x) })),
     point,
     second,
     isSecondVisible: second.x <= X_RANGE[1] && second.y >= yDomain[0] && second.y <= yDomain[1],

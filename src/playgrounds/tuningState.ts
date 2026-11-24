@@ -2,7 +2,7 @@
 // The model is a curve with two hyperparameters: its degree, and the strength of a "ridge" penalty
 // that keeps the curve smooth. Each pair of settings is judged by its loss on the validation points.
 
-import type { Domain } from '../components/plot/geometry';
+import { linspace, type Domain } from '../components/plot/geometry';
 import type { PlotHeatmap } from '../components/plot/Plot2D';
 import wavy from '../data/datasets/wavy.json';
 import type { Point } from '../ml/linearRegression';
@@ -71,10 +71,6 @@ export type Search = {
   testLoss: number;
 };
 
-function evenly(from: number, to: number, count: number): number[] {
-  return Array.from({ length: count }, (_, i) => from + ((to - from) * i) / (count - 1));
-}
-
 function judge(candidates: { degree: number; logRidge: number }[]): Search {
   const tries = candidates.map((c) => ({ ...c, loss: validationLoss(c.degree, c.logRidge) }));
   const best = tries.reduce((winner, t) => (t.loss < winner.loss ? t : winner));
@@ -85,8 +81,8 @@ export type View = { grid: Search; random: Search };
 
 export function view(state: State): View {
   // Grid search: a few evenly spaced values of each setting, and every combination of them.
-  const degrees = evenly(DEGREE_RANGE[0], DEGREE_RANGE[1], state.perAxis).map(Math.round);
-  const ridges = evenly(LOG_RIDGE_RANGE[0], LOG_RIDGE_RANGE[1], state.perAxis);
+  const degrees = linspace(...DEGREE_RANGE, state.perAxis).map(Math.round);
+  const ridges = linspace(...LOG_RIDGE_RANGE, state.perAxis);
   const gridCandidates = ridges.flatMap((logRidge) => degrees.map((degree) => ({ degree, logRidge })));
 
   // Random search: the same number of tries, each at a random place in the same area.

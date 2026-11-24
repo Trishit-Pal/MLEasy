@@ -1,7 +1,7 @@
 // State and drawing data for the lesson on networks of several layers, part 2: the activation functions and their slopes in
 // one graph.
 
-import { clamp, type Domain } from '../components/plot/geometry';
+import { clamp, linspace, type Domain } from '../components/plot/geometry';
 import type { PlotPath, PlotPoint } from '../components/plot/Plot2D';
 import type { Point } from '../ml/linearRegression';
 import { activate, slopeOf, type Activation } from '../ml/mlp';
@@ -28,10 +28,7 @@ export type View = {
 };
 
 const curveOf = (calculate: (z: number) => number): Point[] =>
-  Array.from({ length: CURVE_POINTS }, (_, i) => {
-    const z = ACTIVATION_DOMAIN[0] + ((ACTIVATION_DOMAIN[1] - ACTIVATION_DOMAIN[0]) * i) / (CURVE_POINTS - 1);
-    return { x: z, y: calculate(z) };
-  });
+  linspace(...ACTIVATION_DOMAIN, CURVE_POINTS).map((z) => ({ x: z, y: calculate(z) }));
 
 // the curves never change, so they are made once
 const CURVES: PlotPath[] = ACTIVATION_NAMES.map(({ id, name }, series) => ({ id, points: curveOf((z) => activate(id, z)), series, label: name }));

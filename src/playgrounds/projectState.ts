@@ -6,19 +6,18 @@ import type { PlotPath, PlotPoint, PointShape } from '../components/plot/Plot2D'
 import results from '../../python/full-project/results.json';
 import type { Point } from '../ml/linearRegression';
 import { accuracy, confusion, precision, recall, type Confusion } from '../ml/metrics';
-
-const meanOf = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
+import { mean } from '../ml/stats';
 
 /** Cross-validation accuracy of each model on the 5 folds of the training rows, and its mean. */
-export const MODELS = results.models.map((m) => ({ name: m.name, folds: m.folds, mean: meanOf(m.folds) }));
+export const MODELS = results.models.map((m) => ({ name: m.name, folds: m.folds, mean: mean(m.folds) }));
 /** Cross-validation accuracy of always saying "stays". */
 export const BASELINE: number = results.baseline;
 /** The random forest with and without the column that leaks the answer. */
 export const LEAK = {
   with: results.leak.with,
   without: results.leak.without,
-  withMean: meanOf(results.leak.with),
-  withoutMean: meanOf(results.leak.without),
+  withMean: mean(results.leak.with),
+  withoutMean: mean(results.leak.without),
 };
 /** The test rows: the real answers (1 = left), the chance of leaving given by the tuned model, and its scores. */
 export const TEST = {

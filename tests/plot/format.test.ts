@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { NO_VALUE, orDash, percent, percentRoundedTo1, percentTo1, plainNumber, plural, short } from '../../src/components/plot/format';
+import { NO_VALUE, orDash, percent, percentRoundedTo1, percentTo1, plainNumber, plural, short, shortOrDash } from '../../src/components/plot/format';
 
 describe('short numbers for readouts', () => {
   test.each([
@@ -123,5 +123,13 @@ describe('a dash for a missing value', () => {
     expect(orDash(0, three)).toBe('0.000');
     expect(orDash(0.81234, three)).toBe('0.812');
     expect(orDash(-2.5, short)).toBe('-2.5');
+  });
+
+  test('shortOrDash is the dash when there is no value, and the short number otherwise', () => {
+    expect(shortOrDash(null)).toBe(NO_VALUE);
+    expect(shortOrDash(NaN)).toBe(NO_VALUE);
+    expect(shortOrDash(0)).toBe('0');
+    expect(shortOrDash(0.81234)).toBe('0.812');
+    expect(shortOrDash(1234.5)).toBe('1230');
   });
 });

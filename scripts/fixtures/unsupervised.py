@@ -177,7 +177,7 @@ def pictures():
 
 def unsupervised():
     clusters = load("clusters.json")
-    # computed in the order of the script before the split (a dict literal runs its values in order)
+    # the parts are computed in the order of the keys below (a dict literal runs its values in order)
     return {
         "kmeans": kmeans(clusters),
         "hierarchical": hierarchical(clusters),

@@ -2,7 +2,7 @@
 // points, a curve of a chosen degree, its formula, and a prediction for a new input.
 
 import { plainNumber, short } from '../components/plot/format';
-import { clamp, clampOr, paddedDomain, type Domain } from '../components/plot/geometry';
+import { clamp, clampOr, linspace, paddedDomain, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotPoint } from '../components/plot/Plot2D';
 import braking from '../data/datasets/braking.json';
@@ -157,10 +157,7 @@ export function view(state: State): View {
   // keep the curve's numbers sane: a wild curve is cut just outside the graph, where it is not drawn anyway
   const span = yDomain[1] - yDomain[0];
   const drawable: Domain = [yDomain[0] - span, yDomain[1] + span];
-  const curve = Array.from({ length: CURVE_POINTS }, (_, i) => {
-    const x = xDomain[0] + ((xDomain[1] - xDomain[0]) * i) / (CURVE_POINTS - 1);
-    return { x, y: clamp(polyPredict(model, x), drawable) };
-  });
+  const curve = linspace(...xDomain, CURVE_POINTS).map((x) => ({ x, y: clamp(polyPredict(model, x), drawable) }));
 
   const lineModel = hasOneX ? null : polyFit(all, 1)!;
   const [b, w] = lineModel ? plainCoefficients(lineModel) : [0, 0];

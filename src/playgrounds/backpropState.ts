@@ -3,7 +3,7 @@
 
 import { clamp, clampOr, type Domain } from '../components/plot/geometry';
 import { short } from '../components/plot/format';
-import { activate, backward, forward, slopeOf, type Network } from '../ml/mlp';
+import { backward, forward, slopeOf, type Network } from '../ml/mlp';
 import type { Point } from '../ml/linearRegression';
 
 export type Hidden = 'relu' | 'sigmoid' | 'tanh';
@@ -312,6 +312,3 @@ function checkFor(state: State, z: number[][], gradients: number[]): View['check
   }
   return { index: state.checkIndex, name: PARAM_NAMES[state.checkIndex].name, lossUp, lossDown, slope, gradient: gradients[state.checkIndex], agrees, note };
 }
-
-/** The activation of a hidden neuron for a sum, for the readouts of the page. */
-export const hiddenOutput = (state: State, sum: number) => activate(state.activation, sum);

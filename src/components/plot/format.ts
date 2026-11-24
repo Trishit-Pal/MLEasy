@@ -38,6 +38,9 @@ export function orDash(value: number | null | undefined, format: (value: number)
   return value === null || value === undefined || !Number.isFinite(value) ? NO_VALUE : format(value);
 }
 
+/** A number with three meaningful digits, or the dash when there is no value. */
+export const shortOrDash = (value: number | null | undefined): string => orDash(value, short);
+
 /** A share as a whole percent: 0.256 -> "26%". */
 export const percent = (share: number): string => `${Math.round(share * 100)}%`;
 

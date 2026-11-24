@@ -1,6 +1,6 @@
 // State and drawing data for the "Probability basics" lesson, part 2: the bell curve.
 
-import { clamp, type Domain } from '../components/plot/geometry';
+import { clamp, linspace, type Domain } from '../components/plot/geometry';
 import type { PlotBar } from '../components/plot/Plot2D';
 import type { Point } from '../ml/linearRegression';
 import { histogram, normalPdf, probabilityBetween, sampleNormal } from '../ml/probability';
@@ -64,10 +64,7 @@ export function view(state: State): View {
   const low = Math.min(state.a, state.b);
   const high = Math.max(state.a, state.b);
 
-  const curve = Array.from({ length: CURVE_POINTS }, (_, i) => {
-    const x = BELL_X[0] + ((BELL_X[1] - BELL_X[0]) * i) / (CURVE_POINTS - 1);
-    return { x, y: normalPdf(x, mean, sd) };
-  });
+  const curve = linspace(...BELL_X, CURVE_POINTS).map((x) => ({ x, y: normalPdf(x, mean, sd) }));
 
   const area: PlotBar[] = [];
   for (let left = low; left < high - 1e-9; left += AREA_BAR) {

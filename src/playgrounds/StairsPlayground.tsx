@@ -3,10 +3,7 @@ import { plural, short } from '../components/plot/format';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { Surface3D } from '../components/plot/Surface3D';
-import { INITIAL, STAIRS_DEPTH_RANGE, reduce, view } from './stairsState';
-
-/** Stand at a corner that shows the steps going up towards older people with higher salaries. */
-export const STAIRS_VIEW = { x: -1.6, y: -1.6, z: 0.9 };
+import { INITIAL, STAIRS_DEPTH_RANGE, STAIRS_VIEW, reduce, view } from './stairsState';
 
 /** A tree that predicts a number from two inputs: the floor is cut into boxes, and every box gets one height. */
 export function StairsPlayground() {

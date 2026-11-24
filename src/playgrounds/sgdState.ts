@@ -2,7 +2,7 @@
 // Three walkers fit the same line to the same data. They differ only in how many
 // points they look at before each step: all of them, a small batch, or just one.
 
-import type { Domain } from '../components/plot/geometry';
+import { linspace, type Domain } from '../components/plot/geometry';
 import type { PlotHeatmap, PlotPath } from '../components/plot/Plot2D';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import { HOURS_SCORE } from '../ml/datasets';
@@ -83,8 +83,8 @@ export function computeRuns(state: State): Runs {
 
 /** The loss for every (slope, intercept) on a grid: values[row][column], row 0 = lowest intercept. */
 export function lossMap(columns: number, rows: number): PlotHeatmap & { w: number[]; b: number[] } {
-  const w = Array.from({ length: columns }, (_, i) => W_DOMAIN[0] + ((W_DOMAIN[1] - W_DOMAIN[0]) * i) / (columns - 1));
-  const b = Array.from({ length: rows }, (_, i) => B_DOMAIN[0] + ((B_DOMAIN[1] - B_DOMAIN[0]) * i) / (rows - 1));
+  const w = linspace(...W_DOMAIN, columns);
+  const b = linspace(...B_DOMAIN, rows);
   return { values: lossGrid(POINTS, w, b), w, b };
 }
 

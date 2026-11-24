@@ -2,7 +2,7 @@
 // A curve of a chosen degree is fitted to the training points only. The test points show
 // how well the curve does on data it has never seen.
 
-import { clamp, type Domain } from '../components/plot/geometry';
+import { clamp, linspace, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import wavy from '../data/datasets/wavy.json';
 import type { Point } from '../ml/linearRegression';
@@ -80,7 +80,7 @@ export type View = {
 };
 
 function xValues(): number[] {
-  return Array.from({ length: CURVE_POINTS }, (_, i) => X_DOMAIN[0] + ((X_DOMAIN[1] - X_DOMAIN[0]) * i) / (CURVE_POINTS - 1));
+  return linspace(...X_DOMAIN, CURVE_POINTS);
 }
 
 export function view(state: State): View {

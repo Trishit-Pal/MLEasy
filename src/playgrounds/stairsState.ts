@@ -13,6 +13,8 @@ export const PEOPLE_ANSWERS = PEOPLE.map((p) => p.z);
 export const AGE_DOMAIN: Domain = [20, 60];
 export const SALARY_DOMAIN: Domain = [15, 95];
 export const STAIRS_GRID = 61;
+/** Stand at a corner that shows the steps going up towards older people with higher salaries. */
+export const STAIRS_VIEW = { x: -1.6, y: -1.6, z: 0.9 };
 export const STAIRS_DEPTH_RANGE: Domain = [0, 5];
 
 export type State = { maxDepth: number };

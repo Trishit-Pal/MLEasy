@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { plainNumber, short } from '../../src/components/plot/format';
+import { NO_VALUE, orDash, percent, percentRoundedTo1, percentTo1, plainNumber, plural, short } from '../../src/components/plot/format';
 
 describe('short numbers for readouts', () => {
   test.each([
@@ -63,5 +63,65 @@ describe('short numbers that are huge', () => {
     expect(short(2.05e32)).toBe('205' + '0'.repeat(30));
     expect(short(-1.014e25)).toBe('-101' + '0'.repeat(23));
     expect(short(1234567)).toBe('1230000');
+  });
+});
+
+// shares from 0 to 1 in steps of 0.0001, and a few outside that range
+const SHARES = [...Array.from({ length: 10001 }, (_, i) => i / 10000), -0.5, -0.0004, -0.00049, 1.0015, 2.5];
+
+describe('percent texts', () => {
+  test('percent is a whole percent', () => {
+    expect(percent(0.256)).toBe('26%');
+    expect(percent(0)).toBe('0%');
+    expect(percent(1)).toBe('100%');
+    for (const share of SHARES) expect(percent(share)).toBe(`${Math.round(share * 100)}%`);
+  });
+
+  test('percentTo1 writes share × 100 with one decimal', () => {
+    expect(percentTo1(0.2567)).toBe('25.7%');
+    for (const share of SHARES) expect(percentTo1(share)).toBe(`${(share * 100).toFixed(1)}%`);
+  });
+
+  test('percentRoundedTo1 rounds to a tenth of a percent first, then writes one decimal', () => {
+    expect(percentRoundedTo1(0.2567)).toBe('25.7%');
+    for (const share of SHARES) expect(percentRoundedTo1(share)).toBe(`${(Math.round(share * 1000) / 10).toFixed(1)}%`);
+  });
+
+  test('the two one-decimal forms differ in the last digit for some shares, so both are kept', () => {
+    expect(percentTo1(0.0015)).toBe('0.1%');
+    expect(percentRoundedTo1(0.0015)).toBe('0.2%');
+    expect(SHARES.filter((share) => percentTo1(share) !== percentRoundedTo1(share))).toHaveLength(400);
+  });
+});
+
+describe('a count with the right word', () => {
+  test('one takes the singular, every other count the plural', () => {
+    expect(plural(1, 'tree', 'trees')).toBe('1 tree');
+    expect(plural(0, 'tree', 'trees')).toBe('0 trees');
+    expect(plural(3, 'leaf', 'leaves')).toBe('3 leaves');
+    expect(plural(1, 'tree votes', 'trees vote')).toBe('1 tree votes');
+  });
+});
+
+describe('a dash for a missing value', () => {
+  test('the dash is the one that short() shows', () => {
+    expect(NO_VALUE).toBe('—');
+    expect(short(NaN)).toBe(NO_VALUE);
+  });
+
+  test('orDash shows the dash for null, undefined and numbers that are not finite', () => {
+    const three = (value: number) => value.toFixed(3);
+    expect(orDash(null, three)).toBe(NO_VALUE);
+    expect(orDash(undefined, three)).toBe(NO_VALUE);
+    expect(orDash(NaN, three)).toBe(NO_VALUE);
+    expect(orDash(Infinity, three)).toBe(NO_VALUE);
+    expect(orDash(-Infinity, three)).toBe(NO_VALUE);
+  });
+
+  test('orDash formats every finite number, zero included', () => {
+    const three = (value: number) => value.toFixed(3);
+    expect(orDash(0, three)).toBe('0.000');
+    expect(orDash(0.81234, three)).toBe('0.812');
+    expect(orDash(-2.5, short)).toBe('-2.5');
   });
 });

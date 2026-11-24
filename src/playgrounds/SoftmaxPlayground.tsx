@@ -1,6 +1,6 @@
 import { useMemo, useReducer } from 'react';
 import { ClassControls, className } from '../components/plot/ClassControls';
-import { short } from '../components/plot/format';
+import { percent, percentTo1, short } from '../components/plot/format';
 import { Playback } from '../components/plot/Playback';
 import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
@@ -22,8 +22,6 @@ import {
 
 const DATASETS: ClassDatasetId[] = ['three', 'overlap', 'blobs', 'moons'];
 const SCORE_NAMES = ['group A', 'group B', 'group C'];
-const percent = (share: number) => `${(share * 100).toFixed(1)}%`;
-const wholePercent = (share: number) => `${Math.round(share * 100)}%`;
 
 /** Three scores, and the three chances that softmax makes from them. */
 export function ScoresPlayground() {
@@ -70,7 +68,7 @@ export function ScoresPlayground() {
                 <td>{score.toFixed(1)}</td>
                 <td>{short(shown.powers[index])}</td>
                 <td>
-                  <strong>{percent(shown.chances[index])}</strong>
+                  <strong>{percentTo1(shown.chances[index])}</strong>
                 </td>
               </tr>
             ))}
@@ -135,7 +133,7 @@ export function SoftmaxPlayground() {
         stepLabel={(step) =>
           shown.loss === null
             ? 'No model yet'
-            : `Step ${step} of ${shown.lastStep} · loss = ${short(shown.loss)} · right for ${wholePercent(shown.accuracy ?? 0)} of the points`
+            : `Step ${step} of ${shown.lastStep} · loss = ${short(shown.loss)} · right for ${percent(shown.accuracy ?? 0)} of the points`
         }
       />
 
@@ -154,7 +152,7 @@ export function SoftmaxPlayground() {
           </div>
           <p className="playground-readout" role="status">
             The grey cross at ({short(state.probe.x)}, {short(state.probe.y)}):{' '}
-            {shown.probeChances.map((chance, k) => `${className(state.data, k)} ${wholePercent(chance)}`).join(' · ')}
+            {shown.probeChances.map((chance, k) => `${className(state.data, k)} ${percent(chance)}`).join(' · ')}
             <br />
             The model puts it in <strong>{className(state.data, shown.probeClass)}</strong>.
           </p>

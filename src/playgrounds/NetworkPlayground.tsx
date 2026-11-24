@@ -1,6 +1,6 @@
 import { useId, useMemo, useReducer, useState } from 'react';
 import { ClassControls } from '../components/plot/ClassControls';
-import { short } from '../components/plot/format';
+import { percent, short } from '../components/plot/format';
 import { NetworkDiagram } from '../components/plot/NetworkDiagram';
 import { Playback } from '../components/plot/Playback';
 import { Plot2D } from '../components/plot/Plot2D';
@@ -30,7 +30,6 @@ const ACTIVATION_LABELS: Record<HiddenChoice, string> = {
   sigmoid: 'Sigmoid',
   identity: 'None (the sum goes on unchanged)',
 };
-const percent = (share: number) => `${Math.round(share * 100)}%`;
 /** The surface rises where the second group lies. This view looks at it from the front left, a little from above. */
 const SURFACE_VIEW = { x: -1.2, y: -1.5, z: 1.9 };
 

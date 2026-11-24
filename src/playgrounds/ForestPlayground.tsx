@@ -1,5 +1,6 @@
 import { useId, useMemo, useReducer } from 'react';
 import { ClassControls, className } from '../components/plot/ClassControls';
+import { percent, plural } from '../components/plot/format';
 import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { RegionThumb } from '../components/plot/RegionThumb';
@@ -8,8 +9,6 @@ import type { ClassDatasetId } from '../ml/classData';
 import { DEPTH_RANGE, INITIAL, OOB_AXIS, POINT_CAP, TREES_RANGE, computeForest, computeModel, reduce, view } from './forestState';
 
 const DATASETS: ClassDatasetId[] = ['moons', 'xor', 'circles', 'overlap', 'three'];
-const percent = (share: number) => `${Math.round(share * 100)}%`;
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 /** Many trees that vote: the regions of the whole forest, small pictures of single trees, and the votes for a new point. */
 export function ForestPlayground() {

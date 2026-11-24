@@ -1,5 +1,5 @@
 import { useMemo, useReducer } from 'react';
-import { short } from '../components/plot/format';
+import { plural, short } from '../components/plot/format';
 import { Playback } from '../components/plot/Playback';
 import { Plot2D, type PlotPath } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
@@ -20,8 +20,6 @@ import {
   view,
 } from './boostingState';
 import { STAIRS_VIEW } from './TreePlayground';
-
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 /** Gradient boosting for a number, one tree at a time: the model so far, the errors that are left, and the loss curves. */
 export function BoostingPlayground() {

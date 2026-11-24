@@ -1,5 +1,5 @@
 import { useId, useMemo, useReducer } from 'react';
-import { short } from '../components/plot/format';
+import { percentTo1, short } from '../components/plot/format';
 import { Plot2D, type PlotLine, type PlotPath, type PlotPoint } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
@@ -16,8 +16,6 @@ import {
   reduceChance,
   type ChanceKind,
 } from './probabilityState';
-
-const percent = (share: number) => `${(share * 100).toFixed(1)}%`;
 
 /** Throw a coin or a die many times and watch the share settle near the true chance. */
 export function ChancePlayground() {
@@ -131,11 +129,11 @@ export function BellPlayground() {
       />
 
       <p className="playground-readout" role="status">
-        Chance of a value between {short(shown.low)} and {short(shown.high)} = {percent(shown.probability)}
+        Chance of a value between {short(shown.low)} and {short(shown.high)} = {percentTo1(shown.probability)}
         {inRange !== null && (
           <>
             <br />
-            {inRange} of the {state.samples} random values ({percent(shown.sampleShare ?? 0)}) fell between the bounds.
+            {inRange} of the {state.samples} random values ({percentTo1(shown.sampleShare ?? 0)}) fell between the bounds.
           </>
         )}
       </p>

@@ -1,6 +1,6 @@
 import { useId, useMemo, useReducer } from 'react';
 import { BackpropDiagram } from '../components/plot/BackpropDiagram';
-import { short } from '../components/plot/format';
+import { NO_VALUE, orDash, short } from '../components/plot/format';
 import { Playback } from '../components/plot/Playback';
 import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
@@ -14,7 +14,7 @@ const STAGE_TEXT = [
   'The error goes back from right to left. Every neuron gets an error signal δ, and every weight gets its gradient.',
   'Every number moves a small step against its gradient.',
 ];
-const six = (value: number) => (Number.isFinite(value) ? value.toFixed(6) : '—');
+const six = (value: number) => orDash(value, (v) => v.toFixed(6));
 
 /** One training step of a small network in four stages, with every number on the screen. */
 export function BackpropPlayground() {
@@ -90,8 +90,8 @@ export function BackpropPlayground() {
                 <th scope="row">{param.name}</th>
                 <td>{param.what}</td>
                 <td>{short(param.value)}</td>
-                <td>{shown.visible.backward ? short(param.gradient) : '—'}</td>
-                <td>{shown.visible.update ? short(param.updated) : '—'}</td>
+                <td>{shown.visible.backward ? short(param.gradient) : NO_VALUE}</td>
+                <td>{shown.visible.update ? short(param.updated) : NO_VALUE}</td>
               </tr>
             ))}
           </tbody>

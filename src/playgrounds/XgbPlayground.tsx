@@ -1,5 +1,5 @@
 import { useMemo, useReducer } from 'react';
-import { short } from '../components/plot/format';
+import { plural, short } from '../components/plot/format';
 import { Playback } from '../components/plot/Playback';
 import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
@@ -20,8 +20,6 @@ import {
   reduceBins,
   view,
 } from './xgbState';
-
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 /** Gradient boosting with the two extra settings of XGBoost and LightGBM, next to plain gradient boosting. */
 export function XgbPlayground() {

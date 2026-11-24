@@ -1,6 +1,6 @@
 import { useId, useMemo, useReducer } from 'react';
 import { ClassControls, className } from '../components/plot/ClassControls';
-import { short } from '../components/plot/format';
+import { percent, plural, short } from '../components/plot/format';
 import { Plot2D, type PlotPath } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
@@ -31,8 +31,6 @@ import {
 
 const DATASETS: ClassDatasetId[] = ['moons', 'overlap', 'three', 'circles', 'xor'];
 const GROUP_LETTERS = ['group A', 'group B', 'group C', 'group D'];
-const percent = (share: number) => `${Math.round(share * 100)}%`;
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 /** A tree that sorts points into groups: the regions on the graph, the tree itself, and the way of one new point through it. */
 export function TreePlayground() {

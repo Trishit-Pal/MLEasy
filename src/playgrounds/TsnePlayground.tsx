@@ -1,5 +1,5 @@
 import { useId, useMemo, useReducer } from 'react';
-import { short } from '../components/plot/format';
+import { percentRoundedTo1, short } from '../components/plot/format';
 import { Playback } from '../components/plot/Playback';
 import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
@@ -7,7 +7,6 @@ import { Slider } from '../components/plot/Slider';
 import { INITIAL, MANY_DATASETS, PERPLEXITY_RANGE, computePca, computeRun, reduce, view, type ManyDatasetId } from './tsneState';
 
 const LOOK_NAMES = ['blue circles', 'orange squares', 'green triangles', 'pink diamonds', 'yellow triangles that point down', 'grey stars'];
-const percent = (share: number) => `${(Math.round(share * 1000) / 10).toFixed(1)}%`;
 
 /** t-SNE forming a flat picture of data with many inputs, with the flat picture of PCA beside it. */
 export function TsnePlayground() {
@@ -59,7 +58,7 @@ export function TsnePlayground() {
       <p className="playground-readout" role="status">
         Neighbour score of this picture: <strong>{shown.trust.toFixed(2)}</strong> (1 = perfect, about 0.5 = random places) · cost: {short(shown.cost)}
         <br />
-        Neighbour score of the PCA picture below: {shown.pcaTrust.toFixed(2)} (its two directions hold {percent(shown.pcaShare)} of the spread)
+        Neighbour score of the PCA picture below: {shown.pcaTrust.toFixed(2)} (its two directions hold {percentRoundedTo1(shown.pcaShare)} of the spread)
       </p>
 
       <div className="playground-controls">

@@ -1,6 +1,6 @@
 import { useId, useMemo, useReducer } from 'react';
 import { ClusterControls } from '../components/plot/ClusterControls';
-import { short } from '../components/plot/format';
+import { plural, short } from '../components/plot/format';
 import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
@@ -8,7 +8,6 @@ import type { ClusterDatasetId } from '../ml/clusterData';
 import { INITIAL, POINT_CAP, SHARE_RANGE, TREES, computeModel, reduce, view, type Method } from './anomalyState';
 
 const DATASETS: ClusterDatasetId[] = ['withOutliers', 'blobs', 'moons', 'stripes', 'rings'];
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 /** A strangeness score for every point and every place, with two methods: distance from the mean in spreads, and random cuts. */
 export function AnomalyPlayground() {

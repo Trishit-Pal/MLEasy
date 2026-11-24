@@ -1,6 +1,6 @@
 import { useMemo, useReducer } from 'react';
 import { ClassControls, className } from '../components/plot/ClassControls';
-import { short } from '../components/plot/format';
+import { percent, short } from '../components/plot/format';
 import { Playback } from '../components/plot/Playback';
 import { Plot2D, type PlotPath } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
@@ -27,7 +27,6 @@ const CHANCE_DOMAIN: [number, number] = [-0.1, 1.1];
 const TWO_GROUP_DATASETS: ClassDatasetId[] = ['overlap', 'blobs', 'moons', 'circles', 'xor'];
 /** Stand to the side of the border, so that the S shape of the surface is seen in profile. */
 const SIDE_VIEW = { x: 1.9, y: -1.2, z: 0.7 };
-const percent = (share: number) => `${Math.round(share * 100)}%`;
 
 /** One input (hours studied) and an S-curve whose steepness and middle the learner sets by hand. */
 export function SCurvePlayground() {

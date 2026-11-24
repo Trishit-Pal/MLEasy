@@ -1,6 +1,6 @@
 import { useId, useMemo, useReducer } from 'react';
 import { ClusterControls } from '../components/plot/ClusterControls';
-import { short } from '../components/plot/format';
+import { percent, short } from '../components/plot/format';
 import { Playback } from '../components/plot/Playback';
 import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
@@ -12,7 +12,6 @@ import { INITIAL, K_RANGE, POINT_CAP, computeHills, computeKMeans, computeRun, r
 
 const DATASETS: ClusterDatasetId[] = ['stripes', 'stretched', 'blobs', 'uneven', 'moons', 'rings'];
 const COLOUR_NAMES = ['blue', 'orange', 'green', 'pink', 'yellow'];
-const percent = (share: number) => `${Math.round(share * 100)}%`;
 /** Seen along the diagonal and from above: two long hills that run along the diagonal then stand side by side. */
 const HILLS_VIEW = { x: -1.3, y: -1.3, z: 1.5 };
 

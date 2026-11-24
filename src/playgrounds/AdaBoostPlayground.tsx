@@ -1,6 +1,6 @@
 import { useMemo, useReducer } from 'react';
 import { ClassControls } from '../components/plot/ClassControls';
-import { short } from '../components/plot/format';
+import { percent, short } from '../components/plot/format';
 import { Playback } from '../components/plot/Playback';
 import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
@@ -10,7 +10,6 @@ import { INITIAL, POINT_CAP, ROUNDS_RANGE, computeRun, reduce, view } from './ad
 
 const DATASETS: ClassDatasetId[] = ['moons', 'overlap', 'circles', 'xor', 'blobs'];
 const ROWS_SHOWN = 10;
-const percent = (share: number) => `${Math.round(share * 100)}%`;
 
 /** AdaBoost, one round at a time: the newest stump, the weight of every point, and the vote of all the stumps so far. */
 export function AdaBoostPlayground() {

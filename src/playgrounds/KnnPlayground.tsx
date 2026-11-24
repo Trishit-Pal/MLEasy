@@ -1,6 +1,6 @@
 import { useId, useMemo, useReducer } from 'react';
 import { ClassControls, className } from '../components/plot/ClassControls';
-import { plainNumber, short } from '../components/plot/format';
+import { percent, plainNumber, short } from '../components/plot/format';
 import { Plot2D, type PlotArrow } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
@@ -9,7 +9,6 @@ import type { Metric } from '../ml/knn';
 import { INITIAL, K_RANGE, POINT_CAP, computeModel, reduce, view } from './knnState';
 
 const DATASETS: ClassDatasetId[] = ['moons', 'circles', 'xor', 'overlap', 'three'];
-const percent = (share: number) => `${Math.round(share * 100)}%`;
 
 /** A new point, its k nearest neighbours, their votes, and the regions that follow from them. */
 export function KnnPlayground() {

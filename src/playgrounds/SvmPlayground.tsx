@@ -1,6 +1,6 @@
 import { useId, useMemo, useReducer } from 'react';
 import { ClassControls } from '../components/plot/ClassControls';
-import { plainNumber, short } from '../components/plot/format';
+import { percent, plainNumber, short } from '../components/plot/format';
 import { Plot2D, type PlotPath } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
@@ -10,7 +10,6 @@ import type { Kernel } from '../ml/svm';
 import { INITIAL, LIFT_INITIAL, LIFT_RANGE, LOG_C_RANGE, LOG_GAMMA_RANGE, POINT_CAP, liftView, reduce, reduceLift, view } from './svmState';
 
 const DATASETS: ClassDatasetId[] = ['overlap', 'blobs', 'moons', 'circles', 'xor'];
-const percent = (share: number) => `${Math.round(share * 100)}%`;
 /** A setting such as 0.01 or 100, written out in full. */
 const settingText = (value: number) => (value < 0.01 ? plainNumber(value) : short(value));
 

@@ -1,5 +1,5 @@
 import { useId, useMemo, useReducer } from 'react';
-import { short } from '../components/plot/format';
+import { orDash, short } from '../components/plot/format';
 import { paddedDomain } from '../components/plot/geometry';
 import { Plot2D, type PlotLine, type PlotPoint } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
@@ -9,7 +9,7 @@ import { INITIAL, POINTS, reduce, view, type Mode } from './splitState';
 
 const X_DOMAIN = paddedDomain(POINTS.map((p) => p.x));
 const Y_DOMAIN = paddedDomain(POINTS.map((p) => p.y));
-const lossText = (loss: number | null) => (loss === null ? '—' : short(loss));
+const lossText = (loss: number | null) => orDash(loss, short);
 
 /** Keep some points aside for testing: once (hold-out), or in turns (k-fold cross-validation). */
 export function SplitPlayground() {

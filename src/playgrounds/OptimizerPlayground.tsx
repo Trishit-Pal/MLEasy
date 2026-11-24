@@ -1,5 +1,5 @@
 import { useId, useMemo, useReducer } from 'react';
-import { short } from '../components/plot/format';
+import { NO_VALUE, short } from '../components/plot/format';
 import { Playback } from '../components/plot/Playback';
 import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
@@ -149,8 +149,8 @@ export function OptimizerPlayground(config: OptimizerConfig) {
                       {OPTIMIZER_LABELS[optimizerId]}
                     </label>
                   </th>
-                  <td>{row ? short(row.valueNow) : '—'}</td>
-                  <td>{row ? reachedLabel(row.reachedAt, row.diverged) : '—'}</td>
+                  <td>{row ? short(row.valueNow) : NO_VALUE}</td>
+                  <td>{row ? reachedLabel(row.reachedAt, row.diverged) : NO_VALUE}</td>
                 </tr>
               );
             })}

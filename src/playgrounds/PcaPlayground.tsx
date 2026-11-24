@@ -1,6 +1,6 @@
 import { useMemo, useReducer } from 'react';
 import { ClusterControls } from '../components/plot/ClusterControls';
-import { short } from '../components/plot/format';
+import { percentRoundedTo1, short } from '../components/plot/format';
 import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
@@ -9,7 +9,6 @@ import type { ClusterDatasetId } from '../ml/clusterData';
 import { ANGLE_RANGE, CLOUD_INITIAL, INITIAL, KEPT_RANGE, POINT_CAP, cloudView, reduce, reduceCloud, view } from './pcaState';
 
 const DATASETS: ClusterDatasetId[] = ['stretched', 'stripes', 'blobs', 'moons', 'rings', 'uneven'];
-const percent = (share: number) => `${(Math.round(share * 1000) / 10).toFixed(1)}%`;
 /** From the side that faces the sheet, so that it is seen as a surface with the cloud on it, not edge-on as a line. */
 const SHEET_VIEW = { x: -0.6, y: -1.8, z: 1.4 };
 
@@ -47,10 +46,10 @@ export function PcaPlayground() {
       </div>
 
       <p className="playground-readout" role="status">
-        The line at {state.angle}° keeps <strong>{percent(shown.keptShare)}</strong> of the spread ({short(shown.kept)} of {short(shown.total)}) and
+        The line at {state.angle}° keeps <strong>{percentRoundedTo1(shown.keptShare)}</strong> of the spread ({short(shown.kept)} of {short(shown.total)}) and
         loses {short(shown.lost)}.
         <br />
-        The best direction is {short(shown.bestAngle)}°. It keeps {percent(shown.bestShare)}.
+        The best direction is {short(shown.bestAngle)}°. It keeps {percentRoundedTo1(shown.bestShare)}.
       </p>
 
       <div className="playground-controls">
@@ -116,7 +115,7 @@ export function CloudPlayground() {
         fallbackAlt="A tilted flat sheet in a box, with a cloud of dots lying close to it"
       />
       <p className="playground-readout" role="status">
-        {state.kept} of 3 directions kept: <strong>{percent(shown.keptShare)}</strong> of the spread
+        {state.kept} of 3 directions kept: <strong>{percentRoundedTo1(shown.keptShare)}</strong> of the spread
         <br />
         Mean squared distance between a point and its rebuilt copy: {short(shown.error)}
       </p>

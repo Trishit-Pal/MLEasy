@@ -1,5 +1,5 @@
 import { useId, useMemo, useReducer, useState } from 'react';
-import { plainNumber, short } from '../components/plot/format';
+import { percent, plainNumber, short } from '../components/plot/format';
 import { Playback } from '../components/plot/Playback';
 import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
@@ -23,8 +23,6 @@ import {
   view,
   type DeepActivation,
 } from './trainingState';
-
-const percent = (share: number) => `${Math.round(share * 100)}%`;
 
 const TITLE = 'Learn the pattern, not the noise';
 

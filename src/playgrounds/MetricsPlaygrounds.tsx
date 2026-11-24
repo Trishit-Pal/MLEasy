@@ -1,5 +1,5 @@
 import { useMemo, useReducer, useState } from 'react';
-import { short } from '../components/plot/format';
+import { orDash, short } from '../components/plot/format';
 import { paddedDomain, type Domain } from '../components/plot/geometry';
 import { Plot2D, type PlotLine, type PlotPath, type PlotPoint } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
@@ -7,8 +7,7 @@ import { Slider } from '../components/plot/Slider';
 import { HOURS_SCORE } from '../ml/datasets';
 import { EXAMPLES, REGRESSION_INITIAL, classificationView, reduceRegression, regressionView } from './metricsState';
 
-const NO_VALUE = '—';
-const shown = (value: number | null) => (value === null ? NO_VALUE : short(value));
+const shown = (value: number | null) => orDash(value, short);
 
 function Tile({ name, value, meaning }: { name: string; value: string; meaning: string }) {
   return (

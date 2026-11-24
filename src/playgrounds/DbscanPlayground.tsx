@@ -1,5 +1,6 @@
 import { useMemo, useReducer } from 'react';
 import { ClusterControls } from '../components/plot/ClusterControls';
+import { plural } from '../components/plot/format';
 import { Playback } from '../components/plot/Playback';
 import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
@@ -8,7 +9,6 @@ import type { ClusterDatasetId } from '../ml/clusterData';
 import { EPS_RANGE, INITIAL, MIN_POINTS_RANGE, POINT_CAP, computeRun, reduce, view } from './dbscanState';
 
 const DATASETS: ClusterDatasetId[] = ['moons', 'rings', 'blobs', 'withOutliers', 'uneven', 'stretched'];
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 const ordinal = (n: number) => `${n}${n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'}`;
 
 /** DBSCAN: clusters grow from core point to core point; points in thin regions stay noise. */

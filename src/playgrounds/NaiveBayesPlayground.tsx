@@ -1,6 +1,6 @@
 import { useMemo, useReducer } from 'react';
 import { ClassControls, className } from '../components/plot/ClassControls';
-import { plainNumber, short } from '../components/plot/format';
+import { percent, plainNumber, short } from '../components/plot/format';
 import { Plot2D, type PlotPath } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Surface3D } from '../components/plot/Surface3D';
@@ -11,7 +11,6 @@ import { INITIAL, POINT_CAP, computeModel, reduce, view } from './naiveBayesStat
 const DATASETS: ClassDatasetId[] = ['overlap', 'blobs', 'three', 'circles', 'moons', 'xor'];
 /** The groups of the built-in data lie along the diagonal of the graph. Seen from the side, their hills stand next to each other. */
 const SIDE_VIEW = { x: 1.7, y: -1.5, z: 0.9 };
-const percent = (share: number) => `${Math.round(share * 100)}%`;
 /** Small numbers written out in full with three digits: 0.0927, 0.000214. */
 const exact = (value: number) => plainNumber(value, 3);
 

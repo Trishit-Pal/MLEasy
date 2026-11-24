@@ -1,6 +1,6 @@
 import { useId, useMemo, useReducer } from 'react';
 import { ClusterControls } from '../components/plot/ClusterControls';
-import { short } from '../components/plot/format';
+import { plural, short } from '../components/plot/format';
 import { Playback } from '../components/plot/Playback';
 import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
@@ -16,7 +16,6 @@ const LINKAGE_NAMES: Record<Linkage, string> = {
   average: 'Average (the mean of all pairs)',
   ward: 'Ward (the smallest rise of the inertia)',
 };
-const plural = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
 
 /** Hierarchical clustering: the joins played back, and the tree of joins with the line where it is cut. */
 export function HierarchicalPlayground() {

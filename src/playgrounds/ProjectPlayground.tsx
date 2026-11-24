@@ -1,12 +1,12 @@
 import { useId, useReducer } from 'react';
+import { orDash } from '../components/plot/format';
 import { paddedDomain, type Domain } from '../components/plot/geometry';
 import { Plot2D, type PlotLine, type PlotPath, type PlotPoint, type PointShape } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { BASELINE, CURVES, INITIAL, LEAK, MODELS, TEST, reduce, view, type Show, type State } from './projectState';
 
-const NO_VALUE = '—';
-const three = (value: number | null) => (value === null ? NO_VALUE : value.toFixed(3));
+const three = (value: number | null) => orDash(value, (v) => v.toFixed(3));
 
 const VIEWS: { value: Show; label: string }[] = [
   { value: 'models', label: 'Cross-validation scores of the three models' },

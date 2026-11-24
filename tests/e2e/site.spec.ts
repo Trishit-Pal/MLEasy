@@ -1,0 +1,202 @@
+import { existsSync } from 'node:fs';
+import { expect, test } from '@playwright/test';
+import { SECTIONS, allTopics } from '../../src/data/sections';
+import { LESSONS, openPlayground } from './helpers';
+
+// What is not about one lesson: checks of every lesson, the home page, the comparison pages, the footer and the security policy.
+for (const url of LESSONS) {
+  test.describe(url, () => {
+    test('loads with no errors, nothing from another server, and no broken numbers', async ({ page }) => {
+      const errors: string[] = [];
+      const outside: string[] = [];
+      page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+      page.on('pageerror', (error) => errors.push(error.message));
+      page.on('request', (request) => {
+        const target = new URL(request.url());
+        if (target.protocol.startsWith('http') && target.hostname !== 'localhost') outside.push(request.url());
+      });
+
+      await openPlayground(page, url);
+      for (const part of await page.locator('.surface3d, .quiz, .pager').all()) await part.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(500);
+
+      expect(errors).toEqual([]);
+      expect(outside).toEqual([]);
+      const text = await page.locator('main').innerText();
+      expect(text).not.toMatch(/\bNaN\b|\bInfinity\b|\bundefined\b/);
+      expect(await page.locator('img').evaluateAll((images) => (images as HTMLImageElement[]).every((img) => img.complete && img.naturalWidth > 0))).toBe(true);
+    });
+
+    test('does not scroll sideways on a phone', async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await openPlayground(page, url);
+      const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(sideways).toBeLessThanOrEqual(0);
+    });
+
+    test('does not scroll sideways on a phone in classroom mode, with every playground loaded', async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.addInitScript(() => localStorage.setItem('mleasy-classroom', 'on'));
+      await page.goto(url);
+      await expect(page.locator('html')).toHaveAttribute('data-classroom', 'on');
+      for (const playground of await page.locator('.playground').all()) {
+        await playground.scrollIntoViewIfNeeded();
+        await playground.locator('xpath=ancestor::astro-island[not(@ssr)]').waitFor();
+      }
+      const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(sideways).toBeLessThanOrEqual(0);
+    });
+
+    test('has five quiz questions and a summary card', async ({ page }) => {
+      await page.goto(url);
+      await expect(page.locator('.quiz > li')).toHaveCount(5);
+      await expect(page.locator('.summary-card section')).toHaveCount(4);
+    });
+  });
+}
+
+test.describe('before the page scripts have run, on a phone', () => {
+  test.use({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+
+  for (const url of LESSONS) {
+    test(`${url} does not scroll sideways and no graph layer sticks out of its box`, async ({ page }) => {
+      await page.goto(url);
+      const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(sideways).toBeLessThanOrEqual(0);
+
+      const sticksOut = await page.locator('.plot2d-box').evaluateAll((boxes) =>
+        boxes.some((box) => {
+          const outer = box.getBoundingClientRect();
+          return [...box.querySelectorAll('svg, canvas')].some((layer) => {
+            const inner = layer.getBoundingClientRect();
+            return inner.right > outer.right + 1 || inner.bottom > outer.bottom + 1;
+          });
+        }),
+      );
+      expect(sticksOut).toBe(false);
+    });
+  }
+});
+
+test.describe('the comparison pages', () => {
+  test('/compare/ shows every topic of the site map exactly once, and every written lesson links to its page', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+    await page.goto('/compare/');
+    await expect(page.locator('tr[data-slug]')).toHaveCount(allTopics().length);
+    for (const { slug } of allTopics()) {
+      const row = page.locator(`tr[data-slug="${slug}"]`);
+      await expect(row, slug).toHaveCount(1);
+      if (existsSync(`src/content/topics/${slug}.mdx`)) {
+        await expect(row.locator(`a[href="/topics/${slug}/"]`), slug).toHaveCount(1);
+        await expect(row.locator('td li').first(), slug).not.toBeEmpty();
+      } else {
+        await expect(row, slug).toContainText('not written yet');
+        await expect(row.locator('a'), slug).toHaveCount(0);
+      }
+    }
+    expect(errors).toEqual([]);
+    expect(await page.locator('main').innerText()).not.toMatch(/\bNaN\b|\bInfinity\b|\bundefined\b/);
+  });
+
+  test('a section page shows only its topics, and the filter links switch between the pages', async ({ page }) => {
+    await page.goto('/compare/trees/');
+    const trees = SECTIONS.find((s) => s.id === 'trees')!;
+    await expect(page.locator('tr[data-slug]')).toHaveCount(trees.topics.length);
+    const filter = page.getByRole('navigation', { name: 'Show one section' });
+    await expect(filter.getByRole('link', { name: trees.title })).toHaveAttribute('aria-current', 'page');
+    await filter.getByRole('link', { name: 'All sections' }).click();
+    await expect(page).toHaveURL(/\/compare\/$/);
+    await expect(page.locator('tr[data-slug]')).toHaveCount(allTopics().length);
+  });
+
+  test('on a phone the tables scroll inside their boxes, long text wraps, and the page never scrolls sideways', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const address of ['/compare/', '/compare/regression/']) {
+      await page.goto(address);
+      const table = page.locator('.compare-table').first();
+      const normalWidth = await table.evaluate((el) => el.getBoundingClientRect().width);
+      // an unusually long summary text, with a very long word in it
+      await page.locator('tr[data-slug] td li').first().evaluate((li) => {
+        li.textContent = 'An unusually long sentence. '.repeat(30) + 'Averyveryverylongwordwithnospaces'.repeat(6) + '.';
+      });
+      const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(sideways, address).toBeLessThanOrEqual(0);
+      const box = page.locator('.table-scroll').first();
+      expect(await box.evaluate((el) => getComputedStyle(el).overflowX), address).toBe('auto');
+      expect(await box.evaluate((el) => el.scrollWidth > el.clientWidth), address).toBe(true);
+      // the long text wraps inside its cell: the table does not get wider, and nothing sticks out of the cell
+      expect(await table.evaluate((el) => el.getBoundingClientRect().width), address).toBe(normalWidth);
+      const cell = page.locator('tr[data-slug] td').first();
+      expect(await cell.evaluate((el) => el.scrollWidth <= el.clientWidth), address).toBe(true);
+    }
+  });
+
+  test('the site header links to the comparison', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'Compare' }).click();
+    await expect(page).toHaveURL(/\/compare\/$/);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Compare the algorithms');
+  });
+});
+
+test.describe('all lessons are written', () => {
+  test('the home page links all 42 lessons and shows no "soon" badge', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('.section-grid a[href^="/topics/"]')).toHaveCount(42);
+    await expect(page.locator('.soon')).toHaveCount(0);
+    await expect(page.locator('main')).not.toContainText('not written yet');
+  });
+});
+
+test.describe('footer and security policy', () => {
+  for (const url of ['/', '/topics/regression/linear-regression/', '/compare/', '/glossary/']) {
+    test(`${url} names the author in the footer and carries a content security policy`, async ({ page }) => {
+      await page.goto(url);
+      await expect(page.locator('footer.site-footer')).toHaveText('This project is developed by Trishit Pal for learning purposes only.');
+
+      const policy = (await page.locator('meta[http-equiv="content-security-policy"]').getAttribute('content')) ?? '';
+      const directive = (name: string) => policy.split(';').map((part) => part.trim()).find((part) => part.startsWith(`${name} `)) ?? '';
+      expect(directive('default-src')).toBe("default-src 'self'");
+      expect(directive('object-src')).toBe("object-src 'none'");
+      expect(directive('base-uri')).toBe("base-uri 'self'");
+      expect(directive('form-action')).toBe("form-action 'none'");
+      expect(directive('script-src')).toContain("'self'");
+      expect(directive('script-src')).not.toContain("'unsafe-inline'");
+      expect(directive('script-src')).not.toMatch(/https?:|\*/);
+      expect(await page.locator('meta[name="referrer"]').getAttribute('content')).toBe('no-referrer');
+    });
+  }
+
+  test('the policy stops a script that is added to the page, and the page\'s own scripts still run', async ({ page }) => {
+    const blocked: string[] = [];
+    page.on('console', (message) => message.text().includes('Content Security Policy') && blocked.push(message.text()));
+    await page.goto('/');
+    // the page's own first script set the theme
+    expect(await page.evaluate(() => document.documentElement.dataset.theme)).toMatch(/^(light|dark)$/);
+    await page.getByRole('button', { name: 'Dark theme' }).click();
+    expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe('dark');
+    expect(blocked).toEqual([]);
+
+    await page.evaluate(() => {
+      const script = document.createElement('script');
+      script.textContent = 'window.addedByAStranger = true';
+      document.body.appendChild(script);
+    });
+    expect(await page.evaluate(() => 'addedByAStranger' in window)).toBe(false);
+    expect(blocked).toHaveLength(1);
+  });
+
+  test('the 3D graph still loads under the policy', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('/topics/regression/linear-regression/');
+    const surface = page.locator('.surface3d').first();
+    await surface.scrollIntoViewIfNeeded();
+    await expect(surface.locator('canvas').first()).toBeVisible({ timeout: 20000 });
+    await page.waitForTimeout(500);
+    expect(errors).toEqual([]);
+  });
+});

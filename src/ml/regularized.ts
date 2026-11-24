@@ -6,6 +6,7 @@
 // Every column is first scaled to mean 0 and spread 1, and the intercept is never penalised.
 
 import { leastSquares } from './polynomial';
+import { mean } from './stats';
 
 export type Penalty = 'none' | 'ridge' | 'lasso' | 'elastic';
 
@@ -45,7 +46,6 @@ export function polynomialTable(inputs: number[], degree: number, range?: [numbe
   });
 }
 
-const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
 
 /** Exact ridge on scaled columns: least squares with one extra row per weight that pulls it towards 0. */
 function solveRidge(table: number[][], answers: number[], alpha: number): number[] {

@@ -1,4 +1,5 @@
 import type { Line, Point } from './linearRegression';
+import { mean } from './stats';
 
 export type Scaler = {
   /** The points after scaling: x and y each have mean 0 and spread 1. */
@@ -8,9 +9,9 @@ export type Scaler = {
 };
 
 function meanAndSpread(values: number[]): { mean: number; sd: number } {
-  const mean = values.reduce((sum, v) => sum + v, 0) / values.length;
-  const sd = Math.sqrt(values.reduce((sum, v) => sum + (v - mean) ** 2, 0) / values.length);
-  return { mean, sd };
+  const centre = mean(values);
+  const sd = Math.sqrt(values.reduce((sum, v) => sum + (v - centre) ** 2, 0) / values.length);
+  return { mean: centre, sd };
 }
 
 /** Min-max scaling of one column: the smallest value becomes 0 and the largest becomes 1. */

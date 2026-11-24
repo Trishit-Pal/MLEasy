@@ -3,6 +3,7 @@
 // Tested round by round against scikit-learn's GradientBoostingRegressor (tests/ml/gradientBoosting.test.ts).
 
 import type { Point } from './linearRegression';
+import { mean } from './stats';
 import { buildRegressionTree, predictTree, type TreeNode } from './tree';
 
 export const MAX_BOOSTED_TREES = 100;
@@ -26,7 +27,7 @@ export function runGradientBoosting(inputs: Point[], answers: number[], options:
   const learningRate = Number.isFinite(options.learningRate) ? Math.min(1, Math.max(SMALLEST_RATE, options.learningRate)) : SMALLEST_RATE;
   if (inputs.length === 0) return { start: 0, learningRate, trees: [] };
 
-  const start = answers.reduce((sum, v) => sum + v, 0) / answers.length;
+  const start = mean(answers);
   const predictions = answers.map(() => start);
   const trees: TreeNode[] = [];
   for (let round = 0; round < wanted; round++) {

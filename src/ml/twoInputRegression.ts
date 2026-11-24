@@ -3,6 +3,7 @@
 // set to its best value for the given weights. (That is the same as first subtracting the
 // average from x1, x2 and y, which is what the code does.)
 
+import { mean } from './stats';
 import type { Vec2 } from './surfaces';
 
 export type TwoInputProblem = {
@@ -19,8 +20,8 @@ export type TwoInputProblem = {
 };
 
 function centre(values: number[]): number[] {
-  const mean = values.reduce((sum, v) => sum + v, 0) / values.length;
-  return values.map((v) => v - mean);
+  const average = mean(values);
+  return values.map((v) => v - average);
 }
 
 const meanProduct = (a: number[], b: number[]) => a.reduce((sum, v, i) => sum + v * b[i], 0) / a.length;

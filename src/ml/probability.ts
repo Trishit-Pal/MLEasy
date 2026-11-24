@@ -2,6 +2,7 @@
 // The bell curve functions are tested against SciPy (tests/playgrounds/probabilityState.test.ts).
 
 import { gaussian, mulberry32 } from './rng';
+import { mean } from './stats';
 
 // ---------- Throwing coins and dice ----------
 
@@ -16,14 +17,14 @@ export function simulate(kind: 'coin' | 'die', n: number, seed: number): number[
 /** The average (mean). Null when there are no values. */
 export function average(values: number[]): number | null {
   if (values.length === 0) return null;
-  return values.reduce((sum, v) => sum + v, 0) / values.length;
+  return mean(values);
 }
 
 /** The spread (standard deviation): the typical distance of the values from their average. */
 export function standardDeviation(values: number[]): number | null {
-  const mean = average(values);
-  if (mean === null) return null;
-  return Math.sqrt(values.reduce((sum, v) => sum + (v - mean) ** 2, 0) / values.length);
+  const centre = average(values);
+  if (centre === null) return null;
+  return Math.sqrt(values.reduce((sum, v) => sum + (v - centre) ** 2, 0) / values.length);
 }
 
 // ---------- The bell curve ----------

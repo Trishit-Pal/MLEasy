@@ -1,22 +1,20 @@
 // Numbers that say how good a model is. Tested against scikit-learn (tests/ml/metrics.test.ts).
 // A metric that cannot be worked out (for example a division by zero) returns null, never NaN.
 
-// ---------- Predicting a number (regression) ----------
+import { mean } from './stats';
 
-function meanOf(values: number[]): number {
-  return values.reduce((sum, v) => sum + v, 0) / values.length;
-}
+// ---------- Predicting a number (regression) ----------
 
 /** Mean absolute error: the average size of the errors. */
 export function mae(yTrue: number[], yPred: number[]): number | null {
   if (yTrue.length === 0) return null;
-  return meanOf(yTrue.map((y, i) => Math.abs(yPred[i] - y)));
+  return mean(yTrue.map((y, i) => Math.abs(yPred[i] - y)));
 }
 
 /** Mean squared error: the average of the squared errors. */
 export function meanSquaredError(yTrue: number[], yPred: number[]): number | null {
   if (yTrue.length === 0) return null;
-  return meanOf(yTrue.map((y, i) => (yPred[i] - y) ** 2));
+  return mean(yTrue.map((y, i) => (yPred[i] - y) ** 2));
 }
 
 /** Root mean squared error: the square root of the MSE, so it is in the same units as y. */
@@ -31,7 +29,7 @@ export function rmse(yTrue: number[], yPred: number[]): number | null {
  */
 export function r2(yTrue: number[], yPred: number[]): number | null {
   if (yTrue.length === 0) return null;
-  const average = meanOf(yTrue);
+  const average = mean(yTrue);
   const spread = yTrue.reduce((sum, y) => sum + (y - average) ** 2, 0);
   if (spread === 0) return null;
   const missed = yTrue.reduce((sum, y, i) => sum + (yPred[i] - y) ** 2, 0);

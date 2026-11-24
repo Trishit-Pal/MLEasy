@@ -3,6 +3,7 @@
 
 import type { Labelled } from './classData';
 import type { Point } from './linearRegression';
+import { mean } from './stats';
 
 /** One row of weights and one intercept for each class. The score of class k is W[k][0]*x + W[k][1]*y + b[k]. In the units of the data. */
 export type SoftmaxModel = { W: [number, number][]; b: number[] };
@@ -54,7 +55,6 @@ export function runSoftmax(points: Labelled[], classes: number, learningRate: nu
   const count = Number.isFinite(steps) ? Math.max(0, Math.round(steps)) : 0;
 
   // the inputs scaled to mean 0 and spread 1: training works much better on them
-  const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
   const centre = [mean(points.map((p) => p.x)), mean(points.map((p) => p.y))];
   const spread = [
     Math.sqrt(mean(points.map((p) => (p.x - centre[0]) ** 2))),

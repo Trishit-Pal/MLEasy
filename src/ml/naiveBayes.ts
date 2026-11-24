@@ -4,6 +4,7 @@
 import type { Labelled } from './classData';
 import type { Point } from './linearRegression';
 import { normalPdf } from './probability';
+import { mean } from './stats';
 
 /** The three numbers that are multiplied for one group: its share, and how well each input fits its bell curve. */
 export type BayesParts = { prior: number; fitX: number; fitY: number };
@@ -27,7 +28,6 @@ const SMOOTHING = 1e-9;
 /** Used when all the points are at one place, so that even the smoothing above adds nothing. */
 const SMALLEST_VARIANCE = 1e-9;
 
-const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
 const variance = (values: number[]) => {
   const centre = mean(values);
   return mean(values.map((v) => (v - centre) ** 2));

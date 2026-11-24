@@ -1,0 +1,9 @@
+{
+  "columns": "4559 characters, sha256 93cf3554cf1f1fe8d0ca547946bdad12f85f76a96d100d42ef0d97e53769cf18",
+  "standardizeX": "1499 characters, sha256 2ed77ff6a47ccaec3beea627876cda1039da33133b2f25fd4938031649e6c5d6",
+  "standardize": "1540 characters, sha256 38973189ae0ce3d618a53972f0e847884752f63849c0ac99024bcaace069a6dc",
+  "problem": "282 characters, sha256 27978d463d27a26f09e9a828d0a30a02929ebe0f5dcf71ea108a27ba847cbf79",
+  "views": "554251 characters, sha256 e823acb330c184fffb0e78e295f09d41123619ee7b7233a7f9f0186c088b86c6",
+  "sgd": "44751 characters, sha256 6a40c3a106d73bd738a1ec61657f2701795cb0c52a2f1ca91e53aea5b9bff43e",
+  "linearRegression": "58733 characters, sha256 11f88e1c20f8d51d252c899157ecd9b4f39c1fbe03e4b21e788e979a0e2d66da"
+}

@@ -3,6 +3,7 @@
 
 import type { Labelled } from './classData';
 import type { Point } from './linearRegression';
+import { mean } from './stats';
 
 /** The model: the score is z = w[0]*x + w[1]*y + b, and the chance of class 1 is sigmoid(z). In the units of the data. */
 export type LogisticModel = { w: [number, number]; b: number };
@@ -38,7 +39,6 @@ const hasBothClasses = (points: Labelled[]) => points.some((p) => p.label === 1)
 
 /** The inputs scaled to mean 0 and spread 1 (training works much better on them), and the way back to the data's units. */
 function scaled(points: Labelled[]) {
-  const mean = (values: number[]) => values.reduce((sum, v) => sum + v, 0) / values.length;
   const centre = [mean(points.map((p) => p.x)), mean(points.map((p) => p.y))];
   const spread = [
     Math.sqrt(mean(points.map((p) => (p.x - centre[0]) ** 2))),

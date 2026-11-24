@@ -1,0 +1,125 @@
+import type { ScaleLinear } from 'd3-scale';
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
+import type { Point } from '../../ml/linearRegression';
+import { clamp, nearestPointIndex, type Domain } from './geometry';
+import type { PlotPoint } from './plotTypes';
+
+const CLICK_SLOP_PX = 4; // a press that moves less than this is a click, not a drag
+const KEY_STEP = 0.01; // arrow keys move a point by 1% of the axis range
+export const HIT_RADIUS = 16; // invisible, bigger target so a finger can grab a point
+
+type Options = {
+  svgRef: RefObject<SVGSVGElement | null>;
+  points: PlotPoint[];
+  xDomain: Domain;
+  yDomain: Domain;
+  xScale: ScaleLinear<number, number>;
+  yScale: ScaleLinear<number, number>;
+  /** the drawing area inside the margins, in pixels */
+  area: { left: number; top: number; width: number; height: number };
+  movable?: number[];
+  onAddPoint?(p: Point): void;
+  onMovePoint?(index: number, p: Point): void;
+};
+
+/** Click to add a point, drag a point, or pick a point with N / P and move it with the arrow keys. */
+export function usePlotInteraction({ svgRef, points, xDomain, yDomain, xScale, yScale, area, movable, onAddPoint, onMovePoint }: Options) {
+  const [selected, setSelected] = useState(0);
+  const drag = useRef<{ index: number } | null>(null);
+  const press = useRef<{ x: number; y: number } | null>(null);
+  const focusAfterRender = useRef(false);
+
+  const movableIndexes = onMovePoint ? (movable ?? points.map((_, i) => i)) : [];
+  const canMove = (index: number) => movableIndexes.includes(index);
+  const focusIndex = movableIndexes.includes(selected) ? selected : movableIndexes[0];
+
+  useEffect(() => {
+    if (!focusAfterRender.current) return;
+    focusAfterRender.current = false;
+    svgRef.current?.querySelector<SVGGElement>(`[data-index="${focusIndex}"]`)?.focus();
+  });
+
+  /** Where the pointer is, relative to the top left corner of the graph. */
+  function onGraph(event: PointerEvent): { x: number; y: number } {
+    const rect = svgRef.current!.getBoundingClientRect();
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+  }
+
+  function toData(event: PointerEvent): Point {
+    const at = onGraph(event);
+    return { x: clamp(xScale.invert(at.x), xDomain), y: clamp(yScale.invert(at.y), yDomain) };
+  }
+
+  function isInsidePlotArea(event: PointerEvent): boolean {
+    const { x: px, y: py } = onGraph(event);
+    return px >= area.left && px <= area.left + area.width && py >= area.top && py <= area.top + area.height;
+  }
+
+  function onPointerDown(event: PointerEvent<SVGSVGElement>) {
+    if (event.button !== 0) return; // only the main mouse button (a finger or pen also counts as the main button)
+    const onScreen = movableIndexes.map((i) => ({ x: xScale(points[i].x), y: yScale(points[i].y) }));
+    const nearest = nearestPointIndex(onScreen, onGraph(event), HIT_RADIUS);
+    if (nearest !== null) {
+      const index = movableIndexes[nearest];
+      drag.current = { index };
+      setSelected(index);
+      event.currentTarget.setPointerCapture(event.pointerId);
+      event.preventDefault();
+    } else {
+      press.current = { x: event.clientX, y: event.clientY };
+    }
+  }
+
+  function onPointerMove(event: PointerEvent<SVGSVGElement>) {
+    if (drag.current) onMovePoint?.(drag.current.index, toData(event));
+  }
+
+  function onPointerUp(event: PointerEvent<SVGSVGElement>) {
+    if (drag.current) {
+      drag.current = null;
+      return;
+    }
+    const start = press.current;
+    press.current = null;
+    if (!start || !onAddPoint) return;
+    const moved = Math.hypot(event.clientX - start.x, event.clientY - start.y);
+    if (moved < CLICK_SLOP_PX && isInsidePlotArea(event)) onAddPoint(toData(event));
+  }
+
+  function onPointerCancel() {
+    drag.current = null;
+    press.current = null;
+  }
+
+  function onPointKeyDown(event: KeyboardEvent, index: number) {
+    if (event.ctrlKey || event.metaKey || event.altKey) return; // leave browser shortcuts such as Ctrl+P alone
+    const point = points[index];
+    const dx = (xDomain[1] - xDomain[0]) * KEY_STEP;
+    const dy = (yDomain[1] - yDomain[0]) * KEY_STEP;
+    const moves: Record<string, [number, number]> = {
+      ArrowLeft: [-dx, 0],
+      ArrowRight: [dx, 0],
+      ArrowUp: [0, dy],
+      ArrowDown: [0, -dy],
+    };
+    const key = event.key.toLowerCase();
+    if (moves[event.key]) {
+      const [mx, my] = moves[event.key];
+      onMovePoint?.(index, { x: clamp(point.x + mx, xDomain), y: clamp(point.y + my, yDomain) });
+    } else if ((key === 'n' || key === 'p') && movableIndexes.length > 1) {
+      const position = movableIndexes.indexOf(index);
+      const step = key === 'n' ? 1 : -1;
+      setSelected(movableIndexes[(position + step + movableIndexes.length) % movableIndexes.length]);
+      focusAfterRender.current = true;
+    } else return;
+    event.preventDefault();
+  }
+
+  return {
+    movableIndexes,
+    canMove,
+    focusIndex,
+    svgHandlers: { onPointerDown, onPointerMove, onPointerUp, onPointerCancel },
+    onPointKeyDown,
+  };
+}

@@ -1,7 +1,0 @@
-{
-  "backprop": "105807 characters, sha256 eb09c2287af7198f707f508b52fbb435af1e418b3524d11a7f2cb21aca0611a8",
-  "network": "396703 characters, sha256 eea1881b4949ac79115e064d22f72295afbbdaabc02f4da97dc021defa6623ab",
-  "anomaly": "1992046 characters, sha256 e860edcc1852f673cac0fe14d5d1c1baf8608a51093cfbe22aceaf189386edec",
-  "anomalyModels": "44284 characters, sha256 964bfd808a35151ae4475a1cb09ff7c98a489ddda5f85dcce52c33cc0c49aea7",
-  "svm": "653073 characters, sha256 1a890907f4f90e8fe582768b49da3c3a0f7d407ab024071c6d1d38b38153af98"
-}

@@ -9,17 +9,16 @@ import * as kmeans from '../../src/playgrounds/kmeansState';
 import * as tsne from '../../src/playgrounds/tsneState';
 import * as xgb from '../../src/playgrounds/xgbState';
 
-// These playgrounds used a smaller "show the last step" index (9999, and 999 in the intro).
-// Each view clamps the index to its last frame, so the shared, bigger SHOW_LAST shows exactly the same.
-const OLD_INDEX = [
-  ['AdaBoost', 9999, (i: number) => adaboost.view({ ...adaboost.INITIAL, stepIndex: i })],
-  ['gradient boosting', 9999, (i: number) => boosting.view({ ...boosting.INITIAL, stepIndex: i })],
-  ['DBSCAN', 9999, (i: number) => dbscan.view({ ...dbscan.INITIAL, stepIndex: i })],
-  ['Gaussian mixture', 9999, (i: number) => gmm.view({ ...gmm.INITIAL, stepIndex: i })],
-  ['k-means', 9999, (i: number) => kmeans.view({ ...kmeans.INITIAL, stepIndex: i })],
-  ['t-SNE', 9999, (i: number) => tsne.view({ ...tsne.INITIAL, stepIndex: i })],
-  ['XGBoost', 9999, (i: number) => xgb.view({ ...xgb.INITIAL, stepIndex: i })],
-  ['intro (clusters)', 999, (i: number) => intro.view({ ...intro.INITIAL, mode: 'clusters', step: i })],
+// Each playback view clamps its step index to its last frame, so SHOW_LAST shows the last real step.
+const PLAYBACKS = [
+  ['AdaBoost', (i: number) => adaboost.view({ ...adaboost.INITIAL, stepIndex: i })],
+  ['gradient boosting', (i: number) => boosting.view({ ...boosting.INITIAL, stepIndex: i })],
+  ['DBSCAN', (i: number) => dbscan.view({ ...dbscan.INITIAL, stepIndex: i })],
+  ['Gaussian mixture', (i: number) => gmm.view({ ...gmm.INITIAL, stepIndex: i })],
+  ['k-means', (i: number) => kmeans.view({ ...kmeans.INITIAL, stepIndex: i })],
+  ['t-SNE', (i: number) => tsne.view({ ...tsne.INITIAL, stepIndex: i })],
+  ['XGBoost', (i: number) => xgb.view({ ...xgb.INITIAL, stepIndex: i })],
+  ['intro (clusters)', (i: number) => intro.view({ ...intro.INITIAL, mode: 'clusters', step: i })],
 ] as const;
 
 describe('one "show the last step" index for every playback', () => {
@@ -27,8 +26,10 @@ describe('one "show the last step" index for every playback', () => {
     expect(SHOW_LAST).toBe(999999);
   });
 
-  test.each(OLD_INDEX)('%s: SHOW_LAST shows the same last frame as the old index %d', (_, oldIndex, show) => {
-    expect(show(SHOW_LAST)).toEqual(show(oldIndex));
+  test.each(PLAYBACKS)('%s: SHOW_LAST shows the same picture as the last real step', (_, show) => {
+    const last = show(SHOW_LAST);
+    expect(last.lastStep).toBeGreaterThan(0);
+    expect(last).toEqual(show(last.lastStep));
   });
 
   test('every playground starts on the last step', () => {

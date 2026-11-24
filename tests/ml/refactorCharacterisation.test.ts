@@ -11,12 +11,17 @@ import { HOURS_SCORE } from '../../src/ml/datasets';
 import { runGradientBoosting } from '../../src/ml/gradientBoosting';
 import { fitLogistic, runLogistic } from '../../src/ml/logistic';
 import { mae, meanSquaredError, r2, rmse } from '../../src/ml/metrics';
+import { createNetwork, logLossOf, meanGradients, trainNetwork, type Activation, type TrainingOptions } from '../../src/ml/mlp';
 import { fitGaussianNB } from '../../src/ml/naiveBayes';
+import { DEFAULT_HYPER, runOptimizer, type OptimizerId, type ScheduleId } from '../../src/ml/optimizers';
 import { average, standardDeviation } from '../../src/ml/probability';
 import { fitRegularized, polynomialTable } from '../../src/ml/regularized';
 import { minMaxScale, standardScale, standardize, standardizeX } from '../../src/ml/scaling';
 import { runSoftmax } from '../../src/ml/softmax';
+import { SURFACES } from '../../src/ml/surfaces';
+import { fitSvm } from '../../src/ml/svm';
 import { twoInputProblem } from '../../src/ml/twoInputRegression';
+import * as anomaly from '../../src/playgrounds/anomalyState';
 import * as backprop from '../../src/playgrounds/backpropState';
 import * as boosting from '../../src/playgrounds/boostingState';
 import type { CsvClasses } from '../../src/playgrounds/classDataState';
@@ -171,6 +176,120 @@ describe('numbers that must stay the same, digit for digit, through the refactor
     await recorded('svm', {
       builtIn: svm.view(svm.INITIAL),
       csv: kernels.map((kernel) => svm.view(withCsv({ ...svm.INITIAL, kernel }, 80))),
+    });
+  });
+});
+
+// Task 4 of the same refactor: the network module is split into three files, and long functions (the SVM solver,
+// the optimizers, four playground views) are cut into named steps. These results were recorded before that change.
+describe('numbers that must stay the same through the split of the network module and of the long functions', () => {
+  const moonRows = CLASS_DATASETS.moons.points.map((p) => [(p.x - 5) / 3, (p.y - 5) / 3]);
+  const moonLabels = CLASS_DATASETS.moons.points.map((p) => (p.label === 1 ? 1 : 0));
+
+  test('training a network: weight decay, dropout, small batches, every activation, and a huge learning rate', async () => {
+    const setups: { sizes: number[]; hidden: Activation; options: TrainingOptions }[] = [
+      { sizes: [2, 4, 1], hidden: 'tanh', options: { learningRate: 1, steps: 200, seed: 1, weightDecay: 0.01 } },
+      { sizes: [2, 6, 1], hidden: 'tanh', options: { learningRate: 0.5, steps: 200, seed: 2, dropout: 0.3 } },
+      { sizes: [2, 5, 4, 1], hidden: 'relu', options: { learningRate: 0.5, steps: 200, seed: 3, dropout: 0.2, weightDecay: 0.02, batchSize: 16, keepEvery: 10 } },
+      { sizes: [2, 4, 1], hidden: 'sigmoid', options: { learningRate: 2, steps: 150, seed: 4, batchSize: 8, keepEvery: 5, dropout: 0.5 } },
+      { sizes: [2, 3, 3, 1], hidden: 'identity', options: { learningRate: 0.3, steps: 100, seed: 5, weightDecay: 0.05 } },
+      { sizes: [2, 4, 1], hidden: 'step', options: { learningRate: 0.3, steps: 50, seed: 6 } },
+      { sizes: [2, 8, 1], hidden: 'relu', options: { learningRate: 1e6, steps: 50, seed: 7, dropout: 0.1 } },
+    ];
+    const starts = setups.map(({ sizes, hidden, options }) => createNetwork(sizes, hidden, options.seed));
+    await recorded('mlpTraining', {
+      runs: setups.map(({ options }, i) => trainNetwork(starts[i], moonRows, moonLabels, options)),
+      gradients: starts.map((start) => [0, 0.05].map((decay) => meanGradients(start, moonRows, moonLabels, decay))),
+      losses: starts.map((start) => logLossOf(start, moonRows, moonLabels)),
+      trainingViews: [
+        { ...training.INITIAL, dropout: 0.3 },
+        { ...training.INITIAL, weightDecay: 0.02, batchSize: 16 },
+        { ...training.INITIAL, dropout: 0.5, weightDecay: 0.05, batchSize: 8, earlyStopping: true },
+      ].map((state) => training.view(state, training.computeRun(state))),
+    });
+  });
+
+  test('every optimizer on every surface, with every learning-rate schedule, also when the steps are too big', async () => {
+    const ids: OptimizerId[] = ['gd', 'momentum', 'nesterov', 'adagrad', 'rmsprop', 'adam'];
+    const schedules: ScheduleId[] = ['constant', 'step', 'exponential', 'cosine'];
+    const runs = Object.values(SURFACES).flatMap((surface) =>
+      ids.flatMap((id) =>
+        schedules.flatMap((schedule) =>
+          [0.05, 0.5, 3].map((learningRate) => runOptimizer(id, surface.grad, surface.f, surface.start, { ...DEFAULT_HYPER, learningRate }, 100, schedule)),
+        ),
+      ),
+    );
+    await recorded('optimizers', { runs });
+  });
+
+  test('the SVM solver with both kernels, several C and gamma, on every dataset', async () => {
+    const probes = [0, 2.5, 5, 7.5, 10].flatMap((x) => [0, 2.5, 5, 7.5, 10].map((y) => ({ x, y })));
+    const fits = DATASETS.flatMap((id) => {
+      const points = CLASS_DATASETS[id].points;
+      const linear = [0.01, 1, 100].map((C) => fitSvm(points, 'linear', C, 1));
+      const rbf = [0.01, 1, 100].flatMap((C) => [0.01, 1, 10].map((gamma) => fitSvm(points, 'rbf', C, gamma)));
+      return [...linear, ...rbf].map((model) => model && { ...model, decisions: [...points, ...probes].map((p) => [model.decision(p), model.predict(p)]) });
+    });
+    const oneGroup = fitSvm(CLASS_DATASETS.overlap.points.map((p) => ({ ...p, label: 1 })), 'linear', 1, 1);
+    await recorded('svmFit', { fits, oneGroup });
+  });
+
+  test('the views of the backpropagation, network, anomaly and SVM playgrounds in many states', async () => {
+    const backpropStates: backprop.State[] = [
+      ...(['relu', 'sigmoid', 'tanh'] as const).flatMap((activation) =>
+        [0, 1, 2, 3].flatMap((stage) => [0, 4, 8].map((checkIndex) => ({ ...backprop.INITIAL, activation, stage, checkIndex }))),
+      ),
+      { ...backprop.INITIAL, x: [0, 1] as [number, number], stage: 2 },
+      { ...backprop.INITIAL, params: [-1, -1, -1, 0.5, 0.5, -1, 1, -2, 0.5], stage: 2 },
+      { ...backprop.INITIAL, params: [1, -1, -2, 0.5, 0.5, -1, 1, -2, 0.5], checkIndex: 2 },
+      { ...backprop.INITIAL, label: 0 as const, stage: 1 },
+      { ...backprop.INITIAL, params: [5, -5, 5, 5, 5, -5, 5, -5, 5], learningRate: 1, stage: 3, activation: 'sigmoid' as const },
+      { ...backprop.INITIAL, params: [5, 5, 5, 5, 5, 5, 5, 5, 5], x: [3, 3] as [number, number], label: 0 as const, stage: 1 },
+      [1, 2, 3, 4, 5].reduce<backprop.State>((state) => backprop.reduce(state, { type: 'takeStep' }), { ...backprop.INITIAL, activation: 'tanh', stage: 3 }),
+    ];
+
+    const networkStates = [
+      { ...network.INITIAL, stepIndex: 0 },
+      { ...network.INITIAL, stepIndex: 37 },
+      { ...network.INITIAL, activation: 'identity' as const },
+      { ...network.INITIAL, activation: 'relu' as const, learningRate: 3, neurons: 2, seed: 4 },
+      withDataset({ ...network.INITIAL, layers: 2, neurons: 8, steps: 400 }, 'xor'),
+      withDataset(network.INITIAL, 'blobs'),
+      { ...network.INITIAL, learningRate: 0.05, steps: 100 },
+      { ...network.INITIAL, data: { ...network.INITIAL.data, added: [{ x: 1, y: 1, label: 2 }] } },
+    ];
+
+    const fewPoints = (points: { x: number; y: number }[]) => ({ ...anomaly.INITIAL.data, csv: { names: ['a', 'b'] as [string, string], points } });
+    const anomalyStates = [
+      ...(['spreads', 'isolation'] as const).flatMap((method) =>
+        (['withOutliers', 'blobs', 'rings', 'stretched'] as const).flatMap((dataset) =>
+          [0, 0.1, 0.3].map((share) => ({ ...anomaly.INITIAL, method, share, data: { ...anomaly.INITIAL.data, dataset } })),
+        ),
+      ),
+      { ...anomaly.INITIAL, method: 'isolation' as const, probe: { x: 0.5, y: 9.5 }, treeIndex: 17, seed: 3 },
+      { ...anomaly.INITIAL, method: 'isolation' as const, probe: { x: 5, y: 5 }, treeIndex: 99 },
+      { ...anomaly.INITIAL, data: fewPoints([{ x: 1, y: 1 }, { x: 2, y: 2 }]) },
+      { ...anomaly.INITIAL, data: fewPoints([{ x: 3, y: 3 }, { x: 3, y: 3 }, { x: 3, y: 3 }]) },
+      { ...anomaly.INITIAL, method: 'isolation' as const, data: fewPoints([{ x: 3, y: 3 }, { x: 3, y: 3 }, { x: 3, y: 3 }]) },
+      { ...anomaly.INITIAL, data: fewPoints([{ x: 1, y: 1 }, { x: 2, y: 2 }, { x: 3, y: 3 }, { x: 4, y: 4 }]) },
+    ];
+
+    const svmStates = [
+      ...DATASETS.flatMap((dataset) => [
+        ...[-2, 0, 2].map((logC) => withDataset({ ...svm.INITIAL, logC }, dataset)),
+        ...[-2, 0, 1].map((logGamma) => withDataset({ ...svm.INITIAL, kernel: 'rbf' as const, logC: 1, logGamma }, dataset)),
+      ]),
+      { ...svm.INITIAL, data: { ...svm.INITIAL.data, added: [{ x: 9, y: 9, label: 0 }, { x: 1, y: 9, label: 1 }], moved: { 3: { x: 2, y: 2 } } } },
+      { ...svm.INITIAL, data: { ...svm.INITIAL.data, csv: { ...csvOf(30), points: csvOf(30).points.map((p) => ({ ...p, label: 0 })) } } },
+      withCsv({ ...svm.INITIAL, logC: 2 }, 40),
+    ];
+
+    await recorded('playgroundViews', {
+      backprop: backpropStates.map((state) => backprop.view(state)),
+      network: networkStates.map((state) => network.view(state)),
+      anomaly: anomalyStates.map((state) => anomaly.view(state)),
+      anomalyModels: anomalyStates.map((state) => anomaly.computeModel(state).scores),
+      svm: svmStates.map((state) => svm.view(state)),
     });
   });
 });

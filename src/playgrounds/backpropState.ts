@@ -172,56 +172,117 @@ const inLine = (value: number) => (value < 0 ? `(${short(value)})` : short(value
 const chanceText = (chance: number) => (chance < 0.0005 ? 'almost 0 (less than 0.0005)' : short(chance) === '1' ? 'almost 1' : short(chance));
 
 export function view(state: State): View {
+  const numbers = numbersOf(state);
+  const { network, z, a, deltas, gradients, updated, chance, loss, newLoss, slopes } = numbers;
+  const p = state.params;
+  return {
+    network,
+    stage: state.stage,
+    stageName: STAGES[state.stage],
+    visible: { loss: state.stage >= 1, backward: state.stage >= 2, update: state.stage >= 3 },
+    neurons: [
+      { id: 'h1', name: 'Hidden neuron 1', z: z[0][0], a: a[1][0], slope: slopes[0], delta: deltas[0][0] },
+      { id: 'h2', name: 'Hidden neuron 2', z: z[0][1], a: a[1][1], slope: slopes[1], delta: deltas[0][1] },
+      { id: 'out', name: 'Output neuron', z: z[1][0], a: chance, slope: chance * (1 - chance), delta: deltas[1][0] },
+    ],
+    chance,
+    loss,
+    params: PARAM_NAMES.map(({ name, what }, i) => ({ name, what, value: p[i], gradient: gradients[i], updated: updated[i] })),
+    newLoss,
+    calc: calcLines(state, numbers),
+    notes: notesFor(state, z),
+    check: checkFor(state, z, gradients),
+    lossHistory: [...state.history, loss].map((value, i, all) => ({ x: state.stepsTaken - (all.length - 1) + i, y: value })),
+    stepsTaken: state.stepsTaken,
+  };
+}
+
+/** Every number of one training step for the state: the forward pass, the error signals, the gradients and the update. */
+type StepNumbers = {
+  network: Network;
+  z: number[][];
+  a: number[][];
+  deltas: number[][];
+  gradients: number[];
+  updated: number[];
+  chance: number;
+  loss: number;
+  newLoss: number;
+  /** the slopes of the activation function of the two hidden neurons */
+  slopes: [number, number];
+};
+
+function numbersOf(state: State): StepNumbers {
   const network = networkOf(state.params, state.activation);
   const { z, a } = forward(network, state.x);
-  const deltas = backward(network, state.x, state.label).deltas.map((layer) => layer.map((value) => value + 0));
-  const gradients = gradientsOf(state);
   const updated = updatedOf(state);
-  const chance = a[2][0];
-  const loss = lossOf(state);
-  const newLoss = lossOf(state, updated);
+  return {
+    network,
+    z,
+    a,
+    deltas: backward(network, state.x, state.label).deltas.map((layer) => layer.map((value) => value + 0)), // "+ 0": see gradientsOf
+    gradients: gradientsOf(state),
+    updated,
+    chance: a[2][0],
+    loss: lossOf(state),
+    newLoss: lossOf(state, updated),
+    slopes: [slopeOf(state.activation, z[0][0]), slopeOf(state.activation, z[0][1])],
+  };
+}
+
+/** The calculation of the stage that is shown, line by line. */
+function calcLines(state: State, numbers: StepNumbers): string[] {
+  if (state.stage === 0) return forwardLines(state, numbers);
+  if (state.stage === 1) {
+    const named = chanceText(state.label === 1 ? numbers.chance : 1 - numbers.chance);
+    const inLn = named.startsWith('almost') ? 'this chance' : named;
+    return [`The right answer is ${state.label}, and the network gave it a chance of ${named}. Loss = −ln(${inLn}) = ${short(numbers.loss)}`];
+  }
+  if (state.stage === 2) return backwardLines(state, numbers);
+  return updateLines(state, numbers);
+}
+
+function forwardLines(state: State, { z, a, chance }: StepNumbers): string[] {
   const [p, x] = [state.params, state.x];
   const hiddenName = HIDDEN_NAMES[state.activation];
-  const slopes = [slopeOf(state.activation, z[0][0]), slopeOf(state.activation, z[0][1])];
-
-  const neurons: NeuronNumbers[] = [
-    { id: 'h1', name: 'Hidden neuron 1', z: z[0][0], a: a[1][0], slope: slopes[0], delta: deltas[0][0] },
-    { id: 'h2', name: 'Hidden neuron 2', z: z[0][1], a: a[1][1], slope: slopes[1], delta: deltas[0][1] },
-    { id: 'out', name: 'Output neuron', z: z[1][0], a: chance, slope: chance * (1 - chance), delta: deltas[1][0] },
+  return [
+    `Hidden neuron 1: z = ${inLine(p[0])} × ${inLine(x[0])} + ${inLine(p[1])} × ${inLine(x[1])} + ${inLine(p[2])} = ${short(z[0][0])}, and ${hiddenName} gives ${short(a[1][0])}`,
+    `Hidden neuron 2: z = ${inLine(p[3])} × ${inLine(x[0])} + ${inLine(p[4])} × ${inLine(x[1])} + ${inLine(p[5])} = ${short(z[0][1])}, and ${hiddenName} gives ${short(a[1][1])}`,
+    `Output neuron: z = ${inLine(p[6])} × ${inLine(a[1][0])} + ${inLine(p[7])} × ${inLine(a[1][1])} + ${inLine(p[8])} = ${short(z[1][0])}, and the sigmoid gives the chance ${chanceText(chance)}`,
   ];
+}
 
-  const calc: string[] = [];
-  if (state.stage === 0) {
-    calc.push(`Hidden neuron 1: z = ${inLine(p[0])} × ${inLine(x[0])} + ${inLine(p[1])} × ${inLine(x[1])} + ${inLine(p[2])} = ${short(z[0][0])}, and ${hiddenName} gives ${short(a[1][0])}`);
-    calc.push(`Hidden neuron 2: z = ${inLine(p[3])} × ${inLine(x[0])} + ${inLine(p[4])} × ${inLine(x[1])} + ${inLine(p[5])} = ${short(z[0][1])}, and ${hiddenName} gives ${short(a[1][1])}`);
-    calc.push(`Output neuron: z = ${inLine(p[6])} × ${inLine(a[1][0])} + ${inLine(p[7])} × ${inLine(a[1][1])} + ${inLine(p[8])} = ${short(z[1][0])}, and the sigmoid gives the chance ${chanceText(chance)}`);
-  } else if (state.stage === 1) {
-    const named = chanceText(state.label === 1 ? chance : 1 - chance);
-    const inLn = named.startsWith('almost') ? 'this chance' : named;
-    calc.push(`The right answer is ${state.label}, and the network gave it a chance of ${named}. Loss = −ln(${inLn}) = ${short(loss)}`);
-  } else if (state.stage === 2) {
-    const out = deltas[1][0];
-    calc.push(`Output neuron: δ = chance − answer = ${short(chance)} − ${state.label} = ${short(out)}`);
-    calc.push(`Gradient of v₁ = δ of the output × output of hidden neuron 1 = ${inLine(out)} × ${inLine(a[1][0])} = ${short(gradients[6])}`);
-    calc.push(`Gradient of v₂ = δ of the output × output of hidden neuron 2 = ${inLine(out)} × ${inLine(a[1][1])} = ${short(gradients[7])}`);
-    calc.push(`Gradient of c = δ of the output = ${short(gradients[8])}`);
-    calc.push(`Hidden neuron 1: δ = v₁ × δ of the output × slope = ${inLine(p[6])} × ${inLine(out)} × ${inLine(slopes[0])} = ${short(deltas[0][0])}`);
-    calc.push(`Hidden neuron 2: δ = v₂ × δ of the output × slope = ${inLine(p[7])} × ${inLine(out)} × ${inLine(slopes[1])} = ${short(deltas[0][1])}`);
-    calc.push(`Gradient of w₁₁ = δ of hidden neuron 1 × x₁ = ${inLine(deltas[0][0])} × ${inLine(x[0])} = ${short(gradients[0])}`);
-    calc.push(`Gradient of w₁₂ = δ of hidden neuron 1 × x₂ = ${inLine(deltas[0][0])} × ${inLine(x[1])} = ${short(gradients[1])}`);
-    calc.push(`Gradient of b₁ = δ of hidden neuron 1 = ${short(gradients[2])}`);
-    calc.push(`Gradient of w₂₁ = δ of hidden neuron 2 × x₁ = ${inLine(deltas[0][1])} × ${inLine(x[0])} = ${short(gradients[3])}`);
-    calc.push(`Gradient of w₂₂ = δ of hidden neuron 2 × x₂ = ${inLine(deltas[0][1])} × ${inLine(x[1])} = ${short(gradients[4])}`);
-    calc.push(`Gradient of b₂ = δ of hidden neuron 2 = ${short(gradients[5])}`);
-  } else {
-    PARAM_NAMES.forEach(({ name }, i) => {
-      const result = p[i] - state.learningRate * gradients[i];
-      const kept = result === updated[i] ? '' : `, kept at ${short(updated[i])} (the end of the slider)`;
-      calc.push(`${name}: ${short(p[i])} − ${short(state.learningRate)} × ${inLine(gradients[i])} = ${short(result)}${kept}`);
-    });
-    calc.push(`With the new numbers the loss is ${short(newLoss)}. Before it was ${short(loss)}.`);
-  }
+function backwardLines(state: State, { a, deltas, gradients, chance, slopes }: StepNumbers): string[] {
+  const [p, x] = [state.params, state.x];
+  const out = deltas[1][0];
+  return [
+    `Output neuron: δ = chance − answer = ${short(chance)} − ${state.label} = ${short(out)}`,
+    `Gradient of v₁ = δ of the output × output of hidden neuron 1 = ${inLine(out)} × ${inLine(a[1][0])} = ${short(gradients[6])}`,
+    `Gradient of v₂ = δ of the output × output of hidden neuron 2 = ${inLine(out)} × ${inLine(a[1][1])} = ${short(gradients[7])}`,
+    `Gradient of c = δ of the output = ${short(gradients[8])}`,
+    `Hidden neuron 1: δ = v₁ × δ of the output × slope = ${inLine(p[6])} × ${inLine(out)} × ${inLine(slopes[0])} = ${short(deltas[0][0])}`,
+    `Hidden neuron 2: δ = v₂ × δ of the output × slope = ${inLine(p[7])} × ${inLine(out)} × ${inLine(slopes[1])} = ${short(deltas[0][1])}`,
+    `Gradient of w₁₁ = δ of hidden neuron 1 × x₁ = ${inLine(deltas[0][0])} × ${inLine(x[0])} = ${short(gradients[0])}`,
+    `Gradient of w₁₂ = δ of hidden neuron 1 × x₂ = ${inLine(deltas[0][0])} × ${inLine(x[1])} = ${short(gradients[1])}`,
+    `Gradient of b₁ = δ of hidden neuron 1 = ${short(gradients[2])}`,
+    `Gradient of w₂₁ = δ of hidden neuron 2 × x₁ = ${inLine(deltas[0][1])} × ${inLine(x[0])} = ${short(gradients[3])}`,
+    `Gradient of w₂₂ = δ of hidden neuron 2 × x₂ = ${inLine(deltas[0][1])} × ${inLine(x[1])} = ${short(gradients[4])}`,
+    `Gradient of b₂ = δ of hidden neuron 2 = ${short(gradients[5])}`,
+  ];
+}
 
+function updateLines(state: State, { gradients, updated, loss, newLoss }: StepNumbers): string[] {
+  const p = state.params;
+  const lines = PARAM_NAMES.map(({ name }, i) => {
+    const result = p[i] - state.learningRate * gradients[i];
+    const kept = result === updated[i] ? '' : `, kept at ${short(updated[i])} (the end of the slider)`;
+    return `${name}: ${short(p[i])} − ${short(state.learningRate)} × ${inLine(gradients[i])} = ${short(result)}${kept}`;
+  });
+  return [...lines, `With the new numbers the loss is ${short(newLoss)}. Before it was ${short(loss)}.`];
+}
+
+/** Things that the learner should know about the numbers on the screen: a ReLU neuron that gives 0, an input of 0. */
+function notesFor(state: State, z: number[][]): string[] {
   const notes: string[] = [];
   if (state.activation === 'relu') {
     [0, 1].forEach((j) => {
@@ -229,10 +290,14 @@ export function view(state: State): View {
     });
   }
   [0, 1].forEach((i) => {
-    if (x[i] === 0) notes.push(`The input x${i === 0 ? '₁' : '₂'} is 0. Nothing came in through its weights, so their gradients are 0.`);
+    if (state.x[i] === 0) notes.push(`The input x${i === 0 ? '₁' : '₂'} is 0. Nothing came in through its weights, so their gradients are 0.`);
   });
+  return notes;
+}
 
-  // the check: change one number a little in both directions and look at the loss
+/** The check: change one number a little in both directions and look at the loss. */
+function checkFor(state: State, z: number[][], gradients: number[]): View['check'] {
+  const p = state.params;
   const nudged = (by: number) => lossOf(state, p.map((value, i) => (i === state.checkIndex ? value + by : value)));
   const lossUp = nudged(NUDGE);
   const lossDown = nudged(-NUDGE);
@@ -245,23 +310,7 @@ export function view(state: State): View {
       ? 'The sum of a hidden neuron is at 0, the kink of ReLU. To the left of the kink the slope is 0, to the right it is 1. The formula uses 0. The nudge goes to both sides and finds a value between the two.'
       : 'The two numbers differ a little. The loss is strongly curved here, so the nudge is not small enough to show the exact slope.';
   }
-
-  return {
-    network,
-    stage: state.stage,
-    stageName: STAGES[state.stage],
-    visible: { loss: state.stage >= 1, backward: state.stage >= 2, update: state.stage >= 3 },
-    neurons,
-    chance,
-    loss,
-    params: PARAM_NAMES.map(({ name, what }, i) => ({ name, what, value: p[i], gradient: gradients[i], updated: updated[i] })),
-    newLoss,
-    calc,
-    notes,
-    check: { index: state.checkIndex, name: PARAM_NAMES[state.checkIndex].name, lossUp, lossDown, slope, gradient: gradients[state.checkIndex], agrees, note },
-    lossHistory: [...state.history, loss].map((value, i, all) => ({ x: state.stepsTaken - (all.length - 1) + i, y: value })),
-    stepsTaken: state.stepsTaken,
-  };
+  return { index: state.checkIndex, name: PARAM_NAMES[state.checkIndex].name, lossUp, lossDown, slope, gradient: gradients[state.checkIndex], agrees, note };
 }
 
 /** The activation of a hidden neuron for a sum, for the readouts of the page. */

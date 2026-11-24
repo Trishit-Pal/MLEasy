@@ -6,7 +6,7 @@ import { clamp, linspace, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotHeatmap, PlotPath, PlotPoint } from '../components/plot/Plot2D';
 import { SHOW_LAST } from '../components/plot/playbackTiming';
-import { classCount, regionGrid } from '../ml/classData';
+import { classCount, regionGrid, type Labelled } from '../ml/classData';
 import type { Point } from '../ml/linearRegression';
 import { activate, createNetwork, deadShare, predictChance, slopeOf, type Activation, type Network } from '../ml/mlp';
 import { trainNetwork, type TrainingFrame } from '../ml/mlpTraining';
@@ -149,67 +149,20 @@ const IDENTITY_TEXT = 'Without an activation function, all the layers together a
 export function view(state: State, run: Run | null = computeRun(state)): View {
   const data = pointsOf(state.data);
   const { xDomain, yDomain } = domainsOf(state.data);
-  const groups = classCount(data);
-  const gridX = linspace(...xDomain, SURFACE_GRID);
-  const gridY = linspace(...yDomain, SURFACE_GRID);
-  const surfaceOf = (chance: (p: Point) => number) => ({
-    x: gridX,
-    y: gridY,
-    z: gridY.map((y) => gridX.map((x) => chance({ x, y }))),
-    points: data.map((p) => ({ x: p.x, y: p.y, z: p.label === 1 ? 1 : 0 })),
-  });
   const common = {
     points: data.map((p): PlotPoint => ({ x: p.x, y: p.y, series: p.label, shape: CLASS_SHAPES[p.label] })),
     xDomain,
     yDomain,
     sizes: sizesOf(state),
   };
-
-  if (!run || run.frames.length === 0) {
-    const text = groups > 2 ? `The network on this page sorts into exactly two groups. This data has ${groups} groups.` : 'The network needs examples of two groups.';
-    return {
-      ...common,
-      regions: null,
-      network: null,
-      step: 0,
-      lastStep: 0,
-      trainingStep: 0,
-      stepText: 'No training.',
-      loss: null,
-      lossCurve: [],
-      lossTop: 1,
-      accuracy: null,
-      deadNeurons: null,
-      surface: surfaceOf(() => 0.5),
-      message: { tone: 'info', text },
-    };
-  }
+  if (!run || run.frames.length === 0) return untrained(common, classCount(data), surfaceOf(data, xDomain, yDomain, () => 0.5));
 
   const lastStep = run.frames.length - 1;
   const step = Math.min(state.stepIndex, lastStep);
   const shown = run.frames[step];
   const chance = (p: Point) => chanceAt(run, shown.network, p);
-  const rows = data.map((p) => scaled(run.scale, p));
   const isAtEnd = step === lastStep;
-
-  let deadNeurons: View['deadNeurons'] = null;
-  if (shown.network.hidden === 'relu') {
-    const total = shown.network.layers.slice(0, -1).reduce((sum, layer) => sum + layer.biases.length, 0);
-    deadNeurons = { dead: Math.round(deadShare(shown.network, rows) * total), total };
-  }
-
-  let message: PlaygroundMessage | null = null;
-  if (run.blewUp) message = { tone: 'warning', text: 'The steps got too big and the model blew up. Try a smaller learning rate.' };
-  else if (deadNeurons && deadNeurons.total > 0 && deadNeurons.dead === deadNeurons.total) {
-    message = { tone: 'info', text: 'Every ReLU neuron gives 0 for every point. No weight gets a signal any more, so the network cannot learn. Try a new random start or a smaller learning rate.' };
-  } else if (shown.network.hidden === 'identity') message = { tone: 'info', text: IDENTITY_TEXT };
-  else if (isAtEnd && lastStep > 0 && shown.loss > run.frames[0].loss * 0.98) {
-    message = { tone: 'info', text: 'The loss has hardly fallen. The network is stuck or learns very slowly. Try more steps, a bigger learning rate, another activation function or a new random start.' };
-  }
-
-  let stepText = `Step ${shown.step}.`;
-  if (shown.step === 0) stepText = 'Start: the weights are small random numbers.';
-  else if (isAtEnd) stepText = run.blewUp ? `Stopped at step ${shown.step}.` : `Finished after ${shown.step} steps.`;
+  const deadNeurons = deadNeuronsOf(shown.network, data.map((p) => scaled(run.scale, p)));
 
   return {
     ...common,
@@ -218,15 +171,73 @@ export function view(state: State, run: Run | null = computeRun(state)): View {
     step,
     lastStep,
     trainingStep: shown.step,
-    stepText,
+    stepText: stepTextOf(shown, isAtEnd, run.blewUp),
     loss: shown.loss,
     lossCurve: run.frames.slice(0, step + 1).map((frame) => ({ x: frame.step, y: frame.loss })),
     lossTop: Math.max(1, ...run.frames.map((frame) => frame.loss)) * 1.05,
     accuracy: data.filter((p) => chance(p) >= 0.5 === (p.label === 1)).length / data.length,
     deadNeurons,
-    surface: surfaceOf(chance),
-    message,
+    surface: surfaceOf(data, xDomain, yDomain, chance),
+    message: messageFor(run, shown, deadNeurons, isAtEnd && lastStep > 0),
   };
+}
+
+/** For the 3D graph: the chance over the whole graph, and every data point at the height of its group (0 or 1). */
+function surfaceOf(data: Labelled[], xDomain: Domain, yDomain: Domain, chance: (p: Point) => number): View['surface'] {
+  const gridX = linspace(...xDomain, SURFACE_GRID);
+  const gridY = linspace(...yDomain, SURFACE_GRID);
+  return {
+    x: gridX,
+    y: gridY,
+    z: gridY.map((y) => gridX.map((x) => chance({ x, y }))),
+    points: data.map((p) => ({ x: p.x, y: p.y, z: p.label === 1 ? 1 : 0 })),
+  };
+}
+
+/** The view when there is no network to show. */
+function untrained(common: Pick<View, 'points' | 'xDomain' | 'yDomain' | 'sizes'>, groups: number, surface: View['surface']): View {
+  const text = groups > 2 ? `The network on this page sorts into exactly two groups. This data has ${groups} groups.` : 'The network needs examples of two groups.';
+  return {
+    ...common,
+    regions: null,
+    network: null,
+    step: 0,
+    lastStep: 0,
+    trainingStep: 0,
+    stepText: 'No training.',
+    loss: null,
+    lossCurve: [],
+    lossTop: 1,
+    accuracy: null,
+    deadNeurons: null,
+    surface,
+    message: { tone: 'info', text },
+  };
+}
+
+/** Only for ReLU: how many hidden neurons give 0 for every row. */
+function deadNeuronsOf(network: Network, rows: number[][]): View['deadNeurons'] {
+  if (network.hidden !== 'relu') return null;
+  const total = network.layers.slice(0, -1).reduce((sum, layer) => sum + layer.biases.length, 0);
+  return { dead: Math.round(deadShare(network, rows) * total), total };
+}
+
+function messageFor(run: Run, shown: TrainingFrame, deadNeurons: View['deadNeurons'], isFinishedRun: boolean): PlaygroundMessage | null {
+  if (run.blewUp) return { tone: 'warning', text: 'The steps got too big and the model blew up. Try a smaller learning rate.' };
+  if (deadNeurons && deadNeurons.total > 0 && deadNeurons.dead === deadNeurons.total) {
+    return { tone: 'info', text: 'Every ReLU neuron gives 0 for every point. No weight gets a signal any more, so the network cannot learn. Try a new random start or a smaller learning rate.' };
+  }
+  if (shown.network.hidden === 'identity') return { tone: 'info', text: IDENTITY_TEXT };
+  if (isFinishedRun && shown.loss > run.frames[0].loss * 0.98) {
+    return { tone: 'info', text: 'The loss has hardly fallen. The network is stuck or learns very slowly. Try more steps, a bigger learning rate, another activation function or a new random start.' };
+  }
+  return null;
+}
+
+function stepTextOf(shown: TrainingFrame, isAtEnd: boolean, blewUp: boolean): string {
+  if (shown.step === 0) return 'Start: the weights are small random numbers.';
+  if (isAtEnd) return blewUp ? `Stopped at step ${shown.step}.` : `Finished after ${shown.step} steps.`;
+  return `Step ${shown.step}.`;
 }
 
 // ---------- Part 2: the activation functions ----------

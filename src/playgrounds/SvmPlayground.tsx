@@ -8,7 +8,7 @@ import { Surface3D } from '../components/plot/Surface3D';
 import { useResetKey } from '../components/plot/useResetKey';
 import type { ClassDatasetId } from '../ml/classData';
 import type { Kernel } from '../ml/svm';
-import { INITIAL, LIFT_INITIAL, LIFT_RANGE, LOG_C_RANGE, LOG_GAMMA_RANGE, POINT_CAP, liftView, reduce, reduceLift, view } from './svmState';
+import { INITIAL, LIFT_INITIAL, LIFT_RANGE, LOG_C_RANGE, LOG_GAMMA_RANGE, POINT_CAP, computeModel, liftView, reduce, reduceLift, view } from './svmState';
 
 const DATASETS: ClassDatasetId[] = ['overlap', 'blobs', 'moons', 'circles', 'xor'];
 /** A setting such as 0.01 or 100, written out in full. */
@@ -20,7 +20,10 @@ export function SvmPlayground() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   // Reset must also clear the file form of the data row, which keeps its own state: a new key builds that row again.
   const { resets, reset } = useResetKey(dispatch, { type: 'reset' });
-  const shown = useMemo(() => view(state), [state]);
+  // the fit does not depend on the class of the next clicked point (data.addLabel), so choosing it does not fit again
+  const { dataset, added, moved, csv } = state.data;
+  const model = useMemo(() => computeModel(state), [dataset, added, moved, csv, state.kernel, state.logC, state.logGamma]);
+  const shown = useMemo(() => view(state, model), [state, model]);
   const isLinear = state.kernel === 'linear';
 
   const paths: PlotPath[] = [];

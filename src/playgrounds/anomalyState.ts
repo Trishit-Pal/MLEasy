@@ -111,58 +111,12 @@ export function view(state: State, model: Model = computeModel(state)): View {
   const data = clusterPointsOf(state.data);
   const { xDomain, yDomain } = clusterDomainsOf(state.data);
   const n = data.length;
-  let message: PlaygroundMessage | null = null;
-  const allAtOnePlace = data.every((p) => p.x === data[0].x && p.y === data[0].y);
-  const hasSpread = !allAtOnePlace && (state.method === 'isolation' || model.scores.some((score) => score > 0));
-  if (n < MIN_POINTS) message = { tone: 'info', text: `The method needs at least ${MIN_POINTS} points.` };
-  else if (!hasSpread) message = { tone: 'info', text: 'The points have no spread in some direction (they all lie at one place or on one line), so no point can be called strange.' };
+  const message = messageFor(state, data, model);
 
   // while the page says that the method cannot judge, no point is flagged
   const flaggedCount = message ? 0 : Math.min(n, Math.round(state.share * n));
   const order = model.scores.map((score, i) => [score, i]).sort((a, b) => b[0] - a[0] || a[1] - b[1]);
   const flagged = new Set(order.slice(0, flaggedCount).map(([, i]) => i));
-
-  const middle = (index: number, [low, high]: Domain) => low + ((high - low) * (index + 0.5)) / HEAT_CELLS;
-  const heat: PlotHeatmap = {
-    values: Array.from({ length: HEAT_CELLS }, (_, row) => Array.from({ length: HEAT_CELLS }, (__, column) => model.scoreAt({ x: middle(column, xDomain), y: middle(row, yDomain) }))),
-  };
-
-  let planted: View['planted'] = null;
-  if (!state.data.csv && state.data.dataset === 'withOutliers') {
-    const indexes = CLUSTER_DATASETS.withOutliers.truth.map((t, i) => (t === -1 ? i : -1)).filter((i) => i >= 0);
-    planted = { planted: indexes.length, found: indexes.filter((i) => flagged.has(i)).length };
-  }
-
-  let cuts: View['cuts'] = null;
-  if (model.forest && model.forest.trees.length > 0) {
-    const { forest } = model;
-    const treeIndex = state.treeIndex % forest.trees.length;
-    // every cut is drawn only inside the box that the earlier cuts have left around the probe
-    const box = { x: [xDomain[0], xDomain[1]] as Domain, y: [yDomain[0], yDomain[1]] as Domain };
-    const lines: PlotPath[] = [];
-    isolationPath(forest.trees[treeIndex], state.probe).forEach((cut, i) => {
-      const value = clamp(cut.value, cut.feature === 0 ? box.x : box.y);
-      lines.push({
-        id: `cut-${i}`,
-        points: cut.feature === 0 ? [{ x: value, y: box.y[0] }, { x: value, y: box.y[1] }] : [{ x: box.x[0], y: value }, { x: box.x[1], y: value }],
-        series: 5,
-        thin: i > 0,
-        label: i === 0 ? 'The random cuts of one tree around the diamond' : '',
-      });
-      const side = cut.feature === 0 ? box.x : box.y;
-      if (cut.goesLow) side[1] = value;
-      else side[0] = value;
-    });
-    cuts = {
-      lines,
-      tree: treeIndex + 1,
-      inThisTree: lines.length,
-      leftInBox: pointsLeftInBox(forest.trees[treeIndex], state.probe),
-      countsAs: pathLength(forest.trees[treeIndex], state.probe),
-      average: forest.trees.reduce((sum, tree) => sum + pathLength(tree, state.probe), 0) / forest.trees.length,
-      usual: averagePathLength(forest.sampleSize),
-    };
-  }
 
   return {
     points: [
@@ -173,12 +127,66 @@ export function view(state: State, model: Model = computeModel(state)): View {
     probeIndex: n,
     xDomain,
     yDomain,
-    heat,
+    heat: heatOf(model, xDomain, yDomain),
     flaggedCount,
     threshold: flaggedCount > 0 ? order[flaggedCount - 1][0] : null,
     probeScore: model.scoreAt(state.probe),
-    planted,
-    cuts,
+    planted: plantedOf(state, flagged),
+    cuts: model.forest && model.forest.trees.length > 0 ? cutsOf(model.forest, state, xDomain, yDomain) : null,
     message,
+  };
+}
+
+/** Why the method cannot judge these points, or null when it can. */
+function messageFor(state: State, data: Point[], model: Model): PlaygroundMessage | null {
+  const allAtOnePlace = data.every((p) => p.x === data[0].x && p.y === data[0].y);
+  const hasSpread = !allAtOnePlace && (state.method === 'isolation' || model.scores.some((score) => score > 0));
+  if (data.length < MIN_POINTS) return { tone: 'info', text: `The method needs at least ${MIN_POINTS} points.` };
+  if (!hasSpread) return { tone: 'info', text: 'The points have no spread in some direction (they all lie at one place or on one line), so no point can be called strange.' };
+  return null;
+}
+
+/** The score in the middle of every cell of the graph. */
+function heatOf(model: Model, xDomain: Domain, yDomain: Domain): PlotHeatmap {
+  const middle = (index: number, [low, high]: Domain) => low + ((high - low) * (index + 0.5)) / HEAT_CELLS;
+  return {
+    values: Array.from({ length: HEAT_CELLS }, (_, row) => Array.from({ length: HEAT_CELLS }, (__, column) => model.scoreAt({ x: middle(column, xDomain), y: middle(row, yDomain) }))),
+  };
+}
+
+/** For the built-in data with planted strange points: how many of them are among the flagged points. */
+function plantedOf(state: State, flagged: Set<number>): View['planted'] {
+  if (state.data.csv || state.data.dataset !== 'withOutliers') return null;
+  const indexes = CLUSTER_DATASETS.withOutliers.truth.map((t, i) => (t === -1 ? i : -1)).filter((i) => i >= 0);
+  return { planted: indexes.length, found: indexes.filter((i) => flagged.has(i)).length };
+}
+
+/** The cuts of one tree around the probe. Every cut is drawn only inside the box that the earlier cuts have left. */
+function cutsOf(forest: IsolationForest, state: State, xDomain: Domain, yDomain: Domain): View['cuts'] {
+  const treeIndex = state.treeIndex % forest.trees.length;
+  const tree = forest.trees[treeIndex];
+  const box = { x: [xDomain[0], xDomain[1]] as Domain, y: [yDomain[0], yDomain[1]] as Domain };
+  const lines: PlotPath[] = [];
+  isolationPath(tree, state.probe).forEach((cut, i) => {
+    const value = clamp(cut.value, cut.feature === 0 ? box.x : box.y);
+    lines.push({
+      id: `cut-${i}`,
+      points: cut.feature === 0 ? [{ x: value, y: box.y[0] }, { x: value, y: box.y[1] }] : [{ x: box.x[0], y: value }, { x: box.x[1], y: value }],
+      series: 5,
+      thin: i > 0,
+      label: i === 0 ? 'The random cuts of one tree around the diamond' : '',
+    });
+    const side = cut.feature === 0 ? box.x : box.y;
+    if (cut.goesLow) side[1] = value;
+    else side[0] = value;
+  });
+  return {
+    lines,
+    tree: treeIndex + 1,
+    inThisTree: lines.length,
+    leftInBox: pointsLeftInBox(tree, state.probe),
+    countsAs: pathLength(tree, state.probe),
+    average: forest.trees.reduce((sum, each) => sum + pathLength(each, state.probe), 0) / forest.trees.length,
+    usual: averagePathLength(forest.sampleSize),
   };
 }

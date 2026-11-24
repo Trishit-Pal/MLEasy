@@ -8,6 +8,7 @@ import {
   LOG_C_RANGE,
   LOG_GAMMA_RANGE,
   POINT_CAP,
+  computeModel,
   liftView,
   reduce,
   reduceLift,
@@ -189,5 +190,30 @@ describe('an uploaded file with inputs of very different sizes (age and salary)'
     }
     expect(v.margin!).toBeGreaterThan(0);
     expect(v.margin!).toBeLessThan(10); // in scaled units, not in salary units
+  });
+});
+
+describe('the fit is its own stage: computeModel, then view', () => {
+  const states = [
+    INITIAL,
+    after({ type: 'setKernel', kernel: 'rbf' }, { type: 'setLogGamma', logGamma: 0.5 }),
+    after({ type: 'data', action: { type: 'setDataset', dataset: 'circles' } }, { type: 'setLogC', logC: 2 }),
+    after({ type: 'data', action: { type: 'addPoint', p: { x: 9, y: 1 } } }),
+  ];
+
+  test('view(state) is the same as view(state, computeModel(state))', () => {
+    for (const state of states) expect(view(state, computeModel(state))).toEqual(view(state));
+  });
+
+  test('choosing the group of the next clicked point does not change the model, so the page does not need to fit again', () => {
+    for (const state of states) {
+      const other = reduce(state, { type: 'data', action: { type: 'setAddLabel', label: 1 } });
+      expect(other.data.addLabel).not.toBe(state.data.addLabel);
+      const [first, second] = [computeModel(state), computeModel(other)];
+      expect(second).toEqual({ ...first, fitted: second.fitted && { ...first.fitted, decision: second.fitted.decision, predict: second.fitted.predict } });
+      const probes = [{ x: 1, y: 2 }, { x: 5, y: 5 }, { x: 8.5, y: 0.5 }];
+      expect(probes.map((p) => second.fitted?.decision(p))).toEqual(probes.map((p) => first.fitted?.decision(p)));
+      expect(view(other, first)).toEqual(view(other));
+    }
   });
 });

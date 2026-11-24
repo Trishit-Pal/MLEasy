@@ -4,6 +4,7 @@
 import { clipImplicitLine, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotBar, PlotHeatmap, PlotPoint } from '../components/plot/Plot2D';
+import { SHOW_LAST } from '../components/plot/playbackTiming';
 import { classCount, regionGrid } from '../ml/classData';
 import type { Point } from '../ml/linearRegression';
 import { MAX_EPOCHS, perceptronOutput, runPerceptron, type PerceptronRun } from '../ml/perceptron';
@@ -11,7 +12,6 @@ import { shuffledIndexes } from '../ml/split';
 import { CLASS_SHAPES, INITIAL_DATA, domainsOf, pointsOf, reduceData, type DataAction, type DataState } from './classDataState';
 
 export const POINT_CAP = 200;
-const SHOW_LAST = 999999;
 
 export type State = {
   data: DataState;

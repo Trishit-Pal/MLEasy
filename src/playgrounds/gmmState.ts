@@ -4,6 +4,7 @@
 import { clamp, linspace, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotHeatmap, PlotPath, PlotPoint } from '../components/plot/Plot2D';
+import { SHOW_LAST } from '../components/plot/playbackTiming';
 import { regionGrid } from '../ml/classData';
 import { clusterLook } from '../ml/clusterData';
 import { MAX_GMM_ROUNDS, ellipseOf, mixtureDensity, responsibilitiesOf, runGmm, type GmmStep } from '../ml/gmm';
@@ -16,7 +17,6 @@ export const POINT_CAP = 200;
 export const HILLS_GRID = 81;
 /** A point whose biggest share is below this carries a ring: the model is not sure where it belongs. */
 const SURE_SHARE = 0.9;
-const SHOW_LAST = 9999;
 
 export type RegionChoice = 'mixture' | 'kmeans' | 'none';
 

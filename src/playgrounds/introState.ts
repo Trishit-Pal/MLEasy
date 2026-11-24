@@ -3,6 +3,7 @@
 
 import { clamp, type Domain } from '../components/plot/geometry';
 import type { PlotHeatmap, PlotPoint } from '../components/plot/Plot2D';
+import { SHOW_LAST } from '../components/plot/playbackTiming';
 import { fitExact, type Line, type Point } from '../ml/linearRegression';
 import { gaussian, mulberry32 } from '../ml/rng';
 import { kMeans, nearestMean, type Labelled } from '../ml/simpleModels';
@@ -65,8 +66,7 @@ export type Action =
   | { type: 'setK'; k: number }
   | { type: 'setStep'; step: number };
 
-const SHOW_LAST_STEP = 999;
-export const INITIAL: State = { mode: 'number', probe: { x: 5, y: 5 }, added: [], addGroup: 0, k: 3, step: SHOW_LAST_STEP };
+export const INITIAL: State = { mode: 'number', probe: { x: 5, y: 5 }, added: [], addGroup: 0, k: 3, step: SHOW_LAST };
 /** Chosen so that, with 3 groups, k-means needs 6 steps and ends with the three right groups: a good run to play back. */
 const KMEANS_SEED = 30;
 
@@ -77,16 +77,16 @@ export function reduce(state: State, action: Action): State {
     case 'reset':
       return INITIAL;
     case 'setMode':
-      return { ...state, mode: action.mode, added: [], step: SHOW_LAST_STEP }; // each mode starts with its own examples only
+      return { ...state, mode: action.mode, added: [], step: SHOW_LAST }; // each mode starts with its own examples only
     case 'moveProbe':
       return { ...state, probe: onGraph(action.p) };
     case 'addPoint':
       if (state.added.length >= MAX_ADDED) return state;
-      return { ...state, added: [...state.added, { ...onGraph(action.p), label: state.addGroup }], step: SHOW_LAST_STEP };
+      return { ...state, added: [...state.added, { ...onGraph(action.p), label: state.addGroup }], step: SHOW_LAST };
     case 'setAddGroup':
       return { ...state, addGroup: action.group === 1 ? 1 : 0 };
     case 'setK':
-      return { ...state, k: Math.min(4, Math.max(2, Math.round(action.k))), step: SHOW_LAST_STEP };
+      return { ...state, k: Math.min(4, Math.max(2, Math.round(action.k))), step: SHOW_LAST };
     case 'setStep':
       return { ...state, step: Math.max(0, Math.round(action.step)) };
   }

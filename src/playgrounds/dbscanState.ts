@@ -4,6 +4,7 @@
 import { clamp, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotPoint } from '../components/plot/Plot2D';
+import { SHOW_LAST } from '../components/plot/playbackTiming';
 import { clusterLook } from '../ml/clusterData';
 import { dbscan, kDistances, type DbscanResult } from '../ml/dbscan';
 import type { Point } from '../ml/linearRegression';
@@ -12,7 +13,6 @@ import { INITIAL_CLUSTER_DATA, clusterDomainsOf, clusterPointsOf, reduceClusterD
 export const EPS_RANGE: Domain = [0.1, 3];
 export const MIN_POINTS_RANGE: Domain = [1, 15];
 export const POINT_CAP = 200;
-const SHOW_LAST = 9999;
 const CIRCLE_CORNERS = 48;
 
 export type State = {

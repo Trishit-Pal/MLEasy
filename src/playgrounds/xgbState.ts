@@ -4,6 +4,7 @@
 
 import { clamp, type Domain } from '../components/plot/geometry';
 import type { PlotBar, PlotPoint } from '../components/plot/Plot2D';
+import { SHOW_LAST } from '../components/plot/playbackTiming';
 import { boostedPredict, stagedLoss, type BoostedModel } from '../ml/gradientBoosting';
 import type { Point } from '../ml/linearRegression';
 import { leafCount } from '../ml/tree';
@@ -25,7 +26,6 @@ export const DEPTH_RANGE: Domain = [1, 4];
 /** Fixed for this playground: the default learning rate of XGBoost, and 100 trees. */
 export const LEARNING_RATE = 0.3;
 export const TREES = 100;
-const SHOW_LAST = 9999;
 
 export type State = { lambda: number; gamma: number; maxDepth: number; stepIndex: number };
 export type Action =

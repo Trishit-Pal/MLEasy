@@ -5,6 +5,7 @@
 import { clamp, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotHeatmap, PlotPoint } from '../components/plot/Plot2D';
+import { SHOW_LAST } from '../components/plot/playbackTiming';
 import noisyMoons from '../data/datasets/noisy-moons.json';
 import { regionGrid, type Labelled } from '../ml/classData';
 import type { Point } from '../ml/linearRegression';
@@ -26,7 +27,6 @@ export const LEARNING_RATE_RANGE: Domain = [0.05, 2];
 export const WEIGHT_DECAY_RANGE: Domain = [0, 0.05];
 export const DROPOUT_RANGE: Domain = [0, 0.5];
 export const PATIENCE_RANGE: Domain = [30, 600];
-const SHOW_LAST = 999999;
 
 export type State = {
   /** the size of the random starting weights (1 = the usual size) */

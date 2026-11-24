@@ -4,6 +4,7 @@
 import { clamp, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotHeatmap, PlotPoint } from '../components/plot/Plot2D';
+import { SHOW_LAST } from '../components/plot/playbackTiming';
 import { regionGrid } from '../ml/classData';
 import { MAX_CLUSTERS, clusterLook } from '../ml/clusterData';
 import { MAX_KMEANS_MOVES, elbowCurve, nearestCentre, runKMeans, type KMeansStep } from '../ml/kmeans';
@@ -12,7 +13,6 @@ import { INITIAL_CLUSTER_DATA, clusterDomainsOf, clusterPointsOf, reduceClusterD
 
 export const K_RANGE: Domain = [1, MAX_CLUSTERS];
 export const POINT_CAP = 200;
-const SHOW_LAST = 9999;
 const ELBOW_SEED = 1;
 /** A run counts as "stuck in a worse answer" when it ends this much above the best of several careful starts. */
 const STUCK_FACTOR = 1.05;

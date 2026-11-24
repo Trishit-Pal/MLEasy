@@ -5,6 +5,7 @@
 import { clamp, linspace, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotPoint } from '../components/plot/Plot2D';
+import { SHOW_LAST } from '../components/plot/playbackTiming';
 import { boostedPredict, runGradientBoosting, stagedLoss, type BoostedModel } from '../ml/gradientBoosting';
 import type { Point } from '../ml/linearRegression';
 import { predictTree, type TreeNode } from '../ml/tree';
@@ -23,7 +24,6 @@ export const RATE_RANGE: Domain = [0.01, 1];
 export const DEPTH_RANGE: Domain = [1, 4];
 export const TREES_RANGE: Domain = [1, 100];
 export const POINT_CAP = 60;
-const SHOW_LAST = 9999;
 
 export type State = {
   /** the training points; the learner can add and drag them */

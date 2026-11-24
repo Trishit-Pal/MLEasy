@@ -5,6 +5,7 @@
 import { clamp, linspace, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotHeatmap, PlotPath, PlotPoint } from '../components/plot/Plot2D';
+import { SHOW_LAST } from '../components/plot/playbackTiming';
 import { classCount, regionGrid } from '../ml/classData';
 import type { Point } from '../ml/linearRegression';
 import { activate, createNetwork, deadShare, predictChance, slopeOf, trainNetwork, type Activation, type Network, type TrainingFrame } from '../ml/mlp';
@@ -18,7 +19,6 @@ export const STEP_RANGE: Domain = [100, 2000];
 /** The playback has this many frames after the start, whatever the number of steps. */
 export const FRAMES = 100;
 export const SURFACE_GRID = 41;
-const SHOW_LAST = 999999;
 
 /** 'identity' = no activation function at all: the neurons send on their sums unchanged. */
 export type HiddenChoice = 'tanh' | 'relu' | 'sigmoid' | 'identity';

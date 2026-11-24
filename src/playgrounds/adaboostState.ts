@@ -4,6 +4,7 @@
 import { clamp, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotBar, PlotHeatmap, PlotPoint } from '../components/plot/Plot2D';
+import { SHOW_LAST } from '../components/plot/playbackTiming';
 import { adaBoostPredict, runAdaBoost, type BoostRun } from '../ml/adaboost';
 import { classCount, regionGrid } from '../ml/classData';
 import type { Point } from '../ml/linearRegression';
@@ -11,7 +12,6 @@ import { CLASS_SHAPES, INITIAL_DATA, domainsOf, pointsOf, reduceData, type DataA
 
 export const ROUNDS_RANGE: Domain = [1, 50];
 export const POINT_CAP = 200;
-const SHOW_LAST = 9999;
 
 export type State = {
   data: DataState;

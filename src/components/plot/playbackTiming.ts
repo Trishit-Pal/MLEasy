@@ -4,6 +4,9 @@ const FAST_TICK_MS = 50; // about 20 frames per second, for runs with many steps
 const SLOW_TICK_MS = 800; // the longest one frame is held
 const SHORT_RUN_MS = 4000; // a run with few steps is spread over about this long, so each step can be watched
 
+/** The step index that means "show the last step". Every view clamps the index to its last frame. */
+export const SHOW_LAST = 999999;
+
 /** The time one frame stays on the screen when a run has `lastIndex` steps to play. */
 export function playbackTickMs(lastIndex: number): number {
   if (!Number.isFinite(lastIndex)) return FAST_TICK_MS;

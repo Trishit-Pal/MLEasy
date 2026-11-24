@@ -3,6 +3,7 @@
 
 import { clamp, type Domain } from '../components/plot/geometry';
 import type { PlotPoint } from '../components/plot/Plot2D';
+import { SHOW_LAST } from '../components/plot/playbackTiming';
 import manyInputs from '../data/datasets/many-inputs.json';
 import { clusterLook } from '../ml/clusterData';
 import type { Point } from '../ml/linearRegression';
@@ -16,7 +17,6 @@ export const MANY_DATASETS: Record<ManyDatasetId, { label: string; rows: number[
 export const PERPLEXITY_RANGE: Domain = [2, 45];
 /** How many neighbours are looked at when a picture is judged. */
 const NEIGHBOURS = 10;
-const SHOW_LAST = 9999;
 
 export type State = { dataset: ManyDatasetId; perplexity: number; seed: number; stepIndex: number };
 export type Action =

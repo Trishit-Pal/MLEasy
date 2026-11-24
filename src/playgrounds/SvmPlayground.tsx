@@ -19,9 +19,7 @@ export function SvmPlayground() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   // Reset must also clear the file form of the data row, which keeps its own state: a new key builds that row again.
   const { resets, reset } = useResetKey(dispatch, { type: 'reset' });
-  // the fit does not depend on the class of the next clicked point (data.addLabel), so choosing it does not fit again
-  const { dataset, added, moved, csv } = state.data;
-  const model = useMemo(() => computeModel(state), [dataset, added, moved, csv, state.kernel, state.logC, state.logGamma]);
+  const model = useMemo(() => computeModel(state), [state.data, state.kernel, state.logC, state.logGamma]);
   const shown = useMemo(() => view(state, model), [state, model]);
   const isLinear = state.kernel === 'linear';
 

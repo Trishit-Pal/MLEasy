@@ -1,20 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { TRAIN_POINTS } from '../../src/playgrounds/boostingState';
-import {
-  BINS_INITIAL,
-  BINS_RANGE,
-  GAMMA_RANGE,
-  INITIAL,
-  LAMBDA_RANGE,
-  binsView,
-  computePlain,
-  computeRun,
-  reduce,
-  reduceBins,
-  view,
-  type Action,
-  type State,
-} from '../../src/playgrounds/xgbState';
+import { GAMMA_RANGE, INITIAL, LAMBDA_RANGE, computePlain, computeRun, reduce, view, type Action, type State } from '../../src/playgrounds/xgbState';
 
 function after(...actions: Action[]): State {
   return actions.reduce(reduce, INITIAL);
@@ -104,47 +90,5 @@ describe('the playground with lambda and gamma', () => {
       const numbers = [...v.modelPath.map((p) => p.y), ...v.lossTrain.map((p) => p.y), ...v.lossTest.map((p) => p.y), ...v.lossPlain.map((p) => p.y), v.trainLoss, v.testLoss, v.bestTestLoss, v.lossTop, v.leaves];
       expect(numbers.every(Number.isFinite), `lambda ${lambda}, gamma ${gamma}, depth ${maxDepth}, step ${i}`).toBe(true);
     }
-  });
-});
-
-describe('the search with bins', () => {
-  test('8 bins: 7 places are tried instead of 29, and the best of them is close to the exact best', () => {
-    const v = binsView(BINS_INITIAL);
-    expect(BINS_INITIAL.bins).toBe(8);
-    expect(v.bars).toHaveLength(7);
-    expect(v.tried).toBe(7);
-    expect(v.exactTried).toBe(29);
-    expect(v.curve).toHaveLength(29);
-    expect(v.best.gain).toBeLessThanOrEqual(v.exactBest.gain);
-    expect(v.best.gain).toBeGreaterThan(v.exactBest.gain * 0.9);
-    expect(v.gainTop).toBeGreaterThanOrEqual(v.exactBest.gain);
-  });
-
-  test('exactly one bar is marked as the best one, and it is the tallest', () => {
-    const v = binsView(BINS_INITIAL);
-    const marked = v.bars.filter((bar) => !bar.faint);
-    expect(marked).toHaveLength(1);
-    expect(marked[0].height).toBe(Math.max(...v.bars.map((bar) => bar.height)));
-    expect(marked[0].x).toBeCloseTo(v.best.threshold, 12);
-  });
-
-  test('the curve of the exact search runs from left to right and never has a NaN', () => {
-    const v = binsView(BINS_INITIAL);
-    for (let i = 1; i < v.curve.length; i++) expect(v.curve[i].x).toBeGreaterThan(v.curve[i - 1].x);
-    expect(v.curve.every((p) => Number.isFinite(p.y) && p.y >= 0)).toBe(true);
-  });
-
-  test('with 30 bins (as many as points) the search with bins is the exact search', () => {
-    const v = binsView(reduceBins(BINS_INITIAL, { type: 'setBins', bins: 30 }));
-    expect(v.tried).toBe(29);
-    expect(v.best).toEqual(v.exactBest);
-  });
-
-  test('the number of bins stays between 2 and 30, and Reset brings back 8', () => {
-    expect(reduceBins(BINS_INITIAL, { type: 'setBins', bins: 0 }).bins).toBe(BINS_RANGE[0]);
-    expect(reduceBins(BINS_INITIAL, { type: 'setBins', bins: 999 }).bins).toBe(BINS_RANGE[1]);
-    expect(reduceBins(BINS_INITIAL, { type: 'setBins', bins: NaN })).toEqual(BINS_INITIAL);
-    expect(reduceBins(reduceBins(BINS_INITIAL, { type: 'setBins', bins: 4 }), { type: 'reset' })).toEqual(BINS_INITIAL);
-    expect(binsView(reduceBins(BINS_INITIAL, { type: 'setBins', bins: 2 })).bars).toHaveLength(1);
   });
 });

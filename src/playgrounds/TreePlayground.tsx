@@ -4,31 +4,12 @@ import { percent, plural, short } from '../components/plot/format';
 import { Plot2D, type PlotPath } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
-import { Surface3D } from '../components/plot/Surface3D';
 import { TreeDiagram } from '../components/plot/TreeDiagram';
 import { useResetKey } from '../components/plot/useResetKey';
 import type { ClassDatasetId } from '../ml/classData';
 import type { Criterion } from '../ml/tree';
 import { classesOf } from './classDataState';
-import {
-  ACCURACY_AXIS,
-  DEPTH_RANGE,
-  INITIAL,
-  MIN_LEAF_RANGE,
-  NUMBER_DEPTH_RANGE,
-  NUMBER_INITIAL,
-  POINT_CAP,
-  STAIRS_DEPTH_RANGE,
-  STAIRS_INITIAL,
-  WAVY,
-  computeModel,
-  numberView,
-  reduce,
-  reduceNumber,
-  reduceStairs,
-  stairsView,
-  view,
-} from './treeState';
+import { ACCURACY_AXIS, DEPTH_RANGE, INITIAL, MIN_LEAF_RANGE, POINT_CAP, computeModel, reduce, view } from './treeState';
 
 const DATASETS: ClassDatasetId[] = ['moons', 'overlap', 'three', 'circles', 'xor'];
 const GROUP_LETTERS = ['group A', 'group B', 'group C', 'group D'];
@@ -143,91 +124,6 @@ export function TreePlayground() {
           <p className="playground-note">For this graph, 30% of the points are kept aside. The trees are built from the other 70%.</p>
         </>
       )}
-    </PlaygroundFrame>
-  );
-}
-
-/** A tree that predicts a number from one input: a staircase. */
-export function NumberTreePlayground() {
-  const [state, dispatch] = useReducer(reduceNumber, NUMBER_INITIAL);
-  const shown = useMemo(() => numberView(state), [state]);
-
-  return (
-    <PlaygroundFrame title="A tree that predicts a number" onReset={() => dispatch({ type: 'reset' })}>
-      <Plot2D
-        xDomain={shown.xDomain}
-        yDomain={shown.yDomain}
-        xLabel="x"
-        yLabel="y"
-        ariaLabel="Data points that follow a wave, and the step-shaped line that a regression tree predicts"
-        points={WAVY}
-        paths={[{ id: 'steps', points: shown.steps, series: 1, label: 'The answer of the tree: one flat step for every leaf' }]}
-        movable={[]}
-      />
-      <p className="playground-readout" role="status">
-        The tree has {plural(shown.leaves, 'leaf', 'leaves')}, so the line has {plural(shown.leaves, 'step', 'steps')}. Loss on these points:{' '}
-        <strong>{short(shown.loss)}</strong>
-      </p>
-      <div className="playground-controls">
-        <Slider
-          id="number-depth-slider"
-          label="Most questions in a row (depth)"
-          value={state.maxDepth}
-          min={NUMBER_DEPTH_RANGE[0]}
-          max={NUMBER_DEPTH_RANGE[1]}
-          step={1}
-          defaultValue={NUMBER_INITIAL.maxDepth}
-          onChange={(maxDepth) => dispatch({ type: 'setMaxDepth', maxDepth })}
-        />
-      </div>
-      {shown.leaves <= 8 && <TreeDiagram tree={shown.tree} inputNames={['x', 'x']} ariaLabel="The regression tree: every leaf answers with the mean of its points" />}
-      {shown.leaves > 8 && <p className="playground-note">The tree now has too many boxes to draw here. Lower the depth to see it.</p>}
-    </PlaygroundFrame>
-  );
-}
-
-/** Stand at a corner that shows the steps going up towards older people with higher salaries. */
-export const STAIRS_VIEW = { x: -1.6, y: -1.6, z: 0.9 };
-
-/** A tree that predicts a number from two inputs: the floor is cut into boxes, and every box gets one height. */
-export function StairsPlayground() {
-  const [state, dispatch] = useReducer(reduceStairs, STAIRS_INITIAL);
-  const shown = useMemo(() => stairsView(state), [state]);
-
-  return (
-    <PlaygroundFrame title="Boxes on the floor, one height for each" onReset={() => dispatch({ type: 'reset' })}>
-      <p className="playground-note">
-        Every dot is one person: age, salary, and the money spent on travel in a month (the height). The tree cuts the floor into boxes with
-        its questions. In every box it answers with the mean of the people there. Drag to turn the picture.
-      </p>
-      <Surface3D
-        x={shown.surface.x}
-        y={shown.surface.y}
-        z={shown.surface.z}
-        xLabel="age"
-        yLabel="salary (thousands)"
-        zLabel="money spent"
-        ariaLabel="The answer of a regression tree over age and salary: flat boxes at different heights, like a staircase"
-        points={shown.surface.points}
-        eye={STAIRS_VIEW}
-        fallbackSrc="/fallback/tree-stairs.png"
-        fallbackAlt="A surface made of a few flat boxes at different heights, with dots for the people scattered around them"
-      />
-      <p className="playground-readout" role="status">
-        {plural(shown.leaves, 'box', 'boxes')} · loss: <strong>{short(shown.loss)}</strong>
-      </p>
-      <div className="playground-controls">
-        <Slider
-          id="stairs-depth-slider"
-          label="Most questions in a row (depth)"
-          value={state.maxDepth}
-          min={STAIRS_DEPTH_RANGE[0]}
-          max={STAIRS_DEPTH_RANGE[1]}
-          step={1}
-          defaultValue={STAIRS_INITIAL.maxDepth}
-          onChange={(maxDepth) => dispatch({ type: 'setMaxDepth', maxDepth })}
-        />
-      </div>
     </PlaygroundFrame>
   );
 }

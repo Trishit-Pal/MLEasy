@@ -1,14 +1,13 @@
-// State and drawing data for the lesson on networks of several layers.
-// Part 1: a small network trained on two groups, played back step by step.
-// Part 2: the activation functions and their slopes in one graph.
+// State and drawing data for the lesson on networks of several layers, part 1: a small network trained on two groups,
+// played back step by step. Part 2 (the activation functions) is in activationState.ts.
 
 import { clamp, linspace, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
-import type { PlotHeatmap, PlotPath, PlotPoint } from '../components/plot/Plot2D';
+import type { PlotHeatmap, PlotPoint } from '../components/plot/Plot2D';
 import { SHOW_LAST } from '../components/plot/playbackTiming';
 import { classCount, regionGrid, type Labelled } from '../ml/classData';
 import type { Point } from '../ml/linearRegression';
-import { activate, createNetwork, deadShare, predictChance, slopeOf, type Activation, type Network } from '../ml/mlp';
+import { createNetwork, deadShare, predictChance, type Activation, type Network } from '../ml/mlp';
 import { trainNetwork, type TrainingFrame } from '../ml/mlpTraining';
 import { standardizeInputs } from '../ml/scaling';
 import { CLASS_SHAPES, INITIAL_DATA, domainsOf, pointsOf, reduceData, type DataAction, type DataState } from './classDataState';
@@ -238,49 +237,4 @@ function stepTextOf(shown: TrainingFrame, isAtEnd: boolean, blewUp: boolean): st
   if (shown.step === 0) return 'Start: the weights are small random numbers.';
   if (isAtEnd) return blewUp ? `Stopped at step ${shown.step}.` : `Finished after ${shown.step} steps.`;
   return `Step ${shown.step}.`;
-}
-
-// ---------- Part 2: the activation functions ----------
-
-export const ACTIVATION_DOMAIN: Domain = [-6, 6];
-export const ACTIVATION_NAMES: { id: Activation; name: string }[] = [
-  { id: 'step', name: 'Step' },
-  { id: 'sigmoid', name: 'Sigmoid' },
-  { id: 'tanh', name: 'Tanh' },
-  { id: 'relu', name: 'ReLU' },
-];
-const CURVE_POINTS = 241;
-
-export type ActivationView = {
-  z: number;
-  /** each function over the whole graph, and its slope */
-  curves: PlotPath[];
-  slopes: PlotPath[];
-  /** the value of each function at the chosen input, as a point on its curve */
-  marks: PlotPoint[];
-  slopeMarks: PlotPoint[];
-  rows: { id: Activation; name: string; value: number; slope: number }[];
-};
-
-const curveOf = (calculate: (z: number) => number): Point[] =>
-  Array.from({ length: CURVE_POINTS }, (_, i) => {
-    const z = ACTIVATION_DOMAIN[0] + ((ACTIVATION_DOMAIN[1] - ACTIVATION_DOMAIN[0]) * i) / (CURVE_POINTS - 1);
-    return { x: z, y: calculate(z) };
-  });
-
-// the curves never change, so they are made once
-const CURVES: PlotPath[] = ACTIVATION_NAMES.map(({ id, name }, series) => ({ id, points: curveOf((z) => activate(id, z)), series, label: name }));
-const SLOPES: PlotPath[] = ACTIVATION_NAMES.map(({ id, name }, series) => ({ id, points: curveOf((z) => slopeOf(id, z)), series, label: `Slope of ${name}` }));
-
-export function activationView(input: number): ActivationView {
-  const z = Number.isFinite(input) ? clamp(input, ACTIVATION_DOMAIN) : 0;
-  const rows = ACTIVATION_NAMES.map(({ id, name }) => ({ id, name, value: activate(id, z), slope: slopeOf(id, z) }));
-  return {
-    z,
-    curves: CURVES,
-    slopes: SLOPES,
-    marks: rows.map((row, series) => ({ x: z, y: row.value, series, shape: CLASS_SHAPES[series] })),
-    slopeMarks: rows.map((row, series) => ({ x: z, y: row.slope, series, shape: CLASS_SHAPES[series] })),
-    rows,
-  };
 }

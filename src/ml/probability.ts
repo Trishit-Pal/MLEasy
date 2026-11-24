@@ -1,5 +1,5 @@
 // Chance: throwing coins and dice, averages and spread, and the bell curve (normal distribution).
-// The bell curve functions are tested against SciPy (tests/playgrounds/probabilityState.test.ts).
+// The bell curve functions are tested against SciPy (tests/ml/probability.test.ts).
 
 import { gaussian, mulberry32 } from './rng';
 import { mean } from './stats';

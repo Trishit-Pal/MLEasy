@@ -1,20 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
-import {
-  BATCH_SIZES,
-  DEEP_LAYERS,
-  FRAMES,
-  INITIAL,
-  STEPS,
-  TRAIN_POINTS,
-  VALIDATION_POINTS,
-  computeRun,
-  deepView,
-  reduce,
-  view,
-  type Action,
-  type Run,
-  type State,
-} from '../../src/playgrounds/trainingState';
+import { BATCH_SIZES, FRAMES, INITIAL, STEPS, TRAIN_POINTS, VALIDATION_POINTS, computeRun, reduce, view, type Action, type Run, type State } from '../../src/playgrounds/trainingState';
 
 // every test trains one or more networks for 1,500 steps; on a busy machine that can take longer than the usual limit
 vi.setConfig({ testTimeout: 60000 });
@@ -175,36 +160,5 @@ describe('settings and edge cases (Review Focus 1, 2)', () => {
     expect(v.lastStep).toBe(2);
     expect(v.message).toEqual({ tone: 'warning', text: 'The steps got too big and the model blew up. Try a smaller learning rate.' });
     expect(finite(v)).toBe(true);
-  });
-});
-
-describe('the size of the gradient in every layer of a deep network', () => {
-  test('nine layers of weights; with the sigmoid the gradient shrinks by many powers of ten on the way back', () => {
-    const v = deepView('sigmoid', 1);
-    expect(DEEP_LAYERS).toBe(9);
-    expect(v.sizes).toHaveLength(9);
-    expect(v.sizes[8] / v.sizes[0]).toBeGreaterThan(10000);
-    expect(v.curve.map((p) => p.x)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
-    expect(v.curve[0].y).toBeCloseTo(Math.log10(v.sizes[0]), 9);
-    expect(v.verdict).toContain('fades');
-  });
-
-  test('with ReLU the starting size decides: tiny gradients for small weights, a healthy size near 1.4, huge ones for big weights', () => {
-    const [small, good, big] = [deepView('relu', 0.5), deepView('relu', 1.4), deepView('relu', 3)];
-    expect(Math.max(...small.sizes)).toBeLessThan(1e-4);
-    expect(Math.max(...big.sizes)).toBeGreaterThan(1);
-    expect(good.sizes.every((size) => size > 1e-4 && size < 1)).toBe(true);
-    expect(small.verdict).toContain('almost 0');
-    expect(big.verdict).toContain('huge');
-    expect(good.verdict).toContain('healthy');
-  });
-
-  test('a starting size of 0, or one that is not a number: no error, nothing that is not finite', () => {
-    for (const scale of [0, NaN, 99]) {
-      const v = deepView('tanh', scale);
-      expect(v.curve.every((p) => Number.isFinite(p.y))).toBe(true);
-      expect(v.sizes.every(Number.isFinite)).toBe(true);
-    }
-    expect(deepView('relu', 0).verdict).toContain('almost 0');
   });
 });

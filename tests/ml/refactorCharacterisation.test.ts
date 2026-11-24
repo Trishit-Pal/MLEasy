@@ -25,14 +25,16 @@ import { fitSvm } from '../../src/ml/svm';
 import { twoInputProblem } from '../../src/ml/twoInputRegression';
 import * as anomaly from '../../src/playgrounds/anomalyState';
 import * as backprop from '../../src/playgrounds/backpropState';
+import * as boostedSurface from '../../src/playgrounds/boostedSurfaceState';
 import * as boosting from '../../src/playgrounds/boostingState';
 import type { CsvClasses } from '../../src/playgrounds/classDataState';
+import * as classificationMetrics from '../../src/playgrounds/classificationMetricsState';
 import * as linearRegression from '../../src/playgrounds/linearRegressionState';
 import * as logistic from '../../src/playgrounds/logisticState';
-import * as metrics from '../../src/playgrounds/metricsState';
 import * as naiveBayes from '../../src/playgrounds/naiveBayesState';
 import * as network from '../../src/playgrounds/networkState';
 import * as project from '../../src/playgrounds/projectState';
+import * as regressionMetrics from '../../src/playgrounds/regressionMetricsState';
 import * as regularized from '../../src/playgrounds/regularizedState';
 import * as scaling from '../../src/playgrounds/scalingState';
 import * as sgd from '../../src/playgrounds/sgdState';
@@ -87,7 +89,7 @@ describe('numbers that must stay the same, digit for digit, through the refactor
     await recorded('boosting', {
       run,
       view: boosting.view(boosting.INITIAL, run),
-      surface: boosting.surfaceView(boosting.SURFACE_INITIAL),
+      surface: boostedSurface.view(boostedSurface.INITIAL),
       direct: runGradientBoosting(boosting.TRAIN_POINTS, boosting.TRAIN_POINTS.map((p) => p.y), { learningRate: 0.3, maxDepth: 3, trees: 20 }),
       xgb: xgb.view(xgb.INITIAL),
     });
@@ -149,8 +151,8 @@ describe('numbers that must stay the same, digit for digit, through the refactor
     const guesses = HOURS_SCORE.map((p) => 5 * p.x + 20);
     await recorded('metrics', {
       regression: [mae(answers, guesses), meanSquaredError(answers, guesses), rmse(answers, guesses), r2(answers, guesses)],
-      regressionView: metrics.regressionView(metrics.REGRESSION_INITIAL),
-      classification: [0.3, 0.5, 0.7].map((threshold) => metrics.classificationView(threshold)),
+      regressionView: regressionMetrics.view(regressionMetrics.INITIAL),
+      classification: [0.3, 0.5, 0.7].map((threshold) => classificationMetrics.view(threshold)),
       project: [0.3, 0.5].map((threshold) => project.view({ ...project.INITIAL, threshold })),
       probability: [answers, HOURS_SCORE.map((p) => p.x), scaling.SALARY].map((values) => [average(values), standardDeviation(values)]),
     });

@@ -1,22 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { CLASS_DATASETS } from '../../src/ml/classData';
 import { buildClassTree, leafCount, predictTree, treeDepth } from '../../src/ml/tree';
-import {
-  DEPTH_RANGE,
-  INITIAL,
-  NUMBER_INITIAL,
-  STAIRS_INITIAL,
-  WAVY,
-  computeModel,
-  numberView,
-  reduce,
-  reduceNumber,
-  reduceStairs,
-  stairsView,
-  view,
-  type Action,
-  type State,
-} from '../../src/playgrounds/treeState';
+import { DEPTH_RANGE, INITIAL, computeModel, reduce, view, type Action, type State } from '../../src/playgrounds/treeState';
 
 function after(...actions: Action[]): State {
   return actions.reduce(reduce, INITIAL);
@@ -127,53 +112,5 @@ describe('part 1: a tree that sorts points into groups', () => {
     const v = show(after({ type: 'data', action: { type: 'setDataset', dataset: 'three' } }, { type: 'setCriterion', criterion: 'entropy' }));
     expect(new Set(v.regions!.values.flat())).toEqual(new Set([0, 1, 2]));
     expect(v.tree.classCounts).toEqual([25, 25, 25]);
-  });
-});
-
-describe('part 2: a tree that predicts a number (a staircase)', () => {
-  test('starts with 2 questions in a row on the wavy data: 4 steps', () => {
-    const v = numberView(NUMBER_INITIAL);
-    expect(WAVY).toHaveLength(40);
-    expect(v.leaves).toBe(4);
-    expect(v.loss).toBeGreaterThan(0);
-  });
-
-  test('the model is a step function: flat pieces, each at the mean of its points, with a jump at every question', () => {
-    const v = numberView(NUMBER_INITIAL);
-    const heights = new Set(v.steps.map((p) => p.y));
-    expect(heights.size).toBe(4);
-    expect(v.steps[0].x).toBe(v.xDomain[0]);
-    expect(v.steps[v.steps.length - 1].x).toBe(v.xDomain[1]);
-    for (let i = 1; i < v.steps.length; i++) expect(v.steps[i].x).toBeGreaterThanOrEqual(v.steps[i - 1].x);
-  });
-
-  test('more depth gives more steps and a smaller loss on the training points; depth 0 is one flat line at the mean', () => {
-    const losses = [0, 1, 2, 3, 4, 5, 6].map((maxDepth) => numberView(reduceNumber(NUMBER_INITIAL, { type: 'setMaxDepth', maxDepth })).loss);
-    for (let i = 1; i < losses.length; i++) expect(losses[i]).toBeLessThanOrEqual(losses[i - 1] + 1e-12);
-    const flat = numberView(reduceNumber(NUMBER_INITIAL, { type: 'setMaxDepth', maxDepth: 0 }));
-    expect(flat.leaves).toBe(1);
-    const mean = WAVY.reduce((sum, p) => sum + p.y, 0) / WAVY.length;
-    expect(flat.steps.every((p) => Math.abs(p.y - mean) < 1e-9)).toBe(true);
-    expect(reduceNumber(NUMBER_INITIAL, { type: 'setMaxDepth', maxDepth: 99 }).maxDepth).toBe(6);
-  });
-});
-
-describe('part 3: a tree with two inputs that predicts a number (boxes with one height each)', () => {
-  test('the surface has one height for every leaf, and every height is the mean of the points in its box', () => {
-    const v = stairsView(STAIRS_INITIAL);
-    const heights = new Set(v.surface.z.flat());
-    expect(heights.size).toBe(v.leaves);
-    expect(v.surface.z).toHaveLength(v.surface.y.length);
-    expect(v.surface.z[0]).toHaveLength(v.surface.x.length);
-    expect(v.surface.points.length).toBeGreaterThan(20);
-    expect([...heights].every(Number.isFinite)).toBe(true);
-  });
-
-  test('more depth gives more boxes; depth 0 is one flat floor', () => {
-    const flat = stairsView(reduceStairs(STAIRS_INITIAL, { type: 'setMaxDepth', maxDepth: 0 }));
-    expect(flat.leaves).toBe(1);
-    const deep = stairsView(reduceStairs(STAIRS_INITIAL, { type: 'setMaxDepth', maxDepth: 4 }));
-    expect(deep.leaves).toBeGreaterThan(stairsView(STAIRS_INITIAL).leaves);
-    expect(deep.loss).toBeLessThan(flat.loss);
   });
 });

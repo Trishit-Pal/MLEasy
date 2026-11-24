@@ -1,21 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { CLASS_DATASETS } from '../../src/ml/classData';
 import { fitSvm } from '../../src/ml/svm';
-import {
-  INITIAL,
-  LIFT_INITIAL,
-  LIFT_RANGE,
-  LOG_C_RANGE,
-  LOG_GAMMA_RANGE,
-  POINT_CAP,
-  computeModel,
-  liftView,
-  reduce,
-  reduceLift,
-  view,
-  type Action,
-  type State,
-} from '../../src/playgrounds/svmState';
+import { INITIAL, LOG_C_RANGE, LOG_GAMMA_RANGE, POINT_CAP, computeModel, reduce, view, type Action, type State } from '../../src/playgrounds/svmState';
 
 function after(...actions: Action[]): State {
   return actions.reduce(reduce, INITIAL);
@@ -128,36 +114,6 @@ describe('the support vector machine playground', () => {
     const v = view(after({ type: 'data', action: { type: 'setCsv', csv: three } }));
     expect(v.message?.text).toContain('"dog"');
     expect(v.message?.text).toContain('3 groups');
-  });
-});
-
-describe('the lifting picture: a ring becomes separable when a third number is added', () => {
-  test('every point is lifted to its squared distance from the centre; the inner group ends up low and the ring high', () => {
-    const v = liftView(LIFT_INITIAL);
-    expect(v.points).toHaveLength(CLASS_DATASETS.circles.points.length);
-    v.points.forEach((p) => expect(p.z).toBeCloseTo((p.x - v.centre.x) ** 2 + (p.y - v.centre.y) ** 2, 12));
-    expect(v.innerTop).toBeLessThan(v.outerBottom);
-  });
-
-  test('a flat plane between the two groups sorts every point right; a plane below or above all of them does not', () => {
-    const between = liftView(reduceLift(LIFT_INITIAL, { type: 'setHeight', height: (liftView(LIFT_INITIAL).innerTop + liftView(LIFT_INITIAL).outerBottom) / 2 }));
-    expect(between.accuracy).toBe(1);
-    expect(liftView(reduceLift(LIFT_INITIAL, { type: 'setHeight', height: LIFT_RANGE[0] })).accuracy).toBeLessThan(0.6);
-    expect(liftView(reduceLift(LIFT_INITIAL, { type: 'setHeight', height: LIFT_RANGE[1] })).accuracy).toBeLessThan(0.6);
-  });
-
-  test('the plane is flat at the chosen height, the first view is not yet perfect, and the height stays in range', () => {
-    const v = liftView(LIFT_INITIAL);
-    expect(new Set(v.plane.z.flat())).toEqual(new Set([LIFT_INITIAL.height]));
-    expect(v.accuracy).toBeLessThan(1);
-    expect(reduceLift(LIFT_INITIAL, { type: 'setHeight', height: 999 }).height).toBe(LIFT_RANGE[1]);
-    expect(reduceLift(LIFT_INITIAL, { type: 'setHeight', height: NaN })).toEqual(LIFT_INITIAL);
-    expect(reduceLift(reduceLift(LIFT_INITIAL, { type: 'setHeight', height: 9 }), { type: 'reset' })).toEqual(LIFT_INITIAL);
-  });
-
-  test('the circle on the floor where the plane cuts the bowl has the radius of the square root of the height', () => {
-    const v = liftView(reduceLift(LIFT_INITIAL, { type: 'setHeight', height: 4 }));
-    expect(v.radius).toBeCloseTo(2, 12);
   });
 });
 

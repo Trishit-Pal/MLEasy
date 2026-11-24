@@ -4,22 +4,7 @@ import { Playback } from '../components/plot/Playback';
 import { Plot2D, type PlotPath } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
-import { Surface3D } from '../components/plot/Surface3D';
-import {
-  DEPTH_RANGE,
-  INITIAL,
-  RATE_RANGE,
-  SURFACE_INITIAL,
-  SURFACE_ROUNDS_RANGE,
-  TREES_RANGE,
-  computeRun,
-  computeSurfaceModel,
-  reduce,
-  reduceSurface,
-  surfaceView,
-  view,
-} from './boostingState';
-import { STAIRS_VIEW } from './TreePlayground';
+import { DEPTH_RANGE, INITIAL, RATE_RANGE, TREES_RANGE, computeRun, reduce, view } from './boostingState';
 
 /** Gradient boosting for a number, one tree at a time: the model so far, the errors that are left, and the loss curves. */
 export function BoostingPlayground() {
@@ -124,50 +109,6 @@ export function BoostingPlayground() {
             { id: 'train', points: shown.lossTrain, series: 0, label: 'Training loss', headIndex: shown.step },
             { id: 'test', points: shown.lossTest, series: 1, label: 'Test loss', headIndex: shown.step },
           ]}
-        />
-      </div>
-    </PlaygroundFrame>
-  );
-}
-
-/** Two inputs: the sum of small trees as a surface that gets finer with every tree. */
-export function BoostedSurfacePlayground() {
-  const [state, dispatch] = useReducer(reduceSurface, SURFACE_INITIAL);
-  const model = useMemo(() => computeSurfaceModel(), []);
-  const shown = useMemo(() => surfaceView(state, model), [state, model]);
-
-  return (
-    <PlaygroundFrame title="Many small staircases added up" onReset={() => dispatch({ type: 'reset' })}>
-      <p className="playground-note">
-        Every dot is one person: age, salary, and the money spent on travel in a month (the height). Each tree has a depth of 2, so it is a
-        staircase of at most four boxes. The surface is the start value plus a share (0.3) of every tree so far. Drag to turn the picture.
-      </p>
-      <Surface3D
-        x={shown.surface.x}
-        y={shown.surface.y}
-        z={shown.surface.z}
-        xLabel="age"
-        yLabel="salary (thousands)"
-        zLabel="money spent"
-        ariaLabel="The prediction of gradient boosting over age and salary: a surface of many small flat steps that follows the dots more closely with every tree"
-        points={shown.surface.points}
-        eye={STAIRS_VIEW}
-        fallbackSrc="/fallback/boosting-surface.png"
-        fallbackAlt="A surface made of many small flat steps that rises towards one corner, with dots for the people close to it"
-      />
-      <p className="playground-readout" role="status">
-        {plural(state.rounds, 'tree', 'trees')} added up · loss: <strong>{short(shown.loss)}</strong>
-      </p>
-      <div className="playground-controls">
-        <Slider
-          id="surface-trees-slider"
-          label="Number of trees"
-          value={state.rounds}
-          min={SURFACE_ROUNDS_RANGE[0]}
-          max={SURFACE_ROUNDS_RANGE[1]}
-          step={1}
-          defaultValue={SURFACE_INITIAL.rounds}
-          onChange={(rounds) => dispatch({ type: 'setRounds', rounds })}
         />
       </div>
     </PlaygroundFrame>

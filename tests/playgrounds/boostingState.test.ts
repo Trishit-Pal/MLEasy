@@ -1,21 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { boostedPredict, runGradientBoosting, stagedLoss } from '../../src/ml/gradientBoosting';
 import type { Point } from '../../src/ml/linearRegression';
-import {
-  INITIAL,
-  POINT_CAP,
-  SURFACE_INITIAL,
-  TEST_POINTS,
-  TRAIN_POINTS,
-  computeRun,
-  computeSurfaceModel,
-  reduce,
-  reduceSurface,
-  surfaceView,
-  view,
-  type Action,
-  type State,
-} from '../../src/playgrounds/boostingState';
+import { INITIAL, POINT_CAP, TEST_POINTS, TRAIN_POINTS, computeRun, reduce, view, type Action, type State } from '../../src/playgrounds/boostingState';
 
 function after(...actions: Action[]): State {
   return actions.reduce(reduce, INITIAL);
@@ -155,28 +141,5 @@ describe('the gradient boosting playground', () => {
     expect(show(after({ type: 'setStepIndex', i: 3 }, { type: 'addPoint', p: { x: 1, y: 1 } })).step).toBe(100);
     expect(show(after({ type: 'setStepIndex', i: 999 })).step).toBe(100);
     expect(reduce(after({ type: 'addPoint', p: { x: 1, y: 1 } }, { type: 'setTrees', trees: 5 }), { type: 'reset' })).toEqual(INITIAL);
-  });
-});
-
-describe('the 3D picture: the sum of small trees over two inputs', () => {
-  const model = computeSurfaceModel(SURFACE_INITIAL);
-
-  test('with 0 trees the surface is flat at the mean; the loss falls as trees are added', () => {
-    const none = surfaceView(reduceSurface(SURFACE_INITIAL, { type: 'setRounds', rounds: 0 }), model);
-    const heights = none.surface.z.flat();
-    expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(1e-9);
-    const few = surfaceView(reduceSurface(SURFACE_INITIAL, { type: 'setRounds', rounds: 5 }), model);
-    const many = surfaceView(reduceSurface(SURFACE_INITIAL, { type: 'setRounds', rounds: 50 }), model);
-    expect(few.loss).toBeLessThan(none.loss);
-    expect(many.loss).toBeLessThan(few.loss);
-    expect(many.surface.z.flat().every(Number.isFinite)).toBe(true);
-    expect(new Set(many.surface.z.flat().map((v) => v.toFixed(6))).size).toBeGreaterThan(new Set(few.surface.z.flat().map((v) => v.toFixed(6))).size);
-  });
-
-  test('the rounds stay between 0 and 50 and Reset brings back the start', () => {
-    expect(reduceSurface(SURFACE_INITIAL, { type: 'setRounds', rounds: -4 }).rounds).toBe(0);
-    expect(reduceSurface(SURFACE_INITIAL, { type: 'setRounds', rounds: 400 }).rounds).toBe(50);
-    expect(reduceSurface(SURFACE_INITIAL, { type: 'setRounds', rounds: NaN })).toEqual(SURFACE_INITIAL);
-    expect(reduceSurface(reduceSurface(SURFACE_INITIAL, { type: 'setRounds', rounds: 3 }), { type: 'reset' })).toEqual(SURFACE_INITIAL);
   });
 });

@@ -1,24 +1,21 @@
-// State and drawing data for the XGBoost and LightGBM lesson.
-// Part 1: gradient boosting with the two extra settings, lambda and gamma, next to plain gradient boosting.
-// Part 2: the search for the best question with bins.
+// State and drawing data for the XGBoost and LightGBM lesson, part 1: gradient boosting with the two extra settings, lambda
+// and gamma, next to plain gradient boosting. Part 2 (the search with bins) is in binsState.ts.
 
 import { clamp, type Domain } from '../components/plot/geometry';
-import type { PlotBar, PlotPoint } from '../components/plot/Plot2D';
+import type { PlotPoint } from '../components/plot/Plot2D';
 import { SHOW_LAST } from '../components/plot/playbackTiming';
 import { boostedPredict, stagedLoss, type BoostedModel } from '../ml/gradientBoosting';
 import type { Point } from '../ml/linearRegression';
 import { leafCount } from '../ml/tree';
-import { histogramSplits, runXgb, type SplitCandidate } from '../ml/xgb';
+import { runXgb } from '../ml/xgb';
 import { TEST_POINTS, TRAIN_POINTS, stepPath } from './boostingState';
-import { WAVY_X_DOMAIN, WAVY_Y_DOMAIN } from './treeState';
+import { WAVY_X_DOMAIN, WAVY_Y_DOMAIN } from './numberTreeState';
 
 const flat = (p: Point): Point => ({ x: p.x, y: 0 });
 const TRAIN_INPUTS = TRAIN_POINTS.map(flat);
-const TRAIN_ANSWERS = TRAIN_POINTS.map((p) => p.y);
+export const TRAIN_ANSWERS = TRAIN_POINTS.map((p) => p.y);
 const TEST_INPUTS = TEST_POINTS.map(flat);
 const TEST_ANSWERS = TEST_POINTS.map((p) => p.y);
-
-// ---------- Part 1: lambda and gamma ----------
 
 export const LAMBDA_RANGE: Domain = [0, 20];
 export const GAMMA_RANGE: Domain = [0, 100];
@@ -37,7 +34,8 @@ export type Action =
 
 export const INITIAL: State = { lambda: 1, gamma: 0, maxDepth: 3, stepIndex: SHOW_LAST };
 
-const inRange = (value: number, range: Domain, fallback: number) => (Number.isNaN(value) ? fallback : clamp(value, range));
+/** The value inside the range; NaN keeps the old one (an infinite value goes to the nearest end). */
+export const inRange = (value: number, range: Domain, fallback: number) => (Number.isNaN(value) ? fallback : clamp(value, range));
 
 export function reduce(state: State, action: Action): State {
   switch (action.type) {
@@ -124,53 +122,5 @@ export function view(state: State, run: Run = computeRun(state), plain: Run = co
     plainLeaves: plain.leaves,
     treesWithoutQuestion: run.treesWithoutQuestion,
     plainFinalTestLoss: plain.testLoss[plain.testLoss.length - 1],
-  };
-}
-
-// ---------- Part 2: the search with bins ----------
-
-export const BINS_RANGE: Domain = [2, 30];
-const BINS_LAMBDA = 1;
-const BAR_WIDTH = 0.05;
-const TRAIN_XS = TRAIN_POINTS.map((p) => p.x);
-const START = TRAIN_ANSWERS.reduce((sum, y) => sum + y, 0) / TRAIN_ANSWERS.length;
-/** The errors that the first tree is fitted to: answer minus the mean. */
-const FIRST_ERRORS = TRAIN_ANSWERS.map((y) => y - START);
-const EXACT = histogramSplits(TRAIN_XS, FIRST_ERRORS, TRAIN_XS.length, BINS_LAMBDA);
-
-export type BinsState = { bins: number };
-export type BinsAction = { type: 'reset' } | { type: 'setBins'; bins: number };
-export const BINS_INITIAL: BinsState = { bins: 8 };
-
-export function reduceBins(state: BinsState, action: BinsAction): BinsState {
-  if (action.type === 'reset') return BINS_INITIAL;
-  return { bins: Math.round(inRange(action.bins, BINS_RANGE, state.bins)) };
-}
-
-export type BinsView = {
-  xDomain: Domain;
-  /** the gain of a question at every gap between two points: what the exact search looks at */
-  curve: Point[];
-  /** one bar for every place that the search with bins tries; the best one is not faint */
-  bars: PlotBar[];
-  best: SplitCandidate;
-  exactBest: SplitCandidate;
-  tried: number;
-  exactTried: number;
-  gainTop: number;
-};
-
-export function binsView(state: BinsState): BinsView {
-  const found = histogramSplits(TRAIN_XS, FIRST_ERRORS, state.bins, BINS_LAMBDA);
-  const best = found.best ?? EXACT.best!;
-  return {
-    xDomain: WAVY_X_DOMAIN,
-    curve: EXACT.candidates.map((c) => ({ x: c.threshold, y: Math.max(0, c.gain) })).sort((a, b) => a.x - b.x),
-    bars: found.candidates.map((c) => ({ x: c.threshold, width: BAR_WIDTH, height: Math.max(0, c.gain), series: 2, faint: c !== best })),
-    best,
-    exactBest: EXACT.best!,
-    tried: found.candidates.length,
-    exactTried: EXACT.candidates.length,
-    gainTop: EXACT.best!.gain * 1.1,
   };
 }

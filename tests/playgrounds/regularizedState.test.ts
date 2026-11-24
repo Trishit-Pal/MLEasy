@@ -1,28 +1,9 @@
 import { describe, expect, test } from 'vitest';
-import {
-  DEGREE,
-  INITIAL,
-  LOG_ALPHA_RANGE,
-  SHAPE_BEST,
-  SHAPE_INITIAL,
-  TEST,
-  TRAIN,
-  X_DOMAIN,
-  Y_DOMAIN,
-  reduce,
-  reduceShape,
-  shapeView,
-  view,
-  type Action,
-  type ShapeAction,
-  type ShapeState,
-  type State,
-} from '../../src/playgrounds/regularizedState';
+import { DEGREE, INITIAL, LOG_ALPHA_RANGE, TEST, TRAIN, X_DOMAIN, Y_DOMAIN, reduce, view, type Action, type State } from '../../src/playgrounds/regularizedState';
 
 function after(...actions: Action[]): State {
   return actions.reduce(reduce, INITIAL);
 }
-const shapeAfter = (...actions: ShapeAction[]): ShapeState => actions.reduce(reduceShape, SHAPE_INITIAL);
 
 describe('the curve with a penalty', () => {
   test('starts with ridge at strength 0.01 on 15 training points, with 25 test points kept aside', () => {
@@ -124,56 +105,5 @@ describe('the curve with a penalty', () => {
     expect(v.message?.text).toContain('same x');
     expect(v.weights.every((w) => w === 0)).toBe(true);
     expect([v.trainLoss, v.testLoss, ...v.curve.map((p) => p.y)].every(Number.isFinite)).toBe(true);
-  });
-});
-
-describe('the circle and the diamond: why lasso reaches exactly 0', () => {
-  test('without a penalty the answer is the lowest point of the loss', () => {
-    const v = shapeView(shapeAfter({ type: 'setAlpha', alpha: 0 }));
-    expect(v.solution).toEqual(SHAPE_BEST);
-  });
-
-  test('ridge pulls both weights towards 0 by the same share, and never to 0', () => {
-    const v = shapeView(shapeAfter({ type: 'setPenalty', penalty: 'ridge' }, { type: 'setAlpha', alpha: 1 }));
-    expect(v.solution.x).toBeCloseTo(SHAPE_BEST.x / 2, 12);
-    expect(v.solution.y).toBeCloseTo(SHAPE_BEST.y / 2, 12);
-    const strongest = shapeView(shapeAfter({ type: 'setPenalty', penalty: 'ridge' }, { type: 'setAlpha', alpha: 99 }));
-    expect(strongest.zeroCount).toBe(0);
-  });
-
-  test('lasso takes the same amount off both weights, so the small one reaches exactly 0 first', () => {
-    const half = shapeView(shapeAfter({ type: 'setPenalty', penalty: 'lasso' }, { type: 'setAlpha', alpha: 0.3 }));
-    expect(half.solution.x).toBeCloseTo(SHAPE_BEST.x - 0.3, 12);
-    expect(half.solution.y).toBeCloseTo(SHAPE_BEST.y - 0.3, 12);
-    expect(half.zeroCount).toBe(0);
-
-    const corner = shapeView(shapeAfter({ type: 'setPenalty', penalty: 'lasso' }, { type: 'setAlpha', alpha: 1 }));
-    expect(corner.solution).toEqual({ x: SHAPE_BEST.x - 1, y: 0 });
-    expect(corner.zeroCount).toBe(1);
-  });
-
-  test('the region is a circle for ridge and a diamond for lasso, and the answer lies on its edge', () => {
-    const ridge = shapeView(shapeAfter({ type: 'setPenalty', penalty: 'ridge' }, { type: 'setAlpha', alpha: 1 }));
-    const radius = Math.hypot(ridge.solution.x, ridge.solution.y);
-    for (const p of ridge.region) expect(Math.hypot(p.x, p.y)).toBeCloseTo(radius, 9);
-
-    const lasso = shapeView(shapeAfter({ type: 'setPenalty', penalty: 'lasso' }, { type: 'setAlpha', alpha: 0.3 }));
-    const budget = Math.abs(lasso.solution.x) + Math.abs(lasso.solution.y);
-    for (const p of lasso.region) expect(Math.abs(p.x) + Math.abs(p.y)).toBeCloseTo(budget, 9);
-    expect(lasso.region).toHaveLength(5); // four corners, and back to the first
-  });
-
-  test('the loss ring through the answer is a circle around the lowest point', () => {
-    const v = shapeView(shapeAfter({ type: 'setPenalty', penalty: 'lasso' }, { type: 'setAlpha', alpha: 1 }));
-    const radius = Math.hypot(v.solution.x - SHAPE_BEST.x, v.solution.y - SHAPE_BEST.y);
-    for (const p of v.lossRing) expect(Math.hypot(p.x - SHAPE_BEST.x, p.y - SHAPE_BEST.y)).toBeCloseTo(radius, 9);
-  });
-
-  test('the strength stays between 0 and its largest value, and a huge lasso strength gives (0, 0)', () => {
-    expect(shapeAfter({ type: 'setAlpha', alpha: -3 }).alpha).toBe(0);
-    const v = shapeView(shapeAfter({ type: 'setPenalty', penalty: 'lasso' }, { type: 'setAlpha', alpha: 99 }));
-    expect(v.solution).toEqual({ x: 0, y: 0 });
-    expect(v.zeroCount).toBe(2);
-    expect(v.region.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y))).toBe(true);
   });
 });

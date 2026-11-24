@@ -8,112 +8,11 @@ import { Slider } from '../components/plot/Slider';
 import { Surface3D } from '../components/plot/Surface3D';
 import { useResetKey } from '../components/plot/useResetKey';
 import type { ClassDatasetId } from '../ml/classData';
-import {
-  CURVE_INITIAL,
-  HOURS_DOMAIN,
-  INITIAL,
-  LEARNING_RATE_RANGE,
-  MAX_STEPS,
-  POINT_CAP,
-  STEEPNESS_RANGE,
-  THRESHOLD_RANGE,
-  computeRun,
-  curveView,
-  reduce,
-  reduceCurve,
-  view,
-} from './logisticState';
+import { INITIAL, LEARNING_RATE_RANGE, MAX_STEPS, POINT_CAP, computeRun, reduce, view } from './logisticState';
 
-const CHANCE_DOMAIN: [number, number] = [-0.1, 1.1];
 const TWO_GROUP_DATASETS: ClassDatasetId[] = ['overlap', 'blobs', 'moons', 'circles', 'xor'];
 /** Stand to the side of the border, so that the S shape of the surface is seen in profile. */
 const SIDE_VIEW = { x: 1.9, y: -1.2, z: 0.7 };
-
-/** One input (hours studied) and an S-curve whose steepness and middle the learner sets by hand. */
-export function SCurvePlayground() {
-  const [state, dispatch] = useReducer(reduceCurve, CURVE_INITIAL);
-  const shown = useMemo(() => curveView(state), [state]);
-  const { counts } = shown;
-
-  const paths: PlotPath[] = [{ id: 'curve', points: shown.curve, series: 3, label: 'The chance to pass, for every number of hours' }];
-  if (shown.cutX !== null) {
-    paths.push({
-      id: 'cut',
-      points: [{ x: shown.cutX, y: CHANCE_DOMAIN[0] }, { x: shown.cutX, y: CHANCE_DOMAIN[1] }],
-      series: 5,
-      label: 'Students to the right of this line are called "pass"',
-      thin: true,
-    });
-  }
-
-  return (
-    <PlaygroundFrame title="Shape the S-curve by hand" onReset={() => dispatch({ type: 'reset' })}>
-      <Plot2D
-        xDomain={HOURS_DOMAIN}
-        yDomain={CHANCE_DOMAIN}
-        xLabel="hours studied"
-        yLabel="chance to pass"
-        ariaLabel="Students who failed drawn at height 0 and students who passed at height 1, with an S-shaped curve for the chance to pass"
-        points={shown.points}
-        paths={paths}
-        movable={[]}
-        hint="Circles at the bottom: students who failed. Squares at the top: students who passed."
-      />
-
-      <p className="playground-readout" role="status">
-        Loss: <strong>{short(shown.loss)}</strong> (the best possible: {short(shown.bestLoss)})
-        <br />
-        Called "pass": {counts.rightPass + counts.wrongPass} students ({counts.rightPass} right, {counts.wrongPass} wrong) · called "fail":{' '}
-        {counts.rightFail + counts.wrongFail} students ({counts.rightFail} right, {counts.wrongFail} wrong)
-        <br />
-        Right for <strong>{counts.rightPass + counts.rightFail} of 24</strong> students
-      </p>
-
-      <div className="playground-row">
-        <button type="button" onClick={() => dispatch({ type: 'useBest' })}>
-          Use the best values
-        </button>
-        <span className="playground-note">Sets the steepness and the middle to the values with the smallest loss.</span>
-      </div>
-
-      <div className="playground-controls">
-        <Slider
-          id="steepness-slider"
-          label="Steepness (the weight w)"
-          value={state.steepness}
-          min={STEEPNESS_RANGE[0]}
-          max={STEEPNESS_RANGE[1]}
-          step={0.05}
-          defaultValue={CURVE_INITIAL.steepness}
-          format={short}
-          onChange={(steepness) => dispatch({ type: 'setSteepness', steepness })}
-        />
-        <Slider
-          id="middle-slider"
-          label="Middle (hours where the chance is 50%)"
-          value={state.middle}
-          min={HOURS_DOMAIN[0]}
-          max={HOURS_DOMAIN[1]}
-          step={0.05}
-          defaultValue={CURVE_INITIAL.middle}
-          format={short}
-          onChange={(middle) => dispatch({ type: 'setMiddle', middle })}
-        />
-        <Slider
-          id="threshold-slider"
-          label={'Threshold (chance needed to be called "pass")'}
-          value={state.threshold}
-          min={THRESHOLD_RANGE[0]}
-          max={THRESHOLD_RANGE[1]}
-          step={0.05}
-          defaultValue={CURVE_INITIAL.threshold}
-          format={(threshold) => threshold.toFixed(2)}
-          onChange={(threshold) => dispatch({ type: 'setThreshold', threshold })}
-        />
-      </div>
-    </PlaygroundFrame>
-  );
-}
 
 /** Two inputs: a model trained by gradient descent, shown as two coloured regions with a straight border. */
 export function LogisticPlayground() {

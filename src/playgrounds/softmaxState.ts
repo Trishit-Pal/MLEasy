@@ -1,54 +1,17 @@
-// State and drawing data for the softmax regression lesson.
-// Part 1: three scores turned into three chances.
-// Part 2: a model for three (or 2 to 4) groups, trained by gradient descent and shown as coloured regions.
+// State and drawing data for the softmax regression lesson, part 2: a model for three (or 2 to 4) groups, trained by
+// gradient descent and shown as coloured regions. Part 1 (from scores to chances) is in scoresState.ts.
 
-import { clamp, clampOr, type Domain } from '../components/plot/geometry';
+import { clampOr, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotBar, PlotHeatmap, PlotPoint } from '../components/plot/Plot2D';
 import { regionGrid } from '../ml/classData';
 import type { Point } from '../ml/linearRegression';
-import { classChances, predictClass, runSoftmax, softmax, type SoftmaxModel, type SoftmaxRun } from '../ml/softmax';
+import { classChances, predictClass, runSoftmax, type SoftmaxModel, type SoftmaxRun } from '../ml/softmax';
 import { CLASS_SHAPES, INITIAL_DATA, centreOf, classesOf, domainsOf, isNewDataAction, onGraph, pointsOf, reduceData, type DataAction, type DataState } from './classDataState';
 
 const BAR_WIDTH = 0.6;
-const chanceBars = (chances: number[]): PlotBar[] => chances.map((height, k) => ({ x: k, width: BAR_WIDTH, height, series: k }));
-
-// ---------- Part 1: from scores to chances ----------
-
-export const SCORE_RANGE: Domain = [-5, 5];
-export type ScoresState = { scores: number[] };
-export type ScoresAction = { type: 'reset' } | { type: 'setScore'; index: number; value: number };
-
-/** The worked example of the lesson. */
-export const SCORES_INITIAL: ScoresState = { scores: [2, 1, 0] };
-
-export function reduceScores(state: ScoresState, action: ScoresAction): ScoresState {
-  if (action.type === 'reset') return SCORES_INITIAL;
-  const isKnown = Number.isInteger(action.index) && action.index >= 0 && action.index < state.scores.length;
-  if (!isKnown || !Number.isFinite(action.value)) return state;
-  return { scores: state.scores.map((score, i) => (i === action.index ? clamp(action.value, SCORE_RANGE) : score)) };
-}
-
-export type ScoresView = {
-  chances: number[];
-  /** e to the power of each score: the step between the scores and the chances */
-  powers: number[];
-  /** the class with the biggest chance */
-  winner: number;
-  bars: PlotBar[];
-};
-
-export function scoresView(state: ScoresState): ScoresView {
-  const chances = softmax(state.scores);
-  return {
-    chances,
-    powers: state.scores.map((score) => Math.exp(score)),
-    winner: chances.reduce((best, value, k) => (value > chances[best] ? k : best), 0),
-    bars: chanceBars(chances),
-  };
-}
-
-// ---------- Part 2: training on several groups ----------
+/** One bar for the chance of every group. */
+export const chanceBars = (chances: number[]): PlotBar[] => chances.map((height, k) => ({ x: k, width: BAR_WIDTH, height, series: k }));
 
 export const MAX_STEPS = 500;
 export const LEARNING_RATE_RANGE: Domain = [0.01, 10];

@@ -1,17 +1,14 @@
-// State and drawing data for the gradient boosting lesson.
-// Part 1: one input. The rounds are played back: the model so far, the errors that are left, the small tree fitted to them.
-// Part 2: two inputs. The sum of small trees as a surface in 3D.
+// State and drawing data for the gradient boosting lesson, part 1: one input. The rounds are played back: the model so far,
+// the errors that are left, the small tree fitted to them. Part 2 (the surface in 3D) is in boostedSurfaceState.ts.
 
-import { clamp, linspace, type Domain } from '../components/plot/geometry';
+import { clamp, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotPoint } from '../components/plot/Plot2D';
 import { SHOW_LAST } from '../components/plot/playbackTiming';
 import { boostedPredict, runGradientBoosting, stagedLoss, type BoostedModel } from '../ml/gradientBoosting';
 import type { Point } from '../ml/linearRegression';
 import { predictTree, type TreeNode } from '../ml/tree';
-import { AGE_DOMAIN, PEOPLE, PEOPLE_ANSWERS, PEOPLE_INPUTS, SALARY_DOMAIN, STAIRS_GRID, WAVY, WAVY_X_DOMAIN, WAVY_Y_DOMAIN, thresholdsOf } from './treeState';
-
-// ---------- Part 1: one input ----------
+import { WAVY, WAVY_X_DOMAIN, WAVY_Y_DOMAIN, thresholdsOf } from './numberTreeState';
 
 /** Every fourth point is kept aside as a test point. The Python snippets make the same split. */
 const isTestPoint = (index: number) => index % 4 === 3;
@@ -48,7 +45,8 @@ export const INITIAL: State = { train: TRAIN_POINTS, learningRate: 0.1, maxDepth
 
 const inGraph = (p: Point): Point => ({ x: clamp(p.x, WAVY_X_DOMAIN), y: clamp(p.y, WAVY_Y_DOMAIN) });
 const isPoint = (p: Point) => Number.isFinite(p.x) && Number.isFinite(p.y);
-const whole = (value: number, range: Domain, fallback: number) => (Number.isFinite(value) ? Math.round(clamp(value, range)) : fallback);
+/** A whole number inside the range; a value that is not a number keeps the old one. */
+export const whole = (value: number, range: Domain, fallback: number) => (Number.isFinite(value) ? Math.round(clamp(value, range)) : fallback);
 
 export function reduce(state: State, action: Action): State {
   switch (action.type) {
@@ -171,39 +169,5 @@ export function view(state: State, run: Run = computeRun(state)): View {
     bestTestLoss: run.testLoss[run.bestTrees],
     isStillFalling: run.bestTrees === lastStep,
     message: state.train.length >= POINT_CAP ? { tone: 'info', text: `The graph holds at most ${POINT_CAP} training points.` } : null,
-  };
-}
-
-// ---------- Part 2: two inputs, the sum of trees as a surface ----------
-
-export const SURFACE_ROUNDS_RANGE: Domain = [0, 50];
-const SURFACE_SETTINGS = { learningRate: 0.3, maxDepth: 2 };
-
-export type SurfaceState = { rounds: number };
-export type SurfaceAction = { type: 'reset' } | { type: 'setRounds'; rounds: number };
-export const SURFACE_INITIAL: SurfaceState = { rounds: 5 };
-
-export function reduceSurface(state: SurfaceState, action: SurfaceAction): SurfaceState {
-  if (action.type === 'reset') return SURFACE_INITIAL;
-  return { rounds: whole(action.rounds, SURFACE_ROUNDS_RANGE, state.rounds) };
-}
-
-/** All 50 trees. The slider only chooses how many of them are added up. */
-export function computeSurfaceModel(_state: SurfaceState = SURFACE_INITIAL): BoostedModel {
-  return runGradientBoosting(PEOPLE_INPUTS, PEOPLE_ANSWERS, { trees: SURFACE_ROUNDS_RANGE[1], ...SURFACE_SETTINGS });
-}
-
-export type SurfaceView = {
-  surface: { x: number[]; y: number[]; z: number[][]; points: { x: number; y: number; z: number }[] };
-  /** mean squared error on the people */
-  loss: number;
-};
-
-export function surfaceView(state: SurfaceState, model: BoostedModel = computeSurfaceModel(state)): SurfaceView {
-  const x = linspace(...AGE_DOMAIN, STAIRS_GRID);
-  const y = linspace(...SALARY_DOMAIN, STAIRS_GRID);
-  return {
-    surface: { x, y, z: y.map((yy) => x.map((xx) => boostedPredict(model, { x: xx, y: yy }, state.rounds))), points: PEOPLE },
-    loss: stagedLoss(model, PEOPLE_INPUTS, PEOPLE_ANSWERS)[state.rounds],
   };
 }

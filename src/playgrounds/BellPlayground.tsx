@@ -1,105 +1,14 @@
-import { useId, useMemo, useReducer } from 'react';
+import { useMemo, useReducer } from 'react';
 import { percentTo1, short } from '../components/plot/format';
-import { Plot2D, type PlotLine, type PlotPath, type PlotPoint } from '../components/plot/Plot2D';
+import { Plot2D, type PlotPath, type PlotPoint } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
-import {
-  BELL_INITIAL,
-  BELL_X,
-  CHANCE_INITIAL,
-  MAX_THROWS,
-  MEAN_RANGE,
-  SD_RANGE,
-  bellView,
-  chanceView,
-  reduceBell,
-  reduceChance,
-  type ChanceKind,
-} from './probabilityState';
-
-/** Throw a coin or a die many times and watch the share settle near the true chance. */
-export function ChancePlayground() {
-  const id = useId();
-  const [state, dispatch] = useReducer(reduceChance, CHANCE_INITIAL);
-  const shown = useMemo(() => chanceView(state), [state]);
-
-  const share: PlotPath[] = [{ id: 'share', points: shown.running, series: 0, label: `Share of throws that gave ${shown.targetName}, so far` }];
-  const truth: PlotLine[] = [{ id: 'truth', w: 0, b: shown.truth, style: 'best', label: `The true chance of ${shown.targetName}: ${short(shown.truth)}` }];
-
-  return (
-    <PlaygroundFrame title="Throw it many times" onReset={() => dispatch({ type: 'reset' })}>
-      <div className="playground-row">
-        <span className="field">
-          <label htmlFor={`${id}-kind`}>Throw</label>
-          <select id={`${id}-kind`} value={state.kind} onChange={(event) => dispatch({ type: 'setKind', kind: event.target.value as ChanceKind })}>
-            <option value="coin">a coin (watch for heads)</option>
-            <option value="die">a die (watch for a six)</option>
-          </select>
-        </span>
-        <button type="button" onClick={() => dispatch({ type: 'again' })}>
-          Throw again
-        </button>
-      </div>
-
-      <div className="plot-medium">
-        <Plot2D
-          xDomain={[0, Math.max(2, state.throws)]}
-          yDomain={[0, 1]}
-          xLabel="number of throws"
-          yLabel={`share that gave ${shown.targetName}`}
-          ariaLabel={`How the share of throws that gave ${shown.targetName} changes as more throws are made`}
-          paths={share}
-          lines={truth}
-        />
-      </div>
-
-      <p className="playground-readout" role="status">
-        {shown.hits} of {state.throws} throws gave {shown.targetName}. Share = {short(shown.shareNow)}. True chance = {short(shown.truth)}.
-      </p>
-
-      <div className="table-scroll">
-        <table className="optimizer-table">
-          <thead>
-            <tr>
-              <th scope="col">Outcome</th>
-              {shown.counts.map((item) => (
-                <th key={item.label} scope="col">
-                  {item.label}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">Times it came up</th>
-              {shown.counts.map((item) => (
-                <td key={item.label}>{item.count}</td>
-              ))}
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div className="playground-controls">
-        <Slider
-          id="throws-slider"
-          label="Number of throws"
-          value={state.throws}
-          min={10}
-          max={MAX_THROWS}
-          step={10}
-          defaultValue={CHANCE_INITIAL.throws}
-          onChange={(throws) => dispatch({ type: 'setThrows', throws })}
-        />
-      </div>
-    </PlaygroundFrame>
-  );
-}
+import { BELL_X, INITIAL, MEAN_RANGE, SD_RANGE, reduce, view } from './bellState';
 
 /** Change the mean and the spread of a bell curve, and measure the chance of landing between two bounds. */
 export function BellPlayground() {
-  const [state, dispatch] = useReducer(reduceBell, BELL_INITIAL);
-  const shown = useMemo(() => bellView(state), [state]);
+  const [state, dispatch] = useReducer(reduce, INITIAL);
+  const shown = useMemo(() => view(state), [state]);
 
   const peak = Math.max(...shown.curve.map((p) => p.y), ...shown.histogram.map((bar) => bar.height));
   const curve: PlotPath[] = [{ id: 'curve', points: shown.curve, series: 0, label: 'The bell curve' }];
@@ -159,7 +68,7 @@ export function BellPlayground() {
           min={MEAN_RANGE[0]}
           max={MEAN_RANGE[1]}
           step={0.1}
-          defaultValue={BELL_INITIAL.mean}
+          defaultValue={INITIAL.mean}
           format={(value) => value.toFixed(1)}
           onChange={(mean) => dispatch({ type: 'setMean', mean })}
         />
@@ -170,7 +79,7 @@ export function BellPlayground() {
           min={SD_RANGE[0]}
           max={SD_RANGE[1]}
           step={0.1}
-          defaultValue={BELL_INITIAL.sd}
+          defaultValue={INITIAL.sd}
           format={(value) => value.toFixed(1)}
           onChange={(sd) => dispatch({ type: 'setSd', sd })}
         />
@@ -181,7 +90,7 @@ export function BellPlayground() {
           min={BELL_X[0]}
           max={BELL_X[1]}
           step={0.1}
-          defaultValue={BELL_INITIAL.a}
+          defaultValue={INITIAL.a}
           format={(value) => value.toFixed(1)}
           onChange={(a) => dispatch({ type: 'setA', a })}
         />
@@ -192,7 +101,7 @@ export function BellPlayground() {
           min={BELL_X[0]}
           max={BELL_X[1]}
           step={0.1}
-          defaultValue={BELL_INITIAL.b}
+          defaultValue={INITIAL.b}
           format={(value) => value.toFixed(1)}
           onChange={(b) => dispatch({ type: 'setB', b })}
         />
@@ -203,7 +112,7 @@ export function BellPlayground() {
           min={0}
           max={2000}
           step={100}
-          defaultValue={BELL_INITIAL.samples}
+          defaultValue={INITIAL.samples}
           onChange={(samples) => dispatch({ type: 'setSamples', samples })}
           hint="The pale bars show how many of these values landed in each half-unit."
         />

@@ -1,22 +1,17 @@
-// State and drawing data for the decision tree lesson.
-// Part 1: a tree that sorts points into groups (regions made of rectangles, the tree itself, the path of a new point).
-// Part 2: a tree that predicts a number from one input (a step function).
-// Part 3: a tree that predicts a number from two inputs (boxes on the floor, each with one height), for the 3D graph.
+// State and drawing data for the decision tree lesson, part 1: a tree that sorts points into groups (regions made of
+// rectangles, the tree itself, the path of a new point). Part 2 is in numberTreeState.ts, part 3 in stairsState.ts.
 
-import { clamp, linspace, type Domain } from '../components/plot/geometry';
+import { clamp, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotHeatmap, PlotPoint } from '../components/plot/Plot2D';
-import ageSalary from '../data/datasets/age-salary.json';
-import wavy from '../data/datasets/wavy.json';
 import { classCount, regionGrid, type Labelled } from '../ml/classData';
 import type { Point } from '../ml/linearRegression';
 import { trainTestSplit } from '../ml/split';
-import { buildClassTree, buildRegressionTree, leafCount, leafOf, predictTree, type Criterion, type TreeLeaf, type TreeNode } from '../ml/tree';
+import { buildClassTree, leafCount, leafOf, predictTree, type Criterion, type TreeLeaf, type TreeNode } from '../ml/tree';
 import { CLASS_SHAPES, INITIAL_DATA, centreOf, classesOf, domainsOf, isNewDataAction, onGraph, pointsOf, reduceData, type DataAction, type DataState } from './classDataState';
 
-const within = (value: number, range: Domain, fallback: number) => (Number.isFinite(value) ? Math.round(clamp(value, range)) : fallback);
-
-// ---------- Part 1: sorting into groups ----------
+/** A whole number inside the range; a value that is not a number keeps the old one. */
+export const within = (value: number, range: Domain, fallback: number) => (Number.isFinite(value) ? Math.round(clamp(value, range)) : fallback);
 
 export const DEPTH_RANGE: Domain = [0, 8];
 /** The axis for a share of right answers. It starts at 0: with three or four groups a tree without a question is right for well under a third. */
@@ -192,94 +187,5 @@ export function view(state: State, model: Model = computeModel(state)): View {
     probeLabel: probeLeaf.value,
     trainAccuracy: data.length === 0 ? null : accuracyOf(tree, data),
     message,
-  };
-}
-
-// ---------- Part 2: predicting a number from one input ----------
-
-export const WAVY: Point[] = wavy;
-export const NUMBER_DEPTH_RANGE: Domain = [0, 6];
-export const WAVY_X_DOMAIN: Domain = [0, 5];
-export const WAVY_Y_DOMAIN: Domain = [-5, 45];
-const WAVY_INPUTS: Point[] = WAVY.map((p) => ({ x: p.x, y: 0 }));
-const WAVY_ANSWERS = WAVY.map((p) => p.y);
-
-export type NumberState = { maxDepth: number };
-export type NumberAction = { type: 'reset' } | { type: 'setMaxDepth'; maxDepth: number };
-export const NUMBER_INITIAL: NumberState = { maxDepth: 2 };
-
-export function reduceNumber(state: NumberState, action: NumberAction): NumberState {
-  if (action.type === 'reset') return NUMBER_INITIAL;
-  return { maxDepth: within(action.maxDepth, NUMBER_DEPTH_RANGE, state.maxDepth) };
-}
-
-export const thresholdsOf = (node: TreeNode): number[] => (node.kind === 'leaf' ? [] : [...thresholdsOf(node.left), node.threshold, ...thresholdsOf(node.right)]);
-
-export type NumberView = {
-  tree: TreeNode;
-  xDomain: Domain;
-  yDomain: Domain;
-  /** the model as a path: flat pieces with a jump at every question */
-  steps: Point[];
-  leaves: number;
-  /** mean squared error on the points */
-  loss: number;
-};
-
-export function numberView(state: NumberState): NumberView {
-  const tree = buildRegressionTree(WAVY_INPUTS, WAVY_ANSWERS, { maxDepth: state.maxDepth });
-  const edges = [WAVY_X_DOMAIN[0], ...thresholdsOf(tree).sort((a, b) => a - b), WAVY_X_DOMAIN[1]];
-  const steps: Point[] = [];
-  for (let i = 0; i < edges.length - 1; i++) {
-    const height = predictTree(tree, { x: (edges[i] + edges[i + 1]) / 2, y: 0 });
-    steps.push({ x: edges[i], y: height }, { x: edges[i + 1], y: height });
-  }
-  return {
-    tree,
-    xDomain: WAVY_X_DOMAIN,
-    yDomain: WAVY_Y_DOMAIN,
-    steps,
-    leaves: leafCount(tree),
-    loss: WAVY.reduce((sum, p, i) => sum + (predictTree(tree, WAVY_INPUTS[i]) - p.y) ** 2, 0) / WAVY.length,
-  };
-}
-
-// ---------- Part 3: predicting a number from two inputs ----------
-
-/** 40 people: their age, their salary in thousands, and the money they spend on travel in a month. */
-export const PEOPLE = ageSalary.map((row) => ({ x: row.age, y: row.salary / 1000, z: row.spend }));
-export const PEOPLE_INPUTS: Point[] = PEOPLE.map((p) => ({ x: p.x, y: p.y }));
-export const PEOPLE_ANSWERS = PEOPLE.map((p) => p.z);
-export const AGE_DOMAIN: Domain = [20, 60];
-export const SALARY_DOMAIN: Domain = [15, 95];
-export const STAIRS_GRID = 61;
-export const STAIRS_DEPTH_RANGE: Domain = [0, 5];
-
-export type StairsState = { maxDepth: number };
-export type StairsAction = { type: 'reset' } | { type: 'setMaxDepth'; maxDepth: number };
-export const STAIRS_INITIAL: StairsState = { maxDepth: 2 };
-
-export function reduceStairs(state: StairsState, action: StairsAction): StairsState {
-  if (action.type === 'reset') return STAIRS_INITIAL;
-  return { maxDepth: within(action.maxDepth, STAIRS_DEPTH_RANGE, state.maxDepth) };
-}
-
-export type StairsView = {
-  tree: TreeNode;
-  /** the answer of the tree over the whole floor: flat boxes, one height for every leaf */
-  surface: { x: number[]; y: number[]; z: number[][]; points: { x: number; y: number; z: number }[] };
-  leaves: number;
-  loss: number;
-};
-
-export function stairsView(state: StairsState): StairsView {
-  const tree = buildRegressionTree(PEOPLE_INPUTS, PEOPLE_ANSWERS, { maxDepth: state.maxDepth });
-  const x = linspace(...AGE_DOMAIN, STAIRS_GRID);
-  const y = linspace(...SALARY_DOMAIN, STAIRS_GRID);
-  return {
-    tree,
-    surface: { x, y, z: y.map((yy) => x.map((xx) => predictTree(tree, { x: xx, y: yy }))), points: PEOPLE },
-    leaves: leafCount(tree),
-    loss: PEOPLE.reduce((sum, p, i) => sum + (predictTree(tree, PEOPLE_INPUTS[i]) - p.z) ** 2, 0) / PEOPLE.length,
   };
 }

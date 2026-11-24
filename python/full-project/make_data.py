@@ -5,7 +5,8 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).parent                     # the folder of this file
-SITE = HERE.parent.parent / "public"             # the files of the website: only the website project has this folder
+ROOT = HERE.parent.parent                        # the website project, if this file is still inside it
+SITE = ROOT / "public"                           # the files of the website
 rng = np.random.default_rng(7)                   # a fixed seed: the same table every time
 n = 2000
 
@@ -48,7 +49,7 @@ rows = list(zip(customer_id, age_text, months, plan, monthly_fee, contract, paym
            support_calls, hours_text, days_since_last_payment, np.where(left, "yes", "no")))
 
 paths = [HERE / "customers.csv"]                 # the table goes next to this file
-if SITE.is_dir():                                # the website offers the same file for download
+if (ROOT / "package.json").is_file():            # only inside the website project: it offers the file for download
     (SITE / "downloads").mkdir(exist_ok=True)
     paths.append(SITE / "downloads" / "customers.csv")
 for path in paths:

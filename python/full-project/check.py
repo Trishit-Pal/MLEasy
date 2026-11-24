@@ -22,14 +22,16 @@ def check(results: dict) -> None:
     assert (ROOT / "public" / "downloads" / "customers.csv").read_bytes() == table, "the download is not the same table"
 
     # a learner who runs make_data.py in their own folder (here: <tmp>/home/Downloads) gets the same table there,
-    # and nothing is written outside that folder (the old code made <tmp>/public/downloads)
+    # and nothing is written outside that folder, even when a folder called Public sits two levels up
+    # (like C:\Users\Public on Windows or /Users/Public on a Mac)
     with tempfile.TemporaryDirectory() as tmp:
         learner = Path(tmp) / "home" / "Downloads"
         learner.mkdir(parents=True)
+        (Path(tmp) / "Public").mkdir()
         shutil.copy(HERE / "make_data.py", learner)
         subprocess.run([sys.executable, "make_data.py"], cwd=learner, check=True, capture_output=True)
         assert (learner / "customers.csv").read_bytes() == table, "make_data.py made another table"
-        assert sorted(p.name for p in Path(tmp).rglob("*")) == ["Downloads", "customers.csv", "home", "make_data.py"], \
+        assert sorted(p.name for p in Path(tmp).rglob("*")) == ["Downloads", "Public", "customers.csv", "home", "make_data.py"], \
             "make_data.py wrote outside the learner's folder"
     with open(HERE / "customers.csv", newline="", encoding="utf-8") as file:
         rows = list(csv.DictReader(file))

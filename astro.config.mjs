@@ -4,9 +4,10 @@ import react from '@astrojs/react';
 import { unified } from '@astrojs/markdown-remark';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
+import { offline } from './src/offline/integration.ts';
 
 export default defineConfig({
-  integrations: [mdx(), react()],
+  integrations: [mdx(), react(), offline()],
   security: {
     // Every built page carries this policy in a <meta> tag, so it holds on any host and when the site is saved offline.
     // Scripts: only the site's own files, plus the small scripts inside the pages, which Astro lists by their hash.

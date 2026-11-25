@@ -6,3 +6,7 @@
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
   Strict-Transport-Security: max-age=31536000
+
+# The service worker must always be fresh, so learners never stay on an old copy of the site.
+/sw.js
+  Cache-Control: no-cache

@@ -1,0 +1,274 @@
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { expect, test, type BrowserContext, type ConsoleMessage, type Page } from '@playwright/test';
+import { LESSONS, clickInGraph, openPlayground } from './helpers';
+
+// The site saved in the browser by its service worker, then used with no internet.
+// The rest of the suite blocks service workers (playwright.config.ts); these tests switch them on.
+test.use({ serviceWorkers: 'allow' });
+test.describe.configure({ timeout: 120_000 });
+
+const SAVED = 'Saved for offline. This site now works without internet on this device.';
+const NEW_VERSION = 'New version available.';
+const SAVE_TIME = { timeout: 60_000 }; // the whole site is about 12 MB in 238 files
+const LOAD_3D = { timeout: 20_000 };
+
+/** Collects console errors and every message about the content security policy, from every page of a context. */
+function watchConsole(context: BrowserContext) {
+  const problems: string[] = [];
+  const note = (message: ConsoleMessage) => {
+    if (message.type() === 'error' || message.text().includes('Content Security Policy')) problems.push(message.text());
+  };
+  context.on('console', note);
+  context.on('weberror', (error) => problems.push(error.error().message));
+  return problems;
+}
+
+/**
+ * Before any page script runs: counts the loads of this tab (kept across reloads in sessionStorage), and writes down
+ * whether the page was controlled by a worker when the status message first got its text.
+ */
+async function recordLoads(context: BrowserContext) {
+  await context.addInitScript(() => {
+    if (!location.protocol.startsWith('http')) return; // a new tab starts on about:blank, which has no storage
+    const loads = Number(sessionStorage.getItem('loads') ?? '0') + 1;
+    sessionStorage.setItem('loads', String(loads));
+    const log = window as unknown as { controlledWhenShown?: boolean };
+    new MutationObserver((_, observer) => {
+      const status = document.querySelector('.offline-status');
+      if (!status?.textContent) return;
+      log.controlledWhenShown = navigator.serviceWorker.controller !== null;
+      observer.disconnect();
+    }).observe(document, { subtree: true, childList: true, characterData: true });
+  });
+}
+
+const loadsOf = (page: Page) => page.evaluate(() => Number(sessionStorage.getItem('loads')));
+const cacheNames = (page: Page) => page.evaluate(() => caches.keys());
+
+/** The cache name and the list of addresses written into the built sw.js. */
+async function workerList(page: Page) {
+  const text = await page.evaluate(() => fetch('/sw.js').then((r) => r.text()));
+  return { cache: /const CACHE = '(mleasy-[^']+)'/.exec(text)![1], urls: JSON.parse(/const URLS = (\[[\s\S]*?\]);/.exec(text)![1]) as string[] };
+}
+
+test.describe.serial('saved on the first visit, then used with no internet', () => {
+  // One browser context for the whole walk: saving the site takes a few seconds, so it is done once.
+  let context: BrowserContext;
+  let page: Page;
+  let problems: string[];
+
+  test.beforeAll(async ({ browser }) => {
+    context = await browser.newContext({ baseURL: test.info().project.use.baseURL, serviceWorkers: 'allow' });
+    problems = watchConsole(context);
+    await recordLoads(context);
+    page = await context.newPage();
+  });
+
+  test.afterAll(async () => {
+    await context.close();
+  });
+
+  test('the first visit says "Saved for offline" once the worker controls the page and every file is saved; no tab reloads', async () => {
+    const second = await context.newPage(); // a second tab, open while the site is being saved
+    await Promise.all([page.goto('/'), second.goto('/glossary/')]);
+
+    for (const tab of [page, second]) {
+      await expect(tab.locator('.offline-status')).toHaveText(SAVED, SAVE_TIME);
+      expect(await tab.evaluate(() => (window as unknown as { controlledWhenShown?: boolean }).controlledWhenShown)).toBe(true);
+      expect(await loadsOf(tab)).toBe(1); // the first take-over does not reload the page
+    }
+    // the real Cache.addAll saved every address of the list, and cache.match finds them by their path
+    const { cache, urls } = await workerList(page);
+    expect(urls.length).toBeGreaterThan(200);
+    expect(await cacheNames(page)).toEqual([cache]);
+    const found = await page.evaluate(
+      async ({ cache, urls }) => {
+        const saved = await caches.open(cache);
+        return (await Promise.all(urls.map((url) => saved.match(url)))).filter(Boolean).length;
+      },
+      { cache, urls },
+    );
+    expect(found).toBe(urls.length);
+
+    // a hard reload (Ctrl+Shift+R) skips the worker: the page is not controlled, so it does not claim to be saved
+    const cdp = await context.newCDPSession(second);
+    await Promise.all([second.waitForEvent('load'), cdp.send('Page.reload', { ignoreCache: true })]);
+    expect(await second.evaluate(() => navigator.serviceWorker.controller)).toBeNull();
+    await second.evaluate(() => navigator.serviceWorker.ready);
+    await second.waitForTimeout(1000);
+    await expect(second.locator('.offline-status')).toBeEmpty();
+    await second.close();
+    expect(problems).toEqual([]);
+  });
+
+  test('with no internet, every lesson, the glossary and the comparison pages open', async () => {
+    await context.setOffline(true);
+    for (const url of [...LESSONS, '/', '/glossary/', '/compare/', '/compare/regression/']) {
+      const response = await page.goto(url);
+      expect(response?.status(), url).toBe(200);
+      await expect(page.locator('h1').first(), url).toBeVisible();
+    }
+    expect(problems).toEqual([]);
+  });
+
+  test('with no internet, a playground works, its lazy files load, and the 3D graph is drawn', async () => {
+    const playground = await openPlayground(page, '/topics/regression/linear-regression/');
+    await expect(playground.locator('.plot-point')).toHaveCount(30);
+    await clickInGraph(page, playground, 0.1, 0.1); // empty graph space: adds a point
+    await expect(playground.locator('.plot-point')).toHaveCount(31);
+
+    const graph = page.locator('.surface3d').first();
+    await graph.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await expect(graph.locator('canvas')).toHaveCount(1, LOAD_3D); // the 1.7 MB 3D library comes from the saved copy
+    expect(problems).toEqual([]);
+  });
+
+  test('with no internet, a lesson address without its slash ends at the slash address, and a query string is ignored', async () => {
+    await page.goto('/topics/regression/linear-regression');
+    await expect(page).toHaveURL(/\/topics\/regression\/linear-regression\/$/);
+    await expect(page.locator('h1')).toBeVisible();
+
+    const response = await page.goto('/topics/regression/linear-regression/?x=1');
+    expect(response?.status()).toBe(200);
+    await expect(page.locator('h1')).toBeVisible();
+    expect(problems).toEqual([]);
+  });
+
+  test('with no internet, the download table answers, and a file that is not saved fails as a network error', async () => {
+    await page.goto('/topics/wrap-up/full-project/');
+    const csv = await page.evaluate(async () => {
+      const response = await fetch('/downloads/customers.csv');
+      return { status: response.status, firstLine: (await response.text()).split('\n')[0] };
+    });
+    expect(csv.status).toBe(200);
+    expect(csv.firstLine).toContain(',');
+
+    const missing = await page.evaluate(() => fetch('/no-such-file.js').then((r) => `answered ${r.status} ${r.headers.get('Content-Type')}`, (e: Error) => e.name));
+    expect(missing).toBe('TypeError');
+  });
+
+  test('with no internet, an address that is not saved shows a plain page that says so and links home', async () => {
+    const before = problems.length;
+    const response = await page.goto('/topics/no-such-lesson/');
+    expect(response?.status()).toBe(404);
+    await expect(page.getByText('You are offline, and this page is not saved.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Go to the home page' })).toHaveAttribute('href', '/');
+    // Chromium itself notes the 404 status of the page, as for any 404 page; nothing else may appear
+    expect(problems.slice(before)).toEqual(['Failed to load resource: the server responded with a status of 404 ()']);
+
+    await page.getByRole('link', { name: 'Go to the home page' }).click();
+    await expect(page.locator('.offline-status')).toBeAttached();
+    await context.setOffline(false);
+  });
+});
+
+test.describe('when a file cannot be saved, the page does not claim it', () => {
+  for (const [how, answer] of [
+    ['is cut off', 'abort'],
+    ['is missing (404)', '404'],
+  ] as const) {
+    test(`one file that ${how}: no "Saved" message, and the next visit saves the site`, async ({ page, context }) => {
+      const problems = watchConsole(context);
+      // context.route also sees the requests the worker makes (page.route does not)
+      let failed!: () => void;
+      const wasRequested = new Promise<void>((resolve) => (failed = resolve));
+      await context.route('**/fallback/surface-bowl.png', async (route) => {
+        failed();
+        return answer === 'abort' ? route.abort() : route.fulfill({ status: 404, body: 'not found' });
+      });
+
+      await page.goto('/');
+      await wasRequested;
+      // the saving failed: the browser drops the new worker, and no worker is left
+      await expect
+        .poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration())?.active?.state ?? 'none'), SAVE_TIME)
+        .toBe('none');
+      await expect
+        .poll(() => page.evaluate(async () => Boolean((await navigator.serviceWorker.getRegistration())?.installing)), SAVE_TIME)
+        .toBe(false);
+      await page.waitForTimeout(1000);
+      await expect(page.locator('.offline-status')).toBeEmpty();
+      expect(await page.evaluate(() => navigator.serviceWorker.controller)).toBeNull();
+
+      await context.unrouteAll();
+      await page.reload();
+      await expect(page.locator('.offline-status')).toHaveText(SAVED, SAVE_TIME);
+
+      // a saved file that is lost later (the browser freed some space): the page no longer claims it
+      const { cache } = await workerList(page);
+      expect(await page.evaluate(async (name) => (await caches.open(name)).delete('/fallback/surface-bowl.png'), cache)).toBe(true);
+      await page.reload();
+      await page.evaluate(() => navigator.serviceWorker.ready);
+      await page.waitForTimeout(1000);
+      await expect(page.locator('.offline-status')).toBeEmpty();
+      expect(problems).toEqual([]);
+    });
+  }
+});
+
+/**
+ * A copy of the site on another port that forwards every request to the preview server, except that the version in
+ * sw.js can be changed. The browser checks for a new worker from its own process, where Playwright's routes do not
+ * reach (see the Task 10 report), so a newer version must come from a real server.
+ */
+async function startCopyOfSite(site: string) {
+  const state = { version: '' };
+  const server: Server = createServer(async (request, response) => {
+    try {
+      const upstream = await fetch(site + request.url, { redirect: 'manual' });
+      let body = Buffer.from(await upstream.arrayBuffer());
+      if (request.url === '/sw.js' && state.version) body = Buffer.from(body.toString().replace(/mleasy-[0-9a-f]+/, `mleasy-${state.version}`));
+      const headers: Record<string, string> = {};
+      for (const name of ['content-type', 'location']) {
+        const value = upstream.headers.get(name);
+        if (value) headers[name] = value;
+      }
+      response.writeHead(upstream.status, headers).end(body);
+    } catch {
+      response.writeHead(502).end();
+    }
+  });
+  await new Promise<void>((resolve) => server.listen(0, 'localhost', resolve));
+  const origin = `http://localhost:${(server.address() as AddressInfo).port}`;
+  return { origin, state, close: () => new Promise<void>((resolve) => server.close(() => resolve())) };
+}
+
+test('a newer version: every open tab says so; Reload in one tab switches every tab once, and only the new copy remains', async ({ browser }) => {
+  const copy = await startCopyOfSite(test.info().project.use.baseURL!);
+  const context = await browser.newContext({ baseURL: copy.origin, serviceWorkers: 'allow' });
+  try {
+    const problems = watchConsole(context);
+    await recordLoads(context);
+    const [first, second] = [await context.newPage(), await context.newPage()];
+    await first.goto('/');
+    await expect(first.locator('.offline-status')).toHaveText(SAVED, SAVE_TIME);
+    await second.goto('/topics/regression/linear-regression/');
+    await expect(second.locator('.offline-status')).toHaveText(SAVED);
+    const oldCache = (await workerList(first)).cache;
+
+    copy.state.version = 'test2';
+    await first.evaluate(async () => (await navigator.serviceWorker.getRegistration())!.update());
+
+    for (const tab of [first, second]) {
+      await expect(tab.locator('.offline-status')).toContainText(NEW_VERSION, SAVE_TIME);
+      await expect(tab.locator('.offline-status').getByRole('button', { name: 'Reload' })).toBeVisible();
+    }
+    expect(await cacheNames(first)).toEqual(expect.arrayContaining([oldCache, 'mleasy-test2'])); // the old copy still serves the tabs
+
+    await first.locator('.offline-status').getByRole('button', { name: 'Reload' }).click();
+
+    for (const tab of [first, second]) {
+      await expect(tab.locator('.offline-status')).toHaveText(SAVED, SAVE_TIME);
+      expect(await tab.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toMatch(/\/sw\.js$/);
+    }
+    expect(await cacheNames(first)).toEqual(['mleasy-test2']);
+    await first.waitForTimeout(2000); // time for a loop to show itself
+    expect(await loadsOf(first)).toBe(2); // exactly one reload each: the one tab by its button, the other by itself
+    expect(await loadsOf(second)).toBe(2);
+    expect(problems).toEqual([]);
+  } finally {
+    await context.close();
+    await copy.close();
+  }
+});

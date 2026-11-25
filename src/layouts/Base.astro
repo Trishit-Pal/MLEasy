@@ -4,6 +4,7 @@ import '../styles/playground.css';
 import 'katex/dist/katex.min.css';
 import { getCollection } from 'astro:content';
 import { SECTIONS } from '../data/sections';
+import OfflineStatus from '../components/OfflineStatus.astro';
 
 interface Props {
   title: string;
@@ -108,6 +109,7 @@ const pageHeadings = headings.filter((h) => h.depth === 2);
       </nav>
     </div>
 
+    <OfflineStatus />
     <footer class="site-footer">This project is developed by Trishit Pal for learning purposes only.</footer>
 
     <script>

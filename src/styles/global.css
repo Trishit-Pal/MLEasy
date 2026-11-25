@@ -716,6 +716,20 @@ figcaption {
   padding-left: 1rem;
 }
 
+/* "Saved for offline" and "New version available", just above the footer; no height while it is empty */
+.offline-status {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
+.offline-status:not(:empty) {
+  padding: 0.75rem 1rem 0;
+}
+.offline-status button {
+  margin-left: 0.5rem;
+}
+
 .site-footer {
   padding: 1rem;
   border-top: 1px solid var(--border);

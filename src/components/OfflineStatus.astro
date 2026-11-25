@@ -1,0 +1,80 @@
+---
+// Saves the whole site in the browser (the service worker /sw.js, made by the build) and says so:
+// "Saved for offline" once every file is stored, and "New version available" when the site was updated.
+// Empty, and taking no space, until it has something to say.
+---
+
+<p class="offline-status" role="status"></p>
+
+<script>
+  const SAVED = 'Saved for offline. This site now works without internet on this device.';
+  const status = document.querySelector<HTMLElement>('.offline-status');
+
+  /** The cache name and the address list written into sw.js by the build (src/offline/serviceWorkerSource.ts). */
+  async function workerList(): Promise<{ cache: string; urls: string[] } | null> {
+    const text = await (await fetch('/sw.js', { cache: 'no-cache' })).text();
+    const cache = /const CACHE = '(mleasy-[^']+)'/.exec(text)?.[1];
+    const urls = /const URLS = (\[[\s\S]*?\]);/.exec(text)?.[1];
+    return cache && urls ? { cache, urls: JSON.parse(urls) } : null;
+  }
+
+  /** Says "Saved" only when the page is controlled and the worker's cache holds every file of its list. */
+  async function showSavedIfComplete() {
+    if (!status || !navigator.serviceWorker.controller) return;
+    // ponytail: the list is read from sw.js, which is not saved; with no internet that read would log a network error
+    // on every page, so the check waits for the next visit with internet. A reply from the worker would remove this.
+    if (!navigator.onLine) return;
+    const list = await workerList();
+    if (!list || !(await caches.has(list.cache))) return;
+    const saved = new Set((await (await caches.open(list.cache)).keys()).map((request) => new URL(request.url).pathname));
+    // a file is missing: say nothing; the next visit tries again
+    if (!list.urls.every((url) => saved.has(new URL(url, location.origin).pathname))) return;
+    if (!status.querySelector('button')) status.textContent = SAVED; // "New version available" stays until it is used
+  }
+
+  function showNewVersion(waiting: ServiceWorker) {
+    if (!status) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Reload';
+    button.addEventListener('click', () => waiting.postMessage({ type: 'skip-waiting' }));
+    status.replaceChildren('New version available. ', button);
+  }
+
+  /** Shows "New version available" when a new worker is installed while an old one controls the page. */
+  function watchForNewVersion(registration: ServiceWorkerRegistration) {
+    if (registration.waiting && navigator.serviceWorker.controller) showNewVersion(registration.waiting);
+    registration.addEventListener('updatefound', () => {
+      const installing = registration.installing;
+      installing?.addEventListener('statechange', () => {
+        if (installing.state === 'installed' && navigator.serviceWorker.controller) showNewVersion(installing);
+      });
+    });
+  }
+
+  async function start() {
+    // A tab that already had a worker reloads when a new one takes over (an update, maybe started in another tab):
+    // its old saved files are gone. The first take-over, on the first visit, only means saving is done.
+    let wasControlled = navigator.serviceWorker.controller !== null;
+    let reloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (wasControlled) {
+        if (!reloading) location.reload();
+        reloading = true;
+        return;
+      }
+      wasControlled = true;
+      showSavedIfComplete().catch(() => {});
+    });
+    const registration = await navigator.serviceWorker.register('/sw.js');
+    watchForNewVersion(registration);
+    await navigator.serviceWorker.ready;
+    await showSavedIfComplete();
+  }
+
+  // Only the built site: on the developer server a worker would keep serving old files while editing.
+  if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+    // Storage blocked (a private window, some school laptops) or no internet: the site works as before, with no message.
+    start().catch(() => {});
+  }
+</script>

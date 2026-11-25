@@ -200,3 +200,20 @@ test.describe('footer and security policy', () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe('without service workers', () => {
+  // service workers are blocked for this suite (playwright.config.ts), as in a browser that has none
+  test('the page shows no offline message, takes no space for it, and logs no error', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.goto('/');
+    const status = page.locator('.offline-status');
+    await expect(status).toHaveCount(1);
+    await expect(status).toHaveAttribute('role', 'status');
+    await page.waitForTimeout(1000);
+    await expect(status).toBeEmpty();
+    expect((await status.boundingBox())?.height ?? 0).toBe(0);
+    expect(errors).toEqual([]);
+  });
+});

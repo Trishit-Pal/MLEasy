@@ -7,7 +7,8 @@ export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
   reporter: 'list',
-  use: { baseURL: `http://localhost:${PORT}`, viewport: { width: 1280, height: 900 } },
+  // Service workers are off, so each test does not save the whole site (12 MB); offline.spec.ts switches them on.
+  use: { baseURL: `http://localhost:${PORT}`, viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' },
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
   webServer: {
     command: `npx astro preview --port ${PORT}`,

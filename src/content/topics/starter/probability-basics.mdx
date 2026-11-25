@@ -194,6 +194,14 @@ lands between them.
 
 ### 1. Probability by counting
 
+**Where it comes from.**
+
+1. List all the possible outcomes. They must be equally likely, like the six sides of a fair die.
+2. Equally likely means that each outcome gets the same share of the chance. With 6 outcomes, each one gets 1 of
+   6 equal parts.
+3. The thing we ask about happens in some of the outcomes. Its chance is the parts of those outcomes together:
+   their number, divided by the number of all outcomes.
+
 $$
 P(A) = \frac{\text{number of outcomes where } A \text{ happens}}{\text{number of all outcomes}}
 $$
@@ -214,6 +222,10 @@ $P(\text{even}) = 3 \div 6 = 0.5$.
 
 **Not.** The chance that something does **not** happen is 1 minus the chance that it happens.
 
+**Where it comes from.** Each outcome either belongs to $A$ or it does not. So the outcomes with $A$ and the
+outcomes without $A$ together are all the outcomes. Their two chances add up to 1. Take $P(A)$ away on both sides,
+and what is left is the chance of "not $A$". On a die: 1 outcome is a six and 5 are not, and $1 + 5 = 6$.
+
 $$
 P(\text{not } A) = 1 - P(A)
 $$
@@ -221,6 +233,10 @@ $$
 The chance of a six is $\frac{1}{6}$. So the chance of "not a six" is $1 - \frac{1}{6} = \frac{5}{6}$.
 
 **Or.** If two things cannot happen at the same time, the chance of "one or the other" is the sum.
+
+**Where it comes from.** If $A$ and $B$ cannot happen together, no outcome belongs to both. So the outcomes of
+"$A$ or $B$" are the outcomes of $A$ plus the outcomes of $B$, and no outcome is counted twice. Divide both counts
+by the number of all outcomes. On a die, "1 or 2" has $1 + 1 = 2$ outcomes.
 
 $$
 P(A \text{ or } B) = P(A) + P(B)
@@ -231,14 +247,46 @@ A die cannot show 1 and 2 at once. So $P(1 \text{ or } 2) = \frac{1}{6} + \frac{
 **And.** If two things are <Term id="independent">independent</Term>, the chance of "both" is the product.
 Independent means: one tells nothing about the other.
 
+**Where it comes from.** List the outcomes of two throws of a coin in a small table. The first throw gives the
+row, the second throw gives the column.
+
+<div class="table-scroll">
+
+| | Second: heads | Second: tails |
+| --- | --- | --- |
+| **First: heads** | heads, heads | heads, tails |
+| **First: tails** | tails, heads | tails, tails |
+
+</div>
+
+1. The table has $2 \times 2 = 4$ cells, and each one is equally likely.
+2. "Heads and heads" is the cells in the heads row and the heads column: $1 \times 1 = 1$ cell.
+3. So its chance is $1 \div 4$. This is the same as $\frac{1}{2} \times \frac{1}{2}$: the counts of the rows and of
+   the columns are multiplied, so the chances are multiplied too.
+
 $$
 P(A \text{ and } B) = P(A) \times P(B)
 $$
 
-Two throws of a coin are independent. So $P(\text{heads and heads}) = \frac{1}{2} \times \frac{1}{2} =
-\frac{1}{4}$.
+<div class="in-words">
+
+**In words:** "not" takes the chance away from 1. "Or" adds the chances of things that cannot happen together.
+"And" multiplies the chances of independent things.
+
+</div>
+
+**With numbers.** Two throws of a coin are independent. So $P(\text{heads and heads}) = \frac{1}{2} \times \frac{1}{2} =
+\frac{1}{4}$. The table above agrees: 1 of its 4 cells.
 
 ### 3. Conditional probability
+
+**Where it comes from.** It is the counting of step 1, with fewer outcomes.
+
+1. We know that $B$ happened. So only the outcomes where $B$ is true are left. They are our new "all outcomes".
+2. Among them, count the outcomes where $A$ is true too. These are the outcomes of "$A$ and $B$".
+3. Divide: the chance is (the count of "$A$ and $B$") ÷ (the count of $B$).
+4. Divide the top and the bottom by the number of all outcomes. The answer stays the same, and each count turns
+   into a chance:
 
 $$
 P(A \mid B) = \frac{P(A \text{ and } B)}{P(B)}
@@ -271,10 +319,55 @@ The upright bar $\mid$ is read "given". $P(A \mid B)$ is "the probability of A g
 
 Knowing one word moved the chance of spam from 30% to 77%.
 
+With chances instead of counts, as in the formula: $P(\text{spam and free}) = 24 \div 100 = 0.24$ and
+$P(\text{free}) = 31 \div 100 = 0.31$. So $P(\text{spam} \mid \text{free}) = 0.24 \div 0.31 = 0.774$, the same
+answer.
+
 **Careful: the order matters.** $P(\text{free} \mid \text{spam})$ is something else: of the 30 spam emails, 24
 contain "free", which is $24 \div 30 = 0.8$. Mixing up these two is a very common mistake.
 
-### 4. Mean and spread
+### 4. Bayes' rule
+
+Often we know one of the two chances, but we want the other. A spam filter has seen many spam emails. So it knows
+how often spam contains "free": $P(\text{free} \mid \text{spam})$. But for a new email it needs
+$P(\text{spam} \mid \text{free})$. <Term id="bayes-rule">Bayes' rule</Term> turns one into the other.
+
+**Where it comes from.** We write the chance of "$A$ and $B$" in two ways.
+
+1. Multiply both sides of the formula in step 3 by $P(B)$: $P(A \text{ and } B) = P(A \mid B) \times P(B)$.
+2. Swap the roles of $A$ and $B$. The same reasoning gives $P(A \text{ and } B) = P(B \mid A) \times P(A)$.
+3. Both lines give the same chance. So $P(A \mid B) \times P(B) = P(B \mid A) \times P(A)$.
+4. Divide both sides by $P(B)$.
+
+$$
+P(A \mid B) = \frac{P(B \mid A) \times P(A)}{P(B)}
+$$
+
+<div class="in-words">
+
+**In words:** the chance of $A$ given $B$ is the chance of $B$ given $A$, times the chance of $A$, divided by the
+chance of $B$.
+
+</div>
+
+**With numbers.** With the 100 emails of step 3: $P(\text{free} \mid \text{spam}) = 24 \div 30 = 0.8$,
+$P(\text{spam}) = 0.3$ and $P(\text{free}) = 0.31$.
+
+- The top: $0.8 \times 0.3 = 0.24$.
+- Divided by the bottom: $0.24 \div 0.31 = 0.774$.
+
+This is $P(\text{spam} \mid \text{free})$, the same 0.774 that we counted in step 3.
+
+### 5. Mean and spread
+
+**Where it comes from.**
+
+1. The mean is the value that every value would have if we shared the total out equally. So we add all the
+   values and divide by how many there are.
+2. For the spread, we first find how far each value is from the mean: $x_i - \bar{x}$.
+3. We cannot just average these distances. Some are negative, and together they always add up to 0.
+4. So we square each distance, as with the mean squared error, and take the average of the squares.
+5. The squares are in squared units, such as cm². The square root brings us back to the units of the values.
 
 $$
 \bar{x} = \frac{1}{n} \sum_{i=1}^{n} x_i
@@ -304,14 +397,24 @@ the average squared distance from the mean.
 **With numbers.** Eight values: 2, 4, 4, 4, 5, 5, 7, 9.
 
 - Their sum is 40. The mean is $40 \div 8 = 5$.
-- The distances from the mean are $-3, -1, -1, -1, 0, 0, 2, 4$.
+- The distances from the mean are $-3, -1, -1, -1, 0, 0, 2, 4$. Together they add up to
+  $-3 - 1 - 1 - 1 + 0 + 0 + 2 + 4 = 0$, as step 3 of the derivation said.
 - Their squares are $9, 1, 1, 1, 0, 0, 4, 16$. The sum is 32, and the average is $32 \div 8 = 4$.
 - The spread is $\sqrt{4} = 2$.
 
 So these values lie, typically, 2 away from their mean of 5. The average of the squared distances (here 4) has
-its own name: the **variance**.
+its own name: the **<Term id="variance">variance</Term>**.
 
-### 5. The bell curve
+### 6. The bell curve
+
+**Why it has this shape.** Each part of the formula has one job.
+
+- $x - \mu$ is how far $x$ is from the centre. Dividing by $s$ measures this distance in spreads.
+- Squaring makes the curve the same on the left and on the right of the centre.
+- $e$ to the power of minus something is 1 when the something is 0, at the centre. It falls quickly towards 0 as
+  the something grows. This makes the bell shape. The $\frac{1}{2}$ makes $s$ exactly the spread of the values.
+- The number in front, $\frac{1}{s\sqrt{2\pi}}$, makes the whole area under the curve exactly 1, because the
+  chances of all values together are 1. A wide bell must therefore be low.
 
 $$
 f(x) = \frac{1}{s \sqrt{2\pi}} \; e^{-\frac{1}{2} \left( \frac{x - \mu}{s} \right)^2}
@@ -354,6 +457,16 @@ them.
 **With numbers.** Heights with a mean of 165 cm and a spread of 7 cm: about 68% of people are between 158 and
 172 cm. About 95% are between 151 and 179 cm. A height above 186 cm is more than three spreads above the mean, so
 it is very rare.
+
+The height of the curve at $x = 170$, rounded step by step:
+
+- How far from the mean, in spreads: $(170 - 165) \div 7 = 5 \div 7 = 0.714$.
+- Squared: $0.714^2 = 0.510$. Times $-\frac{1}{2}$: $-0.255$.
+- $e^{-0.255} = 0.775$.
+- The number in front: $7 \times \sqrt{2\pi} = 7 \times 2.507 = 17.55$, and $1 \div 17.55 = 0.0570$.
+- The height: $0.0570 \times 0.775 = 0.0442$.
+
+The code below gets 0.04416 without rounding on the way.
 
 ## Settings that matter
 

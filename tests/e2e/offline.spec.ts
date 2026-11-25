@@ -252,7 +252,7 @@ async function startCopyOfSite(site: string) {
   return { origin, state, close: () => new Promise<void>((resolve) => server.close(() => resolve())) };
 }
 
-test('a newer version: every open tab says so; Reload in one tab switches every tab once, and only the new copy remains', async ({ browser }) => {
+test('a newer version: every open tab, and a tab opened while it waits, says so; Reload in one tab switches every tab once, and only the new copy remains', async ({ browser }) => {
   const copy = await startCopyOfSite(test.info().project.use.baseURL!);
   const context = await browser.newContext({ baseURL: copy.origin, serviceWorkers: 'allow' });
   try {
@@ -274,9 +274,15 @@ test('a newer version: every open tab says so; Reload in one tab switches every 
     }
     expect(await cacheNames(first)).toEqual(expect.arrayContaining([oldCache, 'mleasy-test2'])); // the old copy still serves the tabs
 
+    // a tab opened later, while the new worker is already waiting (a learner who comes back the next day)
+    const third = await context.newPage();
+    await third.goto('/glossary/');
+    await expect(third.locator('.offline-status')).toContainText(NEW_VERSION);
+    await expect(third.locator('.offline-status').getByRole('button', { name: 'Reload' })).toBeVisible();
+
     await first.locator('.offline-status').getByRole('button', { name: 'Reload' }).click();
 
-    for (const tab of [first, second]) {
+    for (const tab of [first, second, third]) {
       await expect(tab.locator('.offline-status')).toHaveText(SAVED, SAVE_TIME);
       expect(await tab.evaluate(() => navigator.serviceWorker.controller?.scriptURL)).toMatch(/\/sw\.js$/);
     }
@@ -284,6 +290,7 @@ test('a newer version: every open tab says so; Reload in one tab switches every 
     await first.waitForTimeout(2000); // time for a loop to show itself
     expect(await loadsOf(first)).toBe(2); // exactly one reload each: the one tab by its button, the other by itself
     expect(await loadsOf(second)).toBe(2);
+    expect(await loadsOf(third)).toBe(2);
     expect(problems).toEqual([]);
   } finally {
     await context.close();

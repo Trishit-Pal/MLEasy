@@ -196,6 +196,13 @@ this.
 
 ### 1. The slope of a line
 
+**Where it comes from.** Walk along the line from a point $(x_1, y_1)$ to a second point $(x_2, y_2)$.
+
+1. The walk goes $x_2 - x_1$ to the right. This is the run.
+2. On the way, the line goes up by $y_2 - y_1$. This is the rise.
+3. A straight line is equally steep everywhere. So we ask how much it rises for each 1 of run: we divide the rise
+   by the run.
+
 $$
 \text{slope} = \frac{\text{rise}}{\text{run}} = \frac{y_2 - y_1}{x_2 - x_1}
 $$
@@ -232,6 +239,15 @@ slope of the curve at $x = 1$ is 2.
 
 ### 3. The derivative, with symbols
 
+**Where it comes from.** We write the table of step 2 with symbols.
+
+1. The point is at $x$, and its height is $f(x)$.
+2. The second point is a step $h$ to the right, at $x + h$. Its height is $f(x + h)$.
+3. The rise between them is $f(x + h) - f(x)$, and the run is $h$. Rise ÷ run is the slope between the two
+   points.
+4. Now we let $h$ become smaller and smaller, so the second point moves onto the first. The number that rise ÷
+   run comes closer to is the slope at the point.
+
 $$
 \frac{dy}{dx} = \frac{f(x + h) - f(x)}{h} \quad \text{when } h \text{ becomes very, very small}
 $$
@@ -253,6 +269,11 @@ $$
 
 </div>
 
+**With numbers.** Take $f(x) = x^2$ at $x = 1$ and the step $h = 0.1$. The second point has the height
+$f(1.1) = 1.1^2 = 1.21$. The rise is $1.21 - 1 = 0.21$. Rise ÷ run is $0.21 \div 0.1 = 2.1$. With smaller steps the
+answer comes closer to 2, as the table of step 2 showed. The code below does the same at $x = 3$: with the step
+0.001 it gets 6.0010, very close to the exact slope 6.
+
 ### 4. Rules, so we do not need the table every time
 
 People worked out the slope for common functions long ago. A few rules cover most of what this site needs.
@@ -273,7 +294,104 @@ People worked out the slope for common functions long ago. A few rules cover mos
 Check the rule for $x^2$ against the table above: at $x = 1$ it gives $2 \times 1 = 2$. That is the value the
 table came closer and closer to.
 
-### 5. What the sign of the slope tells us
+**Where it comes from.** We can find these rules with the formula of step 3. First for $f(x) = x^2$:
+
+1. The second point has the height $(x + h)^2 = x^2 + 2xh + h^2$. (We multiplied out the brackets.)
+2. The rise is $(x^2 + 2xh + h^2) - x^2 = 2xh + h^2$. (The $x^2$ was taken away.)
+3. Rise ÷ run is $(2xh + h^2) \div h = 2x + h$. (We divided both parts by $h$.)
+4. When $h$ becomes very, very small, $2x + h$ comes closer and closer to $2x$. So the derivative of $x^2$ is $2x$.
+
+Now the same for $f(x) = x^3$:
+
+1. The second point has the height $(x + h)^3 = x^3 + 3x^2 h + 3x h^2 + h^3$.
+2. The rise is $3x^2 h + 3x h^2 + h^3$.
+3. Rise ÷ run is $3x^2 + 3x h + h^2$.
+4. When $h$ becomes very small, the parts with $h$ disappear, and $3x^2$ is left.
+
+Look at the pattern. For $x^2$, the 2 came down to the front, and the power went down by 1: $2x^1$. For $x^3$, the 3
+came down, and the power went from 3 to 2: $3x^2$. The same happens for every power.
+
+For a sum, the rise of $f + g$ is the rise of $f$ plus the rise of $g$. Dividing by the run keeps this, so the
+slopes add up too.
+
+$$
+\frac{d}{dx}\,x^k = k\,x^{k-1}
+\qquad\qquad
+\frac{d}{dx}\big(f(x) + g(x)\big) = \frac{df}{dx} + \frac{dg}{dx}
+$$
+
+<div class="in-words">
+
+**In words:** for a power of $x$, bring the power down to the front, and lower the power by 1. For a sum, take the
+derivative of each part and add them.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $\frac{d}{dx}$ | "The derivative of what follows". |
+| $k$ | The power, such as the 3 in $x^3$. |
+| $f$ and $g$ | Two functions. |
+
+</div>
+
+**With numbers.** For $x^3$ at $x = 2$, the power rule gives $3 \times 2^2 = 3 \times 4 = 12$. Check it with the
+formula of step 3 and the small step $h = 0.01$: $2.01^3 = 8.120601$, and $2^3 = 8$. The rise is $0.120601$, and
+rise ÷ run is $0.120601 \div 0.01 = 12.0601$. This is very close to 12. For the sum $x^2 + x$ at $x = 3$, the sum
+rule gives $2 \times 3 + 1 = 7$.
+
+### 5. The chain rule
+
+Often one thing depends on a second thing, and the second depends on a third. For example,
+$y = (3x + 1)^2$: first $x$ gives $u = 3x + 1$, and then $u$ gives $y = u^2$. The
+<Term id="chain-rule">chain rule</Term> gives the slope of the whole chain.
+
+**Where it comes from.**
+
+1. Let $x$ grow by a tiny step $h$. Then $u$ grows by about $\frac{du}{dx} \times h$: its slope times the run.
+2. This change of $u$ makes $y$ grow by about $\frac{dy}{du}$ times the change of $u$. That is
+   $\frac{dy}{du} \times \frac{du}{dx} \times h$.
+3. Rise ÷ run: divide the growth of $y$ by $h$. What is left is $\frac{dy}{du} \times \frac{du}{dx}$.
+
+$$
+\frac{dy}{dx} = \frac{dy}{du} \times \frac{du}{dx}
+$$
+
+<div class="in-words">
+
+**In words:** to get the slope of the whole chain, multiply the slopes of its links.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $u$ | The thing in the middle of the chain. |
+| $\frac{du}{dx}$ | How fast $u$ changes when $x$ changes. |
+| $\frac{dy}{du}$ | How fast $y$ changes when $u$ changes. |
+
+</div>
+
+**With numbers.** Take $y = (3x + 1)^2$ at $x = 1$.
+
+- The middle: $u = 3 \times 1 + 1 = 4$.
+- The first link: $u = 3x + 1$ has the slope $\frac{du}{dx} = 3$.
+- The second link: $y = u^2$ has the slope $\frac{dy}{du} = 2u = 2 \times 4 = 8$.
+- The whole chain: $\frac{dy}{dx} = 8 \times 3 = 24$.
+
+Check 1: multiply out the brackets. $(3x + 1)^2 = 9x^2 + 6x + 1$, with the derivative $18x + 6$. At $x = 1$ this
+is $18 + 6 = 24$.
+
+Check 2: a small step $h = 0.001$. Then $u = 3 \times 1.001 + 1 = 4.003$ and $y = 4.003^2 = 16.024009$. The rise is
+$16.024009 - 16 = 0.024009$, and rise ÷ run is $0.024009 \div 0.001 = 24.009$. Again very close to 24.
+
+Later lessons use this rule all the time: the loss depends on the prediction, and the prediction depends on the
+weights.
+
+### 6. What the sign of the slope tells us
 
 <div class="table-scroll">
 
@@ -288,9 +406,10 @@ table came closer and closer to.
 In both of the first two rows, the rule is the same: **move against the slope**. This single rule is the heart of
 gradient descent.
 
-### 6. Partial derivatives and the gradient
+### 7. Partial derivatives and the gradient
 
-Take a function with two inputs:
+**Where it comes from.** A function can have more than one input. We then ask for the slope of step 3 for one
+input at a time, while the other inputs stay still. Take a function with two inputs, a bowl:
 
 $$
 f(w_1, w_2) = w_1^2 + 3\,w_2^2
@@ -298,7 +417,8 @@ $$
 
 To get the slope for $w_1$, treat $w_2$ as a fixed number. Then $3\,w_2^2$ is a fixed number too, and its
 derivative is 0. What is left is $w_1^2$, with the derivative $2\,w_1$. For $w_2$ we do the same the other way
-round.
+round. Then $w_1^2$ is a fixed number with the derivative 0, and $3\,w_2^2$ has the derivative
+$3 \times 2\,w_2 = 6\,w_2$.
 
 $$
 \frac{\partial f}{\partial w_1} = 2\,w_1
@@ -320,6 +440,12 @@ $$
 \nabla f = \left( \frac{\partial f}{\partial w_1},\ \frac{\partial f}{\partial w_2} \right) = (2\,w_1,\ 6\,w_2)
 $$
 
+<div class="in-words">
+
+**In words:** the gradient is the list of the slopes for all the inputs, in their order.
+
+</div>
+
 **With numbers.** At the point $(1, 2)$ the gradient is $(2 \times 1,\ 6 \times 2) = (2,\ 12)$.
 
 - The value there is $1^2 + 3 \times 2^2 = 13$.
@@ -330,6 +456,41 @@ $$
 - The value there is $0.8^2 + 3 \times 0.8^2 = 0.64 + 1.92 = 2.56$.
 
 One step against the gradient took the value from 13 down to 2.56.
+
+### 8. One step downhill
+
+**Why it has this shape.** The gradient points uphill. To go down, we move against it: this is the minus sign. The
+gradient is only right close to the point, so we move only a small part of it: this is the step size $\eta$, a
+small number such as 0.1. The arrow $\leftarrow$ means that the new point replaces the old one.
+
+$$
+(w_1,\ w_2) \leftarrow (w_1,\ w_2) - \eta\,\nabla f
+$$
+
+<div class="in-words">
+
+**In words:** the new point is the old point minus the step size times the gradient.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $\eta$ | The Greek letter "eta": the step size. In machine learning it is called the <Term id="learning-rate">learning rate</Term>. |
+| $\leftarrow$ | "Becomes": the value on the left is replaced by the value on the right. |
+
+</div>
+
+**With numbers.** Step 7 took one step from $(1, 2)$ to $(0.8, 0.8)$. Take a second step with $\eta = 0.1$.
+
+- The gradient at $(0.8, 0.8)$ is $(2 \times 0.8,\ 6 \times 0.8) = (1.6,\ 4.8)$.
+- The step size times the gradient is $(0.1 \times 1.6,\ 0.1 \times 4.8) = (0.16,\ 0.48)$.
+- The new point is $(0.8 - 0.16,\ 0.8 - 0.48) = (0.64,\ 0.32)$.
+- The value there is $0.64^2 + 3 \times 0.32^2 = 0.4096 + 3 \times 0.1024 = 0.4096 + 0.3072 = 0.7168$.
+
+Two steps took the value from 13 to 2.56, and then to 0.72. The lesson on
+[gradient descent](/topics/optimization/gradient-descent/) repeats this step until the value stops going down.
 
 ## Settings that matter
 

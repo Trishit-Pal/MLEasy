@@ -41,7 +41,6 @@ const NOT_YET: string[] = [
   'regression/polynomial-regression',
   'regression/ridge-lasso',
   'starter/probability-basics',
-  'starter/slopes-derivatives-gradients',
   'trees/adaboost',
   'trees/decision-tree',
   'trees/gradient-boosting',

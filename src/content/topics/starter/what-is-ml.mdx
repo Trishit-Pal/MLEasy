@@ -286,11 +286,9 @@ is called the <Term id="mse">mean squared error</Term>.
 </div>
 
 **With numbers.** Three examples have the right answers 2, 4 and 6. A model predicts 3, 4 and 4. The errors are
-$1$, $0$ and $-2$. If we square them and take the average, the loss is $(1 + 0 + 4) \div 3 = 1.67$. Another model
-predicts 2, 4 and 5. Its loss is $(0 + 0 + 1) \div 3 = 0.33$. The second model is better.
-
-Where the errors come from: $3 - 2 = 1$, $4 - 4 = 0$ and $4 - 6 = -2$ for the first model, and $2 - 2 = 0$,
-$4 - 4 = 0$ and $5 - 6 = -1$ for the second model.
+$3 - 2 = 1$, $4 - 4 = 0$ and $4 - 6 = -2$. If we square them and take the average, the loss is
+$(1 + 0 + 4) \div 3 = 1.67$. Another model predicts 2, 4 and 5. Its errors are $2 - 2 = 0$, $4 - 4 = 0$ and
+$5 - 6 = -1$, so its loss is $(0 + 0 + 1) \div 3 = 0.33$. The second model is better.
 
 ### 3. Choosing a group by the nearest centre
 

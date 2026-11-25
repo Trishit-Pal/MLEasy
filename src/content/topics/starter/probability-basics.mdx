@@ -223,8 +223,9 @@ $P(\text{even}) = 3 \div 6 = 0.5$.
 **Not.** The chance that something does **not** happen is 1 minus the chance that it happens.
 
 **Where it comes from.** Each outcome either belongs to $A$ or it does not. So the outcomes with $A$ and the
-outcomes without $A$ together are all the outcomes. Their two chances add up to 1. Take $P(A)$ away on both sides,
-and what is left is the chance of "not $A$". On a die: 1 outcome is a six and 5 are not, and $1 + 5 = 6$.
+outcomes without $A$ together are all the outcomes. Their two chances add up to 1. So
+$P(A) + P(\text{not } A) = 1$. Take $P(A)$ away on both sides: $P(\text{not } A) = 1 - P(A)$. On a die: 1 outcome
+is a six and 5 are not, and $1 + 5 = 6$.
 
 $$
 P(\text{not } A) = 1 - P(A)
@@ -236,7 +237,21 @@ The chance of a six is $\frac{1}{6}$. So the chance of "not a six" is $1 - \frac
 
 **Where it comes from.** If $A$ and $B$ cannot happen together, no outcome belongs to both. So the outcomes of
 "$A$ or $B$" are the outcomes of $A$ plus the outcomes of $B$, and no outcome is counted twice. Divide both counts
-by the number of all outcomes. On a die, "1 or 2" has $1 + 1 = 2$ outcomes.
+by the number of all outcomes.
+
+On a die, take $A$ = "the die shows 1" and $B$ = "the die shows 2". The table marks the faces of each event.
+
+<div class="table-scroll">
+
+| Face of the die | 1 | 2 | 3 | 4 | 5 | 6 |
+| --- | --- | --- | --- | --- | --- | --- |
+| $A$: shows 1 | yes | | | | | |
+| $B$: shows 2 | | yes | | | | |
+| $A$ or $B$ | yes | yes | | | | |
+
+</div>
+
+No face is marked in both rows. So "1 or 2" has $1 + 1 = 2$ outcomes.
 
 $$
 P(A \text{ or } B) = P(A) + P(B)
@@ -366,7 +381,8 @@ This is $P(\text{spam} \mid \text{free})$, the same 0.774 that we counted in ste
    values and divide by how many there are.
 2. For the spread, we first find how far each value is from the mean: $x_i - \bar{x}$.
 3. We cannot just average these distances. Some are negative, and together they always add up to 0.
-4. So we square each distance, as with the mean squared error, and take the average of the squares.
+4. So we square each distance, as with the <Term id="mse">mean squared error</Term>, and take the average of the
+   squares.
 5. The squares are in squared units, such as cm². The square root brings us back to the units of the values.
 
 $$
@@ -404,6 +420,10 @@ the average squared distance from the mean.
 
 So these values lie, typically, 2 away from their mean of 5. The average of the squared distances (here 4) has
 its own name: the **<Term id="variance">variance</Term>**.
+
+Some tools divide by $n - 1$ instead of $n$. This is called the "sample" spread. It is meant for values that are
+only a small part (a sample) of a much bigger group. For these 8 values it is $\sqrt{32 \div 7} = 2.14$. NumPy's
+`np.std` divides by $n$, as here.
 
 ### 6. The bell curve
 

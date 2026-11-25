@@ -10,6 +10,7 @@ def math_section_numbers(results: dict) -> None:
     # 1. adding and scaling
     assert (3 + 1, 1 + 2.5) == (4, 3.5) and (lib["a"] + lib["b"]).tolist() == [4, 3.5]
     assert (2 * 3, 2 * 1) == (6, 2)
+    assert (-1 * 3, -1 * 1) == (-3, -1) and math.hypot(-3, -1) == math.hypot(3, 1)   # turned round, same length
     # 2. length
     assert 3 ** 2 + 4 ** 2 == 25 and math.sqrt(25) == 5
     assert 3 ** 2 + 1 ** 2 == 10 and round(math.sqrt(10), 4) == round(np.linalg.norm(lib["a"]), 4) == 3.1623

@@ -4,6 +4,7 @@ import math
 
 # numbers of the math section
 def math_section_numbers(results: dict) -> None:
+    import statistics
     from fractions import Fraction as F
     # 1. by counting: a die, three even outcomes
     assert [n for n in range(1, 7) if n % 2 == 0] == [2, 4, 6] and 3 / 6 == 0.5
@@ -25,7 +26,9 @@ def math_section_numbers(results: dict) -> None:
     distances = [v - 5 for v in values]
     assert distances == [-3, -1, -1, -1, 0, 0, 2, 4] and sum(distances) == 0
     assert [d ** 2 for d in distances] == [9, 1, 1, 1, 0, 0, 4, 16] and sum(d ** 2 for d in distances) == 32
-    assert 32 / 8 == 4 and math.sqrt(4) == 2 == results["library"]["spread"]
+    assert 32 / 8 == 4 and math.sqrt(4) == 2 == results["library"]["spread"]   # library.py uses np.std: divides by n
+    # the "sample" spread divides by n - 1
+    assert 8 - 1 == 7 and round(math.sqrt(32 / 7), 2) == 2.14 == round(statistics.stdev(values), 2)
     # 6. the bell curve at 170, mean 165 and spread 7, rounded step by step as in the text
     assert 170 - 165 == 5 and round(5 / 7, 3) == 0.714
     assert round(0.714 ** 2, 3) == 0.510 and round(-0.5 * 0.510, 3) == -0.255

@@ -11,6 +11,11 @@ npm run build
 npm run preview    # then open http://localhost:4321
 ```
 
+The preview saves the whole site in your browser for the address `localhost:4321`, so it also works without
+internet. Because of this, another project that you open later at the same address will show MLEasy pages.
+To remove the saved copy: open the developer tools of the browser, go to Application, then Service workers, and
+click Unregister. Then go to Storage and click Clear site data.
+
 While writing lessons, `npm run dev` shows changes as you save.
 
 ## Check that everything works

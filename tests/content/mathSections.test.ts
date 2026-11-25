@@ -40,7 +40,6 @@ const NOT_YET: string[] = [
   'regression/linear-regression',
   'regression/polynomial-regression',
   'regression/ridge-lasso',
-  'starter/numpy-basics',
   'starter/probability-basics',
   'starter/slopes-derivatives-gradients',
   'starter/vectors-and-matrices',

@@ -81,3 +81,25 @@ async function isSaved() {
 }
 `;
 }
+
+/**
+ * The text of the `sw.js` that the developer server (`astro dev`) answers. The preview of a build may have left the
+ * real worker in the browser at the same address; it would keep answering with the old build. This one takes over at
+ * once, deletes the saved copies, removes itself and reloads the open pages, which then come from the developer server.
+ */
+export function removalWorkerSource(): string {
+  return `// MLEasy developer server: removes the service worker of a build, so the pages being edited are shown.
+self.addEventListener('install', () => self.skipWaiting());
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then((names) => Promise.all(names.filter((name) => name.startsWith('mleasy-')).map((name) => caches.delete(name))))
+      .then(() => self.registration.unregister())
+      .then(() => self.clients.matchAll({ type: 'window' }))
+      .then((windows) => Promise.all(windows.map((client) => client.navigate(client.url)))),
+  );
+});
+`;
+}

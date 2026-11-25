@@ -1,6 +1,7 @@
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { expect, test, type BrowserContext, type ConsoleMessage, type Page } from '@playwright/test';
+import { removalWorkerSource } from '../../src/offline/serviceWorkerSource';
 import { LESSONS, clickInGraph, openPlayground } from './helpers';
 
 // The site saved in the browser by its service worker, then used with no internet.
@@ -213,15 +214,26 @@ test.describe('when a file cannot be saved, the page does not claim it', () => {
   }
 });
 
+const DEV_PAGE = '<!doctype html><html lang="en"><meta charset="utf-8"><title>Edited</title><h1>The page being edited</h1></html>';
+
 /**
  * A copy of the site on another port that forwards every request to the preview server, except that the version in
  * sw.js can be changed. The browser checks for a new worker from its own process, where Playwright's routes do not
  * reach (see the Task 10 report), so a newer version must come from a real server.
+ * With `dev` set it acts like the developer server at the same address: /sw.js is the removal worker, every page is new.
  */
 async function startCopyOfSite(site: string) {
-  const state = { version: '' };
+  const state = { version: '', dev: false };
   const server: Server = createServer(async (request, response) => {
     try {
+      if (state.dev && request.url === '/sw.js') {
+        response.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-cache' }).end(removalWorkerSource());
+        return;
+      }
+      if (state.dev) {
+        response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(DEV_PAGE);
+        return;
+      }
       const upstream = await fetch(site + request.url, { redirect: 'manual' });
       let body = Buffer.from(await upstream.arrayBuffer());
       if (request.url === '/sw.js' && state.version) body = Buffer.from(body.toString().replace(/mleasy-[0-9a-f]+/, `mleasy-${state.version}`));
@@ -272,6 +284,31 @@ test('a newer version: every open tab says so; Reload in one tab switches every 
     await first.waitForTimeout(2000); // time for a loop to show itself
     expect(await loadsOf(first)).toBe(2); // exactly one reload each: the one tab by its button, the other by itself
     expect(await loadsOf(second)).toBe(2);
+    expect(problems).toEqual([]);
+  } finally {
+    await context.close();
+    await copy.close();
+  }
+});
+
+test('the developer server at the same address removes the worker a preview left behind, and its own pages show', async ({ browser }) => {
+  const copy = await startCopyOfSite(test.info().project.use.baseURL!);
+  const context = await browser.newContext({ baseURL: copy.origin, serviceWorkers: 'allow' });
+  try {
+    const problems = watchConsole(context);
+    const page = await context.newPage();
+    await page.goto('/topics/regression/linear-regression/');
+    await expect(page.locator('.offline-status')).toHaveText(SAVED, SAVE_TIME);
+
+    copy.state.dev = true; // the preview stops; the developer server starts at the same address
+    await page.reload(); // the old worker answers from its copy, and the browser checks /sw.js again
+
+    await expect(page.locator('h1')).toHaveText('The page being edited', SAVE_TIME);
+    expect(await page.evaluate(async () => Boolean(await navigator.serviceWorker.getRegistration()))).toBe(false);
+    expect(await page.evaluate(() => navigator.serviceWorker.controller)).toBeNull();
+    expect((await cacheNames(page)).filter((name) => name.startsWith('mleasy-'))).toEqual([]);
+    await page.reload();
+    await expect(page.locator('h1')).toHaveText('The page being edited');
     expect(problems).toEqual([]);
   } finally {
     await context.close();

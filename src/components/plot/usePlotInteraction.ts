@@ -55,7 +55,7 @@ export function usePlotInteraction({ svgRef, points, xDomain, yDomain, xScale, y
     const onTouchStart = (event: TouchEvent) => {
       const touch = event.changedTouches[0];
       const rect = svg.getBoundingClientRect();
-      if (pointAtRef.current({ x: touch.clientX - rect.left, y: touch.clientY - rect.top }) !== null) event.preventDefault();
+      if (event.cancelable && pointAtRef.current({ x: touch.clientX - rect.left, y: touch.clientY - rect.top }) !== null) event.preventDefault();
     };
     svg.addEventListener('touchstart', onTouchStart, { passive: false });
     return () => svg.removeEventListener('touchstart', onTouchStart);

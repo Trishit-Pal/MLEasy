@@ -21,6 +21,13 @@ async function centreOf(point: Locator) {
 
 const pageScrollY = (page: Page) => page.evaluate(() => window.scrollY);
 
+/** Sends raw touches, so the browser makes the pointer events (and the pointercancel) itself. Needs `hasTouch`. */
+async function fingers(page: Page) {
+  const cdp = await page.context().newCDPSession(page);
+  return (type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel', at?: { x: number; y: number }) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [at] : [] });
+}
+
 /** Focuses the control just before the graph, then presses Tab, as a keyboard user does. */
 async function tabToGraph(page: Page, playground: Locator) {
   await playground.getByLabel('Data', { exact: true }).focus();
@@ -86,13 +93,6 @@ test.describe('2D graphs', () => {
   test.describe('with a finger', () => {
     test.use({ hasTouch: true });
 
-    /** Sends raw touches, so the browser makes the pointer events (and the pointercancel) itself. */
-    async function fingers(page: Page) {
-      const cdp = await page.context().newCDPSession(page);
-      return (type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel', at?: { x: number; y: number }) =>
-        cdp.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [at] : [] });
-    }
-
     test('a tap on empty graph space adds a point', async ({ page }) => {
       const playground = await openPlayground(page, LINEAR);
       await expect(playground.locator('.plot-point')).toHaveCount(30);
@@ -102,6 +102,23 @@ test.describe('2D graphs', () => {
 
       await expect(playground.locator('.plot-point')).toHaveCount(31);
       await expect(playground.locator('.plot-point--added')).toHaveCount(1);
+    });
+
+    test('a tap on a point selects it and adds no point', async ({ page }) => {
+      const playground = await openPlayground(page, LINEAR);
+      await expect(playground.locator('.plot-point')).toHaveCount(30);
+      const point = playground.locator('.plot-point[data-index="5"]');
+      await expect(point).toHaveAttribute('tabindex', '-1'); // point 0 is selected at the start
+      const start = await centreOf(point);
+
+      await page.touchscreen.tap(start.x, start.y); // touch start and end, no move
+
+      await expect(point).toHaveAttribute('tabindex', '0'); // Tab now comes back to this point
+      await expect(playground.locator('.plot-point[data-index="0"]')).toHaveAttribute('tabindex', '-1');
+      await expect(playground.locator('.plot-point')).toHaveCount(30);
+      const end = await centreOf(point);
+      expect(end.x).toBeCloseTo(start.x, 0);
+      expect(end.y).toBeCloseTo(start.y, 0);
     });
 
     test('a finger dragged from a point moves the point', async ({ page }) => {
@@ -159,6 +176,49 @@ test.describe('2D graphs', () => {
       const end = await centreOf(point); // the moves above were handled before the click
       expect(end.x).toBeCloseTo(putAt.x, 0);
       expect(end.y).toBeCloseTo(putAt.y, 0);
+    });
+  });
+
+  test.describe('with a finger on a phone', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+    test('a finger dragged from a point moves the point, adds none and does not scroll the page', async ({ page }) => {
+      const playground = await openPlayground(page, LINEAR);
+      await expect(playground.locator('.plot-point')).toHaveCount(30);
+      const touch = await fingers(page);
+      const point = playground.locator('.plot-point[data-index="0"]');
+      const frame = await box(playground.locator('.plot-frame'));
+      const start = await centreOf(point);
+      const move = { x: frame.width / 4, y: -frame.height / 8 }; // fits inside the narrow graph
+      const target = { x: start.x + move.x, y: start.y + move.y };
+      expect(target.x).toBeLessThan(frame.x + frame.width);
+      expect(target.y).toBeGreaterThan(frame.y);
+      const scrolledBefore = await pageScrollY(page);
+
+      await touch('touchStart', start);
+      for (let i = 1; i <= 5; i++) await touch('touchMove', { x: start.x + (move.x * i) / 5, y: start.y + (move.y * i) / 5 });
+      await touch('touchEnd');
+
+      await expect.poll(async () => (await centreOf(point)).x).toBeCloseTo(target.x, 0);
+      expect((await centreOf(point)).y).toBeCloseTo(target.y, 0);
+      await expect(playground.locator('.plot-point')).toHaveCount(30);
+      expect(await pageScrollY(page)).toBe(scrolledBefore);
+    });
+
+    test('a finger swiped up from empty graph space scrolls the page and adds no point', async ({ page }) => {
+      const playground = await openPlayground(page, LINEAR);
+      await expect(playground.locator('.plot-point')).toHaveCount(30);
+      const touch = await fingers(page);
+      const frame = await box(playground.locator('.plot-frame'));
+      const from = { x: frame.x + 30, y: frame.y + 30 }; // top-left corner of the graph, away from the dots
+      const scrolledBefore = await pageScrollY(page);
+
+      await touch('touchStart', from);
+      for (let i = 1; i <= 8; i++) await touch('touchMove', { x: from.x, y: from.y - 15 * i });
+      await touch('touchEnd');
+
+      await expect.poll(() => pageScrollY(page)).toBeGreaterThan(scrolledBefore);
+      await expect(playground.locator('.plot-point')).toHaveCount(30);
     });
   });
 });

@@ -44,7 +44,6 @@ const NOT_YET: string[] = [
   'starter/probability-basics',
   'starter/slopes-derivatives-gradients',
   'starter/vectors-and-matrices',
-  'starter/what-is-ml',
   'trees/adaboost',
   'trees/decision-tree',
   'trees/gradient-boosting',

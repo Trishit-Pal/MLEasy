@@ -729,6 +729,22 @@ figcaption {
 .offline-status button {
   margin-left: 0.5rem;
 }
+/* News ("Saved" on the first visit, "New version available"): a bar at the bottom of the window, so it is seen.
+   The page gets room at its end, so the bar never hides the footer (room for three lines on a narrow phone). */
+.offline-status.offline-status--news {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 25;
+  padding: 0.5rem 1rem;
+  background: var(--bg);
+  color: var(--text);
+  border-top: 1px solid var(--border);
+}
+body:has(.offline-status--news) {
+  padding-bottom: 6rem;
+}
 
 .site-footer {
   padding: 1rem;

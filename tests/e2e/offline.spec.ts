@@ -1,6 +1,10 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { expect, test, type BrowserContext, type ConsoleMessage, type Page } from '@playwright/test';
+import { urlsOf } from '../../src/offline/fileList';
 import { removalWorkerSource } from '../../src/offline/serviceWorkerSource';
 import { LESSONS, clickInGraph, openPlayground } from './helpers';
 
@@ -47,11 +51,16 @@ async function recordLoads(context: BrowserContext) {
 const loadsOf = (page: Page) => page.evaluate(() => Number(sessionStorage.getItem('loads')));
 const cacheNames = (page: Page) => page.evaluate(() => caches.keys());
 
-/** The cache name and the list of addresses written into the built sw.js. */
-async function workerList(page: Page) {
-  const text = await page.evaluate(() => fetch('/sw.js').then((r) => r.text()));
-  return { cache: /const CACHE = '(mleasy-[^']+)'/.exec(text)![1], urls: JSON.parse(/const URLS = (\[[\s\S]*?\]);/.exec(text)![1]) as string[] };
-}
+/** The cache name and the list of addresses written into the text of a built sw.js. */
+const listIn = (text: string) => ({
+  cache: /const CACHE = '(mleasy-[^']+)'/.exec(text)![1],
+  urls: JSON.parse(/const URLS = (\[[\s\S]*?\]);/.exec(text)![1]) as string[],
+});
+const workerList = async (page: Page) => listIn(await page.evaluate(() => fetch('/sw.js').then((r) => r.text())));
+
+/** The browser itself says it has no internet, so the test does not pass by reaching the server. */
+const expectOffline = async (page: Page) => expect(await page.evaluate(() => navigator.onLine)).toBe(false);
+const positionOf = (page: Page) => page.locator('.offline-status').evaluate((el) => getComputedStyle(el).position);
 
 test.describe.serial('saved on the first visit, then used with no internet', () => {
   // One browser context for the whole walk: saving the site takes a few seconds, so it is done once.
@@ -105,6 +114,7 @@ test.describe.serial('saved on the first visit, then used with no internet', () 
 
   test('with no internet, every lesson, the glossary and the comparison pages open', async () => {
     await context.setOffline(true);
+    await expectOffline(page);
     for (const url of [...LESSONS, '/', '/glossary/', '/compare/', '/compare/regression/']) {
       const response = await page.goto(url);
       expect(response?.status(), url).toBe(200);
@@ -114,12 +124,14 @@ test.describe.serial('saved on the first visit, then used with no internet', () 
   });
 
   test('with no internet, a page still says "Saved for offline" (the worker answers), with no console error', async () => {
+    await expectOffline(page);
     await page.goto('/topics/trees/decision-tree/');
     await expect(page.locator('.offline-status')).toHaveText(SAVED);
     expect(problems).toEqual([]); // no ERR_FAILED line from reading anything that is not saved
   });
 
   test('with no internet, a playground works, its lazy files load, and the 3D graph is drawn', async () => {
+    await expectOffline(page);
     const playground = await openPlayground(page, '/topics/regression/linear-regression/');
     await expect(playground.locator('.plot-point')).toHaveCount(30);
     await clickInGraph(page, playground, 0.1, 0.1); // empty graph space: adds a point
@@ -132,6 +144,7 @@ test.describe.serial('saved on the first visit, then used with no internet', () 
   });
 
   test('with no internet, a lesson address without its slash ends at the slash address, and a query string is ignored', async () => {
+    await expectOffline(page);
     await page.goto('/topics/regression/linear-regression');
     await expect(page).toHaveURL(/\/topics\/regression\/linear-regression\/$/);
     await expect(page.locator('h1')).toBeVisible();
@@ -143,6 +156,7 @@ test.describe.serial('saved on the first visit, then used with no internet', () 
   });
 
   test('with no internet, the download table answers, and a file that is not saved fails as a network error', async () => {
+    await expectOffline(page);
     await page.goto('/topics/wrap-up/full-project/');
     const csv = await page.evaluate(async () => {
       const response = await fetch('/downloads/customers.csv');
@@ -156,6 +170,7 @@ test.describe.serial('saved on the first visit, then used with no internet', () 
   });
 
   test('with no internet, an address that is not saved shows a plain page that says so and links home', async () => {
+    await expectOffline(page);
     const before = problems.length;
     const response = await page.goto('/topics/no-such-lesson/');
     expect(response?.status()).toBe(404);
@@ -168,6 +183,48 @@ test.describe.serial('saved on the first visit, then used with no internet', () 
     await expect(page.locator('.offline-status')).toBeAttached();
     await context.setOffline(false);
   });
+});
+
+test('on a phone, the first "Saved" is a bar at the bottom of the window that does not hide the footer; later loads show it quietly above the footer', async ({ browser }) => {
+  const context = await browser.newContext({ baseURL: test.info().project.use.baseURL, serviceWorkers: 'allow', viewport: { width: 390, height: 844 } });
+  try {
+    const problems = watchConsole(context);
+    const page = await context.newPage();
+    const status = page.locator('.offline-status');
+    await page.goto('/topics/regression/linear-regression/'); // a long lesson; the page is not scrolled
+    await expect(status).toHaveText(SAVED, SAVE_TIME);
+    await expect(status).toBeInViewport();
+    await expect(status).not.toHaveAttribute('aria-live'); // news: screen readers read it
+
+    // at the end of the page the bar does not cover the footer
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+    const footer = page.locator('.site-footer');
+    await expect(footer).toBeInViewport();
+    const [footerBox, barBox] = [(await footer.boundingBox())!, (await status.boundingBox())!];
+    expect(footerBox.y + footerBox.height).toBeLessThanOrEqual(barBox.y + 1);
+
+    // a later load: the page was saved before it opened, so the message is routine
+    await page.reload();
+    await expect(status).toHaveText(SAVED);
+    await expect(status).toHaveAttribute('aria-live', 'off');
+    expect(await positionOf(page)).not.toBe('fixed');
+    expect(problems).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});
+
+test('the list inside dist/sw.js is exactly the files of dist/, without sw.js and _headers', () => {
+  const dist = fileURLToPath(new URL('../../dist/', import.meta.url));
+  const files = readdirSync(dist, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => relative(dist, join(entry.parentPath, entry.name)).replaceAll('\\', '/'));
+  expect(files).toEqual(expect.arrayContaining(['sw.js', '_headers', 'index.html']));
+  const { urls } = listIn(readFileSync(join(dist, 'sw.js'), 'utf8'));
+  // urlsOf leaves out sw.js and _headers, and makes "a/index.html" the address "/a/"
+  expect(urls).toEqual(urlsOf(files));
+  expect(urls).toHaveLength(files.length - 2);
+  expect(urls).toContain('/');
 });
 
 test.describe('when a file cannot be saved, the page does not claim it', () => {
@@ -223,9 +280,18 @@ const DEV_PAGE = '<!doctype html><html lang="en"><meta charset="utf-8"><title>Ed
  * With `dev` set it acts like the developer server at the same address: /sw.js is the removal worker, every page is new.
  */
 async function startCopyOfSite(site: string) {
-  const state = { version: '', dev: false };
+  const state = {
+    version: '',
+    dev: false,
+    /** One address whose answer waits: `seen` is called when it is asked for, the answer is sent when `until` ends. */
+    hold: null as null | { path: string; seen: () => void; until: Promise<void> },
+  };
   const server: Server = createServer(async (request, response) => {
     try {
+      if (state.hold && request.url === state.hold.path) {
+        state.hold.seen();
+        await state.hold.until;
+      }
       if (state.dev && request.url === '/sw.js') {
         response.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'no-cache' }).end(removalWorkerSource());
         return;
@@ -271,6 +337,7 @@ test('a newer version: every open tab, and a tab opened while it waits, says so;
     for (const tab of [first, second]) {
       await expect(tab.locator('.offline-status')).toContainText(NEW_VERSION, SAVE_TIME);
       await expect(tab.locator('.offline-status').getByRole('button', { name: 'Reload' })).toBeVisible();
+      await expect(tab.locator('.offline-status')).toBeInViewport(); // the pages were not scrolled
     }
     expect(await cacheNames(first)).toEqual(expect.arrayContaining([oldCache, 'mleasy-test2'])); // the old copy still serves the tabs
 
@@ -279,6 +346,7 @@ test('a newer version: every open tab, and a tab opened while it waits, says so;
     await third.goto('/glossary/');
     await expect(third.locator('.offline-status')).toContainText(NEW_VERSION);
     await expect(third.locator('.offline-status').getByRole('button', { name: 'Reload' })).toBeVisible();
+    await expect(third.locator('.offline-status')).toBeInViewport();
 
     await first.locator('.offline-status').getByRole('button', { name: 'Reload' }).click();
 
@@ -293,6 +361,43 @@ test('a newer version: every open tab, and a tab opened while it waits, says so;
     expect(await loadsOf(third)).toBe(2);
     expect(problems).toEqual([]);
   } finally {
+    await context.close();
+    await copy.close();
+  }
+});
+
+test('a page opened while a new version is being saved says "Saved" at once, quietly, and "New version available" when the saving ends', async ({ browser }) => {
+  const copy = await startCopyOfSite(test.info().project.use.baseURL!);
+  const context = await browser.newContext({ baseURL: copy.origin, serviceWorkers: 'allow' });
+  let release = () => {};
+  try {
+    const problems = watchConsole(context);
+    const first = await context.newPage();
+    await first.goto('/');
+    await expect(first.locator('.offline-status')).toHaveText(SAVED, SAVE_TIME);
+
+    // a new version, and the server holds back one of its files until the test lets it go
+    let seen!: () => void;
+    const asked = new Promise<void>((resolve) => (seen = resolve));
+    const until = new Promise<void>((resolve) => (release = resolve));
+    copy.state.hold = { path: '/fallback/surface-bowl.png', seen, until };
+    copy.state.version = 'test3';
+    await first.evaluate(() => void navigator.serviceWorker.getRegistration().then((r) => r?.update()).catch(() => {}));
+    await asked; // the new worker is saving, and waits for the held file
+
+    const second = await context.newPage();
+    await second.goto('/topics/regression/linear-regression/');
+    const status = second.locator('.offline-status');
+    await expect(status).toHaveText(SAVED); // the old copy is complete; the held file has not been sent
+    await expect(status).toHaveAttribute('aria-live', 'off');
+    expect(await positionOf(second)).not.toBe('fixed');
+
+    release();
+    await expect(status).toContainText(NEW_VERSION, SAVE_TIME);
+    await expect(status).toBeInViewport();
+    expect(problems).toEqual([]);
+  } finally {
+    release();
     await context.close();
     await copy.close();
   }

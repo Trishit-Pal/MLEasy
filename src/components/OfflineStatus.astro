@@ -2,6 +2,8 @@
 // Saves the whole site in the browser (the service worker /sw.js, made by the build) and says so:
 // "Saved for offline" once every file is stored, and "New version available" when the site was updated.
 // Empty, and taking no space, until it has something to say.
+// News (the first "Saved" in a tab, and "New version available") is a bar at the bottom of the window, read out by
+// screen readers. A "Saved" on a page that was already saved when it opened stays quietly above the footer.
 ---
 
 <p class="offline-status" role="status"></p>
@@ -9,6 +11,17 @@
 <script>
   const SAVED = 'Saved for offline. This site now works without internet on this device.';
   const status = document.querySelector<HTMLElement>('.offline-status');
+  // the page was saved before it opened: its "Saved" is not news
+  const savedBeforeLoad = 'serviceWorker' in navigator && navigator.serviceWorker.controller !== null;
+
+  /** Writes the message; news is fixed at the bottom of the window and read out, routine text is not. */
+  function show(news: boolean, ...content: (string | Node)[]) {
+    if (!status) return;
+    if (news) status.removeAttribute('aria-live');
+    else status.setAttribute('aria-live', 'off');
+    status.classList.toggle('offline-status--news', news);
+    status.replaceChildren(...content);
+  }
 
   /** Asks the worker whether its cache holds every file of its list; it answers true or false. Works offline too. */
   function isSaved(worker: ServiceWorker): Promise<boolean> {
@@ -25,16 +38,15 @@
     if (!status || !controller) return;
     // a file is missing: say nothing; the next visit tries again
     if (!(await isSaved(controller))) return;
-    if (!status.querySelector('button')) status.textContent = SAVED; // "New version available" stays until it is used
+    if (!status.querySelector('button')) show(!savedBeforeLoad, SAVED); // "New version available" stays until it is used
   }
 
   function showNewVersion(waiting: ServiceWorker) {
-    if (!status) return;
     const button = document.createElement('button');
     button.type = 'button';
     button.textContent = 'Reload';
     button.addEventListener('click', () => waiting.postMessage({ type: 'skip-waiting' }));
-    status.replaceChildren('New version available. ', button);
+    show(true, 'New version available. ', button);
   }
 
   /** Shows "New version available" when a new worker is installed while an old one controls the page. */
@@ -62,6 +74,8 @@
       wasControlled = true;
       showSavedIfComplete().catch(() => {});
     });
+    // before register(): it waits while a new version is being saved, but the copy in use may already be complete
+    showSavedIfComplete().catch(() => {});
     const registration = await navigator.serviceWorker.register('/sw.js');
     watchForNewVersion(registration);
     await navigator.serviceWorker.ready;

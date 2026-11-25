@@ -24,11 +24,12 @@ export function offline(): AstroIntegration {
       'astro:build:done': ({ dir, logger }) => {
         const root = fileURLToPath(dir);
         const files = readdirSync(root, { recursive: true, withFileTypes: true })
-          .filter((entry) => entry.isFile() && !(entry.parentPath === root && entry.name === 'sw.js'))
+          .filter((entry) => entry.isFile())
           .map((entry) => {
             const path = join(entry.parentPath, entry.name);
             return { path: relative(root, path).replaceAll('\\', '/'), bytes: readFileSync(path) };
-          });
+          })
+          .filter((file) => file.path !== 'sw.js'); // the worker of an earlier build, not a file of the site
         const version = versionOf(files);
         const urls = urlsOf(files.map((file) => file.path));
         writeFileSync(join(root, 'sw.js'), serviceWorkerSource(version, urls));

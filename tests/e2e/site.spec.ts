@@ -216,4 +216,36 @@ test.describe('without service workers', () => {
     expect((await status.boundingBox())?.height ?? 0).toBe(0);
     expect(errors).toEqual([]);
   });
+
+  // The block above makes register() answer with nothing. These two are what a real browser can do.
+  test('a browser with no service worker at all: the page works, shows no message and logs no error', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.addInitScript(() => delete (Navigator.prototype as { serviceWorker?: unknown }).serviceWorker);
+    await page.goto('/');
+    expect(await page.evaluate(() => 'serviceWorker' in navigator)).toBe(false);
+    await expect(page.locator('h1').first()).toBeVisible();
+    await page.waitForTimeout(1000);
+    await expect(page.locator('.offline-status')).toBeEmpty();
+    expect(errors).toEqual([]);
+  });
+
+  test('saving refused (register fails, as when storage is blocked): the page works, shows no message and logs no error', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.addInitScript(() => {
+      ServiceWorkerContainer.prototype.register = () => {
+        (window as unknown as { registerFailed?: boolean }).registerFailed = true;
+        return Promise.reject(new DOMException('Storage is blocked.', 'SecurityError'));
+      };
+    });
+    await page.goto('/');
+    await expect(page.locator('h1').first()).toBeVisible();
+    await expect.poll(() => page.evaluate(() => (window as unknown as { registerFailed?: boolean }).registerFailed)).toBe(true);
+    await page.waitForTimeout(1000);
+    await expect(page.locator('.offline-status')).toBeEmpty();
+    expect(errors).toEqual([]);
+  });
 });

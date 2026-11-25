@@ -273,9 +273,10 @@
 .plot-legend-added {
   fill: var(--c-warn);
 }
+/* No touch-action here: Chromium ignores it on SVG child elements. usePlotInteraction stops the page pan
+   when a finger lands on a movable point; anywhere else a finger still scrolls the page. */
 .plot-point.is-movable {
   cursor: grab;
-  touch-action: none; /* a finger on a point drags the point; anywhere else still scrolls the page */
 }
 .plot-point.is-movable:active {
   cursor: grabbing;

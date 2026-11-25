@@ -19,6 +19,8 @@ async function centreOf(point: Locator) {
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 }
 
+const pageScrollY = (page: Page) => page.evaluate(() => window.scrollY);
+
 /** Focuses the control just before the graph, then presses Tab, as a keyboard user does. */
 async function tabToGraph(page: Page, playground: Locator) {
   await playground.getByLabel('Data', { exact: true }).focus();
@@ -102,14 +104,13 @@ test.describe('2D graphs', () => {
       await expect(playground.locator('.plot-point--added')).toHaveCount(1);
     });
 
-    // BROKEN (Task 8 report): Chromium ignores `touch-action: none` on SVG child elements such as `.plot-point.is-movable`,
-    // so after the first move of a finger the browser takes the touch for scrolling and fires pointercancel; the point
-    // stops after the first move. With `touch-action: none` on the <svg> itself this test passes. Not fixed here (tests only).
-    test.fixme('a finger dragged from a point moves the point', async ({ page }) => {
-      const playground = await openPlayground(page, LINEAR);      const touch = await fingers(page);
+    test('a finger dragged from a point moves the point', async ({ page }) => {
+      const playground = await openPlayground(page, LINEAR);
+      const touch = await fingers(page);
       const point = playground.locator('.plot-point[data-index="0"]');
       const start = await centreOf(point);
       const target = { x: start.x + 120, y: start.y - 60 };
+      const scrolledBefore = await pageScrollY(page);
 
       await touch('touchStart', start);
       for (let i = 1; i <= 5; i++) await touch('touchMove', { x: start.x + (120 * i) / 5, y: start.y - (60 * i) / 5 });
@@ -118,6 +119,23 @@ test.describe('2D graphs', () => {
       await expect.poll(async () => (await centreOf(point)).x).toBeCloseTo(target.x, 0);
       expect((await centreOf(point)).y).toBeCloseTo(target.y, 0);
       await expect(playground.locator('.plot-point')).toHaveCount(30); // a drag adds nothing
+      expect(await pageScrollY(page)).toBe(scrolledBefore); // the finger moved the point, not the page
+    });
+
+    test('a finger swiped up from empty graph space scrolls the page and adds no point', async ({ page }) => {
+      const playground = await openPlayground(page, LINEAR);
+      const touch = await fingers(page);
+      await expect(playground.locator('.plot-point')).toHaveCount(30);
+      const frame = await box(playground.locator('.plot-frame'));
+      const from = { x: frame.x + 30, y: frame.y + 30 }; // top-left corner of the graph, away from the dots
+      const scrolledBefore = await pageScrollY(page);
+
+      await touch('touchStart', from);
+      for (let i = 1; i <= 8; i++) await touch('touchMove', { x: from.x, y: from.y - 15 * i });
+      await touch('touchEnd');
+
+      await expect.poll(() => pageScrollY(page)).toBeGreaterThan(scrolledBefore);
+      await expect(playground.locator('.plot-point')).toHaveCount(30);
     });
 
     test('a cancelled drag ends cleanly: the point stays where it was put, and a click adds a point as usual', async ({ page }) => {
@@ -192,23 +210,36 @@ test.describe('3D graphs', () => {
     expect((await box(graph)).height).toBe(boxHeight);
   });
 
-  test('a 3D graph remembers how it was turned after it was freed and drawn again', async ({ page }) => {
+  test('a 3D graph remembers how it was turned after it was freed and drawn again, every time', async ({ page }) => {
     const graph = await open3D(page, LINEAR);
-    const first = await eyeOf(graph);
-    const area = await box(graph.locator('.surface3d-plot'));
 
-    await page.mouse.move(area.x + area.width / 2, area.y + area.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(area.x + area.width / 2 + 150, area.y + area.height / 2 + 40, { steps: 10 });
-    await page.mouse.up();
-    await expect.poll(() => eyeOf(graph)).not.toBe(first);
-    const turned = await eyeOf(graph);
+    /** Drags across the middle of the graph to turn it, and returns the new camera once it has changed. */
+    async function turn(dx: number, dy: number) {
+      const before = await eyeOf(graph);
+      const area = await box(graph.locator('.surface3d-plot'));
+      await page.mouse.move(area.x + area.width / 2, area.y + area.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(area.x + area.width / 2 + dx, area.y + area.height / 2 + dy, { steps: 10 });
+      await page.mouse.up();
+      await expect.poll(() => eyeOf(graph)).not.toBe(before);
+      return eyeOf(graph);
+    }
 
-    await scrollToTop(page);
-    await expect(graph.locator('canvas')).toHaveCount(0);
-    await scrollBack(graph);
-    await expect(graph.locator('canvas')).toHaveCount(1, LOAD_3D);
+    async function freeAndDrawAgain() {
+      await scrollToTop(page);
+      await expect(graph.locator('canvas')).toHaveCount(0);
+      await scrollBack(graph);
+      await expect(graph.locator('canvas')).toHaveCount(1, LOAD_3D);
+    }
+
+    const turned = await turn(150, 40);
+    await freeAndDrawAgain();
     await expect.poll(() => eyeOf(graph)).toBe(turned);
+
+    // a second turn is remembered too, so the graph drawn again still listens for turns
+    const turnedAgain = await turn(-150, -40);
+    await freeAndDrawAgain();
+    await expect.poll(() => eyeOf(graph)).toBe(turnedAgain);
   });
 
   test('switching the theme redraws a loaded 3D graph in the colours of the new theme, with no error', async ({ page }) => {

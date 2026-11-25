@@ -39,6 +39,28 @@ export function usePlotInteraction({ svgRef, points, xDomain, yDomain, xScale, y
     svgRef.current?.querySelector<SVGGElement>(`[data-index="${focusIndex}"]`)?.focus();
   });
 
+  // the touch listener below is added once, so it reads the hit test of the latest render through this ref
+  const pointAtRef = useRef(pointAt);
+  useEffect(() => {
+    pointAtRef.current = pointAt;
+  });
+
+  // A finger that lands on a movable point must drag the point, not scroll the page. `touch-action: none` would say
+  // that, but Chromium ignores it on SVG child elements: it starts a page pan and cancels the drag after the first move.
+  // Cancelling the touchstart stops the pan. It needs a native listener: React's onTouchStart is passive.
+  // A finger that lands anywhere else is left alone, so it still scrolls the page.
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const onTouchStart = (event: TouchEvent) => {
+      const touch = event.changedTouches[0];
+      const rect = svg.getBoundingClientRect();
+      if (pointAtRef.current({ x: touch.clientX - rect.left, y: touch.clientY - rect.top }) !== null) event.preventDefault();
+    };
+    svg.addEventListener('touchstart', onTouchStart, { passive: false });
+    return () => svg.removeEventListener('touchstart', onTouchStart);
+  }, [svgRef]);
+
   /** Where the pointer is, relative to the top left corner of the graph. */
   function onGraph(event: PointerEvent): { x: number; y: number } {
     const rect = svgRef.current!.getBoundingClientRect();
@@ -55,12 +77,17 @@ export function usePlotInteraction({ svgRef, points, xDomain, yDomain, xScale, y
     return px >= area.left && px <= area.left + area.width && py >= area.top && py <= area.top + area.height;
   }
 
+  /** The movable point within reach of a press at `at` (pixels from the top left corner of the graph), or null. */
+  function pointAt(at: { x: number; y: number }): number | null {
+    const onScreen = movableIndexes.map((i) => ({ x: xScale(points[i].x), y: yScale(points[i].y) }));
+    const nearest = nearestPointIndex(onScreen, at, HIT_RADIUS);
+    return nearest === null ? null : movableIndexes[nearest];
+  }
+
   function onPointerDown(event: PointerEvent<SVGSVGElement>) {
     if (event.button !== 0) return; // only the main mouse button (a finger or pen also counts as the main button)
-    const onScreen = movableIndexes.map((i) => ({ x: xScale(points[i].x), y: yScale(points[i].y) }));
-    const nearest = nearestPointIndex(onScreen, onGraph(event), HIT_RADIUS);
-    if (nearest !== null) {
-      const index = movableIndexes[nearest];
+    const index = pointAt(onGraph(event));
+    if (index !== null) {
       drag.current = { index };
       setSelected(index);
       event.currentTarget.setPointerCapture(event.pointerId);

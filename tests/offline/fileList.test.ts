@@ -7,6 +7,15 @@ describe('urlsOf turns the files of the build into the addresses of the site', (
     expect(urlsOf(files)).toEqual(['/', '/_astro/x.js', '/downloads/customers.csv', '/topics/a/b/']);
   });
 
+  test.each(['_astro/a#b.js', 'downloads/what?.csv', 'fallback/100%.png'])('a file the worker cannot save stops the build and is named (%s)', (file) => {
+    // the browser would ask for another address (#, ? and % change what the address means), and saving would fail on every visit
+    expect(() => urlsOf(['index.html', file])).toThrow(file);
+  });
+
+  test('spaces and letters outside ASCII are accepted', () => {
+    expect(urlsOf(['downloads/my data.csv', 'fallback/café.png'])).toEqual(['/downloads/my data.csv', '/fallback/café.png']);
+  });
+
   test('Windows separators give the same address as forward slashes', () => {
     expect(urlsOf(['topics\\a\\index.html', '_astro\\x.js'])).toEqual(urlsOf(['topics/a/index.html', '_astro/x.js']));
     expect(urlsOf(['topics\\a\\index.html'])).toEqual(['/topics/a/']);

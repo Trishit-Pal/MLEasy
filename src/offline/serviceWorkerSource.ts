@@ -2,6 +2,7 @@
 // Plain HTML only: no script and no style, so the site's content security policy has nothing to allow.
 const OFFLINE_PAGE =
   '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+  '<meta name="color-scheme" content="light dark">' +
   '<title>Not saved</title><h1>Not saved</h1><p>You are offline, and this page is not saved.</p>' +
   '<p><a href="/">Go to the home page</a></p></html>';
 
@@ -35,14 +36,22 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
-  event.respondWith(answer(event.request, url.pathname));
+  event.respondWith(answer(event.request, url));
 });
 
-async function answer(request, path) {
-  const cache = await caches.open(CACHE);
-  // "/topics/a/b" is the same page as "/topics/a/b/"
-  const saved = (await cache.match(path)) || (path.endsWith('/') ? undefined : await cache.match(path + '/'));
-  if (saved) return saved;
+async function answer(request, url) {
+  const path = url.pathname; // the query string is ignored
+  try {
+    const cache = await caches.open(CACHE);
+    const saved = await cache.match(path);
+    if (saved) return saved;
+    // "/topics/a/b" is the page "/topics/a/b/": send the browser there, so the links inside the page work
+    if (request.mode === 'navigate' && !path.endsWith('/') && (await cache.match(path + '/'))) {
+      return Response.redirect(url.origin + path + '/' + url.search, 302);
+    }
+  } catch {
+    // the saved copy cannot be read (storage blocked or damaged): the network still works
+  }
   try {
     return await fetch(request);
   } catch (error) {

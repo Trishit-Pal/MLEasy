@@ -29,17 +29,24 @@ class FakeRequest {
 
 type Listener = (event: Record<string, unknown>) => void;
 
-function startWorker({ cacheNames = [] as string[], addAllFails = false, network = vi.fn(async () => new Response('from the network')) } = {}) {
+function startWorker({
+  cacheNames = [] as string[],
+  addAllFails = false,
+  storageFails = '' as '' | 'open' | 'match',
+  network = vi.fn(async () => new Response('from the network')),
+} = {}) {
   const listeners = new Map<string, Listener>();
   const stores = new Map<string, Map<string, Response>>(cacheNames.map((name) => [name, new Map()]));
   const added: FakeRequest[][] = [];
+  const cachesWhenClaimed: string[][] = [];
   const self = {
     location: { origin: ORIGIN },
     addEventListener: (type: string, listener: Listener) => listeners.set(type, listener),
     skipWaiting: vi.fn(),
-    clients: { claim: vi.fn(async () => undefined) },
+    clients: { claim: vi.fn(async () => void cachesWhenClaimed.push([...stores.keys()])) },
   };
   const open = async (name: string) => {
+    if (storageFails === 'open') throw new DOMException('storage is blocked', 'SecurityError');
     const store = stores.get(name) ?? new Map<string, Response>();
     stores.set(name, store);
     return {
@@ -48,7 +55,10 @@ function startWorker({ cacheNames = [] as string[], addAllFails = false, network
         if (addAllFails) throw new TypeError('one file failed to download');
         for (const r of requests) store.set(r.url, new Response(`saved ${r.url}`));
       },
-      match: async (url: string) => store.get(url)?.clone(),
+      match: async (url: string) => {
+        if (storageFails === 'match') throw new DOMException('the cache is damaged', 'UnknownError');
+        return store.get(url)?.clone();
+      },
     };
   };
   const caches = {
@@ -74,7 +84,7 @@ function startWorker({ cacheNames = [] as string[], addAllFails = false, network
     return answer;
   };
   const message = (data: unknown) => listeners.get('message')!({ data });
-  return { self, stores, added, network, install, activate, request, message };
+  return { self, stores, added, network, install, activate, request, message, cachesWhenClaimed };
 }
 
 describe('the service worker at work', () => {
@@ -98,6 +108,7 @@ describe('the service worker at work', () => {
     await worker.activate();
     expect([...worker.stores.keys()].sort()).toEqual(['mleasy-v2', 'someone-else']);
     expect(worker.self.clients.claim).toHaveBeenCalledOnce();
+    expect(worker.cachesWhenClaimed[0].sort()).toEqual(['mleasy-v2', 'someone-else']); // deleted before the claim
   });
 
   test('a saved address is answered from the cache, without the network', async () => {
@@ -107,10 +118,40 @@ describe('the service worker at work', () => {
     expect(worker.network).not.toHaveBeenCalled();
   });
 
-  test('a page address without its trailing slash is answered with the saved page', async () => {
+  test('a page address without its trailing slash is sent on to the address with the slash, so relative links work', async () => {
     const worker = startWorker();
     await worker.install();
-    expect(await (await worker.request('/topics/a/b', { mode: 'navigate' }))!.text()).toBe('saved /topics/a/b/');
+    const answer = (await worker.request('/topics/a/b', { mode: 'navigate' }))!;
+    expect([301, 302, 307, 308]).toContain(answer.status);
+    expect(answer.headers.get('Location')).toBe(ORIGIN + '/topics/a/b/');
+    expect(worker.network).not.toHaveBeenCalled();
+  });
+
+  test('a request that is not a navigation, for a page address without its slash, is not redirected', async () => {
+    const worker = startWorker();
+    await worker.install();
+    const answer = (await worker.request('/topics/a/b'))!;
+    expect(answer.status).toBe(200);
+    expect(await answer.text()).toBe('from the network');
+  });
+
+  test('a query string is ignored: the saved page is the answer', async () => {
+    const worker = startWorker();
+    await worker.install();
+    expect(await (await worker.request('/topics/a/b/?x=1', { mode: 'navigate' }))!.text()).toBe('saved /topics/a/b/');
+  });
+
+  test('/index.html is not a saved address, so it goes to the network', async () => {
+    const worker = startWorker();
+    await worker.install();
+    expect(await (await worker.request('/index.html', { mode: 'navigate' }))!.text()).toBe('from the network');
+  });
+
+  test.each(['open', 'match'] as const)('when the saved copy cannot be read (%s fails), the request goes to the network', async (storageFails) => {
+    const worker = startWorker({ storageFails });
+    const answer = (await worker.request('/x.js'))!;
+    expect(await answer.text()).toBe('from the network');
+    expect(worker.network).toHaveBeenCalledOnce();
   });
 
   test('an address that is not saved goes to the network', async () => {
@@ -130,6 +171,7 @@ describe('the service worker at work', () => {
     expect(html).toContain('You are offline, and this page is not saved.');
     expect(html).toContain('<a href="/">');
     expect(html).not.toMatch(/<script|style=|<style/);
+    expect(html).toContain('<meta name="color-scheme" content="light dark">'); // follows dark mode
   });
 
   test('a file that is not saved, while offline, fails as it would without the worker', async () => {
@@ -138,11 +180,12 @@ describe('the service worker at work', () => {
     await expect(worker.request('/not-saved.js')).rejects.toThrow('offline');
   });
 
-  test('a POST, or a request to another server, is not touched', async () => {
+  test('a POST or a HEAD, or a request to another server, is not touched', async () => {
     const worker = startWorker();
     await worker.install();
     expect(worker.request('/x.js', { method: 'POST' })).toBeUndefined();
     expect(worker.request('/x.js', { origin: 'https://other.test' })).toBeUndefined();
+    expect(worker.request('/x.js', { method: 'HEAD' })).toBeUndefined();
   });
 
   test('the message skip-waiting makes the new worker take over; other messages do nothing', () => {

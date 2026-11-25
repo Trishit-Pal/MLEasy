@@ -8,6 +8,11 @@ export function urlsOf(files: string[]): string[] {
   return files
     .map((file) => file.replaceAll('\\', '/'))
     .filter((file) => !NOT_SAVED.has(file))
+    .map((file) => {
+      // the browser would ask for another address, so saving would fail on every visit: stop the build instead
+      if (/[#?%]/.test(file)) throw new Error(`The file "${file}" cannot be saved for offline use: its name contains #, ? or %. Rename it.`);
+      return file;
+    })
     .map((file) => '/' + file.replace(/(^|\/)index\.html$/, '$1'))
     .sort();
 }

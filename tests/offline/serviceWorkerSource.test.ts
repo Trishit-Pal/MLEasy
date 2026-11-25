@@ -23,7 +23,7 @@ describe('the text of the service worker', () => {
 class FakeRequest {
   constructor(
     readonly url: string,
-    readonly init: { cache?: string } = {},
+    readonly init: { cache?: string; priority?: string } = {},
   ) {}
 }
 
@@ -105,12 +105,15 @@ function startWorker({
 }
 
 describe('the service worker at work', () => {
-  test('install saves exactly the list of addresses, asking the server for fresh copies, and does not take over by itself', async () => {
+  test('install saves exactly the list of addresses, asking the server for fresh copies at low priority, and does not take over by itself', async () => {
     const worker = startWorker();
     await worker.install();
     expect(worker.added).toHaveLength(1);
     expect(worker.added[0].map((r) => r.url)).toEqual(URLS);
-    expect(worker.added[0].every((r) => r.init.cache === 'reload')).toBe(true);
+    // no-cache: the server is asked about every file, but an unchanged file costs only a short "not modified" answer
+    expect(worker.added[0].every((r) => r.init.cache === 'no-cache')).toBe(true);
+    // low: saving the site does not slow down the page the learner is reading
+    expect(worker.added[0].every((r) => r.init.priority === 'low')).toBe(true);
     expect([...worker.stores.keys()]).toEqual(['mleasy-v2']);
     expect(worker.self.skipWaiting).not.toHaveBeenCalled();
   });

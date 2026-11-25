@@ -16,10 +16,11 @@ const OFFLINE_PAGE = ${JSON.stringify(OFFLINE_PAGE)};
 
 // Save every file. If one file fails, the whole saving fails, and the browser tries again on the next visit.
 // The new copy waits until the page asks it to take over (the message below).
+// "no-cache": the server is asked about every file, so no old copy is saved; a file that did not change costs only a
+// short "not modified" answer. "low": saving does not slow down the page the learner is reading.
+const SAVE = { cache: 'no-cache', priority: 'low' };
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(URLS.map((url) => new Request(url, { cache: 'reload' })))),
-  );
+  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(URLS.map((url) => new Request(url, SAVE)))));
 });
 
 // Delete the copies of older versions, then take care of the open pages.

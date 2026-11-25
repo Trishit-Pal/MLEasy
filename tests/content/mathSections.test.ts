@@ -8,12 +8,14 @@ const TOPICS = 'src/content/topics';
 
 // The NumPy lesson calls its math section "The rules, one at a time".
 const MATH_HEADING = /^## (The math, one step at a time|The rules, one at a time)[ \t]*$/m;
-const ORIGIN_MARKERS = ['**Where it comes from.**', '**Why it has this shape.**'];
+// A marker counts only where it starts a paragraph: at the start, after a blank line, or right under the heading.
+const ORIGIN_MARKER = /(?:^|\n[ \t]*\n|^### [^\n]*\n)\*\*(?:Where it comes from|Why it has this shape)\.\*\*/;
 const IN_WORDS = '<div class="in-words">';
 const WITH_NUMBERS = /^\*\*With numbers\.\*\*/m;
 const DISPLAYED_FORMULA = /\$\$[\s\S]*?\$\$/g;
-const E_NOTATION = /\d(\.\d+)?e[-+]?\d/i;
-const BAD_WORDS = /\b(NaN|Infinity)\b/;
+const E_NOTATION = /\d(\.\d+)?e[-+−]?\d/i;
+// Whole words in any letter case, also inside code: what a broken calculation prints.
+const BAD_WORDS = /\b(nan|infinity|inf)\b/i;
 
 /** Lessons (`section/name`) whose math section is not converted yet. */
 const NOT_YET: string[] = [
@@ -83,7 +85,7 @@ function mathProblems(lesson: string, section: string): string[] {
   const plain = withoutCode(section);
   const eNotation = plain.match(E_NOTATION);
   if (eNotation) problems.push(`${lesson}: the section shows the e-notation number "${eNotation[0]}…"`);
-  const badWord = plain.match(BAD_WORDS);
+  const badWord = section.match(BAD_WORDS);
   if (badWord) problems.push(`${lesson}: the section contains the word "${badWord[0]}"`);
 
   for (const { heading, body } of steps(section)) {
@@ -93,7 +95,7 @@ function mathProblems(lesson: string, section: string): string[] {
     const first = formulas[0].index!;
     const last = formulas[formulas.length - 1];
     const afterLast = body.slice(last.index! + last[0].length);
-    if (!ORIGIN_MARKERS.some((marker) => body.slice(0, first).includes(marker))) {
+    if (!ORIGIN_MARKER.test(body.slice(0, first))) {
       problems.push(`${where}: no "Where it comes from." or "Why it has this shape." before the first formula`);
     }
     if (!afterLast.includes(IN_WORDS)) problems.push(`${where}: no in-words block after the last formula`);
@@ -148,6 +150,24 @@ describe('the math-section checker', () => {
     ]);
   });
 
+  test('an origin marker after the first formula does not count', () => {
+    expect(mathProblems('demo/lesson', step([formula, '', origin, '', inWords, withNumbers]))).toEqual([
+      'demo/lesson › 1. A step: no "Where it comes from." or "Why it has this shape." before the first formula',
+    ]);
+  });
+
+  test('the origin marker must start a paragraph', () => {
+    const inSentence = 'We add the numbers, as in **Where it comes from.** above.';
+    expect(mathProblems('demo/lesson', step([inSentence, '', formula, inWords, withNumbers]))).toEqual([
+      'demo/lesson › 1. A step: no "Where it comes from." or "Why it has this shape." before the first formula',
+    ]);
+    const inList = '1. **Where it comes from.** We add the two numbers.';
+    expect(mathProblems('demo/lesson', step([inList, '', formula, inWords, withNumbers]))).toEqual([
+      'demo/lesson › 1. A step: no "Where it comes from." or "Why it has this shape." before the first formula',
+    ]);
+    expect(mathProblems('demo/lesson', step(['Some words first.', '', origin, '', formula, inWords, withNumbers]))).toEqual([]);
+  });
+
   test('"Why it has this shape." is accepted as the origin marker', () => {
     const shape = '**Why it has this shape.** The sum grows with each part.';
     expect(mathProblems('demo/lesson', step([shape, formula, inWords, withNumbers]))).toEqual([]);
@@ -160,10 +180,30 @@ describe('the math-section checker', () => {
     expect(mathProblems('demo/lesson', step([origin, formula, inWords, '**With numbers.** `gap=1e-6` is small.']))).toEqual([]);
   });
 
+  test('an e-notation number with the Unicode minus fails too', () => {
+    expect(mathProblems('demo/lesson', step([origin, formula, inWords, '**With numbers.** A step of 1e−4.']))).toEqual([
+      'demo/lesson: the section shows the e-notation number "1e−4…"',
+    ]);
+  });
+
   test('the words NaN and Infinity fail', () => {
     expect(mathProblems('demo/lesson', step([origin, formula, inWords, withNumbers, 'It gives NaN.']))).toEqual([
       'demo/lesson: the section contains the word "NaN"',
     ]);
+  });
+
+  test('nan, infinity and inf fail in any letter case, also inside code', () => {
+    for (const [text, word] of [['It gives nan.', 'nan'], ['It grows to infinity.', 'infinity'], ['It is INF.', 'INF'],
+      ['The code prints `inf`.', 'inf'], ['The code prints `[nan 1.]`.', 'nan']]) {
+      expect(mathProblems('demo/lesson', step([origin, formula, inWords, withNumbers, text]))).toEqual([
+        `demo/lesson: the section contains the word "${word}"`,
+      ]);
+    }
+  });
+
+  test('words that only contain those letters pass', () => {
+    const words = 'Information about an infinite line, from Nancy. KaTeX writes $\\infty$.';
+    expect(mathProblems('demo/lesson', step([origin, formula, inWords, withNumbers, words]))).toEqual([]);
   });
 
   test('a step without a displayed formula needs no markers', () => {

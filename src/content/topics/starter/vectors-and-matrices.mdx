@@ -169,6 +169,11 @@ Vectors are often written in bold, like $\mathbf{a}$, or with their numbers in b
 
 ### 1. Adding and scaling
 
+**Why it has this shape.** Each place in a vector has its own meaning: the first number is the move to the right,
+the second is the move up. So we only ever combine numbers from the same place. To add two arrows, walk along
+the first and then along the second: the moves to the right add up, and the moves up add up. To multiply by a
+number $c$, make every move $c$ times as long. The arrow keeps its direction and becomes $c$ times as long.
+
 $$
 \mathbf{a} + \mathbf{b} = (a_1 + b_1,\ a_2 + b_2)
 \qquad\qquad
@@ -187,7 +192,17 @@ $a_1$ is the first number of the vector $\mathbf{a}$, and $a_2$ is the second.
 **With numbers.** $(3, 1) + (1, 2.5) = (4, 3.5)$. And $2 \times (3, 1) = (6, 2)$: an arrow in the same
 direction, twice as long.
 
+Place by place: $3 + 1 = 4$ and $1 + 2.5 = 3.5$. For the multiple, $2 \times 3 = 6$ and $2 \times 1 = 2$.
+
 ### 2. Length
+
+**Where it comes from.** Draw the arrow $(a_1, a_2)$ from the centre.
+
+1. It goes $a_1$ to the right and $a_2$ up. These two moves meet at a right angle.
+2. Together with the arrow they make a right-angled triangle. The arrow is its long side.
+3. The rule of Pythagoras says: the long side squared is the sum of the two short sides squared. So the length
+   squared is $a_1^2 + a_2^2$.
+4. Take the square root on both sides to get the length itself.
 
 $$
 \|\mathbf{a}\| = \sqrt{a_1^2 + a_2^2}
@@ -203,7 +218,18 @@ The double bars $\|\ \|$ mean "the length of". This is the rule of Pythagoras fo
 
 **With numbers.** The length of $(3, 4)$ is $\sqrt{9 + 16} = \sqrt{25} = 5$.
 
+For the arrow $\mathbf{a} = (3, 1)$ of the playground: $3^2 + 1^2 = 9 + 1 = 10$, and $\sqrt{10} = 3.1623$. This is
+the length that the code below prints.
+
 ### 3. The dot product
+
+**Where it comes from.** Look again at the prediction of linear regression from the start of this lesson:
+$w_1 x_1 + w_2 x_2 + w_3 x_3$, plus the intercept.
+
+1. Each input is multiplied by its own weight. The first goes with the first, the second with the second: these
+   are matching pairs.
+2. The results are added to give one number.
+3. Do the same for any two vectors with $n$ numbers each, and you get the dot product.
 
 $$
 \mathbf{a} \cdot \mathbf{b} = a_1 b_1 + a_2 b_2 + \dots + a_n b_n
@@ -219,6 +245,9 @@ $n$ is the number of numbers in each vector. The result of a <Term id="dot-produ
 single number, not a vector.
 
 **With numbers.** $(1, 2, 3) \cdot (4, 5, 6) = 1 \times 4 + 2 \times 5 + 3 \times 6 = 4 + 10 + 18 = 32$.
+
+With the arrows of the playground, $(3, 1) \cdot (1, 2.5) = 3 \times 1 + 1 \times 2.5 = 3 + 2.5 = 5.5$. The code
+below prints the same.
 
 **What the sign tells us**, for two arrows:
 
@@ -239,17 +268,47 @@ $$
 \hat{y} = \mathbf{w} \cdot \mathbf{x} + b = 5 \times 3 + 1 \times 80 + (-0.5) \times 10 + 20 = 15 + 80 - 5 + 20 = 110
 $$
 
+<div class="in-words">
+
+**In words:** the prediction is the dot product of the weights with the inputs, plus the intercept.
+
+</div>
+
+**With numbers.** Each feature meets its own weight. The rooms give $5 \times 3 = 15$. The size gives
+$1 \times 80 = 80$. The age gives $(-0.5) \times 10 = -5$: an older house is predicted a little cheaper. The dot
+product is $15 + 80 - 5 = 90$, and the intercept adds 20: $90 + 20 = 110$.
+
 ### 4. A matrix and its shape
+
+**Why it has this shape.** A dataset has many examples, and each example has the same features. Write the vector
+of each example as a row, and put the rows under each other. This gives a table: one row for each example, one
+column for each feature.
 
 $$
 X = \begin{pmatrix} 1 & 2 \\ 3 & 4 \\ 5 & 6 \end{pmatrix}
 $$
 
+<div class="in-words">
+
+**In words:** $X$ is a table of numbers with 3 rows and 2 columns.
+
+</div>
+
 This matrix has 3 rows and 2 columns. We say its <Term id="shape">shape</Term> is $(3, 2)$: rows first, then
-columns. The number in row 2 and column 1 is 3. (Math counts rows and columns from 1. NumPy counts them from 0, so
-in code the same number is at row 1, column 0.)
+columns.
+
+**With numbers.** The number in row 2 and column 1 is 3. (Math counts rows and columns from 1. NumPy counts them
+from 0, so in code the same number is at row 1, column 0.) Row 3 is $(5, 6)$: the third example. Column 2 is
+$(2, 4, 6)$: the second feature of every example. The matrix holds $3 \times 2 = 6$ numbers.
 
 ### 5. A matrix times a vector
+
+**Where it comes from.**
+
+1. Each row of $X$ is one example, such as $(1, 2)$.
+2. The prediction for one example is the dot product of its row with the weights $\mathbf{w}$ (step 3).
+3. We want a prediction for every example. So we work out one dot product for each row, and write the answers
+   under each other.
 
 $$
 X\,\mathbf{w} = \begin{pmatrix} 1 & 2 \\ 3 & 4 \\ 5 & 6 \end{pmatrix} \begin{pmatrix} 10 \\ 1 \end{pmatrix}
@@ -263,6 +322,14 @@ $$
 
 </div>
 
+**With numbers.** Row by row, with $\mathbf{w} = (10, 1)$:
+
+- Row 1: $(1, 2) \cdot (10, 1) = 10 + 2 = 12$.
+- Row 2: $(3, 4) \cdot (10, 1) = 30 + 4 = 34$.
+- Row 3: $(5, 6) \cdot (10, 1) = 50 + 6 = 56$.
+
+The code below prints the same three numbers.
+
 The shapes must fit: the matrix has 2 columns, so the vector must have 2 numbers. The answer has 3 numbers,
 because the matrix has 3 rows.
 
@@ -270,6 +337,13 @@ If each row is one example and $\mathbf{w}$ holds the weights, then $X\,\mathbf{
 for all the examples. This is how models work on a whole dataset in one step.
 
 ### 6. A matrix times a matrix
+
+**Where it comes from.** We already know how to multiply a matrix by a vector (step 5). A second matrix is just
+a few vectors side by side: its columns.
+
+1. Split the second matrix into its columns. Here they are $(5, 7)$ and $(6, 8)$.
+2. Multiply the first matrix by each column, as in step 5. Each time we get a new column.
+3. Put the new columns side by side. This is the answer.
 
 $$
 \begin{pmatrix} 1 & 2 \\ 3 & 4 \end{pmatrix} \begin{pmatrix} 5 & 6 \\ 7 & 8 \end{pmatrix}
@@ -284,6 +358,15 @@ matrix with column $j$ of the second matrix.
 
 </div>
 
+**With numbers.** Column by column:
+
+- The first column $(5, 7)$: row 1 gives $1 \times 5 + 2 \times 7 = 5 + 14 = 19$, and row 2 gives
+  $3 \times 5 + 4 \times 7 = 15 + 28 = 43$.
+- The second column $(6, 8)$: row 1 gives $1 \times 6 + 2 \times 8 = 6 + 16 = 22$, and row 2 gives
+  $3 \times 6 + 4 \times 8 = 18 + 32 = 50$.
+
+So the answer has the columns $(19, 43)$ and $(22, 50)$.
+
 Two things to remember:
 
 - **The shapes must fit.** The first matrix must have as many columns as the second has rows.
@@ -291,6 +374,10 @@ Two things to remember:
   $\begin{pmatrix} 23 & 34 \\ 31 & 46 \end{pmatrix}$, which is different.
 
 ### 7. The transpose
+
+**Why it has this shape.** Nothing is calculated here. The same numbers only change their places: each row is
+laid down as a column. So the number in row $i$ and column $j$ moves to row $j$ and column $i$, and the numbers of
+rows and columns swap.
 
 $$
 X = \begin{pmatrix} 1 & 2 \\ 3 & 4 \\ 5 & 6 \end{pmatrix}
@@ -306,6 +393,9 @@ $$
 
 $X^\top$ is read "X transpose". The <Term id="transpose">transpose</Term> of a matrix with the shape $(3, 2)$
 has the shape $(2, 3)$. It appears in many formulas, mostly to make the shapes fit.
+
+**With numbers.** The first row of $X$ is $(1, 2)$. It becomes the first column of $X^\top$. The number 3 is in
+row 2, column 1 of $X$, and in row 1, column 2 of $X^\top$. The shape $(3, 2)$ becomes $(2, 3)$.
 
 ## Settings that matter
 

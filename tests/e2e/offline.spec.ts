@@ -112,6 +112,12 @@ test.describe.serial('saved on the first visit, then used with no internet', () 
     expect(problems).toEqual([]);
   });
 
+  test('with no internet, a page still says "Saved for offline" (the worker answers), with no console error', async () => {
+    await page.goto('/topics/trees/decision-tree/');
+    await expect(page.locator('.offline-status')).toHaveText(SAVED);
+    expect(problems).toEqual([]); // no ERR_FAILED line from reading anything that is not saved
+  });
+
   test('with no internet, a playground works, its lazy files load, and the 3D graph is drawn', async () => {
     const playground = await openPlayground(page, '/topics/regression/linear-regression/');
     await expect(playground.locator('.plot-point')).toHaveCount(30);

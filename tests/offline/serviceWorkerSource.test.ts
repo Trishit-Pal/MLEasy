@@ -32,7 +32,7 @@ type Listener = (event: Record<string, unknown>) => void;
 function startWorker({
   cacheNames = [] as string[],
   addAllFails = false,
-  storageFails = '' as '' | 'open' | 'match',
+  storageFails = '' as '' | 'open' | 'match' | 'has' | 'keys',
   network = vi.fn(async () => new Response('from the network')),
 } = {}) {
   const listeners = new Map<string, Listener>();
@@ -59,10 +59,19 @@ function startWorker({
         if (storageFails === 'match') throw new DOMException('the cache is damaged', 'UnknownError');
         return store.get(url)?.clone();
       },
+      keys: async () => {
+        if (storageFails === 'keys') throw new DOMException('the cache is damaged', 'UnknownError');
+        return [...store.keys()].map((url) => ({ url: new URL(url, ORIGIN).href }));
+      },
+      delete: async (url: string) => store.delete(url),
     };
   };
   const caches = {
     open,
+    has: async (name: string) => {
+      if (storageFails === 'has') throw new DOMException('storage is blocked', 'SecurityError');
+      return stores.has(name);
+    },
     keys: async () => [...stores.keys()],
     delete: async (name: string) => stores.delete(name),
   };
@@ -84,7 +93,15 @@ function startWorker({
     return answer;
   };
   const message = (data: unknown) => listeners.get('message')!({ data });
-  return { self, stores, added, network, install, activate, request, message, cachesWhenClaimed };
+  /** Sends a message with a reply port, as a page does through a MessageChannel, and returns what the worker answered. */
+  const ask = async (data: unknown, withPort = true) => {
+    const answers: unknown[] = [];
+    let work: Promise<unknown> = Promise.resolve();
+    listeners.get('message')!({ data, ports: withPort ? [{ postMessage: (value: unknown) => answers.push(value) }] : [], waitUntil: (p: Promise<unknown>) => (work = p) });
+    await work;
+    return answers;
+  };
+  return { self, stores, added, network, install, activate, request, message, ask, open, cachesWhenClaimed };
 }
 
 describe('the service worker at work', () => {
@@ -193,6 +210,41 @@ describe('the service worker at work', () => {
     worker.message({ type: 'something-else' });
     worker.message(null);
     expect(worker.self.skipWaiting).not.toHaveBeenCalled();
+    worker.message({ type: 'skip-waiting' });
+    expect(worker.self.skipWaiting).toHaveBeenCalledOnce();
+  });
+});
+
+describe('the service worker answers the page: is everything saved?', () => {
+  test('when its cache holds every address of its list, the answer is true', async () => {
+    const worker = startWorker();
+    await worker.install();
+    expect(await worker.ask({ type: 'saved?' })).toEqual([true]);
+  });
+
+  test('when one address is missing from its cache, the answer is false', async () => {
+    const worker = startWorker();
+    await worker.install();
+    await (await worker.open('mleasy-v2')).delete('/x.js');
+    expect(await worker.ask({ type: 'saved?' })).toEqual([false]);
+  });
+
+  test('when its cache does not exist, the answer is false and no cache is made', async () => {
+    const worker = startWorker({ cacheNames: ['mleasy-v1'] });
+    expect(await worker.ask({ type: 'saved?' })).toEqual([false]);
+    expect([...worker.stores.keys()]).toEqual(['mleasy-v1']);
+  });
+
+  test.each(['has', 'keys', 'open'] as const)('when the storage fails (%s), the answer is false', async (storageFails) => {
+    const worker = startWorker({ cacheNames: ['mleasy-v2'], storageFails });
+    expect(await worker.ask({ type: 'saved?' })).toEqual([false]);
+  });
+
+  test('a question without a reply port is ignored, with no error; skip-waiting still works', async () => {
+    const worker = startWorker();
+    await worker.install();
+    expect(() => worker.message({ type: 'saved?' })).not.toThrow(); // no ports at all
+    expect(await worker.ask({ type: 'saved?' }, false)).toEqual([]); // an empty list of ports
     worker.message({ type: 'skip-waiting' });
     expect(worker.self.skipWaiting).toHaveBeenCalledOnce();
   });

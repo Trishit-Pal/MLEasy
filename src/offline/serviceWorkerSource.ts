@@ -60,9 +60,24 @@ async function answer(request, url) {
   }
 }
 
-// The page sends this when the learner clicks "reload" on "New version available".
+// "skip-waiting": the learner clicked "Reload" on "New version available".
+// "saved?": the page asks whether every file is saved; the answer (true or false) goes back on the port it sent.
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'skip-waiting') self.skipWaiting();
+  const type = event.data && event.data.type;
+  if (type === 'skip-waiting') self.skipWaiting();
+  const port = event.ports && event.ports[0];
+  if (type === 'saved?' && port) event.waitUntil(isSaved().then((saved) => port.postMessage(saved)));
 });
+
+async function isSaved() {
+  try {
+    if (!(await caches.has(CACHE))) return false; // caches.open would make an empty one
+    const keys = await (await caches.open(CACHE)).keys();
+    const saved = new Set(keys.map((request) => new URL(request.url).pathname));
+    return URLS.every((url) => saved.has(new URL(url, self.location.origin).pathname));
+  } catch {
+    return false; // the storage is blocked or damaged
+  }
+}
 `;
 }

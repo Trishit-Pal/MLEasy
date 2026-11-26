@@ -160,6 +160,14 @@ every one of these tests without changing its settings. That is why it is so pop
 
 ### 1. The two memories
 
+**Where it comes from.** Both memories are running averages, built like the memory of
+[RMSProp](/topics/optimization/adagrad-rmsprop/#3-rmsprop): keep a share of the old value, and give the new value
+the rest.
+
+1. $m$ does this with the gradient: the idea of [momentum](/topics/optimization/momentum/#1-the-rule), but with
+   shares that add up to 1, so it is an average and not a growing sum.
+2. $v$ does this with the squared gradient: exactly the memory of RMSProp.
+
 $$
 m_{\text{new}} = \beta_1 \, m + (1 - \beta_1)\, g
 \qquad\qquad
@@ -184,6 +192,10 @@ $$
 
 </div>
 
+**With numbers.** In the first step of the code below, the gradient is $(-4.5,\ 30)$ and both memories are 0. So
+$m = 0.1 \times (-4.5,\ 30) = (-0.45,\ 3)$ and $v = 0.001 \times (20.25,\ 900) = (0.02025,\ 0.9)$. Step 2 shows
+why both are so small.
+
 ### 2. Why the memories need a repair
 
 Suppose the gradient of a parameter is always 4. Then the true average gradient is 4, and the true average of the
@@ -204,6 +216,15 @@ Both are far too small. They started at zero, and they fill up slowly.
 
 ### 3. Bias correction
 
+**Where it comes from.** Take a gradient that stays the same number $g$ at every step, as in step 2.
+
+1. Step 1: $m = \beta_1 \times 0 + (1 - \beta_1)\,g = (1 - \beta_1)\,g$. So $m$ is too small by the factor
+   $1 - \beta_1$. Dividing by $1 - \beta_1$ gives back $g$.
+2. Step 2: $m = \beta_1 (1 - \beta_1)\,g + (1 - \beta_1)\,g = (1 - \beta_1)(1 + \beta_1)\,g = (1 - \beta_1^{\,2})\,g$.
+3. Every further step works the same way: $\beta_1 (1 - \beta_1^{\,t})\,g + (1 - \beta_1)\,g = (1 - \beta_1^{\,t+1})\,g$.
+   So after $t$ steps, $m = (1 - \beta_1^{\,t})\,g$, and dividing by $1 - \beta_1^{\,t}$ gives back $g$. The same
+   holds for $v$, with $\beta_2$ and $g^2$.
+
 $$
 \hat{m} = \frac{m}{1 - \beta_1^{\,t}}
 \qquad\qquad
@@ -219,16 +240,23 @@ $$
 $t$ is the step number: 1, 2, 3, and so on. $\beta_1^{\,t}$ means $\beta_1$ multiplied by itself $t$ times.
 $\hat{m}$ is read "m hat". It is the repaired memory.
 
-**With the numbers from the table**, at step 1:
+**With numbers.** With the numbers from the table, at step 1:
 
 - $\hat{m} = 0.4 \div (1 - 0.9) = 0.4 \div 0.1 = 4$
 - $\hat{v} = 0.016 \div (1 - 0.999) = 0.016 \div 0.001 = 16$
 
 These are exactly the true values, 4 and 16. At step 2: $0.76 \div (1 - 0.81) = 4$ again. The repair works at
-every step. Later, $\beta^{\,t}$ becomes almost zero, so the division changes almost nothing. The repair switches
-itself off when it is no longer needed.
+every step. (Exactly 4, because the gradient stays the same here.) Later, $\beta^{\,t}$ becomes almost zero, so the
+division changes almost nothing. The repair switches itself off when it is no longer needed.
+
+How soon is "later"? For $\beta_1 = 0.9$, after 50 steps $1 - 0.9^{50}$ is about 0.995. For $\beta_2 = 0.999$ it
+is slow: after 100 steps $1 - 0.999^{100}$ is only about 0.095. So the repair of $v$ is still at work at the end of
+the code below.
 
 ### 4. The step
+
+**Where it comes from.** This is the move of RMSProp, with $\hat{m}$ in the place of the gradient and $\hat{v}$
+in the place of the memory.
 
 $$
 w_{\text{new}} = w - \alpha \, \frac{\hat{m}}{\sqrt{\hat{v}}}
@@ -242,10 +270,11 @@ $$
 
 $w$ is the parameter and $\alpha$ ("alpha") is the learning rate, as in the earlier lessons.
 
-With the numbers above: $0.1 \times 4 \div \sqrt{16} = 0.1 \times 4 \div 4 = 0.1$.
+**With numbers.** With the numbers above: $0.1 \times 4 \div \sqrt{16} = 0.1 \times 4 \div 4 = 0.1$.
 
 The step is the learning rate itself, from the very first step. Compare this with RMSProp in the last lesson,
-whose first step was 0.316.
+whose first step was 0.316. In the very first step this holds for any gradient, because $\hat{m} = g$ and
+$\hat{v} = g^2$. So the code's first step moves both parameters by 0.1, to $(-4.4,\ 1.4)$, as its output shows.
 
 (As before, the real formula adds a tiny number to $\sqrt{\hat{v}}$ so that it can never divide by zero.)
 

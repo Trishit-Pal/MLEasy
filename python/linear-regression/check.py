@@ -15,7 +15,7 @@ def math_section_numbers(results: dict) -> None:
     model = results["library"]["model"]
     # 1. the line of the code, for a student who studied 3 hours
     assert (round(model.coef_[0], 3), round(model.intercept_, 3)) == (7.979, 11.166)
-    assert round(7.979 * 3, 3) == 23.937 and round(23.937 + 11.166, 3) == 35.103
+    assert round(model.coef_[0] * 3 + model.intercept_, 1) == 35.1 and round(7.979 * 3 + 11.166, 1) == 35.1
     assert round(model.predict([[3]])[0], 1) == 35.1
     # 2. and 3. three points and the line y = 1 * x + 1
     x = np.array([1.0, 2.0, 3.0])
@@ -47,6 +47,7 @@ def math_section_numbers(results: dict) -> None:
     products = (x - x_mean) * (y - y_mean)
     assert [round(v, 3) + 0 for v in products] == [1.667, 0, 1.333] and round(np.sum(products), 10) == 3
     assert np.sum((x - x_mean) ** 2) == 2 and round(np.sum(products) / 2, 10) == 1.5
+    assert round((-1) * (-1.667) + 0 * 0.333 + 1 * 1.333, 10) == 3 and (-1) ** 2 + 0 ** 2 + 1 ** 2 == 2
     assert round(y_mean - 1.5 * x_mean, 3) == 1.667 and round(4.667 - 1.5 * 2, 3) == 1.667
     exact = LinearRegression().fit(x.reshape(-1, 1), y)
     assert round(exact.coef_[0], 10) == 1.5 and round(exact.intercept_, 3) == 1.667

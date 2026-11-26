@@ -245,7 +245,7 @@ $$
 </div>
 
 **With numbers.** The code below learns $w = 7.979$ and $b = 11.166$. For 3 hours of study the line predicts
-$7.979 \times 3 + 11.166 = 23.937 + 11.166 \approx 35.1$ points.
+$7.979 \times 3 + 11.166 \approx 35.1$ points.
 
 ### 2. How wrong is a line? A small example
 
@@ -310,7 +310,8 @@ scikit-learn's `mean_squared_error` divide by $n$.
 ### 4. Which way is downhill? The gradient
 
 We need to know how the loss changes when $w$ changes a little, and when $b$ changes a little. These two numbers
-are the gradient.
+are the gradient. A part of mathematics called calculus gives a formula for each one. The lesson on slopes and
+derivatives shows where such formulas come from. Here we walk through them.
 
 **Where it comes from.** First the slope for $b$.
 
@@ -321,8 +322,8 @@ are the gradient.
 3. When $b$ grows by 1, $\hat{y}_i$ grows by exactly 1. So that slope is 1.
 4. The loss is the average over the $n$ points, so its slope is the average of the $2\,(\hat{y}_i - y_i)$.
 
-For $w$, line 3 gives $x_i$ instead of 1, so each error is multiplied by its input
-([lesson on stochastic gradient descent](/topics/optimization/stochastic-gradient-descent/#1-the-gradient-of-the-whole-dataset), step 1).
+For $w$: when $w$ grows by 1, $\hat{y}_i$ grows by $x_i$. So line 3 gives $x_i$ instead of 1, and each error is
+multiplied by its input.
 
 $$
 \frac{\partial L}{\partial w} = \frac{2}{n} \sum_{i=1}^{n} (\hat{y}_i - y_i)\, x_i
@@ -394,8 +395,8 @@ $b = 1.667$. That is the best line for these three points. Its loss is 0.056, an
 For linear regression, the best $w$ and $b$ can also be found directly, with one formula and no steps. Ready-made
 libraries use this shortcut. You will see it in the scikit-learn code below.
 
-**Where it comes from.** At the bottom of the bowl, both slopes of step 4 are 0. We drop their $\frac{2}{n}$: a
-sum that is 0 stays 0. $\bar{x}$ and $\bar{y}$ are the means of the inputs and the answers.
+**Where it comes from.** At the bottom of the bowl, both slopes of step 4 are 0. Their $\frac{2}{n}$ is not 0,
+so the sums themselves are 0. $\bar{x}$ and $\bar{y}$ are the means of the inputs and the answers.
 
 1. The slope for $b$ is 0: $\sum (w x_i + b - y_i) = 0$. So $w \sum x_i + n b = \sum y_i$. Divide by $n$:
    $w\,\bar{x} + b = \bar{y}$, so $b = \bar{y} - w\,\bar{x}$.
@@ -430,8 +431,9 @@ squares of "input minus its mean". $b$ puts the line through the point of the tw
 
 **With numbers.** For the points of step 2, $\bar{x} = (1 + 2 + 3) \div 3 = 2$ and
 $\bar{y} = (3 + 5 + 6) \div 3 = 4.667$. Inputs minus their mean: $-1$, 0, 1. Answers minus theirs: $-1.667$,
-$0.333$, $1.333$. So $w = (1.667 + 0 + 1.333) \div (1 + 0 + 1) = 3 \div 2 = 1.5$ and
-$b = 4.667 - 1.5 \times 2 = 1.667$: the best line of step 5.
+$0.333$, $1.333$. The products add up to $(-1)(-1.667) + 0 \times 0.333 + 1 \times 1.333 = 3$, and the squares
+to $(-1)^2 + 0^2 + 1^2 = 2$. So $w = 3 \div 2 = 1.5$ and $b = 4.667 - 1.5 \times 2 = 1.667$: the best line of
+step 5.
 
 If all $x_i$ are equal, the bottom of the fraction is 0, and there is no single best line. scikit-learn's
 `LinearRegression` then returns $w = 0$ and $b = \bar{y}$.

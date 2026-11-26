@@ -290,8 +290,10 @@ overshoot.
 
 ### 6. Nesterov momentum
 
-**Why it has this shape.** Only the move changes. $\beta\,v_{\text{new}}$ is the part of the speed that the
-next step keeps anyway. Nesterov takes it now and adds $g$, so $g$ counts twice: inside the speed and on its own.
+**Why it has this shape.** Only the move changes. The speed of the next step will be
+$\beta\,v_{\text{new}} + g_{\text{next}}$, but the next gradient $g_{\text{next}}$ is not known yet. Nesterov
+moves by a guess of that speed, $g + \beta\,v_{\text{new}}$, with today's gradient standing in for the next one.
+That is the look-ahead.
 
 $$
 v_{\text{new}} = \beta \, v + g

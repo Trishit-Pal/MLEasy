@@ -175,7 +175,11 @@ never sees them. The graph starts with a straight line (degree 1).
 
 ### 1. Curves of different degrees
 
-A straight line is $\hat{y} = w_1 x + b$. A curve adds higher powers of $x$:
+A straight line is $\hat{y} = w_1 x + b$. A curve adds higher powers of $x$.
+
+**Why it has this shape.** A line never turns. With $x^2$ the curve can turn once, like a bowl. With $x^3$ it
+can turn twice. In general, a curve of degree $d$ can turn at most $d - 1$ times. Each power has its own weight,
+so training decides how much of each power to use. A weight of 0 switches that power off.
 
 $$
 \hat{y} = b + w_1 x + w_2 x^2 + w_3 x^3 + \dots + w_d x^d
@@ -199,11 +203,23 @@ on. Each power has its own weight.
 
 </div>
 
-More parameters mean more freedom to bend. Degree 1 has 2 parameters. Degree 9 has 10.
+**With numbers.** Take a curve of degree 2 with $b = 1$, $w_1 = 2$ and $w_2 = 3$. At $x = 2$ it predicts
+$\hat{y} = 1 + 2 \times 2 + 3 \times 2^2 = 1 + 4 + 12 = 17$. It has $2 + 1 = 3$ parameters.
+
+More parameters mean more freedom to bend. Degree 1 has $1 + 1 = 2$ parameters. Degree 9 has $9 + 1 = 10$.
 
 ### 2. The two losses
 
-Both use the mean squared error from the linear regression lesson. Only the points are different.
+Both use the <Term id="mse">mean squared error</Term> from the linear regression lesson. Only the points are different.
+
+**Where it comes from.**
+
+1. For one point, the error is $\hat{y}_i - y_i$. We square it, so that errors above and below the curve do not
+   cancel out.
+2. We average the squares over a group of points. This is the mean squared error.
+3. The curve is the same both times. The training loss takes the average over the points the curve learned from.
+   The test loss takes it over the points that were put aside. The
+   [train/test split lesson](/topics/core/train-test-split/) works through one example in its step 2.
 
 $$
 L_{\text{train}} = \frac{1}{n_{\text{train}}} \sum_{\text{training points}} (\hat{y}_i - y_i)^2
@@ -220,6 +236,12 @@ average squared error on the test points.
 
 The curve is chosen to make $L_{\text{train}}$ small. $L_{\text{test}}$ is never used for fitting. It is only
 measured afterwards.
+
+**With numbers.** Two training points are $(1, 3)$ and $(3, 7)$. The straight line $\hat{y} = 2x + 1$ goes
+through both: $2 \times 1 + 1 = 3$ and $2 \times 3 + 1 = 7$. The errors are $3 - 3 = 0$ and $7 - 7 = 0$, so
+$L_{\text{train}} = (0 + 0) \div 2 = 0$. Two test points are $(2, 4)$ and $(4, 10)$. The line predicts
+$2 \times 2 + 1 = 5$ and $2 \times 4 + 1 = 9$. The errors are $5 - 4 = 1$ and $9 - 10 = -1$, so
+$L_{\text{test}} = (1^2 + (-1)^2) \div 2 = 1$. A perfect training loss does not mean a perfect test loss.
 
 ### 3. Why the training loss always goes down
 
@@ -265,6 +287,34 @@ With 15 training points:
 Read the training loss column from top to bottom: it only falls. Read the test loss column: it falls, and then it
 explodes. The difference between the two columns is the sign of overfitting. A small difference is normal. A
 large one means the model has memorised.
+
+**Why it has this shape.** The training loss is measured on the points that the curve was fitted to. Part of
+its smallness can come from noise that the curve has learned by heart. The test loss is measured on new points,
+where learned noise does not help. So the test loss minus the training loss shows how much the curve gained from
+memorising.
+
+$$
+\text{gap} = L_{\text{test}} - L_{\text{train}}
+$$
+
+<div class="in-words">
+
+**In words:** the gap is the test loss minus the training loss.
+
+</div>
+
+**With numbers.** From the table: degree 1 has the gap $58.63 - 37.40 = 21.23$. Degree 3 has
+$13.29 - 6.04 = 7.25$. Degree 5 has $9.74 - 5.64 = 4.10$. Degree 9 has $1{,}122 - 1.95 = 1{,}120.05$, about
+1,120.
+
+So read the gap together with the training loss. Degree 1 has a bigger gap than degree 3, but its training loss
+of 37.40 is high too: the line misses the pattern everywhere. That is underfitting. A low training loss together
+with a very large gap, as at degree 9, is overfitting.
+
+Books often use two more words for the two ways to fail. A model that underfits has a high **bias**: it is wrong
+in the same way, whatever training points it gets. A model that overfits has a high **variance**: it changes a
+lot when the training points change. (On this site the two words also have other meanings: the bias of a neuron,
+and the variance of the [Probability basics](/topics/starter/probability-basics/) lesson. Here they only name the two ways to fail.)
 
 ## Settings that matter
 

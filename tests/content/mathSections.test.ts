@@ -27,7 +27,6 @@ const NOT_YET: string[] = [
   'core/feature-scaling',
   'core/hyperparameter-tuning',
   'core/metrics',
-  'core/overfitting-underfitting',
   'neural/backpropagation',
   'neural/multi-layer-network',
   'neural/perceptron',

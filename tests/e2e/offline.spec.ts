@@ -115,7 +115,7 @@ test.describe.serial('saved on the first visit, then used with no internet', () 
   test('with no internet, every lesson, the glossary and the comparison pages open', async () => {
     await context.setOffline(true);
     await expectOffline(page);
-    for (const url of [...LESSONS, '/', '/glossary/', '/compare/', '/compare/regression/']) {
+    for (const url of [...LESSONS, '/', '/glossary/', '/compare/', '/compare/regression/', '/checklist/']) {
       const response = await page.goto(url);
       expect(response?.status(), url).toBe(200);
       await expect(page.locator('h1').first(), url).toBeVisible();

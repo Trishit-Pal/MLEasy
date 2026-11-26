@@ -680,6 +680,80 @@ figcaption {
   background: var(--accent-soft);
 }
 
+/* ---------- Checklist ---------- */
+.checklist-total {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.checklist-note {
+  padding: 0.5rem 0.8rem;
+  border-left: 4px solid var(--bad);
+  background: var(--bad-soft);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+.depth-legend th,
+.depth-legend td {
+  text-align: left;
+  vertical-align: top;
+  color: var(--text);
+}
+.checklist-count {
+  margin: 0 0 0.5rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+.checklist-section h3 {
+  margin: 1.25rem 0 0.4rem;
+  font-size: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.checklist-rows {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.checklist-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 0.75rem;
+  margin: 0;
+  padding: 0.7rem 0.25rem;
+  border-bottom: 1px solid var(--border);
+}
+.checklist-row input[type='checkbox'] {
+  width: 1.4rem;
+  height: 1.4rem;
+  margin: 0.15rem 0 0;
+  accent-color: var(--accent);
+}
+.checklist-row .row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.1rem 0.75rem;
+}
+.checklist-row label {
+  font-weight: 700;
+}
+.checklist-row .depth {
+  padding: 0 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface-strong);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+.checklist-row .can-do,
+.checklist-row .where {
+  margin: 0.2rem 0 0;
+}
+.checklist-row .where {
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
 /* ---------- Comparison pages ---------- */
 .compare-filter {
   display: flex;

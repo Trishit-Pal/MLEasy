@@ -18,6 +18,10 @@ const built = new Set((await getCollection('topics')).map((entry) => entry.id));
       scratch, the same code with a ready-made library, and a short quiz. Start at the top and go down, or jump to the
       lesson you need.
     </p>
+    <p>
+      Need probability and statistics for a first data science job? Use the
+      <a href="/checklist/">probability and statistics checklist</a> to see what to learn and to tick off what you know.
+    </p>
     {
       SECTIONS.some((section) => section.topics.some((topic) => !built.has(topic.slug))) && (
         <p>

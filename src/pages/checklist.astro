@@ -1,0 +1,147 @@
+---
+import Base from '../layouts/Base.astro';
+import { CHECKLIST, DEPTH_LABEL, PLANNED, allChecklistTopics } from '../data/checklist';
+import type { ChecklistTopic } from '../data/checklist';
+import { allTopics } from '../data/sections';
+
+const total = allChecklistTopics().length;
+const lessonTitle = new Map(allTopics().map((topic) => [topic.slug, topic.title]));
+// A lesson that is still planned is never shown as a link.
+const linkedLessons = (topic: ChecklistTopic) => topic.lessons.filter((slug) => lessonTitle.has(slug) && !PLANNED.includes(slug));
+
+const headings = [
+  { depth: 2, slug: 'depth-labels', text: 'How deep each topic goes' },
+  ...CHECKLIST.map((section) => ({ depth: 2, slug: `section-${section.id}`, text: section.title })),
+];
+const depthRows = [
+  ['basic', 'explain it in simple English and say when it is used; recognise the formula'],
+  ['working', 'also: write the formula and name every symbol, solve a small problem by hand, run it in Python'],
+  ['strong', 'also: state the assumptions, the limits and the usual mistakes, and answer "why?" follow-up questions without notes'],
+] as const;
+---
+
+<Base
+  title="Checklist"
+  description="The probability and statistics topics a beginner needs for a first data science or machine learning job, with ticks you keep in your own browser."
+  headings={headings}
+>
+  <div class="page">
+    <h1>Probability and statistics checklist</h1>
+    <p class="one-line">
+      What a beginner needs in probability and statistics for a first data science or machine learning job, and how deep. Tick a
+      topic when you can do it. Your ticks are saved in this browser only.
+    </p>
+    <p id="checklist-total" class="checklist-total" aria-live="polite">0 of {total} done</p>
+    <p id="checklist-storage-note" class="checklist-note" hidden>
+      Your browser does not let this page save ticks. They are kept only until you leave the page.
+    </p>
+
+    <h2 id="depth-labels">How deep each topic goes</h2>
+    <table class="depth-legend">
+      <thead>
+        <tr><th scope="col">Label</th><th scope="col">You can…</th></tr>
+      </thead>
+      <tbody>
+        {depthRows.map(([depth, meaning]) => (
+          <tr><th scope="row">{DEPTH_LABEL[depth]}</th><td>{meaning}</td></tr>
+        ))}
+      </tbody>
+    </table>
+    <p><strong>Essential</strong> topics are asked in interviews for beginner Data Scientist and ML Scientist jobs.</p>
+    <p><strong>Study later</strong> topics need the depth of an AI Scientist, or are rarely asked at entry level.</p>
+
+    {
+      CHECKLIST.map((section) => {
+        const groups = [
+          { heading: '', topics: section.topics.filter((topic) => topic.essential) },
+          { heading: 'Study later', topics: section.topics.filter((topic) => !topic.essential) },
+        ].filter((group) => group.topics.length > 0);
+        return (
+          <section class="checklist-section" data-section={section.id}>
+            <h2 id={`section-${section.id}`}>{section.title}</h2>
+            <p class="checklist-count">0 of {section.topics.length} done</p>
+            {groups.map((group) => (
+              <>
+                {group.heading && <h3>{group.heading}</h3>}
+                <ul class="checklist-rows">
+                  {group.topics.map((topic) => {
+                    const lessons = linkedLessons(topic);
+                    return (
+                      <li class="checklist-row" data-topic={topic.id}>
+                        <input type="checkbox" id={`tick-${topic.id}`} value={topic.id} autocomplete="off" />
+                        <div class="row-body">
+                          <div class="row-head">
+                            <label for={`tick-${topic.id}`}>{topic.title}</label>
+                            <span class="depth">{DEPTH_LABEL[topic.depth]}</span>
+                          </div>
+                          <p class="can-do">You can: {topic.canDo}</p>
+                          <p class="where">
+                            {lessons.length > 0 ? (
+                              <>
+                                {topic.partly && 'in part: '}
+                                {lessons.map((slug, index) => (
+                                  <>
+                                    {index > 0 && ', '}
+                                    <a href={`/topics/${slug}/`}>{lessonTitle.get(slug)}</a>
+                                  </>
+                                ))}
+                              </>
+                            ) : (
+                              (topic.note ?? 'not taught here yet')
+                            )}
+                          </p>
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </>
+            ))}
+          </section>
+        );
+      })
+    }
+  </div>
+
+  <script>
+    import { TICKS_KEY, parseTicks } from '../data/checklistTicks';
+
+    const boxes = [...document.querySelectorAll<HTMLInputElement>('.checklist-row input[type="checkbox"]')];
+    const sections = [...document.querySelectorAll<HTMLElement>('.checklist-section')];
+    const totalText = document.getElementById('checklist-total');
+    const storageNote = document.getElementById('checklist-storage-note');
+
+    function showCounts() {
+      for (const section of sections) {
+        const inSection = [...section.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
+        const count = section.querySelector('.checklist-count');
+        if (count) count.textContent = `${inSection.filter((box) => box.checked).length} of ${inSection.length} done`;
+      }
+      if (totalText) totalText.textContent = `${boxes.filter((box) => box.checked).length} of ${boxes.length} done`;
+    }
+
+    function storageFailed() {
+      if (storageNote) storageNote.hidden = false;
+    }
+
+    let ticked: string[] = [];
+    try {
+      ticked = parseTicks(localStorage.getItem(TICKS_KEY), new Set(boxes.map((box) => box.value)));
+    } catch {
+      storageFailed();
+    }
+    for (const box of boxes) box.checked = ticked.includes(box.value);
+    showCounts();
+
+    for (const box of boxes) {
+      box.addEventListener('change', () => {
+        showCounts();
+        try {
+          localStorage.setItem(TICKS_KEY, JSON.stringify(boxes.filter((b) => b.checked).map((b) => b.value)));
+        } catch {
+          storageFailed();
+        }
+      });
+    }
+  </script>
+</Base>

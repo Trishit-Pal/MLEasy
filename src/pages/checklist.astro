@@ -8,6 +8,8 @@ const total = allChecklistTopics().length;
 const lessonTitle = new Map(allTopics().map((topic) => [topic.slug, topic.title]));
 // A lesson that is still planned is never shown as a link.
 const linkedLessons = (topic: ChecklistTopic) => topic.lessons.filter((slug) => lessonTitle.has(slug) && !PLANNED.includes(slug));
+// Thin coverage: a lesson that is still planned means the lessons we can link do not cover the whole row yet.
+const isPartly = (topic: ChecklistTopic) => Boolean(topic.partly) || topic.lessons.some((slug) => PLANNED.includes(slug));
 
 const headings = [
   { depth: 2, slug: 'depth-labels', text: 'How deep each topic goes' },
@@ -31,7 +33,10 @@ const depthRows = [
       What a beginner needs in probability and statistics for a first data science or machine learning job, and how deep. Tick a
       topic when you can do it. Your ticks are saved in this browser only.
     </p>
-    <p id="checklist-total" class="checklist-total" aria-live="polite">0 of {total} done</p>
+    <p id="checklist-total" class="checklist-total">0 of {total} done</p>
+    <noscript>
+      <p class="checklist-note">Ticks need JavaScript. Without it your ticks are not counted and not kept.</p>
+    </noscript>
     <p id="checklist-storage-note" class="checklist-note" hidden>
       Your browser does not let this page save ticks. They are kept only until you leave the page.
     </p>
@@ -78,7 +83,7 @@ const depthRows = [
                           <p class="where">
                             {lessons.length > 0 ? (
                               <>
-                                {topic.partly && 'in part: '}
+                                {isPartly(topic) && 'in part: '}
                                 {lessons.map((slug, index) => (
                                   <>
                                     {index > 0 && ', '}
@@ -132,7 +137,10 @@ const depthRows = [
     }
     for (const box of boxes) box.checked = ticked.includes(box.value);
     showCounts();
+    // Announce only the changes after the first count, so a reader is not told the saved count on every visit.
+    totalText?.setAttribute('aria-live', 'polite');
 
+    // Known limit: a tick writes the whole list, so a second open tab can overwrite the ticks of the first.
     for (const box of boxes) {
       box.addEventListener('change', () => {
         showCounts();

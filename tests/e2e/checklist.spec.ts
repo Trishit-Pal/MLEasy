@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { CHECKLIST, PLANNED, allChecklistTopics } from '../../src/data/checklist';
+import { allTopics } from '../../src/data/sections';
 
 const TOTAL = allChecklistTopics().length;
 const FIRST_SECTION = CHECKLIST.find((section) => section.id === 'descriptive')!;
@@ -16,6 +17,9 @@ function collectErrors(page: Page): string[] {
   return errors;
 }
 
+const IN_SITE_MAP = new Set(allTopics().map((topic) => topic.slug));
+const isLink = (slug: string) => IN_SITE_MAP.has(slug) && !PLANNED.includes(slug);
+
 test.describe('the checklist page', () => {
   test('has 139 rows, no console error and nothing from another server', async ({ page }) => {
     const errors = collectErrors(page);
@@ -30,6 +34,7 @@ test.describe('the checklist page', () => {
     expect(TOTAL).toBe(139);
     await expect(page.locator('#checklist-total')).toHaveText('0 of 139 done');
     await expect(page.locator('#checklist-storage-note')).toBeHidden();
+    await expect(page.locator('noscript p')).toHaveCount(0); // the warning is only for a browser without JavaScript
     const text = await page.locator('main').innerText();
     expect(text).not.toMatch(/\bNaN\b|\bInfinity\b|\bundefined\b/);
     expect(errors).toEqual([]);
@@ -69,11 +74,11 @@ test.describe('the checklist page', () => {
     const section = page.locator(`section[data-section="${FIRST_SECTION.id}"]`);
     expect(FIRST_SECTION.topics.length).toBe(10);
     await expect(section.locator('.checklist-count')).toHaveText('0 of 10 done');
-    await expect(page.locator('#checklist-total')).toHaveAttribute('aria-live', 'polite');
 
     await page.locator(`#tick-${FIRST_ID}`).check();
     await expect(section.locator('.checklist-count')).toHaveText('1 of 10 done');
     await expect(page.locator('#checklist-total')).toHaveText('1 of 139 done');
+    await expect(page.locator('#checklist-total')).toHaveAttribute('aria-live', 'polite');
 
     await page.reload();
     await expect(page.locator(`#tick-${FIRST_ID}`)).toBeChecked();
@@ -84,6 +89,16 @@ test.describe('the checklist page', () => {
     await page.reload();
     await expect(page.locator(`#tick-${FIRST_ID}`)).not.toBeChecked();
     await expect(page.locator('li[data-topic] input:checked')).toHaveCount(0);
+  });
+
+  test('saved ticks show their count on load, and later changes are announced politely', async ({ page }) => {
+    const second = FIRST_SECTION.topics[1].id;
+    await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [STORAGE_KEY, JSON.stringify([FIRST_ID])]);
+    await page.goto('/checklist/');
+    await expect(page.locator('#checklist-total')).toHaveText('1 of 139 done');
+    await page.locator(`#tick-${second}`).check();
+    await expect(page.locator('#checklist-total')).toHaveText('2 of 139 done');
+    await expect(page.locator('#checklist-total')).toHaveAttribute('aria-live', 'polite');
   });
 
   // Review Focus 1: stored ticks that are not what the page wrote
@@ -161,6 +176,9 @@ test.describe('the checklist page', () => {
     await expect(plain.locator('li[data-topic]')).toHaveCount(139);
     await expect(plain.locator('.where a')).toHaveCount(links);
     await expect(plain.locator('#checklist-total')).toHaveText('0 of 139 done');
+    const warning = plain.locator('noscript p.checklist-note');
+    await expect(warning).toBeVisible();
+    await expect(warning).toHaveText('Ticks need JavaScript. Without it your ticks are not counted and not kept.');
     await context.close();
   });
 
@@ -168,6 +186,21 @@ test.describe('the checklist page', () => {
     await page.goto('/checklist/');
     const hrefs = await page.locator('.where a').evaluateAll((links) => links.map((a) => a.getAttribute('href') ?? ''));
     expect(hrefs.filter((href) => PLANNED.some((slug) => href === `/topics/${slug}/`))).toEqual([]);
+  });
+
+  test('a row with a link and a lesson that is still planned says "in part"; a fully linked row does not', async ({ page }) => {
+    await page.goto('/checklist/');
+    const topics = allChecklistTopics();
+    const thin = topics.filter((topic) => topic.lessons.some((slug) => PLANNED.includes(slug)) && topic.lessons.some(isLink));
+    expect(thin.length).toBeGreaterThan(0);
+    for (const topic of thin) {
+      await expect(page.locator(`li[data-topic="${topic.id}"] .where`), topic.id).toHaveText(/^in part: /);
+    }
+    const full = topics.filter((topic) => !topic.partly && !topic.lessons.some((slug) => PLANNED.includes(slug)) && topic.lessons.some(isLink));
+    expect(full.length).toBeGreaterThan(0);
+    for (const topic of full) {
+      await expect(page.locator(`li[data-topic="${topic.id}"] .where`), topic.id).not.toContainText('in part');
+    }
   });
 
   test('keyboard: Tab reaches the first box and Space ticks it', async ({ page }) => {

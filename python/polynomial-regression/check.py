@@ -28,6 +28,9 @@ def math_section_numbers(results: dict) -> None:
     # 5. numbers to learn for one input, and columns for two and for ten inputs
     for degree in (1, 2, 3):
         assert len(scratch["models"][degree]) == degree + 1
+    # the count leaves out the column of ones: scratch.py adds it, PolynomialFeatures does with its default
+    assert scratch["make_features"](scratch["speed"][:1], 2).shape[1] == 3 == 2 + 1
+    assert PolynomialFeatures(2).fit(np.zeros((1, 1))).n_output_features_ == 3
     assert PolynomialFeatures(2, include_bias=False).fit(np.zeros((1, 1))).n_output_features_ == 2
     two_inputs = PolynomialFeatures(2, include_bias=False).fit(np.zeros((1, 2)))
     assert 2 + 3 == 5 == two_inputs.n_output_features_

@@ -185,7 +185,7 @@ height is the stopping distance.
 ### 1. The model
 
 **Why it has this shape.** It is the line of linear regression, $b + w_1 x$, with more terms added. Each new power
-of $x$ gets its own weight and lets the curve bend once more.
+of $x$ gets its own weight and lets the curve bend up to once more.
 
 $$
 \hat{y} = b + w_1 x + w_2 x^2 + \dots + w_d x^d
@@ -301,13 +301,15 @@ The best weights can be found by gradient descent, or in one step with the exact
 <Term id="least-squares">least squares</Term>. The code below uses the exact method.
 
 **With numbers.** For the three points of step 3, the curve $\hat{y} = 1 + x^2$ has the errors 0, 0, 0, so
-$L = 0$. The straight line $\hat{y} = 1 + 2x$ predicts 1, 3, 5. Its errors are $1 - 1 = 0$, $3 - 2 = 1$ and
+$L = 0$. A straight line, for example $\hat{y} = 1 + 2x$, predicts 1, 3, 5. Its errors are $1 - 1 = 0$, $3 - 2 = 1$ and
 $5 - 5 = 0$, so $L = (0^2 + 1^2 + 0^2) \div 3 = 0.333$.
 
 ### 5. How many points does a degree need?
 
 **Where it comes from.** With one input, degree $d$ makes one column for each power: $x, x^2, \dots, x^d$. That
-is $d$ columns. Each column has one weight, and the intercept is one more number.
+is $d$ columns. Each column has one weight, and the intercept is one more number. (This count leaves out the
+column of ones. The code from scratch adds that column for the intercept, so it shows three columns for degree 2.
+`PolynomialFeatures` leaves it out with `include_bias=False`, as in the library code; by default it adds it.)
 
 $$
 \text{numbers to learn} = d + 1
@@ -330,7 +332,7 @@ So a model needs many more points than it has weights.
 
 **With two inputs** $x_1$ and $x_2$, a column may mix them. The power $k$ gives $k + 1$ columns: $x_1^k$,
 $x_1^{k-1} x_2$, …, $x_2^k$. So degree 2 has $2 + 3 = 5$ columns: $x_1$, $x_2$, $x_1^2$, $x_1 x_2$ and $x_2^2$.
-scikit-learn's `PolynomialFeatures` makes the same five. For 10 inputs and degree 3 it makes 285.
+scikit-learn's `PolynomialFeatures` makes the same five.
 
 ### 6. Outside the data
 

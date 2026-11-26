@@ -196,9 +196,22 @@ gradient of the whole dataset is **the average** of these.
 
 </div>
 
-**With numbers.** Take the four students of step 3 and the line $\hat{y} = x$. Error times input, added up:
-$(-2)(1) + (-1)(2) + (-4)(3) + (-3)(4) = -28$. The formula gives $\frac{2}{4} \times (-28) = -14$, the same as the
-average of the own gradients in step 3.
+**With numbers.** Take four students: $(1, 3)$, $(2, 3)$, $(3, 7)$ and $(4, 7)$. Try the line
+$\hat{y} = 1 \times x + 0$.
+
+<div class="table-scroll">
+
+| Student | $x$ | $y$ | Prediction $\hat{y}$ | Error $\hat{y} - y$ | Own gradient $2 \times \text{error} \times x$ |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 1 | 3 | 1 | $-2$ | $-4$ |
+| 2 | 2 | 3 | 2 | $-1$ | $-4$ |
+| 3 | 3 | 7 | 3 | $-4$ | $-24$ |
+| 4 | 4 | 7 | 4 | $-3$ | $-24$ |
+
+</div>
+
+Error times input, added up: $(-2)(1) + (-1)(2) + (-4)(3) + (-3)(4) = -28$. The formula gives
+$\frac{2}{4} \times (-28) = -14$, the same as the average of the own gradients in step 3.
 
 ### 2. The gradient of a batch
 
@@ -226,23 +239,12 @@ size.
 
 </div>
 
-**With numbers.** Students 3 and 4 of step 3 form a batch of $B = 2$: $(-4)(3) + (-3)(4) = -24$, and
-$\frac{2}{2} \times (-24) = -24$. This is far from the true $-14$.
+**With numbers.** With $B = 2$, the formula is the average of two own gradients from the table of step 1. Step 3
+works out three such batches: they give $-4$, $-24$ and $-14$.
 
 ### 3. A small example
 
-Take four students: $(1, 3)$, $(2, 3)$, $(3, 7)$ and $(4, 7)$. Try the line $\hat{y} = 1 \times x + 0$.
-
-<div class="table-scroll">
-
-| Student | $x$ | $y$ | Prediction $\hat{y}$ | Error $\hat{y} - y$ | Own gradient $2 \times \text{error} \times x$ |
-| --- | --- | --- | --- | --- | --- |
-| 1 | 1 | 3 | 1 | $-2$ | $-4$ |
-| 2 | 2 | 3 | 2 | $-1$ | $-4$ |
-| 3 | 3 | 7 | 3 | $-4$ | $-24$ |
-| 4 | 4 | 7 | 4 | $-3$ | $-24$ |
-
-</div>
+Look again at the four students in the table of step 1.
 
 **All four students.** The average of the last column is $(-4 - 4 - 24 - 24) \div 4 = -14$. This is the true
 gradient.

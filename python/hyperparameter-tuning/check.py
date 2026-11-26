@@ -31,12 +31,11 @@ def math_section_numbers(results: dict) -> None:
     X, y = library["X"][:30], library["y"][:30]
     GridSearchCV(model, {"powers__degree": degrees, "ridge__alpha": ridges}, cv=5).fit(X, y)
     assert CountedRidge.fits == 121                            # 24 tries x 5 folds, and one refit at the end
-    # 4. the log scale: powers -4 to 3, and one random power
+    # 4. the log scale: powers -4 to 3
     values = [10 ** p for p in range(-4, 4)]
     assert 3 - (-4) + 1 == 8 == len(values) and [round(v, 4) for v in values][:4] == [0.0001, 0.001, 0.01, 0.1]
     assert round(10 * 0.0001, 10) == 0.001 and values[-1] == 1000
     assert sum(v < 1 for v in values) == 4 and sum(v < 1 for v in (0, 250, 500, 750, 1000)) == 1
-    assert round(10 ** -2.5, 4) == 0.0032
 
 
 def check(results: dict) -> None:

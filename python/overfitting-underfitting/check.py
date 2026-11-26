@@ -32,7 +32,11 @@ def math_section_numbers() -> None:
     assert table[12][0] == 1.02 and PLAYGROUND[12][1] > 2_000_000                       # "several million"
     assert min(PLAYGROUND, key=lambda degree: PLAYGROUND[degree][1]) == 5                  # the lowest test loss
     assert round(58.63 - 37.40, 2) == 21.23 and round(13.29 - 6.04, 2) == 7.25 and round(9.74 - 5.64, 2) == 4.10
-    assert round(1122 - 1.95, 2) == 1120.05 and round(1120.05) == 1120
+    assert round(PLAYGROUND[9][1], 2) == 1122.38 and round(1122.38 - 1.95, 2) == 1120.43
+    assert round(PLAYGROUND[9][1] - PLAYGROUND[9][0], 2) == 1120.43
+    # the playground keeps 10 test points
+    playground = (Path(__file__).resolve().parents[2] / "src" / "playgrounds" / "overfittingState.ts").read_text(encoding="utf-8")
+    assert "export const TEST_COUNT = 10;" in playground
 
 
 def check(results: dict) -> None:

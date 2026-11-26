@@ -187,7 +187,8 @@ For a fair comparison, gradient descent always uses the biggest learning rate th
 
 1. Subtract $x_{\min}$ from every value. Now the smallest value is 0, and the largest is $x_{\max} - x_{\min}$.
 2. Divide every value by $x_{\max} - x_{\min}$. Now the largest value is 1. Dividing by a positive number keeps the
-   order, so every other value lies between 0 and 1.
+   order, so every other training value lies between 0 and 1. A test value is scaled with the same two numbers
+   of the training data, so it can fall below 0 or above 1.
 
 $$
 x_{\text{scaled}} = \frac{x - x_{\min}}{x_{\max} - x_{\min}}
@@ -241,7 +242,7 @@ $$
 
 </div>
 
-$\bar{x}$ ("x bar") is the average of the feature. $s$ is its spread, also called the <Term id="standard-deviation">standard deviation</Term>. The
+$\bar{x}$ ("x bar") is the average of the feature in the training data. $s$ is its spread, also called the <Term id="standard-deviation">standard deviation</Term>. The
 spread tells how far the values typically are from the average.
 
 **With numbers.** Three values: 2, 4 and 6.
@@ -250,9 +251,6 @@ spread tells how far the values typically are from the average.
 - The distances from the average are $-2$, $0$ and $2$. Their squares are 4, 0 and 4. The average of the squares
   is $8 \div 3 = 2.67$. The spread is the square root of that: $s = 1.633$.
 - $2 \to (2 - 4) \div 1.633 = -1.22$, $\quad 4 \to 0$, $\quad 6 \to 1.22$.
-- Check the new values. Their average is $(-1.22 + 0 + 1.22) \div 3 = 0$. The square of $-2 \div s$ is
-  $4 \div (8 \div 3) = 1.5$, so the squares are $1.5$, $0$ and $1.5$. Their average is $3 \div 3 = 1$, and the
-  new spread is $\sqrt{1} = 1$.
 
 The new number says how many spreads a value lies above or below the average. $-1.22$ means "1.22 spreads below
 the average".
@@ -279,6 +277,17 @@ $$
 <div class="in-words">
 
 **In words:** for weight number $j$: multiply each error by the value of input $j$, and average.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $\frac{\partial L}{\partial w_j}$ | How much the loss changes when weight number $j$ grows a little. |
+| $\hat{y}_i$ | The prediction for example number $i$. |
+| $y_i$ | The right answer for example number $i$. |
+| $n$ | The number of examples. |
 
 </div>
 

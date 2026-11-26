@@ -51,6 +51,7 @@ def math_section_numbers(results: dict) -> None:
     assert round(2 * 0.882 * 0.75, 3) == 1.323 and round(0.882 + 0.75, 3) == 1.632 and round(1.323 / 1.632, 3) == 0.811
     p, r = 15 / 17, 15 / 20
     assert math.isclose(1 / ((1 / p + 1 / r) / 2), 2 * p * r / (p + r)) and round(scratch["f1"], 3) == 0.811
+    assert 1 / 0.02 == 50                                    # a small number has a large "1 divided by it"
     # precision 1 and recall 0.02: the plain mean and F1
     assert (1 + 0.02) / 2 == 0.51 and round(2 * 1 * 0.02, 2) == 0.04 and round(0.04 / 1.02, 3) == 0.039
     # nothing called "yes", or nothing really "yes": scikit-learn gives 0 and warns

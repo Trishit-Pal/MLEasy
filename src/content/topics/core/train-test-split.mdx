@@ -176,8 +176,7 @@ gets the rest.
 </div>
 
 **With numbers.** With $n = 30$ and $s = 0.3$: $n_{\text{test}} = 0.3 \times 30 = 9$ and
-$n_{\text{train}} = 30 - 9 = 21$. With the share 10% of number 3 in "Try this": $0.1 \times 30 = 3$ test students
-and $30 - 3 = 27$ training students.
+$n_{\text{train}} = 30 - 9 = 21$.
 
 When $s \times n$ is not a whole number, scikit-learn's `train_test_split` rounds the test group up. With
 $s = 0.21$: $0.21 \times 30 = 6.3$, so it keeps 7 test points and $30 - 7 = 23$ training points.
@@ -188,13 +187,9 @@ The model is fitted to the training points. Then the same model is measured twic
 
 **Where it comes from.**
 
-1. The error of one point is the prediction minus the right answer: $\hat{y}_i - y_i$.
-2. We square each error, so that errors above and below the line do not cancel out. This is the
-   <Term id="mse">mean squared error</Term> of the [linear regression lesson](/topics/regression/linear-regression/).
-3. We add the squares of a group of points and divide by the number of points in the group. This is their
-   average.
-4. We do this twice, with the same line: once for the group of training points, and once for the group of test
-   points.
+1. The error of one point is the prediction minus the right answer, $\hat{y}_i - y_i$. The average of the squared
+   errors is the <Term id="mse">mean squared error</Term> of the [linear regression lesson](/topics/regression/linear-regression/).
+2. We work it out twice, with the same line: once for the training points, and once for the test points.
 
 $$
 L_{\text{train}} = \frac{1}{n_{\text{train}}} \sum_{\text{training points}} (\hat{y}_i - y_i)^2
@@ -206,6 +201,15 @@ $$
 
 **In words:** the average squared error on the training points, and the average squared error on the test
 points.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $n_{\text{train}}$ | The number of training points. |
+| $n_{\text{test}}$ | The number of test points. |
 
 </div>
 
@@ -267,12 +271,8 @@ five folds contain all 30 students. So the average is like one test on 30 studen
 The five fold losses of step 4 are far apart. The <Term id="standard-deviation">spread</Term> (also called the
 standard deviation) puts one number on this.
 
-**Where it comes from.** This is the spread of the lesson
-[Probability basics](/topics/starter/probability-basics/) (its step 5), used on the $k$ fold losses.
-
-1. For each fold, take its test loss minus the average: $L_j - L_{\text{cv}}$.
-2. Square these distances, so that the negative ones do not cancel the positive ones.
-3. Take the average of the squares. Then take the square root, to come back to the units of the loss.
+**Where it comes from.** It is the spread of step 5 of the
+[Probability basics lesson](/topics/starter/probability-basics/), used on the $k$ fold losses.
 
 $$
 s_{\text{cv}} = \sqrt{\frac{1}{k} \sum_{j=1}^{k} \left( L_j - L_{\text{cv}} \right)^2}
@@ -299,8 +299,7 @@ $20.7 - 14.9 = 5.8$, $16.4 - 14.9 = 1.5$ and $21.5 - 14.9 = 6.6$. Their squares 
 $2.25$ and $43.56$. They add up to $222.3$. The average of the squares is $222.3 \div 5 = 44.46$. The spread is
 $\sqrt{44.46} = 6.67$.
 
-So a single fold typically lies about 6.7 away from the average. This is why one split alone is a poor guide.
-The average of all five folds moves much less, as number 6 of "Try this" showed.
+So a single fold typically lies about 6.7 away from the average. The average of all five folds moves much less, as number 6 of "Try this" showed.
 
 Here we divided by $k$, as NumPy's `np.std(fold_losses)` does. Some tools divide by $k - 1$ instead: this is the
 "sample" spread of the Probability basics lesson. Then the spread is $\sqrt{222.3 \div 4} = 7.45$.

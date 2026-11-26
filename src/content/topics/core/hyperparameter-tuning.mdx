@@ -172,8 +172,7 @@ the tries of grid search. The triangles are the tries of random search. Both use
 ### 1. How many tries a grid needs
 
 **Where it comes from.** Write the values of the first hyperparameter as the rows of a table, and the values of
-the second as its columns. The output of the code below looks like this. Every cell of the table is one
-combination, so one try. A table with $k_1$ rows and $k_2$ columns has $k_1 \times k_2$ cells. A third
+the second as its columns. Every cell of the table is one combination, so one try. A table with $k_1$ rows and $k_2$ columns has $k_1 \times k_2$ cells. A third
 hyperparameter with $k_3$ values repeats the whole table $k_3$ times: $k_1 \times k_2 \times k_3$. And so on, for
 every further hyperparameter.
 
@@ -204,13 +203,12 @@ weak point of grid search.
 
 The code below judges each try on one fixed group of validation points. With little data, one group has a lot
 of luck in it. The more usual choice is <Term id="cross-validation">cross-validation</Term>, as in the
-[train/test split lesson](/topics/core/train-test-split/): every try is judged on $k$ folds. (Here $k$ alone is
+[train/test split lesson](/topics/core/train-test-split/): every try is judged on $k$ <Term id="fold">folds</Term>. (Here $k$ alone is
 the number of folds. The $k_1, k_2, \dots$ of step 1 are the numbers of values.)
 
-**Why it has this shape.** For one try, cross-validation trains $k$ models with the same settings. Each time,
-another fold is the validation group, and the other folds are the training data. Each model gives one validation
-loss. Their average is the score of the try, as in step 4 of the train/test split lesson. The try with the
-smallest score wins.
+**Why it has this shape.** For one try, cross-validation trains $k$ models with the same settings, each with
+another fold as the validation group, and averages their $k$ validation losses, as in step 4 of the
+[train/test split lesson](/topics/core/train-test-split/). The try with the smallest average wins.
 
 $$
 L_{\text{cv}}(\text{try}) = \frac{1}{k} \left( L_1 + L_2 + \dots + L_k \right)
@@ -219,6 +217,15 @@ $$
 <div class="in-words">
 
 **In words:** the score of one try is the average of its $k$ validation losses, one for each fold.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $L_{\text{cv}}(\text{try})$ | The score of one try: the average of its validation losses. |
+| $L_1, \dots, L_k$ | The validation loss when fold 1, …, fold $k$ is the validation group. |
 
 </div>
 
@@ -279,8 +286,7 @@ $$
 
 **With numbers.** The powers go from $-4$ to $3$, so there are $3 - (-4) + 1 = 8$ values. Each value is 10 times
 the one before: $10 \times 0.0001 = 0.001$. Four of the 8 values are below 1: 0.0001, 0.001, 0.01 and 0.1. Of the
-evenly spaced values 0, 250, 500, 750 and 1,000, only one is below 1. The random search in the code picks a random
-power between $-4$ and $3$ in the same way. For example, the power $-2.5$ gives $10^{-2.5} = 0.0032$.
+evenly spaced values 0, 250, 500, 750 and 1,000, only one is below 1.
 
 This is called a log scale. The up-down axis of the map uses it: the number on the axis is the power of 10. Use a
 log scale for every hyperparameter whose sensible values cover several powers of 10. The learning rate is another

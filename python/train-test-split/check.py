@@ -13,7 +13,7 @@ PLAYGROUND_FOLDS = [3.053451451307195, 13.008849762094378, 20.702774591401756, 1
 def math_section_numbers() -> None:
     # 1. the size of the two groups
     assert round(0.3 * 30) == 9 and 30 - 9 == 21
-    assert round(0.1 * 30) == 3 and 30 - 3 == 27
+    assert round(0.1 * 30) == 3                                      # "Only 3 students are tested" (Try this)
     rows = np.arange(30)
     train_rows, test_rows = train_test_split(rows, test_size=0.21, random_state=0)
     assert round(0.21 * 30, 10) == 6.3 and len(test_rows) == 7 and len(train_rows) == 23 == 30 - 7
@@ -30,6 +30,7 @@ def math_section_numbers() -> None:
     assert shown == [3.1, 13.0, 20.7, 16.4, 21.5]
     assert round(sum(shown), 10) == 74.7 and round(74.7 / 5, 10) == 14.94
     assert round(np.mean(PLAYGROUND_FOLDS), 1) == 14.9
+    assert 30 / 5 == 6                                               # each of the 5 folds has 6 students
     # 5. the spread of the fold losses (dividing by k, as np.std does; and by k - 1)
     distances = [round(loss - 14.9, 10) for loss in shown]
     assert distances == [-11.8, -1.9, 5.8, 1.5, 6.6]

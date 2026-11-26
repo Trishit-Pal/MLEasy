@@ -24,7 +24,6 @@ def math_section_numbers(results: dict) -> None:
     assert round(float(scaler.scale_[0]), 3) == 1.633                                    # StandardScaler divides by n too
     assert [round(float(z), 2) for z in scaler.transform(values.reshape(-1, 1)).ravel()] == [-1.22, 0, 1.22]
     assert round(-2 / 1.633, 2) == -1.22 and round(-2 / 1.63, 2) == -1.23                # why the text divides by 1.633
-    assert (-2) ** 2 * 3 / 8 == 1.5 and (1.5 + 0 + 1.5) / 3 == 1 and math.sqrt(1) == 1
     assert round(float(np.std(scaler.transform(values.reshape(-1, 1)))), 10) == 1
     # all values the same: the spread is 0, and StandardScaler divides by 1 instead, so every value becomes 0
     constant = StandardScaler().fit(same)

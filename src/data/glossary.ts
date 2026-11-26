@@ -712,6 +712,14 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Pipeline',
     meaning: 'A chain of steps, such as filling empty cells, scaling and a model, joined into one. Training it runs every step on the training rows only.',
   },
+  'bias-variance': {
+    term: 'Bias and variance (of a model)',
+    meaning: 'Two ways a model can fail. High bias: the model is too simple, so it is wrong in the same way whatever training data it gets (underfitting). High variance: the model changes a lot when the training data changes (overfitting).',
+  },
+  'harmonic-mean': {
+    term: 'Harmonic mean',
+    meaning: 'A kind of average. Take 1 divided by each number, average these, and take 1 divided by the result. It stays small when one of the numbers is small.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

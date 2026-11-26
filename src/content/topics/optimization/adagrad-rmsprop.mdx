@@ -178,6 +178,15 @@ side. The next step jumps back. Meanwhile $w_1$, which is far from its goal, mov
 
 ### 2. AdaGrad
 
+**Where it comes from.** Step 1 showed the problem: one learning rate for slopes of very different sizes.
+
+1. Divide a gradient by its own size, and only its sign is left: $30 \div 30 = 1$ and $-4.5 \div 4.5 = -1$. Then
+   every parameter moves by the same amount.
+2. The size of a number is the square root of its square: $\sqrt{30^2} = \sqrt{900} = 30$. Squares are never
+   negative, so they can be added up without cancelling.
+3. So AdaGrad adds up the squares of all the gradients of a parameter, and divides by the square root of that sum.
+   A steep direction has had big gradients, so it is divided by a big number, and its step shrinks.
+
 Each parameter has its own memory $G$. It starts at 0.
 
 $$
@@ -205,9 +214,9 @@ by the square root of the memory.
 </div>
 
 (The real formula adds a tiny number to $\sqrt{G}$, so that it can never divide by zero. You will see it in the
-code as `1e-10`.)
+code as `1e-10`. Step 4 shows it.)
 
-**The first step, with numbers.** The gradient is $(-4.5,\ 30)$ and $\alpha = 0.1$.
+**With numbers.** The first step. The gradient is $(-4.5,\ 30)$ and $\alpha = 0.1$.
 
 <div class="table-scroll">
 
@@ -234,7 +243,9 @@ The steps are already smaller: 0.1, then 0.07. If the gradient stayed the same f
 
 ### 3. RMSProp
 
-RMSProp changes one thing: the memory is a running average, not a sum.
+**Where it comes from.** RMSProp changes one thing: the memory is a running average, not a sum. At every step
+it keeps a share $\rho$ of the old memory, and the new squared gradient gets the rest, $1 - \rho$. The two shares
+add up to 1. So the memory stays about the size of one squared gradient, and it does not grow for ever.
 
 $$
 G_{\text{new}} = \rho \, G + (1 - \rho)\, g^2
@@ -252,6 +263,12 @@ as in AdaGrad.
 $\rho$ is the Greek letter "rho". It is the decay: the share of the old memory that is kept. With $\rho = 0.9$,
 the memory is 90% old and 10% new.
 
+Written out for three steps from $G = 0$, as for the speed in
+[momentum](/topics/optimization/momentum/#3-the-speed-is-a-running-sum): $G_1 = (1 - \rho)\,g_1^2$, then
+$G_2 = \rho\,G_1 + (1 - \rho)\,g_2^2$, then $G_3 = \rho\,G_2 + (1 - \rho)\,g_3^2$. Put each line into the next one
+and take $(1 - \rho)$ out of the brackets: $G_3 = (1 - \rho)\,(\rho^2 g_1^2 + \rho\,g_2^2 + g_3^2)$. Each older
+square is multiplied by $\rho$ once more for every step, so it fades away.
+
 **With numbers.** Suppose the gradient of a parameter is always 4, so $g^2 = 16$. Use $\rho = 0.9$ and
 $\alpha = 0.1$.
 
@@ -267,6 +284,9 @@ $\alpha = 0.1$.
 
 </div>
 
+Row 3 is the written-out memory with all three squares 16: $0.1 \times (0.81 + 0.9 + 1) \times 16$
+$= 0.1 \times 2.71 \times 16 = 4.336$.
+
 The memory climbs towards 16 and then stays there. So the step settles at $0.1 \times 4 \div 4 = 0.1$, which is
 the learning rate. It does **not** shrink towards zero as in AdaGrad. (This is for a slope that stays the same.
 When the slope itself gets smaller, the step gets smaller too.)
@@ -274,7 +294,36 @@ When the slope itself gets smaller, the step gets smaller too.)
 Notice the first step: 0.316, three times the learning rate. The memory starts at zero, so at the beginning it is
 too small, and dividing by a small number gives a big step. Adam, in the next lesson, corrects this.
 
-### 4. What the learning rate means now
+### 4. The tiny number epsilon
+
+**Why it has this shape.** The memory starts at 0. A parameter whose gradients have all been 0 still has
+$G = 0$. Then the step would be $0 \div 0$, which has no value. A tiny number $\varepsilon$, added to the
+bottom of the fraction, keeps the bottom above 0. It is so small that it changes nothing when $\sqrt{G}$ has a
+normal size.
+
+$$
+w_{\text{new}} = w - \alpha \, \frac{g}{\sqrt{G_{\text{new}}} + \varepsilon}
+$$
+
+<div class="in-words">
+
+**In words:** the same move as before, but a tiny number is added to the square root before we divide.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $\varepsilon$ | The Greek letter "epsilon": a tiny number, 0.0000000001 for AdaGrad and 0.00000001 for RMSProp in the code. |
+
+</div>
+
+**With numbers.** A parameter with $g = 0$ and $G = 0$ now moves by $0.1 \times 0 \div (0 + 0.00000001) = 0$: it
+stays where it is. The first AdaGrad step for $w_1$ is $0.1 \times 4.5 \div (4.5 + 0.0000000001)$.
+The code prints it as 0.1000, the same as without $\varepsilon$.
+
+### 5. What the learning rate means now
 
 For plain gradient descent, the step is the learning rate **times the slope**. A steep slope gives a big step.
 

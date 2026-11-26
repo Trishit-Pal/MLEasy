@@ -310,7 +310,7 @@ $$
 $4 \times 0.5 = 2$, then $2 \times 0.5 = 1$. These are the first rows of the table in step 1.
 
 **Which learning rates reach the bottom?** The walk arrives only if the number is between $-1$ and 1, so that $w$
-gets smaller at every step. On this bowl, that means $\alpha$ between 0 and 1. Between 0.5 and 1 the number is
+gets closer to 0 at every step. On this bowl, that means $\alpha$ between 0 and 1. Between 0.5 and 1 the number is
 negative: $w$ jumps over the bottom at every step, but lands lower each time. Above 1, every jump lands higher. With
 $\alpha = 1.1$ the number is $1 - 2.2 = -1.2$, so $4 \times (-1.2) = -4.8$, then $-4.8 \times (-1.2) = 5.76$: the
 table of step 4.
@@ -318,6 +318,8 @@ table of step 4.
 The round bowl of the playground has the same slopes, so the same limit holds there. In the long narrow valley, the
 steep direction has the slope $20\,w_2$, so the number is $1 - 20\alpha$. With 0.11 it is $1 - 2.2 = -1.2$ again:
 this is why the walk blows up in "Try this". With 0.09 it is $1 - 1.8 = -0.8$, so the walk zig-zags but arrives.
+So in the valley the learning rate must stay below 0.1. At exactly 0.1 the number is $1 - 2 = -1$, and $w_2$ jumps
+between 1.5 and $-1.5$ for ever.
 
 ### 6. Where the walk stops
 

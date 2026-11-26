@@ -208,6 +208,9 @@ number is added to the loss.
 
 ### 2. Ridge
 
+**Why it has this shape.** The first part adds up the squared errors. The second grows with every weight,
+whatever its sign.
+
 $$
 L_{\text{ridge}} = \sum_{i=1}^{n} \left( \hat{y}_i - y_i \right)^2 \;+\; \alpha \sum_{j=1}^{d} w_j^2
 $$
@@ -232,7 +235,14 @@ $$
 
 The intercept $b$ is not in the penalty. It only moves the whole curve up or down, which does no harm.
 
+**With numbers.** One point (input 1, answer 2) and one weight, no intercept: $\hat{y} = w$. For
+$w = 1.5$ and $\alpha = 0.3$: $L_{\text{ridge}} = (1.5 - 2)^2 + 0.3 \times 1.5^2 = 0.25 + 0.675 = 0.925$.
+
 ### 3. Lasso
+
+**Why it has this shape.** The first part looks a little different from ridge: it is divided by $2n$. This is how
+scikit-learn defines the two methods. It only changes which alpha values are useful. It is the reason why alpha
+cannot be compared between ridge and lasso.
 
 $$
 L_{\text{lasso}} = \frac{1}{2n} \sum_{i=1}^{n} \left( \hat{y}_i - y_i \right)^2 \;+\; \alpha \sum_{j=1}^{d} |w_j|
@@ -246,11 +256,12 @@ $$
 
 $|w_j|$ is the size of the weight without its sign: $|-4| = 4$ and $|3| = 3$.
 
-The first part looks a little different from ridge: it is divided by $2n$. This is how scikit-learn defines the
-two methods. It only changes which alpha values are useful. It is the reason why alpha cannot be compared
-between ridge and lasso.
+**With numbers.** The same point ($n = 1$):
+$L_{\text{lasso}} = \frac{1}{2}(1.5 - 2)^2 + 0.3 \times 1.5 = 0.125 + 0.45 = 0.575$.
 
 ### 4. Elastic net
+
+**Why it has this shape.** A share $r$ of the penalty is lasso, and the rest is ridge.
 
 $$
 L_{\text{elastic}} = \frac{1}{2n} \sum_{i=1}^{n} \left( \hat{y}_i - y_i \right)^2 \;+\; \alpha \, r \sum_{j=1}^{d} |w_j| \;+\; \frac{\alpha \, (1 - r)}{2} \sum_{j=1}^{d} w_j^2
@@ -265,21 +276,50 @@ $$
 $r$ is the share of the lasso part, between 0 and 1. In scikit-learn it is called `l1_ratio`. With $r = 1$ this is
 lasso.
 
+**With numbers.** The same point, with $r = 0.5$:
+$L_{\text{elastic}} = 0.125 + 0.3 \times 0.5 \times 1.5 + \frac{0.3 \times 0.5}{2} \times 1.5^2 = 0.125 + 0.225 + 0.169 = 0.519$.
+
 ### 5. What the penalty does to one weight
 
-Take the simplest case: one weight, and a loss that is lowest at $w = 2$.
-
-**Ridge** divides the weight:
-
-$$
-w = \frac{2}{1 + \alpha}
-$$
-
-**Lasso** takes alpha off the weight, and stops at 0:
+**Where it comes from.** The slope of $\alpha w_j^2$ for $w_j$ is $2 \alpha w_j$
+([rule for $x^2$](/topics/starter/slopes-derivatives-gradients/#4-rules-so-we-do-not-need-the-table-every-time)).
+The other weights add nothing, and slopes add up. For ridge:
 
 $$
-w = 2 - \alpha \quad \text{(or 0, if this would be negative)}
+\frac{\partial L_{\text{ridge}}}{\partial w_j} = (\text{slope of the errors}) \;+\; 2 \alpha \, w_j
 $$
+
+The extra part has the sign of $w_j$, so a downhill step pushes every weight towards 0:
+<Term id="weight-decay">weight decay</Term>.
+
+Now give the point of step 2 the answer $c$. Without a penalty, $w = c$.
+
+1. Ridge, $(w - c)^2 + \alpha w^2$: the slope $2 (w - c) + 2 \alpha w$ is 0 where $w \, (1 + \alpha) = c$.
+2. Lasso, $\frac{1}{2}(w - c)^2 + \alpha |w|$. For $w > 0$, $|w| = w$: the slope $w - c + \alpha$ is 0 at
+   $w = c - \alpha$. This needs $c > \alpha$.
+3. For $w < 0$, $|w| = -w$: the slope $w - c - \alpha$ is 0 at $w = c + \alpha$. This needs $c < -\alpha$.
+4. Otherwise the loss falls up to $w = 0$ and rises after it: the lowest point is exactly 0.
+
+$$
+w_{\text{ridge}} = \frac{c}{1 + \alpha}
+\qquad\qquad
+w_{\text{lasso}} =
+\begin{cases}
+c - \alpha & \text{if } c > \alpha \\
+0 & \text{if } -\alpha \le c \le \alpha \\
+c + \alpha & \text{if } c < -\alpha
+\end{cases}
+$$
+
+<div class="in-words">
+
+**In words:** ridge divides the weight by $1 + \alpha$. Lasso takes alpha off the weight's size, and stops at 0:
+the <Term id="soft-threshold">soft threshold</Term>.
+
+</div>
+
+**With numbers.** For $c = 2$ and $\alpha = 0.3$: ridge gives $2 \div 1.3 = 1.54$, lasso $2 - 0.3 = 1.7$. For
+$c = -0.6$: lasso gives $-0.6 + 0.3 = -0.3$.
 
 Now compare them for two weights. Without a penalty, one would be 2 and the other 0.6.
 
@@ -301,7 +341,8 @@ arrives at 0 and stays there. These are the numbers of the second playground.
 
 The size of a weight depends on the units of its input. If a length is given in millimetres, its weight is
 1,000 times smaller than if the same length is given in metres. The penalty would punish the weight "in metres"
-much harder, for no good reason. After scaling, all inputs have the same spread, and the penalty is fair.
+much harder, for no good reason. After scaling, all inputs have the same spread, and the penalty is fair. The
+lesson on [feature scaling](/topics/core/feature-scaling/#2-standard-scaling) shows how.
 
 ## Settings that matter
 

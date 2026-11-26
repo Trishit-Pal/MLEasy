@@ -724,6 +724,10 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Warm-up',
     meaning: 'The first few steps of training, in which the learning rate grows from very small to its full size.',
   },
+  'soft-threshold': {
+    term: 'Soft threshold',
+    meaning: 'A rule that moves a number towards 0 by a fixed amount, and gives exactly 0 when the number is closer to 0 than that amount. Lasso uses it, which is why it can set weights to exactly 0.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

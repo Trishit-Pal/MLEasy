@@ -158,6 +158,10 @@ The only new thing compared with plain gradient descent is number 3.
 
 ### 1. The rule
 
+**Where it comes from.** Plain [gradient descent](/topics/optimization/gradient-descent/#2-the-rule-with-symbols)
+moves by $\alpha$ times the gradient. Momentum moves by $\alpha$ times a speed $v$ instead. The speed starts at 0.
+At every step it keeps a share $\beta$ of itself, and the newest gradient is added.
+
 $$
 v_{\text{new}} = \beta \, v + g
 \qquad\qquad
@@ -185,6 +189,9 @@ times the speed.
 
 With $\beta = 0$ the speed is just $g$, and the rule is plain gradient descent again.
 
+**With numbers.** On $L = w^2$ at $w = 4$ the slope is $g = 8$. With $\beta = 0.9$ and $\alpha = 0.02$, the
+speed becomes $0.9 \times 0 + 8 = 8$, and $w$ becomes $4 - 0.02 \times 8 = 3.84$. This is row 1 of step 2.
+
 ### 2. A small example
 
 Use the loss $L = w^2$ again. Its slope is $2w$. Start at $w = 4$ with a small learning rate, $\alpha = 0.02$,
@@ -207,10 +214,45 @@ smaller. That is the speed building up.
 Plain gradient descent with the same learning rate takes steps of 0.16, 0.15, 0.15 and 0.14. After four steps it
 is at $w = 3.40$. Momentum is already at $w = 2.64$.
 
-### 3. How fast can it get?
+### 3. The speed is a running sum
+
+**Where it comes from.** Write the speed out for the first three steps, starting from 0.
+
+1. After step 1: $v_1 = \beta \times 0 + g_1 = g_1$.
+2. After step 2: $v_2 = \beta\,g_1 + g_2$.
+3. After step 3: $v_3 = \beta\,(\beta\,g_1 + g_2) + g_3$. We multiply out the brackets.
+
+$$
+v_3 = \beta^2 g_1 + \beta\,g_2 + g_3
+$$
+
+<div class="in-words">
+
+**In words:** the speed adds up all the gradients so far. Each older one is multiplied by $\beta$ once more for
+every step since then, so old gradients fade slowly.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $g_1$, $g_2$, $g_3$, $v_3$ | The gradients at steps 1, 2 and 3, and the speed after step 3. |
+
+</div>
+
+**With numbers.** The slopes in step 2 are 8, 7.68 and 7.0848 (the table rounds it to 7.08). With
+$\beta^2 = 0.81$: $0.81 \times 8 + 0.9 \times 7.68 + 7.0848 = 6.48 + 6.912 + 7.0848 = 20.4768$. This is the speed
+20.48 in row 3.
+
+### 4. How fast can it get?
 
 Suppose the slope $g$ stays the same for a long time. Then the speed grows like this: $g$, then $1.9\,g$, then
-$2.71\,g$, and so on. It never grows without end. It comes closer and closer to
+$2.71\,g$, and so on. It never grows without end, as long as $\beta$ is below 1.
+
+**Where it comes from.** Where it stops growing, the new speed equals the old one: $v = \beta\,v + g$. Take
+$\beta\,v$ away on both sides: $(1 - \beta)\,v = g$. Divide both sides by $1 - \beta$. So the speed comes closer
+and closer to
 
 $$
 \frac{g}{1 - \beta}
@@ -222,11 +264,11 @@ $$
 
 </div>
 
-With $\beta = 0.9$ this is $g \div 0.1 = 10\,g$. So momentum 0.9 can make the steps up to **10 times** bigger.
-With $\beta = 0.99$ it is up to 100 times. This is why a learning rate that works for plain gradient descent can
+**With numbers.** With $\beta = 0.9$ this is $g \div 0.1 = 10\,g$. So momentum 0.9 can make the steps up to
+**10 times** bigger. With $\beta = 0.99$ it is up to 100 times. This is why a learning rate that works for plain gradient descent can
 be too big when momentum is switched on.
 
-### 4. Overshoot
+### 5. Overshoot
 
 Take the same example with a bigger learning rate, $\alpha = 0.1$.
 
@@ -246,7 +288,10 @@ After 3 steps the walk is almost at the bottom ($w = 0.25$). But it still has a 
 the bottom and up the other side, and the loss goes **up** again. Later it turns around and comes back. This is
 overshoot.
 
-### 5. Nesterov momentum
+### 6. Nesterov momentum
+
+**Why it has this shape.** Only the move changes. $\beta\,v_{\text{new}}$ is the part of the speed that the
+next step keeps anyway. Nesterov takes it now and adds $g$, so $g$ counts twice: inside the speed and on its own.
 
 $$
 v_{\text{new}} = \beta \, v + g
@@ -259,6 +304,9 @@ $$
 **In words:** the speed is worked out in the same way. But the move uses the newest gradient one extra time.
 
 </div>
+
+**With numbers.** At $w = 4$ the first speed is 8 (step 1). Nesterov moves by
+$0.02 \times (8 + 0.9 \times 8) = 0.02 \times 15.2 = 0.304$, to $w = 3.696$. Momentum moved by 0.16.
 
 Why does this help? When the ball has passed the bottom, the newest gradient points backwards. Nesterov gives
 this gradient more weight, so the ball brakes earlier.

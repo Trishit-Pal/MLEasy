@@ -31,7 +31,6 @@ const NOT_YET: string[] = [
   'optimization/adagrad-rmsprop',
   'optimization/adam',
   'optimization/learning-rate-schedules',
-  'optimization/momentum',
   'regression/linear-regression',
   'regression/polynomial-regression',
   'regression/ridge-lasso',

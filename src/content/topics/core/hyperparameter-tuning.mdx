@@ -171,6 +171,12 @@ the tries of grid search. The triangles are the tries of random search. Both use
 
 ### 1. How many tries a grid needs
 
+**Where it comes from.** Write the values of the first hyperparameter as the rows of a table, and the values of
+the second as its columns. The output of the code below looks like this. Every cell of the table is one
+combination, so one try. A table with $k_1$ rows and $k_2$ columns has $k_1 \times k_2$ cells. A third
+hyperparameter with $k_3$ values repeats the whole table $k_3$ times: $k_1 \times k_2 \times k_3$. And so on, for
+every further hyperparameter.
+
 $$
 \text{tries} = k_1 \times k_2 \times \dots \times k_h
 $$
@@ -184,14 +190,60 @@ $$
 $h$ is the number of hyperparameters. $k_1$ is the number of values tried for the first one, $k_2$ for the
 second, and so on.
 
+**With numbers.**
+
 - 2 hyperparameters with 3 values each: $3 \times 3 = 9$ tries.
-- 2 hyperparameters with 6 and 4 values: $6 \times 4 = 24$ tries.
-- 4 hyperparameters with 5 values each: $5 \times 5 \times 5 \times 5 = 625$ tries.
+- 2 hyperparameters with 6 and 4 values: $6 \times 4 = 24$ tries. This is the grid of the code below: the degrees
+  1, 3, 5, 7, 9, 12 and the ridge strengths 0.0001, 0.01, 1, 100.
+- 4 hyperparameters with 5 values each: $5 \times 5 \times 5 \times 5 = 25 \times 25 = 625$ tries.
 
 Each try trains a whole model. The number of tries grows very fast when hyperparameters are added. This is the
 weak point of grid search.
 
-### 2. Why random search often does better
+### 2. Tuning with cross-validation
+
+The code below judges each try on one fixed group of validation points. With little data, one group has a lot
+of luck in it. The more usual choice is <Term id="cross-validation">cross-validation</Term>, as in the
+[train/test split lesson](/topics/core/train-test-split/): every try is judged on $k$ folds. (Here $k$ alone is
+the number of folds. The $k_1, k_2, \dots$ of step 1 are the numbers of values.)
+
+**Why it has this shape.** For one try, cross-validation trains $k$ models with the same settings. Each time,
+another fold is the validation group, and the other folds are the training data. Each model gives one validation
+loss. Their average is the score of the try, as in step 4 of the train/test split lesson. The try with the
+smallest score wins.
+
+$$
+L_{\text{cv}}(\text{try}) = \frac{1}{k} \left( L_1 + L_2 + \dots + L_k \right)
+$$
+
+<div class="in-words">
+
+**In words:** the score of one try is the average of its $k$ validation losses, one for each fold.
+
+</div>
+
+**With numbers.** Suppose one try gets the validation losses 8, 11, 9, 14 and 8 on $k = 5$ folds. Its score is
+$(8 + 11 + 9 + 14 + 8) \div 5 = 50 \div 5 = 10$.
+
+**Where it comes from.** Each try now needs $k$ models, one for each fold. Step 1 gives the number of tries. So
+the number of models is the two numbers multiplied.
+
+$$
+\text{models} = \text{tries} \times k
+$$
+
+<div class="in-words">
+
+**In words:** multiply the number of tries by the number of folds.
+
+</div>
+
+**With numbers.** The grid of the code below has $6 \times 4 = 24$ tries. With $k = 5$ folds, that is
+$24 \times 5 = 120$ models. scikit-learn's `GridSearchCV` then trains one more model, unless it is told not to:
+the winning settings on all the rows it was given. So it trains $120 + 1 = 121$ models. The code below says
+`refit=False` and gives one fixed validation group, so it trains only $24 \times 1 = 24$ models.
+
+### 3. Why random search often does better
 
 Suppose only one of two hyperparameters really matters. A grid of 9 tries tests only 3 different values of it:
 each value is repeated 3 times with different values of the hyperparameter that does not matter. Two thirds of the
@@ -203,13 +255,17 @@ chances to land near the best value.
 In the playground, the ridge strength is like this for small degrees: look at the left part of the map, where the
 colour changes a lot from left to right.
 
-### 3. Searching on a log scale
+### 4. Searching on a log scale
 
 The ridge strength can sensibly be 0.0001 or 1,000. These are very far apart. If we tried evenly spaced values
 such as 0, 250, 500, 750 and 1,000, all of them except the first would be huge, and we would miss everything
 below 1.
 
-So we space the tries evenly by **powers of 10**:
+So we space the tries evenly by **powers of 10**.
+
+**Why it has this shape.** We want the tries to be spread evenly over the sizes of the value, not over the
+numbers themselves. So we spread the powers evenly: $-4, -3, \dots, 3$, each one 1 more than the one before.
+Going up by one power multiplies the value by 10.
 
 $$
 10^{-4},\ 10^{-3},\ 10^{-2},\ 10^{-1},\ 10^{0},\ 10^{1},\ 10^{2},\ 10^{3}
@@ -221,11 +277,16 @@ $$
 
 </div>
 
+**With numbers.** The powers go from $-4$ to $3$, so there are $3 - (-4) + 1 = 8$ values. Each value is 10 times
+the one before: $10 \times 0.0001 = 0.001$. Four of the 8 values are below 1: 0.0001, 0.001, 0.01 and 0.1. Of the
+evenly spaced values 0, 250, 500, 750 and 1,000, only one is below 1. The random search in the code picks a random
+power between $-4$ and $3$ in the same way. For example, the power $-2.5$ gives $10^{-2.5} = 0.0032$.
+
 This is called a log scale. The up-down axis of the map uses it: the number on the axis is the power of 10. Use a
 log scale for every hyperparameter whose sensible values cover several powers of 10. The learning rate is another
 example.
 
-### 4. Why the validation loss of the winner is too good
+### 5. Why the validation loss of the winner is too good
 
 Each validation loss has some luck in it, because the validation group is small. When we try many settings and
 keep the one with the smallest loss, we pick the settings that are good **and** were lucky.

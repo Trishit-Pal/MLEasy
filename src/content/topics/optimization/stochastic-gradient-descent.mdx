@@ -160,6 +160,15 @@ other two use fewer.
 
 ### 1. The gradient of the whole dataset
 
+**Where it comes from.** The loss is the <Term id="mse">mean squared error</Term> of
+[linear regression](/topics/regression/linear-regression/#3-the-loss-with-symbols), with $\hat{y}_i = w\,x_i + b$.
+
+1. One example alone has the loss $(\hat{y}_i - y_i)^2$. By the <Term id="chain-rule">chain rule</Term>
+   ([lesson on slopes](/topics/starter/slopes-derivatives-gradients/#5-the-chain-rule)), its slope for $w$ is
+   $2\,(\hat{y}_i - y_i)$ times $x_i$, the slope of $\hat{y}_i$.
+2. The loss of the dataset adds these $n$ losses and divides by $n$. Slopes add up the same way, so the gradient
+   is their sum divided by $n$.
+
 For linear regression, the gradient for the slope $w$ is
 
 $$
@@ -176,7 +185,25 @@ number of examples.
 Another way to say the same thing: every example has its own small gradient, $2\,(\hat{y}_i - y_i)\,x_i$. The
 gradient of the whole dataset is **the average** of these.
 
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $n$ | The number of examples in the whole dataset. |
+| $x_i$, $y_i$ | The input and the right answer of example number $i$. |
+| $\hat{y}_i$ | The prediction of the line for example $i$. |
+| $\sum_{i=1}^{n}$ | "Add up for every example, from example 1 to example $n$." |
+
+</div>
+
+**With numbers.** Take the four students of step 3 and the line $\hat{y} = x$. Error times input, added up:
+$(-2)(1) + (-1)(2) + (-4)(3) + (-3)(4) = -28$. The formula gives $\frac{2}{4} \times (-28) = -14$, the same as the
+average of the own gradients in step 3.
+
 ### 2. The gradient of a batch
+
+**Where it comes from.** Step 1 showed that the gradient is an average over all the examples. A batch takes the same
+average, but only over its own $B$ examples. So the sum runs over the batch, and we divide by $B$ instead of $n$.
 
 $$
 \frac{\partial L}{\partial w} \approx \frac{2}{B} \sum_{i \,\in\, \text{batch}} (\hat{y}_i - y_i)\, x_i
@@ -193,12 +220,14 @@ size.
 
 | Symbol | Meaning |
 | --- | --- |
-| $n$ | The number of examples in the whole dataset. |
 | $B$ | The batch size: the number of examples in one batch. |
 | $i \in \text{batch}$ | "Only the examples that are in this batch." |
 | $\approx$ | "Is about equal to." The batch gives a rough guess, not the exact value. |
 
 </div>
+
+**With numbers.** Students 3 and 4 of step 3 form a batch of $B = 2$: $(-4)(3) + (-3)(4) = -24$, and
+$\frac{2}{2} \times (-24) = -24$. This is far from the true $-14$.
 
 ### 3. A small example
 
@@ -235,6 +264,23 @@ So a single-student gradient is noisy, but it is **right on average**. This is t
 descent works.
 
 ### 5. Counting the work
+
+**Where it comes from.** In one epoch every example is used once, and every update uses $B$ of them. So one epoch
+has $n \div B$ updates. If $B$ does not divide $n$ evenly, the last batch is smaller, but it still gives one update.
+
+$$
+\text{updates in one epoch} = \frac{n}{B} \quad \text{(rounded up)}
+$$
+
+<div class="in-words">
+
+**In words:** the number of examples divided by the batch size. If the result is not a whole number, take the next
+whole number.
+
+</div>
+
+**With numbers.** The code below has $n = 30$ students and $B = 5$: $30 \div 5 = 6$ updates in one epoch. With
+$B = 4$ we get $30 \div 4 = 7.5$, rounded up to 8: seven batches of 4 and one batch of 2.
 
 Suppose there are $n = 1{,}000{,}000$ examples.
 

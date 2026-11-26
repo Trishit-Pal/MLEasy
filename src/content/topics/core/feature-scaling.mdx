@@ -183,6 +183,12 @@ For a fair comparison, gradient descent always uses the biggest learning rate th
 
 ### 1. Min-max scaling
 
+**Where it comes from.** We move the values, and then we stretch them.
+
+1. Subtract $x_{\min}$ from every value. Now the smallest value is 0, and the largest is $x_{\max} - x_{\min}$.
+2. Divide every value by $x_{\max} - x_{\min}$. Now the largest value is 1. Dividing by a positive number keeps the
+   order, so every other value lies between 0 and 1.
+
 $$
 x_{\text{scaled}} = \frac{x - x_{\min}}{x_{\max} - x_{\min}}
 $$
@@ -203,7 +209,8 @@ $$
 
 </div>
 
-**With numbers.** Three ages: 20, 30 and 60. So $x_{\min} = 20$ and $x_{\max} = 60$.
+**With numbers.** Three ages: 20, 30 and 60. So $x_{\min} = 20$, $x_{\max} = 60$ and
+$x_{\max} - x_{\min} = 60 - 20 = 40$.
 
 - $20 \to (20 - 20) \div 40 = 0$
 - $30 \to (30 - 20) \div 40 = 0.25$
@@ -212,7 +219,17 @@ $$
 The new number says how far a value is on the way from the smallest to the largest. 0.25 means "a quarter of the
 way".
 
+If all values of a feature are the same, $x_{\max} - x_{\min} = 0$, and the formula would divide by zero.
+scikit-learn's `MinMaxScaler` then gives 0 for every value.
+
 ### 2. Standard scaling
+
+**Where it comes from.** Again we move the values, and then we stretch them.
+
+1. Subtract the average $\bar{x}$ from every value. Now the average is 0: the values below it and above it
+   balance out.
+2. Divide every value by the spread $s$. Every distance from the average becomes $s$ times smaller, so the spread
+   becomes $s \div s = 1$.
 
 $$
 x_{\text{scaled}} = \frac{x - \bar{x}}{s}
@@ -231,15 +248,29 @@ spread tells how far the values typically are from the average.
 
 - The average is $(2 + 4 + 6) \div 3 = 4$.
 - The distances from the average are $-2$, $0$ and $2$. Their squares are 4, 0 and 4. The average of the squares
-  is $8 \div 3 = 2.67$. The spread is the square root of that: $s = 1.63$.
-- $2 \to (2 - 4) \div 1.63 = -1.22$, $\quad 4 \to 0$, $\quad 6 \to 1.22$.
+  is $8 \div 3 = 2.67$. The spread is the square root of that: $s = 1.633$.
+- $2 \to (2 - 4) \div 1.633 = -1.22$, $\quad 4 \to 0$, $\quad 6 \to 1.22$.
+- Check the new values. Their average is $(-1.22 + 0 + 1.22) \div 3 = 0$. The square of $-2 \div s$ is
+  $4 \div (8 \div 3) = 1.5$, so the squares are $1.5$, $0$ and $1.5$. Their average is $3 \div 3 = 1$, and the
+  new spread is $\sqrt{1} = 1$.
 
 The new number says how many spreads a value lies above or below the average. $-1.22$ means "1.22 spreads below
 the average".
 
+Here the spread divides by $n$, the number of values. NumPy's `np.std` and scikit-learn's `StandardScaler`
+do the same. Some tools divide by $n - 1$; the
+[Probability basics lesson](/topics/starter/probability-basics/) (its step 5) explains the difference.
+
+If all values of a feature are the same, the spread is 0, and the formula would divide by zero.
+`StandardScaler` then divides by 1 instead, so every value becomes 0.
+
 ### 3. Why raw numbers make gradient descent slow
 
-In linear regression, the gradient for a weight is the error multiplied by the input of that weight:
+In linear regression, the gradient for a weight is the error multiplied by the input of that weight.
+
+**Where it comes from.** The [linear regression lesson](/topics/regression/linear-regression/) (its step 4)
+gives this gradient for a line with one input. With two inputs, each weight gets the same formula, with its own
+input in place of $x_i$.
 
 $$
 \frac{\partial L}{\partial w_j} = \frac{2}{n} \sum_{i=1}^{n} (\hat{y}_i - y_i)\, x_{ij}
@@ -256,6 +287,11 @@ $x_{ij}$ is the value of input number $j$ for example number $i$.
 Now compare the two inputs. Salary values are around 50,000. Age values are around 40. So the gradient for the
 salary weight is more than a thousand times bigger than the gradient for the age weight. The loss surface is
 extremely steep in the salary direction and almost flat in the age direction.
+
+**With numbers.** Take one person ($n = 1$) with the age 40 and the salary 50,000, and a prediction that is 100
+too high: $\hat{y} - y = 100$. The gradient for the age weight is $2 \times 100 \times 40 = 8{,}000$. The gradient
+for the salary weight is $2 \times 100 \times 50{,}000 = 10{,}000{,}000$. That is $10{,}000{,}000 \div 8{,}000 =
+1{,}250$ times bigger.
 
 The learning rate must be small enough for the steep direction. In the playground this gives 0.0000000012. With
 such a learning rate, the steps in the flat direction are so small that the age weight never arrives.
@@ -277,14 +313,29 @@ Three people:
 
 </div>
 
-The distance between two people is
+**Where it comes from.** Draw each person as a point: the age from left to right, the salary from bottom to top.
+The age difference and the salary difference are the two short sides of a right-angled triangle. The distance
+is its long side, so Pythagoras gives it, as in the length step of the
+[vectors and matrices lesson](/topics/starter/vectors-and-matrices/) (its step 2). The distance between two
+people is
 
 $$
 \sqrt{(\text{age difference})^2 + (\text{salary difference})^2}
 $$
 
-- A to B: $\sqrt{30^2 + 1000^2} = 1{,}000.4$
-- A to C: $\sqrt{1^2 + 10000^2} = 10{,}000$
+<div class="in-words">
+
+**In words:** square the age difference and the salary difference, add the two squares, and take the square
+root.
+
+</div>
+
+**With numbers.**
+
+- A to B: the age difference is $55 - 25 = 30$ and the salary difference is $31{,}000 - 30{,}000 = 1{,}000$. The
+  distance is $\sqrt{30^2 + 1000^2} = \sqrt{900 + 1{,}000{,}000} = \sqrt{1{,}000{,}900} = 1{,}000.4$.
+- A to C: the age difference is $26 - 25 = 1$ and the salary difference is $40{,}000 - 30{,}000 = 10{,}000$. The
+  distance is $\sqrt{1^2 + 10000^2} = \sqrt{100{,}000{,}001} = 10{,}000$ (rounded to one decimal).
 
 By the raw numbers, B is ten times closer to A than C is. But B is 30 years older than A, and C is almost the
 same age. The age difference of 30 years added only 0.4 to the distance. The salary decides everything, only
@@ -292,7 +343,11 @@ because rupees are small units. After scaling, both features count.
 
 ### 5. One-hot encoding
 
-For a column with $k$ different values, one-hot encoding makes $k$ new columns:
+For a column with $k$ different values, one-hot encoding makes $k$ new columns.
+
+**Why it has this shape.** A model can only work with numbers. If we wrote Delhi = 1, Goa = 2 and Pune = 3, the
+model would read Pune as "more" than Delhi, and Goa as halfway between them. That is not true for cities. A
+column for each value that holds only 0 or 1 says "this row is this city", and nothing more.
 
 $$
 \text{column}_c = \begin{cases} 1 & \text{if the row has the value } c \\ 0 & \text{if not} \end{cases}
@@ -304,8 +359,24 @@ $$
 
 </div>
 
-With three cities, "Pune" becomes $(0, 0, 1)$, "Delhi" becomes $(1, 0, 0)$ and "Goa" becomes $(0, 1, 0)$. Every
-pair of cities is now equally far apart. No city is "bigger" than another.
+The five cities of the code below, with the columns in alphabetical order:
+
+<div class="table-scroll">
+
+| City | Delhi | Goa | Pune |
+| --- | --- | --- | --- |
+| Pune | 0 | 0 | 1 |
+| Delhi | 1 | 0 | 0 |
+| Goa | 0 | 1 | 0 |
+| Delhi | 1 | 0 | 0 |
+| Pune | 0 | 0 | 1 |
+
+</div>
+
+**With numbers.** With three cities, "Pune" becomes $(0, 0, 1)$, "Delhi" becomes $(1, 0, 0)$ and "Goa" becomes
+$(0, 1, 0)$. Every row has exactly one 1. Every pair of cities is now equally far apart. For example, Pune to
+Delhi is $\sqrt{(0 - 1)^2 + (0 - 0)^2 + (1 - 0)^2} = \sqrt{2} = 1.41$, and the other two pairs give $\sqrt{2}$
+too. No city is "bigger" than another.
 
 ## Settings that matter
 

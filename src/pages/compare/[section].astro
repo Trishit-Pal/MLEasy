@@ -1,10 +1,10 @@
 ---
 import Base from '../../layouts/Base.astro';
 import CompareTable from '../../components/CompareTable.astro';
-import { SECTIONS } from '../../data/sections';
+import { comparedSections } from '../../data/sections';
 
 export function getStaticPaths() {
-  return SECTIONS.map((section) => ({ params: { section: section.id }, props: { section } }));
+  return comparedSections().map((section) => ({ params: { section: section.id }, props: { section } }));
 }
 
 const { section } = Astro.props;

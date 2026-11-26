@@ -2,7 +2,7 @@
 // The comparison: one row per topic, with the facts of its summary card. The facts are read from the lesson
 // headers at build time, so this page can never say something different from the lessons.
 import { getCollection } from 'astro:content';
-import { SECTIONS } from '../data/sections';
+import { comparedSections } from '../data/sections';
 
 interface Props {
   /** the id of the one section to show; all sections when it is left out */
@@ -11,13 +11,14 @@ interface Props {
 
 const { current } = Astro.props;
 const summaries = new Map((await getCollection('topics')).map((entry) => [entry.id, entry.data.summary]));
-const shown = SECTIONS.filter((section) => current === undefined || section.id === current);
+const sections = comparedSections();
+const shown = sections.filter((section) => current === undefined || section.id === current);
 ---
 
 <nav class="compare-filter" aria-label="Show one section">
   <a href="/compare/" aria-current={current === undefined ? 'page' : undefined}>All sections</a>
   {
-    SECTIONS.map((section) => (
+    sections.map((section) => (
       <a href={`/compare/${section.id}/`} aria-current={section.id === current ? 'page' : undefined}>
         {section.title}
       </a>

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { SECTIONS, allTopics } from '../../src/data/sections';
+import { SECTIONS, allTopics, comparedSections, comparedTopics, type Section } from '../../src/data/sections';
 
 describe('site map', () => {
   test('has the 9 sections in teaching order', () => {
@@ -25,5 +25,29 @@ describe('site map', () => {
   test('tags each topic with the section that holds it', () => {
     const linear = allTopics().find((t) => t.slug === 'regression/linear-regression');
     expect(linear?.sectionId).toBe('regression');
+  });
+});
+
+describe('the comparison pages', () => {
+  const sample: Section[] = [
+    { id: 'a', title: 'A', topics: [{ slug: 'a/one', title: 'One' }], compare: true },
+    { id: 'b', title: 'B', topics: [{ slug: 'b/two', title: 'Two' }], compare: false },
+    { id: 'c', title: 'C', topics: [{ slug: 'c/three', title: 'Three' }], compare: true },
+  ];
+
+  test('comparedSections leaves out a section with compare: false and keeps the order', () => {
+    expect(comparedSections(sample).map((s) => s.id)).toEqual(['a', 'c']);
+  });
+
+  test('comparedTopics returns only the topics of the compared sections, tagged with their section', () => {
+    expect(comparedTopics(sample)).toEqual([
+      { slug: 'a/one', title: 'One', sectionId: 'a' },
+      { slug: 'c/three', title: 'Three', sectionId: 'c' },
+    ]);
+  });
+
+  test('today every section is compared', () => {
+    expect(comparedSections()).toEqual(SECTIONS);
+    expect(comparedTopics()).toEqual(allTopics());
   });
 });

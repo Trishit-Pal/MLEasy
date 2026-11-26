@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { SECTIONS, allTopics } from '../../src/data/sections';
+import { SECTIONS, allTopics, comparedTopics } from '../../src/data/sections';
 import { LESSONS, openPlayground } from './helpers';
 
 // What is not about one lesson: checks of every lesson, the home page, the comparison pages, the footer and the security policy.
@@ -79,13 +79,13 @@ test.describe('before the page scripts have run, on a phone', () => {
 });
 
 test.describe('the comparison pages', () => {
-  test('/compare/ shows every topic of the site map exactly once, and every written lesson links to its page', async ({ page }) => {
+  test('/compare/ shows every compared topic of the site map exactly once, and every written lesson links to its page', async ({ page }) => {
     const errors: string[] = [];
     page.on('pageerror', (error) => errors.push(error.message));
     page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
     await page.goto('/compare/');
-    await expect(page.locator('tr[data-slug]')).toHaveCount(allTopics().length);
-    for (const { slug } of allTopics()) {
+    await expect(page.locator('tr[data-slug]')).toHaveCount(comparedTopics().length);
+    for (const { slug } of comparedTopics()) {
       const row = page.locator(`tr[data-slug="${slug}"]`);
       await expect(row, slug).toHaveCount(1);
       if (existsSync(`src/content/topics/${slug}.mdx`)) {
@@ -108,7 +108,7 @@ test.describe('the comparison pages', () => {
     await expect(filter.getByRole('link', { name: trees.title })).toHaveAttribute('aria-current', 'page');
     await filter.getByRole('link', { name: 'All sections' }).click();
     await expect(page).toHaveURL(/\/compare\/$/);
-    await expect(page.locator('tr[data-slug]')).toHaveCount(allTopics().length);
+    await expect(page.locator('tr[data-slug]')).toHaveCount(comparedTopics().length);
   });
 
   test('on a phone the tables scroll inside their boxes, long text wraps, and the page never scrolls sideways', async ({ page }) => {
@@ -142,9 +142,9 @@ test.describe('the comparison pages', () => {
 });
 
 test.describe('all lessons are written', () => {
-  test('the home page links all 42 lessons and shows no "soon" badge', async ({ page }) => {
+  test('the home page links every lesson and shows no "soon" badge', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('.section-grid a[href^="/topics/"]')).toHaveCount(42);
+    await expect(page.locator('.section-grid a[href^="/topics/"]')).toHaveCount(allTopics().length);
     await expect(page.locator('.soon')).toHaveCount(0);
     await expect(page.locator('main')).not.toContainText('not written yet');
   });

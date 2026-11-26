@@ -2,10 +2,16 @@
 // A topic only becomes a link once its content file exists in src/content/topics/.
 
 export type TopicRef = { slug: string; title: string };
-export type Section = { id: string; title: string; topics: TopicRef[] };
+// compare: false keeps a section off the comparison pages (its lessons have no summary card to compare).
+export type Section = { id: string; title: string; topics: TopicRef[]; compare: boolean };
 
-function section(id: string, title: string, topics: [string, string][]): Section {
-  return { id, title, topics: topics.map(([name, topicTitle]) => ({ slug: `${id}/${name}`, title: topicTitle })) };
+function section(id: string, title: string, topics: [string, string][], options: { compare?: boolean } = {}): Section {
+  return {
+    id,
+    title,
+    topics: topics.map(([name, topicTitle]) => ({ slug: `${id}/${name}`, title: topicTitle })),
+    compare: options.compare ?? true,
+  };
 }
 
 export const SECTIONS: Section[] = [
@@ -73,4 +79,13 @@ export const SECTIONS: Section[] = [
 
 export function allTopics(): (TopicRef & { sectionId: string })[] {
   return SECTIONS.flatMap((s) => s.topics.map((t) => ({ ...t, sectionId: s.id })));
+}
+
+// What the comparison pages show.
+export function comparedSections(sections: Section[] = SECTIONS): Section[] {
+  return sections.filter((s) => s.compare);
+}
+
+export function comparedTopics(sections: Section[] = SECTIONS): (TopicRef & { sectionId: string })[] {
+  return comparedSections(sections).flatMap((s) => s.topics.map((t) => ({ ...t, sectionId: s.id })));
 }

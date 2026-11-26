@@ -40,6 +40,7 @@ def math_section_numbers(results: dict) -> None:
     # 5. one-hot encoding of the five cities of the code, and the distance between two cities
     assert list(results["scratch"]["names"]) == ["Delhi", "Goa", "Pune"]
     assert results["scratch"]["one_hot"].tolist() == [[0, 0, 1], [1, 0, 0], [0, 1, 0], [1, 0, 0], [0, 0, 1]]
+    assert [0 - 1, 0 - 0, 1 - 0] == [-1, 0, 1] and [(-1) ** 2, 0 ** 2, 1 ** 2] == [1, 0, 1] and 1 + 0 + 1 == 2
     assert (0 - 1) ** 2 + (0 - 0) ** 2 + (1 - 0) ** 2 == 2 and round(math.sqrt(2), 2) == 1.41
 
 

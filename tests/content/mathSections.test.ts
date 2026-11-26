@@ -25,7 +25,6 @@ const NOT_YET: string[] = [
   'classification/softmax-regression',
   'classification/support-vector-machines',
   'core/hyperparameter-tuning',
-  'core/metrics',
   'neural/backpropagation',
   'neural/multi-layer-network',
   'neural/perceptron',

@@ -212,9 +212,17 @@ threshold line is called "yes".
 ### Part 1: predicting a number
 
 We use one small example for all four metrics. Four real answers are 10, 12, 20 and 30. The model predicts 12,
-11, 23 and 20. So the errors (prediction minus real answer) are $2$, $-1$, $3$ and $-10$.
+11, 23 and 20. So the errors (prediction minus real answer) are $12 - 10 = 2$, $11 - 12 = -1$, $23 - 20 = 3$ and
+$20 - 30 = -10$.
 
 **MAE: mean absolute error**
+
+**Where it comes from.**
+
+1. Each example has one error: the prediction minus the real answer.
+2. Some errors are negative. If we added them as they are, an error of $+3$ and an error of $-3$ would cancel, and
+   it would look as if there were no error. So we drop the sign and keep only the size.
+3. We take the average of the sizes: add them, and divide by the number of examples $n$.
 
 $$
 \text{MAE} = \frac{1}{n} \sum_{i=1}^{n} |\hat{y}_i - y_i|
@@ -228,9 +236,14 @@ $$
 
 The bars $|\ |$ mean "the size of the number, without the minus sign". So $|-10| = 10$.
 
-$\text{MAE} = (2 + 1 + 3 + 10) \div 4 = 4$. A typical prediction is wrong by 4.
+**With numbers.** The sizes of the errors are $|2| = 2$, $|-1| = 1$, $|3| = 3$ and $|-10| = 10$. So
+$\text{MAE} = (2 + 1 + 3 + 10) \div 4 = 16 \div 4 = 4$. A typical prediction is wrong by 4.
 
 **MSE: mean squared error**
+
+**Where it comes from.** Instead of dropping the sign, we square each error. A square is never negative, so
+nothing cancels. Then we take the average of the squares. This is the loss of the
+[linear regression lesson](/topics/regression/linear-regression/).
 
 $$
 \text{MSE} = \frac{1}{n} \sum_{i=1}^{n} (\hat{y}_i - y_i)^2
@@ -242,10 +255,14 @@ $$
 
 </div>
 
-$\text{MSE} = (4 + 1 + 9 + 100) \div 4 = 28.5$. Look at where this comes from: the single error of $-10$ gives
+**With numbers.** The squares are $2^2 = 4$, $(-1)^2 = 1$, $3^2 = 9$ and $(-10)^2 = 100$. So
+$\text{MSE} = (4 + 1 + 9 + 100) \div 4 = 114 \div 4 = 28.5$. Look at where this comes from: the single error of $-10$ gives
 100 of the 114. One big error decides almost everything.
 
 **RMSE: root mean squared error**
+
+**Where it comes from.** The MSE is in "squared units", which are hard to read. The square root undoes the
+square. It brings the number back to the units of the answer.
 
 $$
 \text{RMSE} = \sqrt{\text{MSE}}
@@ -257,10 +274,19 @@ $$
 
 </div>
 
-$\text{RMSE} = \sqrt{28.5} = 5.34$. The MSE is in "squared units", which are hard to read. The square root brings
-it back to the units of the answer. RMSE (5.34) is bigger than MAE (4), because the big error counts extra.
+**With numbers.** $\text{RMSE} = \sqrt{28.5} = 5.34$. RMSE (5.34) is bigger than MAE (4), because the big error
+counts extra.
 
 **R squared**
+
+**Where it comes from.**
+
+1. The simplest model ignores the input and always guesses the average of the real answers, $\bar{y}$. Its
+   squared errors add up to $\sum (\bar{y} - y_i)^2$.
+2. Our model's squared errors add up to $\sum (\hat{y}_i - y_i)^2$.
+3. Divide the second sum by the first. This is the share of the squared error of "always guess the average" that
+   is still left with our model.
+4. 1 minus this share is the share that our model has removed.
 
 $$
 R^2 = 1 - \frac{\sum (\hat{y}_i - y_i)^2}{\sum (\bar{y} - y_i)^2}
@@ -273,16 +299,20 @@ average".
 
 </div>
 
-$\bar{y}$ is read "y bar". It is the average of the real answers. Here $\bar{y} = (10 + 12 + 20 + 30) \div 4 =
-18$.
+$\bar{y}$ is read "y bar". It is the average of the real answers.
+
+**With numbers.** Here $\bar{y} = (10 + 12 + 20 + 30) \div 4 = 72 \div 4 = 18$.
 
 - The squared errors of the model add up to $4 + 1 + 9 + 100 = 114$.
-- Guessing 18 every time gives errors of $8$, $6$, $-2$ and $-12$. Their squares add up to
-  $64 + 36 + 4 + 144 = 248$.
-- $R^2 = 1 - 114 \div 248 = 0.54$.
+- Guessing 18 every time gives errors of $18 - 10 = 8$, $18 - 12 = 6$, $18 - 20 = -2$ and $18 - 30 = -12$. Their
+  squares add up to $64 + 36 + 4 + 144 = 248$.
+- $R^2 = 1 - 114 \div 248 = 1 - 0.46 = 0.54$.
 
 How to read it: 1 means every prediction is exactly right. 0 means no better than guessing the average. A
 negative value means worse than guessing the average.
+
+If all real answers are the same, every $y_i$ equals $\bar{y}$. Then the bottom sum is 0, and $R^2$ cannot be
+worked out. scikit-learn's `r2_score` then gives 1 if every prediction is exactly right, and 0 if not.
 
 ### Part 2: saying yes or no
 
@@ -301,6 +331,9 @@ We use the numbers from the playground at a threshold of 0.50.
 
 **Accuracy**
 
+**Where it comes from.** The right answers are the true positives and the true negatives: $TP + TN$. All the
+answers are all four counts added together. The share of right answers is the right ones divided by all of them.
+
 $$
 \text{accuracy} = \frac{TP + TN}{TP + FP + FN + TN}
 $$
@@ -311,9 +344,14 @@ $$
 
 </div>
 
-$(15 + 18) \div 40 = 0.825$. The model is right 82.5% of the time.
+**With numbers.** There are $15 + 2 + 5 + 18 = 40$ answers, and $15 + 18 = 33$ of them are right.
+$(15 + 18) \div 40 = 33 \div 40 = 0.825$. The model is right 82.5% of the time.
 
 **Precision**
+
+**Where it comes from.** Look only at the examples that the model called "yes". They are the true positives (right)
+and the false positives (wrong): $TP + FP$ examples. The share of them that really is "yes" is $TP$ divided by
+$TP + FP$.
 
 $$
 \text{precision} = \frac{TP}{TP + FP}
@@ -325,9 +363,16 @@ $$
 
 </div>
 
-The model said "yes" $15 + 2 = 17$ times. 15 of them were right. $15 \div 17 = 0.882$.
+**With numbers.** The model said "yes" $15 + 2 = 17$ times. 15 of them were right. $15 \div 17 = 0.882$.
+
+If the model calls nothing "yes", then $TP + FP = 0$, and precision would divide by zero. The playground then
+shows "—" (number 5 of "Try this"). scikit-learn's `precision_score` gives 0 and prints a warning.
 
 **Recall**
+
+**Where it comes from.** Look only at the examples that really are "yes". They are the true positives (found)
+and the false negatives (missed): $TP + FN$ examples. The share that the model found is $TP$ divided by
+$TP + FN$.
 
 $$
 \text{recall} = \frac{TP}{TP + FN}
@@ -339,9 +384,22 @@ $$
 
 </div>
 
-There are $15 + 5 = 20$ real "yes" examples. The model found 15. $15 \div 20 = 0.75$.
+**With numbers.** There are $15 + 5 = 20$ real "yes" examples. The model found 15. $15 \div 20 = 0.75$.
+
+If there are no real "yes" examples, $TP + FN = 0$, and recall cannot be worked out either. `recall_score` then
+gives 0 and prints a warning.
 
 **F1**
+
+**Where it comes from.** F1 is the *harmonic mean* of precision and recall. This is another kind of average:
+
+1. Take 1 divided by each number: $1 \div \text{precision}$ and $1 \div \text{recall}$.
+2. Take the normal average of these two: add them and divide by 2.
+3. Take 1 divided by this average. This gives $2 \div (1 \div \text{precision} + 1 \div \text{recall})$.
+4. Multiply the top and the bottom by $\text{precision} \times \text{recall}$. This gives the formula below.
+
+A small number has a large "1 divided by it": $1 \div 0.02 = 50$. So a small precision or a small recall makes
+the bottom of step 3 large, and F1 small.
 
 $$
 F_1 = \frac{2 \times \text{precision} \times \text{recall}}{\text{precision} + \text{recall}}
@@ -353,10 +411,15 @@ $$
 
 </div>
 
-$2 \times 0.882 \times 0.75 \div (0.882 + 0.75) = 1.323 \div 1.632 = 0.811$.
+**With numbers.** $2 \times 0.882 \times 0.75 \div (0.882 + 0.75) = 1.323 \div 1.632 = 0.811$.
 
-Why not the normal average? A model with precision 1 and recall 0.02 would get a normal average of 0.51,
-which sounds acceptable. Its F1 is 0.04, which is closer to the truth: it finds almost nothing.
+Why not the normal average? A model with precision 1 and recall 0.02 would get a normal average of
+$(1 + 0.02) \div 2 = 0.51$, which sounds acceptable. Its F1 is
+$2 \times 1 \times 0.02 \div (1 + 0.02) = 0.04 \div 1.02 = 0.039$, about 0.04. This is closer to the truth: it
+finds almost nothing.
+
+When the model calls nothing "yes", precision cannot be worked out, so this formula cannot be used.
+scikit-learn's `f1_score` gives 0 in that case.
 
 ### Part 3: why accuracy can lie
 

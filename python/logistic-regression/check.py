@@ -3,12 +3,52 @@ import json
 from pathlib import Path
 
 import numpy as np
+from sklearn.metrics import log_loss
 
 FIXTURE = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "classification.json"
 DATASETS = Path(__file__).resolve().parents[2] / "src" / "data" / "datasets"
 
 
+# numbers of the math section
+def math_section_numbers(results: dict) -> None:
+    scratch, library = results["scratch"], results["library"]
+    sigmoid = scratch["sigmoid"]
+    w, b = scratch["w_hours"], scratch["b_hours"]
+    # 1. the score of a student with 6 hours, with the model of the code
+    assert (round(w, 3), round(b, 3)) == (2.561, -11.405) and round(library["model"].coef_[0, 0], 3) == 2.560
+    assert round(2.561 * 6, 3) == 15.366 and round(15.366 - 11.405, 2) == 3.96 == round(w * 6 + b, 2)
+    # 2. the sigmoid: the table, z = 2, and the two facts
+    assert [round(sigmoid(z), 3) for z in (-4, -2, 0, 2, 4)] == [0.018, 0.119, 0.5, 0.881, 0.982]
+    assert round(np.exp(-2), 3) == 0.135 and round(1 / 1.135, 3) == 0.881 == round(sigmoid(2), 3)
+    assert np.exp(0) == 1 and sigmoid(0) == 1 / (1 + 1) == 0.5
+    assert all(abs(sigmoid(-z) - (1 - sigmoid(z))) < 1e-12 for z in np.linspace(-6, 6, 25))
+    assert round(np.exp(2), 3) == 7.389 and round(1 + 7.389, 3) == 8.389 and round(1 / 8.389, 3) == 0.119
+    assert round(sigmoid(-2), 3) == 0.119 and round(1 - 0.881, 3) == 0.119
+    # 3. the border: p >= 0.5 exactly when z >= 0, and the border of the code at 4.45 hours
+    assert all((sigmoid(z) >= 0.5) == (z >= 0) for z in np.linspace(-3, 3, 61))
+    assert round(11.405 / 2.561, 2) == 4.45 == round(scratch["middle"], 2) == round(-b / w, 2)
+    # 4. the log loss: the cost table, two students, scikit-learn, a chance of exactly 0, knowing nothing
+    assert [round(-np.log(p), 3) for p in (0.99, 0.9, 0.5, 0.1, 0.01)] == [0.010, 0.105, 0.693, 2.303, 4.605]
+    assert round(-np.log(0.9), 3) == 0.105 and round(1 - 0.2, 1) == 0.8 and round(-np.log(0.8), 3) == 0.223
+    assert round((0.105 + 0.223) / 2, 3) == 0.164 == round(log_loss([1, 0], [0.9, 0.2]), 3)
+    assert round((-np.log(0.9) - np.log(0.8)) / 2, 3) == 0.164                           # natural logarithm
+    eps = np.finfo(float).eps
+    assert round(eps, 16) == 0.0000000000000002 and round(-np.log(eps)) == 36
+    assert round(log_loss([1], [0.0], labels=[0, 1])) == 36 == round(log_loss([0], [1.0], labels=[0, 1]))
+    assert round(-np.log(0.5), 3) == 0.693 and round(scratch["log_loss"](np.full(24, 0.5)), 3) == 0.693
+    # 5. the slope of the sigmoid at z = 2: the formula and a small step
+    assert round(0.881 * 0.119, 3) == 0.105 == round(sigmoid(2) * (1 - sigmoid(2)), 3)
+    assert round(sigmoid(2.001), 6) == 0.880902 and round(sigmoid(2), 6) == 0.880797
+    assert round(0.880902 - 0.880797, 6) == 0.000105 and round(0.000105 / 0.001, 3) == 0.105
+    assert round((sigmoid(2.001) - sigmoid(2)) / 0.001, 3) == 0.105
+    assert round(0.5 * 0.5, 2) == 0.25
+    # 6. the gradient, one step by hand: x = 1, y = 1, start at 0, learning rate 1
+    assert sigmoid(0) == 0.5 and 0.5 - 1 == -0.5 and 0 - 1 * (-0.5 * 1) == 0.5 and 0 - 1 * (-0.5) == 0.5
+    assert 0.5 * 1 + 0.5 == 1 and round(sigmoid(1), 3) == 0.731
+
+
 def check(results: dict) -> None:
+    math_section_numbers(results)
     scratch, library = results["scratch"], results["library"]
     expected = json.loads(FIXTURE.read_text(encoding="utf-8"))["logistic"]
 

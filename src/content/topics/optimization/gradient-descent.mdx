@@ -208,6 +208,14 @@ The loss started at $4^2 = 16$. After four steps it is 0.0625. Look at the step 
 
 ### 2. The rule, with symbols
 
+**Where it comes from.** The lesson on slopes found one rule:
+[move against the slope](/topics/starter/slopes-derivatives-gradients/#6-what-the-sign-of-the-slope-tells-us).
+
+1. If the slope is positive, the ground rises to the right. So we must go left: we subtract.
+2. If the slope is negative, the ground rises to the left. Subtracting a negative number moves us right.
+3. The slope is only right close to where we are. So we move only a small part of it: the learning rate times the
+   slope.
+
 $$
 w_{\text{new}} = w - \alpha \, \frac{dL}{dw}
 $$
@@ -225,19 +233,19 @@ $$
 | $w$ | The parameter we are changing. |
 | $L$ | The loss. |
 | $\frac{dL}{dw}$ | The slope of the loss at the place where we are now. Read it as "how much $L$ changes when $w$ grows a little". |
-| $\alpha$ | The Greek letter "alpha". It is the learning rate. |
+| $\alpha$ | The Greek letter "alpha". It is the learning rate. (The lesson on slopes calls it $\eta$.) |
 
 </div>
 
-**Why the minus sign?** If the slope is positive, the ground rises to the right. So we must go left: we subtract.
-If the slope is negative, the ground rises to the left. Subtracting a negative number moves us right. In both
-cases the minus sign sends us downhill.
+**With numbers.** Take $L = w^2$ again, but start on the left, at $w = -2$. The slope is $2 \times (-2) = -4$. With
+the learning rate $0.25$ the rule gives $-2 - 0.25 \times (-4) = -2 + 1 = -1$. The walk moved to the right, closer
+to the bottom at 0. In both cases the minus sign sends us downhill.
 
 ### 3. Two parameters
 
-With two parameters there are two slopes, one for each parameter. Together they are the gradient. We write the
-slope for $w_1$ as $\frac{\partial L}{\partial w_1}$. The curly $\partial$ only means "the slope for this one
-parameter, while the other one stays still".
+**Where it comes from.** With two parameters there are two slopes, one for each parameter. Together they are
+the gradient. We write the slope for $w_1$ as $\frac{\partial L}{\partial w_1}$. The curly $\partial$ only means
+"the slope for this one parameter, while the other one stays still".
 
 The rule is the same. We use it once for each parameter:
 
@@ -246,6 +254,12 @@ w_{1,\text{new}} = w_1 - \alpha \, \frac{\partial L}{\partial w_1}
 \qquad\qquad
 w_{2,\text{new}} = w_2 - \alpha \, \frac{\partial L}{\partial w_2}
 $$
+
+<div class="in-words">
+
+**In words:** each parameter takes its own step, against its own slope. All of them use the same learning rate.
+
+</div>
 
 **With numbers.** The round bowl in the playground is $L = w_1^2 + w_2^2$. Its two slopes are $2w_1$ and $2w_2$.
 
@@ -275,12 +289,43 @@ Go back to $L = w^2$ and start at $w = 4$ again. This time use a learning rate o
 Each step is so long that it jumps over the bottom and lands **higher** on the other side. The loss grows: 16,
 then 23, then 33, then 48. It will never come back down. This is what "the model blew up" means.
 
-### 5. Where the walk stops
+### 5. One step on the bowl, in one formula
+
+**Where it comes from.** We put the slope of $L = w^2$ into the rule of step 2.
+
+1. The slope is $\frac{dL}{dw} = 2w$. So the rule says $w_{\text{new}} = w - \alpha \times 2w$.
+2. Both parts contain $w$. We take it out: $w - 2\alpha w = (1 - 2\alpha)\,w$.
+
+$$
+w_{\text{new}} = (1 - 2\alpha)\, w
+$$
+
+<div class="in-words">
+
+**In words:** on this bowl, every step multiplies $w$ by the same number, $1 - 2\alpha$.
+
+</div>
+
+**With numbers.** With $\alpha = 0.25$ the number is $1 - 2 \times 0.25 = 0.5$. So every step halves $w$:
+$4 \times 0.5 = 2$, then $2 \times 0.5 = 1$. These are the first rows of the table in step 1.
+
+**Which learning rates reach the bottom?** The walk arrives only if the number is between $-1$ and 1, so that $w$
+gets smaller at every step. On this bowl, that means $\alpha$ between 0 and 1. Between 0.5 and 1 the number is
+negative: $w$ jumps over the bottom at every step, but lands lower each time. Above 1, every jump lands higher. With
+$\alpha = 1.1$ the number is $1 - 2.2 = -1.2$, so $4 \times (-1.2) = -4.8$, then $-4.8 \times (-1.2) = 5.76$: the
+table of step 4.
+
+The round bowl of the playground has the same slopes, so the same limit holds there. In the long narrow valley, the
+steep direction has the slope $20\,w_2$, so the number is $1 - 20\alpha$. With 0.11 it is $1 - 2.2 = -1.2$ again:
+this is why the walk blows up in "Try this". With 0.09 it is $1 - 1.8 = -0.8$, so the walk zig-zags but arrives.
+
+### 6. Where the walk stops
 
 The walk stops where the gradient is zero, because then every step has size zero. The gradient is zero wherever
 the ground is flat.
 
-- In a bowl, the only flat place is the lowest point. So the walk always ends there.
+- In a bowl, the only flat place is the lowest point. So the walk ends there, if the learning rate is small
+  enough (step 5).
 - On bumpy ground, the bottom of **every** dip is flat. The walk stops in the first dip it rolls into. Such a
   dip is called a <Term id="local-minimum">local minimum</Term>. The lowest point of the whole surface is the
   <Term id="global-minimum">global minimum</Term>.

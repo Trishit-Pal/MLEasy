@@ -30,7 +30,6 @@ const NOT_YET: string[] = [
   'neural/training-tricks',
   'optimization/adagrad-rmsprop',
   'optimization/adam',
-  'optimization/gradient-descent',
   'optimization/learning-rate-schedules',
   'optimization/momentum',
   'optimization/stochastic-gradient-descent',

@@ -159,6 +159,9 @@ The round dots are training points. The line is fitted to them only. The orange 
 
 Let $n$ be the number of points and $s$ the share that is kept for testing.
 
+**Where it comes from.** A share of $s = 0.3$ means 3 out of every 10 points. So out of $n$ points, $s \times n$
+points go to the test group. Every point that is not in the test group is in the training group.
+
 $$
 n_{\text{test}} = s \times n
 \qquad\qquad
@@ -172,11 +175,26 @@ gets the rest.
 
 </div>
 
-With $n = 30$ and $s = 0.3$: $n_{\text{test}} = 0.3 \times 30 = 9$ and $n_{\text{train}} = 30 - 9 = 21$.
+**With numbers.** With $n = 30$ and $s = 0.3$: $n_{\text{test}} = 0.3 \times 30 = 9$ and
+$n_{\text{train}} = 30 - 9 = 21$. With the share 10% of number 3 in "Try this": $0.1 \times 30 = 3$ test students
+and $30 - 3 = 27$ training students.
+
+When $s \times n$ is not a whole number, scikit-learn's `train_test_split` rounds the test group up. With
+$s = 0.21$: $0.21 \times 30 = 6.3$, so it keeps 7 test points and $30 - 7 = 23$ training points.
 
 ### 2. The two losses
 
 The model is fitted to the training points. Then the same model is measured twice.
+
+**Where it comes from.**
+
+1. The error of one point is the prediction minus the right answer: $\hat{y}_i - y_i$.
+2. We square each error, so that errors above and below the line do not cancel out. This is the
+   <Term id="mse">mean squared error</Term> of the [linear regression lesson](/topics/regression/linear-regression/).
+3. We add the squares of a group of points and divide by the number of points in the group. This is their
+   average.
+4. We do this twice, with the same line: once for the group of training points, and once for the group of test
+   points.
 
 $$
 L_{\text{train}} = \frac{1}{n_{\text{train}}} \sum_{\text{training points}} (\hat{y}_i - y_i)^2
@@ -190,6 +208,13 @@ $$
 points.
 
 </div>
+
+**With numbers.** Three training points are $(1, 3)$, $(2, 4)$ and $(3, 8)$. The best line through them is
+$\hat{y} = 2.5x$. Its predictions are $2.5$, $5$ and $7.5$. The errors are $2.5 - 3 = -0.5$, $5 - 4 = 1$ and
+$7.5 - 8 = -0.5$. Their squares are $0.25$, $1$ and $0.25$. So
+$L_{\text{train}} = (0.25 + 1 + 0.25) \div 3 = 1.5 \div 3 = 0.5$. Two test points are $(4, 9)$ and $(5, 14)$. The
+line predicts $10$ and $12.5$. The errors are $10 - 9 = 1$ and $12.5 - 14 = -1.5$. Their squares are $1$ and
+$2.25$. So $L_{\text{test}} = (1 + 2.25) \div 2 = 3.25 \div 2 = 1.625$.
 
 The test loss is usually a little higher than the training loss. That is normal: the line was chosen to be as
 close as possible to the training points, not to the test points.
@@ -206,6 +231,10 @@ One student changed the result from 22 to 4. With 30 test students, one unusual 
 only a little.
 
 ### 4. Cross-validation
+
+**Where it comes from.** Each fold gives one test loss. In the playground every fold has the same size, 6
+students, so each test loss should count the same. We add the $k$ test losses and divide by $k$: this is their
+average.
 
 $$
 L_{\text{cv}} = \frac{1}{k} \left( L_1 + L_2 + \dots + L_k \right)
@@ -227,16 +256,56 @@ $$
 
 </div>
 
-**With the numbers from the playground** ($k = 5$):
-
-$$
-L_{\text{cv}} = \frac{3.1 + 13.0 + 20.7 + 16.4 + 21.5}{5} = \frac{74.7}{5} = 14.9
-$$
+**With numbers.** These are the numbers from the playground ($k = 5$), rounded to one decimal:
+$L_{\text{cv}} = (3.1 + 13.0 + 20.7 + 16.4 + 21.5) \div 5 = 74.7 \div 5 = 14.94$, so about $14.9$.
 
 Each fold is a small test group of 6 students, so the single losses are shaky: from 3.1 to 21.5. But together the
 five folds contain all 30 students. So the average is like one test on 30 students, and that is steady.
 
-### 5. The price
+### 5. How far the folds are from their average
+
+The five fold losses of step 4 are far apart. The <Term id="standard-deviation">spread</Term> (also called the
+standard deviation) puts one number on this.
+
+**Where it comes from.** This is the spread of the lesson
+[Probability basics](/topics/starter/probability-basics/) (its step 5), used on the $k$ fold losses.
+
+1. For each fold, take its test loss minus the average: $L_j - L_{\text{cv}}$.
+2. Square these distances, so that the negative ones do not cancel the positive ones.
+3. Take the average of the squares. Then take the square root, to come back to the units of the loss.
+
+$$
+s_{\text{cv}} = \sqrt{\frac{1}{k} \sum_{j=1}^{k} \left( L_j - L_{\text{cv}} \right)^2}
+$$
+
+<div class="in-words">
+
+**In words:** the spread of the fold losses is the square root of the average squared distance between each fold
+loss and their average.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $L_j$ | The test loss of fold number $j$. |
+| $s_{\text{cv}}$ | The spread of the $k$ fold losses. |
+
+</div>
+
+**With numbers.** The distances from the average $14.9$ are $3.1 - 14.9 = -11.8$, $13.0 - 14.9 = -1.9$,
+$20.7 - 14.9 = 5.8$, $16.4 - 14.9 = 1.5$ and $21.5 - 14.9 = 6.6$. Their squares are $139.24$, $3.61$, $33.64$,
+$2.25$ and $43.56$. They add up to $222.3$. The average of the squares is $222.3 \div 5 = 44.46$. The spread is
+$\sqrt{44.46} = 6.67$.
+
+So a single fold typically lies about 6.7 away from the average. This is why one split alone is a poor guide.
+The average of all five folds moves much less, as number 6 of "Try this" showed.
+
+Here we divided by $k$, as NumPy's `np.std(fold_losses)` does. Some tools divide by $k - 1$ instead: this is the
+"sample" spread of the Probability basics lesson. Then the spread is $\sqrt{222.3 \div 4} = 7.45$.
+
+### 6. The price
 
 With one split, the model is trained once. With $k$ folds, it is trained $k$ times. For a line this takes no
 time. For a large model that trains for hours, 5 folds mean 5 times as many hours.

@@ -156,11 +156,14 @@ The optimizer does not change at all. Only the learning rate that it is given ch
 ## The math, one step at a time
 
 In all formulas, $\alpha_0$ is the starting learning rate, $t$ is the step number (the first step is $t = 0$),
-$T$ is the total number of steps, and $\alpha_t$ is the learning rate used at step $t$.
+$T$ is the total number of steps, and $\alpha_t$ is the learning rate used at step $t$. $W$ is the number of
+warm-up steps (step 5).
 
 The examples use $\alpha_0 = 0.1$ and $T = 100$.
 
 ### 1. Constant
+
+**Why it has this shape.** Nothing changes from one step to the next.
 
 $$
 \alpha_t = \alpha_0
@@ -172,7 +175,12 @@ $$
 
 </div>
 
+**With numbers.** At step 50, $\alpha_{50} = \alpha_0 = 0.1$.
+
 ### 2. Step decay
+
+**Why it has this shape.** Each finished quarter of the run halves the learning rate, so after $k$ quarters it
+is multiplied by $0.5^{\,k}$. The whole part of $4\,t / T$ is $k$.
 
 $$
 \alpha_t = \alpha_0 \times 0.5^{\,k}
@@ -196,7 +204,14 @@ are already finished.
 
 </div>
 
+**With numbers.** At step 60, $4 \times 60 \div 100 = 2.4$, so $k = 2$, and the learning rate is
+$0.1 \times 0.5^2 = 0.1 \times 0.25 = 0.025$.
+
 ### 3. Exponential decay
+
+**Where it comes from.** Shrinking by the same share means multiplying by the same number $q$ at every step, so
+the rate is $\alpha_0 \times q^{\,t}$ after $t$ steps. For 1% at the end, $q^{\,T} = 0.01$, so $q = 0.01^{\,1/T}$
+(about 0.955). Then $q^{\,t} = 0.01^{\,t/T}$, because powers of powers multiply.
 
 $$
 \alpha_t = \alpha_0 \times 0.01^{\,t / T}
@@ -217,6 +232,9 @@ Notice how early it falls: after only a quarter of the run it is already 0.032, 
 
 ### 4. Cosine
 
+**Why it has this shape.** During the run, the angle $\pi\,t / T$ goes from 0 to $\pi$. Its cosine goes from 1 to
+$-1$, slowly at both ends and fast in the middle. Adding 1 and halving turns this into a fall from 1 to 0.
+
 $$
 \alpha_t = \alpha_0 \times \frac{1}{2} \left( 1 + \cos\!\left( \pi \, \frac{t}{T} \right) \right)
 $$
@@ -228,7 +246,9 @@ $$
 </div>
 
 $\cos$ is the cosine function from school. $\pi$ is the number 3.14159... You do not need to work this out by
-hand. Three points are enough to see the shape:
+hand.
+
+**With numbers.** Three points are enough to see the shape:
 
 <div class="table-scroll">
 
@@ -240,9 +260,29 @@ hand. Three points are enough to see the shape:
 
 </div>
 
-### 5. Why the smaller rate stops the jumping
+### 5. Warm-up
 
-In the valley, the steep direction is $w_2$, with slope $20\,w_2$. One step of gradient descent gives
+**Why it has this shape.** At the start, the gradients can be very big, so a full-size step could throw the walk
+far away. A <Term id="warm-up">warm-up</Term> lets the learning rate grow in equal steps to $\alpha_0$ during the
+first $W$ steps. Then a schedule above takes over.
+
+$$
+\alpha_t = \alpha_0 \times \frac{t + 1}{W} \qquad (t < W)
+$$
+
+<div class="in-words">
+
+**In words:** in the first $W$ steps, the learning rate grows in equal steps from $\alpha_0 \div W$ to $\alpha_0$.
+
+</div>
+
+**With numbers.** With $W = 5$: at $t = 0$ the rate is $0.1 \times 1 \div 5 = 0.02$, then 0.04, 0.06, 0.08,
+and at $t = 4$ it is $0.1 \times 5 \div 5 = 0.1$.
+
+### 6. Why the smaller rate stops the jumping
+
+**Where it comes from.** As in [gradient descent, step 5](/topics/optimization/gradient-descent/#5-one-step-on-the-bowl-in-one-formula):
+in the valley, the steep direction is $w_2$, with slope $20\,w_2$. One step of gradient descent gives
 
 $$
 w_{2,\text{new}} = w_2 - \alpha \times 20\,w_2 = (1 - 20\,\alpha)\, w_2
@@ -253,6 +293,8 @@ $$
 **In words:** every step multiplies $w_2$ by the number $(1 - 20\,\alpha)$.
 
 </div>
+
+**With numbers.** The walk starts at $w_2 = 1.5$.
 
 - With $\alpha = 0.1$ this number is $1 - 2 = -1$. So $w_2$ goes $1.5$, $-1.5$, $1.5$, $-1.5$, for ever. The
   walker jumps across the valley and never gets closer.

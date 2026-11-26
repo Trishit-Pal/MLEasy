@@ -720,6 +720,10 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Harmonic mean',
     meaning: 'A kind of average. Take 1 divided by each number, average these, and take 1 divided by the result. It stays small when one of the numbers is small.',
   },
+  'warm-up': {
+    term: 'Warm-up',
+    meaning: 'The first few steps of training, in which the learning rate grows from very small to its full size.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

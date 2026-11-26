@@ -28,7 +28,6 @@ const NOT_YET: string[] = [
   'neural/multi-layer-network',
   'neural/perceptron',
   'neural/training-tricks',
-  'optimization/learning-rate-schedules',
   'regression/linear-regression',
   'regression/polynomial-regression',
   'regression/ridge-lasso',

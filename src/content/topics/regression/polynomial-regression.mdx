@@ -184,6 +184,9 @@ height is the stopping distance.
 
 ### 1. The model
 
+**Why it has this shape.** It is the line of linear regression, $b + w_1 x$, with more terms added. Each new power
+of $x$ gets its own weight and lets the curve bend once more.
+
 $$
 \hat{y} = b + w_1 x + w_2 x^2 + \dots + w_d x^d
 $$
@@ -215,14 +218,19 @@ $3 + 0.214 \times 70 + 0.0058 \times 70^2 = 3 + 14.98 + 28.42 = 46.4$
 
 ### 2. It is linear regression with new columns
 
-Give the powers new names: $z_1 = x$ and $z_2 = x^2$. Then the degree 2 model is
+**Where it comes from.** Give the powers new names: $z_1 = x$ and $z_2 = x^2$. Put them into the model of step 1
+with $d = 2$. Then the degree 2 model is
 
 $$
 \hat{y} = b + w_1 z_1 + w_2 z_2
 $$
 
-This is exactly linear regression with two inputs. The model does not know, and does not need to know, that the
-second column was made from the first.
+<div class="in-words">
+
+**In words:** this is exactly linear regression with two inputs. The model does not know, and does not need to
+know, that the second column was made from the first.
+
+</div>
 
 <div class="table-scroll">
 
@@ -237,29 +245,43 @@ second column was made from the first.
 This also explains the word "linear". The model is linear in its **weights**: each weight is only multiplied by
 a column and added. The curve comes from the columns.
 
+**With numbers.** The first car in the code drove at 63.8 km/h. Its two columns are $z_1 = 63.8$ and
+$z_2 = 63.8 \times 63.8 = 4070.44$. The code prints exactly these numbers.
+
 ### 3. A small example by hand
 
 Three points: $(0, 1)$, $(1, 2)$ and $(2, 5)$. We look for a curve of degree 2, $\hat{y} = b + w_1 x + w_2 x^2$,
 that passes through all three.
 
-Each point gives one line of sums:
+**Where it comes from.** Each point gives one line of sums:
 
 - From $(0, 1)$: $b + w_1 \times 0 + w_2 \times 0 = 1$, so $b = 1$.
 - From $(1, 2)$: $1 + w_1 \times 1 + w_2 \times 1 = 2$, so $w_1 + w_2 = 1$.
 - From $(2, 5)$: $1 + w_1 \times 2 + w_2 \times 4 = 5$, so $2 w_1 + 4 w_2 = 4$.
 
-The last two lines together give $w_2 = 1$ and $w_1 = 0$. So the curve is
+Take twice the second line, $2 w_1 + 2 w_2 = 2$, away from the third: $2 w_2 = 2$. So $w_2 = 1$, and then
+$w_1 = 1 - 1 = 0$. So the curve is
 
 $$
 \hat{y} = 1 + x^2
 $$
 
-**Check:** $1 + 0^2 = 1$, $1 + 1^2 = 2$, $1 + 2^2 = 5$. All three points are hit.
+<div class="in-words">
+
+**In words:** the curve through the three points is "one plus $x$ squared".
+
+</div>
+
+**With numbers.** Check: $1 + 0^2 = 1$, $1 + 1^2 = 2$, $1 + 2^2 = 5$. All three points are hit.
 
 With more points than weights, no curve hits them all. Then we look for the curve with the smallest loss, as in
 linear regression.
 
 ### 4. The loss is the same as before
+
+**Why it has this shape.** Only the way $\hat{y}_i$ is made has changed. The loss compares $\hat{y}_i$ with $y_i$
+exactly as in [linear regression](/topics/regression/linear-regression/#3-the-loss-with-symbols), so we do not
+build it again here.
 
 $$
 L = \frac{1}{n} \sum_{i=1}^{n} \left( \hat{y}_i - y_i \right)^2
@@ -278,15 +300,37 @@ for it. This is the <Term id="mse">mean squared error</Term> from the lesson on 
 The best weights can be found by gradient descent, or in one step with the exact method called
 <Term id="least-squares">least squares</Term>. The code below uses the exact method.
 
+**With numbers.** For the three points of step 3, the curve $\hat{y} = 1 + x^2$ has the errors 0, 0, 0, so
+$L = 0$. The straight line $\hat{y} = 1 + 2x$ predicts 1, 3, 5. Its errors are $1 - 1 = 0$, $3 - 2 = 1$ and
+$5 - 5 = 0$, so $L = (0^2 + 1^2 + 0^2) \div 3 = 0.333$.
+
 ### 5. How many points does a degree need?
 
-A curve of degree $d$ has $d + 1$ numbers to learn: $d$ weights and the intercept.
+**Where it comes from.** With one input, degree $d$ makes one column for each power: $x, x^2, \dots, x^d$. That
+is $d$ columns. Each column has one weight, and the intercept is one more number.
+
+$$
+\text{numbers to learn} = d + 1
+$$
+
+<div class="in-words">
+
+**In words:** a curve of degree $d$ has $d + 1$ numbers to learn: $d$ weights and the intercept.
+
+</div>
+
+**With numbers.** Degree 2 makes 2 columns, speed and speed², so the code learns $2 + 1 = 3$ numbers: 2.99621,
+0.21418 and 0.00584.
 
 - With **fewer** than $d + 1$ points, many curves fit perfectly, and there is no single answer.
 - With **exactly** $d + 1$ points (and no two with the same $x$), one curve passes through all of them.
 - With **more** points, the curve cannot hit them all. It must find the pattern. This is what we want.
 
 So a model needs many more points than it has weights.
+
+**With two inputs** $x_1$ and $x_2$, a column may mix them. The power $k$ gives $k + 1$ columns: $x_1^k$,
+$x_1^{k-1} x_2$, …, $x_2^k$. So degree 2 has $2 + 3 = 5$ columns: $x_1$, $x_2$, $x_1^2$, $x_1 x_2$ and $x_2^2$.
+scikit-learn's `PolynomialFeatures` makes the same five. For 10 inputs and degree 3 it makes 285.
 
 ### 6. Outside the data
 

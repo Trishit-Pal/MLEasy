@@ -208,8 +208,7 @@ number is added to the loss.
 
 ### 2. Ridge
 
-**Why it has this shape.** The first part adds up the squared errors. The second grows with every weight,
-whatever its sign.
+**Why it has this shape.** The first part adds up the squared errors. The second grows with every weight.
 
 $$
 L_{\text{ridge}} = \sum_{i=1}^{n} \left( \hat{y}_i - y_i \right)^2 \;+\; \alpha \sum_{j=1}^{d} w_j^2
@@ -229,7 +228,7 @@ $$
 | $\hat{y}_i$, $y_i$ | The prediction and the right answer for point number $i$. |
 | $d$ | The number of weights. |
 | $w_j$ | Weight number $j$. |
-| $\alpha$ | Alpha, the strength of the penalty. You choose it. It is 0 or more. |
+| $\alpha$ | Alpha, the strength of the penalty. You choose it. It is 0 or more. (Not the learning rate, which the linear regression lesson also calls $\alpha$. scikit-learn calls this strength `alpha`.) |
 
 </div>
 
@@ -242,7 +241,8 @@ $w = 1.5$ and $\alpha = 0.3$: $L_{\text{ridge}} = (1.5 - 2)^2 + 0.3 \times 1.5^2
 
 **Why it has this shape.** The first part looks a little different from ridge: it is divided by $2n$. This is how
 scikit-learn defines the two methods. It only changes which alpha values are useful. It is the reason why alpha
-cannot be compared between ridge and lasso.
+cannot be compared between ridge and lasso. The second part adds the sizes of the weights, so it pulls every
+weight by the same amount, however small the weight is.
 
 $$
 L_{\text{lasso}} = \frac{1}{2n} \sum_{i=1}^{n} \left( \hat{y}_i - y_i \right)^2 \;+\; \alpha \sum_{j=1}^{d} |w_j|
@@ -261,7 +261,8 @@ $L_{\text{lasso}} = \frac{1}{2}(1.5 - 2)^2 + 0.3 \times 1.5 = 0.125 + 0.45 = 0.5
 
 ### 4. Elastic net
 
-**Why it has this shape.** A share $r$ of the penalty is lasso, and the rest is ridge.
+**Why it has this shape.** A share $r$ of the penalty is lasso, and the rest is ridge (this is scikit-learn's
+form; the $\frac{1}{2}$ keeps it on the same scale as the $\frac{1}{2n}$ of lasso).
 
 $$
 L_{\text{elastic}} = \frac{1}{2n} \sum_{i=1}^{n} \left( \hat{y}_i - y_i \right)^2 \;+\; \alpha \, r \sum_{j=1}^{d} |w_j| \;+\; \frac{\alpha \, (1 - r)}{2} \sum_{j=1}^{d} w_j^2
@@ -277,7 +278,7 @@ $r$ is the share of the lasso part, between 0 and 1. In scikit-learn it is calle
 lasso.
 
 **With numbers.** The same point, with $r = 0.5$:
-$L_{\text{elastic}} = 0.125 + 0.3 \times 0.5 \times 1.5 + \frac{0.3 \times 0.5}{2} \times 1.5^2 = 0.125 + 0.225 + 0.169 = 0.519$.
+$L_{\text{elastic}} = 0.125 + 0.3 \times 0.5 \times 1.5 + 0.075 \times 2.25 = 0.125 + 0.225 + 0.169 = 0.519$.
 
 ### 5. What the penalty does to one weight
 
@@ -289,8 +290,11 @@ $$
 \frac{\partial L_{\text{ridge}}}{\partial w_j} = (\text{slope of the errors}) \;+\; 2 \alpha \, w_j
 $$
 
-The extra part has the sign of $w_j$, so a downhill step pushes every weight towards 0:
+The extra part has the sign of $w_j$, so this part of each downhill step pulls every weight towards 0:
 <Term id="weight-decay">weight decay</Term>.
+
+**With numbers.** For step 1's weights 3 and $-4$ and $\alpha = 0.1$, the pulls are $2 \times 0.1 \times 3 = 0.6$
+and $2 \times 0.1 \times (-4) = -0.8$. Each has the sign of its weight.
 
 Now give the point of step 2 the answer $c$. Without a penalty, $w = c$.
 
@@ -318,6 +322,15 @@ the <Term id="soft-threshold">soft threshold</Term>.
 
 </div>
 
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $\frac{\partial L_{\text{ridge}}}{\partial w_j}$ | The [slope](/topics/starter/slopes-derivatives-gradients/#7-partial-derivatives-and-the-gradient) of the ridge loss for weight $w_j$. |
+| $c$ | The value the weight would take with no penalty. |
+
+</div>
+
 **With numbers.** For $c = 2$ and $\alpha = 0.3$: ridge gives $2 \div 1.3 = 1.54$, lasso $2 - 0.3 = 1.7$. For
 $c = -0.6$: lasso gives $-0.6 + 0.3 = -0.3$.
 
@@ -341,8 +354,7 @@ arrives at 0 and stays there. These are the numbers of the second playground.
 
 The size of a weight depends on the units of its input. If a length is given in millimetres, its weight is
 1,000 times smaller than if the same length is given in metres. The penalty would punish the weight "in metres"
-much harder, for no good reason. After scaling, all inputs have the same spread, and the penalty is fair. The
-lesson on [feature scaling](/topics/core/feature-scaling/#2-standard-scaling) shows how.
+much harder, for no good reason. After scaling, all inputs have the same spread, and the penalty is fair.
 
 ## Settings that matter
 

@@ -21,6 +21,7 @@ def math_section_numbers(results: dict) -> None:
     assert round(alpha * r * abs(w), 10) == 0.225 and round(alpha * (1 - r) / 2 * w ** 2, 5) == 0.16875
     elastic = 0.5 * (w - 2) ** 2 + alpha * r * abs(w) + alpha * (1 - r) / 2 * w ** 2
     assert round(elastic, 3) == 0.519 == round(0.125 + 0.225 + 0.169, 3)
+    assert round(alpha * (1 - r) / 2, 10) == 0.075 and w ** 2 == 2.25 and round(0.075 * 2.25, 3) == 0.169
 
     # 5. the extra slope 2 * alpha * w, checked with a tiny step at the weights 3 and -4
     def penalty(weights):

@@ -172,6 +172,10 @@ how a place is shared between the bells.
 
 ### 1. One bell
 
+**Why it has this shape.** This is the bell curve of
+[probability basics, step 6](/topics/starter/probability-basics/#6-the-bell-curve), which explains each part.
+(That lesson writes $s$ for $\sigma$ and $f(x)$ for the height.)
+
 With one input, the height of a bell at the place $x$ is
 
 $$
@@ -197,11 +201,21 @@ fraction in front makes the area under the bell equal to 1.
 
 </div>
 
+**With numbers.** The first bell of step 5 has $\mu = 2$ and $\sigma = 1.5$. In front, $1.5 \times \sqrt{2\pi} =
+3.760$, so the height at the middle is $1 \div 3.760 = 0.266$. At $x = 3$: $(3 - 2) \div 1.5 = 0.667$,
+$e^{-0.5 \times 0.667^2} = e^{-0.222} = 0.801$, and the height is $0.266 \times 0.801 = 0.213$. A height is not a
+chance: a narrow bell with $\sigma = 0.1$ is $1 \div (0.1 \times \sqrt{2\pi}) = 3.99$ high at its middle. Only an
+area under the bell is a chance.
+
 With two inputs the idea is the same. The middle is a point. The spread becomes a small table of four numbers,
 the <Term id="covariance">covariance matrix</Term> $\Sigma$. It holds the spread along each input, and how much
 the two inputs rise and fall together. That last number is what tilts the bell.
 
 ### 2. The mixture
+
+**Why it has this shape.** Think of each point as made in two moves: pick bell $j$ with the chance $\pi_j$, then
+draw a place from that bell. So the heights of the bells add up, each weighted by its chance. As the weights add
+up to 1, the area stays 1.
 
 $$
 p(x) = \pi_1 \, N_1(x) + \pi_2 \, N_2(x) + \dots + \pi_k \, N_k(x)
@@ -217,7 +231,16 @@ the weight of its bell.
 $\pi_j$ (pi) is the weight of bell $j$. Here $\pi$ is only a name, not the number 3.14. The weights add up
 to 1.
 
+**With numbers.** Two bells have the weight 0.5 each. At a point, the first bell is 0.12 high and the second
+0.04. The mixture is $0.5 \times 0.12 + 0.5 \times 0.04 = 0.06 + 0.02 = 0.08$ high there.
+
 ### 3. The E step: the share of a point
+
+**Where it comes from.** This is Bayes' rule
+([probability basics, step 4](/topics/starter/probability-basics/#4-bayes-rule)). The weight $\pi_j$ is the chance
+of bell $j$ before we look at the point. The height of bell $j$ at the point stands for the chance of the point in
+that bell (for a tiny window around $x_i$, the width of the window cancels). Below the line is the mixture of
+step 2:
 
 $$
 r_{ij} = \frac{\pi_j \, N_j(x_i)}{\pi_1 \, N_1(x_i) + \dots + \pi_k \, N_k(x_i)}
@@ -230,11 +253,16 @@ the same thing added up over all the bells.
 
 </div>
 
-**With numbers.** Two bells have the same weight, 0.5. At a point, the first bell is 0.12 high and the second
-0.04. The shares are $\dfrac{0.5 \times 0.12}{0.5 \times 0.12 + 0.5 \times 0.04} = \dfrac{0.06}{0.08} = 0.75$
+**With numbers.** The point of step 2: two bells with the weight 0.5, 0.12 and 0.04 high. The shares are $\dfrac{0.5 \times 0.12}{0.5 \times 0.12 + 0.5 \times 0.04} = \dfrac{0.06}{0.08} = 0.75$
 and 0.25.
 
 ### 4. The M step: fitting the bells
+
+**Where it comes from.** If every share were 0 or 1, each point would belong to one bell. Then $n_j$ would be the
+number of points of bell $j$, $\pi_j$ its part of all the $n$ points, and $\mu_j$ the plain mean of its points, as
+in [k-means, step 2](/topics/unsupervised/k-means/#2-the-two-moves). EM uses the same formulas, but every point
+counts with its share. (With these choices the log-likelihood of step 6 cannot fall; the proof needs more than
+school math.)
 
 $$
 n_j = \sum_i r_{ij}, \qquad
@@ -250,8 +278,28 @@ which every point counts with its share.
 
 </div>
 
+**With numbers.** Three points 1, 2 and 4 have the shares 1, 0.5 and 0.5 for a bell. Then
+$n_j = 1 + 0.5 + 0.5 = 2$, $\pi_j = 2 \div 3 = 0.67$, and
+$\mu_j = (1 \times 1 + 0.5 \times 2 + 0.5 \times 4) \div 2 = 4 \div 2 = 2$.
+
 The new spread is calculated in the same way. Take the mean of the squared distances from the new middle, again
 with every point counted by its share. The spread is the square root of this number.
+
+$$
+\sigma_j^2 = \frac{\sum_i r_{ij} \, (x_i - \mu_j)^2}{n_j}
+$$
+
+<div class="in-words">
+
+**In words:** the squared spread is a mean of the squared distances from the new middle, with the shares as
+counts. It is divided by $n_j$, the sum of the shares, not by $n_j - 1$. scikit-learn does the same, and adds a
+tiny 0.000001 (`reg_covar`) so that a bell never shrinks to a spread of 0.
+
+</div>
+
+**With numbers.** For the three points:
+$(1 \times (1 - 2)^2 + 0.5 \times (2 - 2)^2 + 0.5 \times (4 - 2)^2) \div 2 = (1 + 0 + 2) \div 2 = 1.5$, and the
+spread is $\sqrt{1.5} = 1.22$.
 
 ### 5. One round by hand
 
@@ -274,7 +322,7 @@ The point 3 lies nearer to the middle of bell 1, but bell 2 is not far: it is sh
 **M step.**
 
 - Bell 1 holds $0.97 + 0.88 + 0.66 + 0.12 + 0.03 + 0.01 = 2.67$ points. Bell 2 holds the other $3.33$.
-- New weights: $2.67 \div 6 = 0.45$ and $3.33 \div 6 = 0.55$.
+- New weights: with the exact amounts, $2.6701 \div 6 = 0.44502$ and $3.3299 \div 6 = 0.55498$, so 0.45 and 0.55.
 - New middle of bell 1:
   $(0.97 \times 1 + 0.88 \times 2 + 0.66 \times 3 + 0.12 \times 5 + 0.03 \times 6 + 0.01 \times 7) \div 2.67 = 2.09$.
   (The shares in the table are rounded to two digits. With them you get 2.08; the exact shares give 2.09.)
@@ -285,6 +333,12 @@ Bell 2 has moved from 5 towards 6, the middle of the points 5, 6 and 7. More rou
 smaller and smaller steps. The Python code below prints these numbers.
 
 ### 6. How good is a mixture?
+
+**Why it has this shape.** A good mixture is high where the points are. The heights at all the data points,
+multiplied together, are called the <Term id="likelihood">likelihood</Term> of the data. We use the mean of their
+logarithms instead, because these numbers are easier to handle. $\ln$, the natural logarithm of
+[logistic regression, step 4](/topics/classification/logistic-regression/#4-the-loss), turns the product into a
+sum and keeps the order.
 
 $$
 \text{log-likelihood} = \frac{1}{n} \sum_{i=1}^{n} \ln p(x_i)
@@ -297,10 +351,14 @@ all the points.
 
 </div>
 
-A good mixture is high where the points are. The heights at all the data points, multiplied together, are
-called the <Term id="likelihood">likelihood</Term> of the data. We use the mean of their logarithms instead,
-because these numbers are easier to handle. Higher is better. Every round of EM makes it bigger or leaves it as it is. This is why the curve in the
-playground never falls.
+Higher is better. Every round of EM makes it bigger or leaves it as it is. This is why the curve in the
+playground never falls. But, as in k-means, EM can stop at a local best. scikit-learn starts from k-means and
+makes one run (`n_init=1`) unless you ask for more.
+
+**With numbers.** The six points of step 5 at the start. At the point 1 the two bells are 0.2130 and 0.0076 high,
+so $p(1) = 0.5 \times 0.2130 + 0.5 \times 0.0076 = 0.1103$ and $\ln 0.1103 = -2.20$. The mean over all six points
+is $-2.15$ at the start and $-2.04$ after the round of step 5: it rose. scikit-learn's `score` gives this mean per
+point.
 
 **Choosing the number of bells.** More bells always raise the log-likelihood a little, as more groups always
 lower the inertia of k-means. A fairer score is the <Term id="bic">BIC</Term> (Bayesian information criterion). It starts from the log-likelihood and adds a penalty

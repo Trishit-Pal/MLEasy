@@ -44,6 +44,7 @@ def math_section_numbers(results: dict) -> None:
     assert round(two, 3) == 0.731 == round(1 / (1 + np.exp(-(2 - 1))), 3)
     assert all(abs(softmax(np.array([[a, c]]))[0, 0] - 1 / (1 + np.exp(-(a - c)))) < 1e-12
                for a, c in [(-3.0, 2.0), (0.5, 0.5), (4.0, -1.0)])
+    assert all(abs(softmax(np.array([[a, 0.0]]))[0, 0] - 1 / (1 + np.exp(-a))) < 1e-12 for a in (-2.0, 0.0, 3.0))  # z2 = 0
 
 
 def check(results: dict) -> None:

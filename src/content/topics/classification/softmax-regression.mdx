@@ -165,6 +165,8 @@ place.
 
 ### 1. One score for every group
 
+**Why it has this shape.** Each group gets its own score of logistic regression.
+
 $$
 z_k = w_{k,1}\, x_1 + w_{k,2}\, x_2 + b_k
 $$
@@ -191,7 +193,15 @@ input times its second weight, plus its intercept.
 
 With 3 groups and 2 inputs the model has $3 \times 2 = 6$ weights and 3 intercepts.
 
+**With numbers.** For example, the weights 1 and 0.5 and the intercept $-1$ give the point $(2, 2)$ the score
+$1 \times 2 + 0.5 \times 2 - 1 = 2 + 1 - 1 = 2$.
+
 ### 2. Softmax
+
+**Where it comes from.** Chances must be 0 or more and add up to 1. Scores can be any numbers.
+
+1. $e$ to the power of a score is always above 0, and a bigger score gives a bigger power.
+2. Dividing each power by the sum of all the powers makes them add up to 1.
 
 $$
 p_k = \frac{e^{z_k}}{e^{z_1} + e^{z_2} + \dots + e^{z_K}}
@@ -206,7 +216,7 @@ every score.
 
 $p_k$ is the chance of group $k$. $e$ is a fixed number, about 2.718.
 
-**With numbers.** The scores are 2, 1 and 0.
+**With numbers.** The scores are 2, 1 and 0, and the powers add up to $7.39 + 2.72 + 1 = 11.11$.
 
 <div class="table-scroll">
 
@@ -219,12 +229,25 @@ $p_k$ is the chance of group $k$. $e$ is a fixed number, about 2.718.
 
 </div>
 
+The code first takes the largest score $m$ away from every score. This changes nothing, because
+$e^{z_k - m} = e^{z_k} \times e^{-m}$ and the same $e^{-m}$ on the top and the bottom cancels. It keeps the powers
+small: $e^{1000}$ is too big for the computer. For 2, 1 and 0 the powers become 1, 0.368 and 0.135, and A gets
+$1 \div (1 + 0.368 + 0.135) = 1 \div 1.503 = 0.665$ again.
+
 ### 3. The loss
 
-For one example, the cost is
+Write the right answer of an example as a row of numbers: 1 for the right group and 0 for all the others. For
+"group B of three" this is $(0, 1, 0)$. This is called <Term id="one-hot">one-hot encoding</Term>. Its numbers
+are $y_1, \dots, y_K$.
+
+**Where it comes from.** In the log loss of
+[logistic regression](/topics/classification/logistic-regression/#4-the-loss),
+$-\big(y \ln(p) + (1 - y) \ln(1 - p)\big)$, the pair $(y, 1 - y)$ is the one-hot answer for two groups, and
+$(p, 1 - p)$ are their chances. With $K$ groups the sum runs over all the groups. Only the right group has
+$y_k = 1$, so only its part is left:
 
 $$
--\ln(p_{\text{right}})
+-\sum_{k=1}^{K} y_k \ln(p_k) = -\ln(p_{\text{right}})
 $$
 
 <div class="in-words">
@@ -233,7 +256,9 @@ $$
 
 </div>
 
-Take the example above. If the right group is A, the cost is $-\ln(0.665) = 0.41$. If the right group is C, the
+**With numbers.** In the example above, with the right group B:
+$-\big(0 \times \ln(0.665) + 1 \times \ln(0.245) + 0 \times \ln(0.090)\big) = -\ln(0.245) = 1.41$. If the right
+group is A, the cost is $-\ln(0.665) = 0.41$. If the right group is C, the
 cost is $-\ln(0.090) = 2.41$. A model that gives a small chance to the right group pays a lot.
 
 The loss of the whole model is the average cost over all examples. It is called the
@@ -245,32 +270,42 @@ the loss at step 0 in the playground.
 
 ### 4. The gradient
 
-Write the right answer of an example as a row of numbers: 1 for the right group and 0 for all the others. For
-"group B of three" this is $(0, 1, 0)$. This is called <Term id="one-hot">one-hot encoding</Term>.
-
-Then the error of group $k$ is
+**Why it has this shape.** Deriving it needs the slope of softmax for every score, which is long. The result
+is the rule of logistic regression, once for every group. The error of group $k$ is
 
 $$
 p_k - y_k
 $$
 
-where $y_k$ is 1 if $k$ is the right group and 0 if not. The slope for the weight $w_{k,1}$ is the average of
-"error of group $k$, times the first input", over all examples. This is the same rule as in logistic regression,
-used once for every group.
+<div class="in-words">
+
+**In words:** the slope for the weight $w_{k,1}$ is the average of "error of group $k$, times the first input",
+over all examples. This is the same rule as in logistic regression, used once for every group.
+
+</div>
 
 **With numbers.** The chances are $(0.665, 0.245, 0.090)$ and the right group is B, so $y = (0, 1, 0)$. The errors
-are $(0.665, -0.755, 0.090)$. The score of B must go up, and the scores of A and C must come down. A, which had
+are $0.665 - 0 = 0.665$, $0.245 - 1 = -0.755$ and $0.090 - 0 = 0.090$. The score of B must go up, and the scores of A and C must come down. A, which had
 the most undeserved chance, is pushed down the most.
 
 ### 5. Two groups: back to logistic regression
 
-Take two groups with the scores $z$ and 0. Softmax gives the first group
+**Where it comes from.** Take two groups with the scores $z_1$ and $z_2$. In softmax for the first group,
+divide the top and the bottom by $e^{z_1}$. The top becomes 1, and the bottom becomes $1 + e^{z_2} \div e^{z_1} = 1 + e^{z_2 - z_1} = 1 + e^{-(z_1 - z_2)}$.
 
 $$
-\frac{e^{z}}{e^{z} + e^{0}} = \frac{1}{1 + e^{-z}}
+\frac{e^{z_1}}{e^{z_1} + e^{z_2}} = \frac{1}{1 + e^{-(z_1 - z_2)}} = \sigma(z_1 - z_2)
 $$
 
-This is the sigmoid. So logistic regression is softmax regression with two groups.
+<div class="in-words">
+
+**In words:** with two groups, softmax is the sigmoid $\sigma$ of the difference of the two scores. So logistic regression
+is softmax regression with two groups. Its one score is the difference.
+
+</div>
+
+**With numbers.** For the scores 2 and 1: $7.389 \div (7.389 + 2.718) = 7.389 \div 10.107 = 0.731$.
+And $\sigma(2 - 1) = \sigma(1) = 0.731$.
 
 ### 6. Why the borders are straight
 

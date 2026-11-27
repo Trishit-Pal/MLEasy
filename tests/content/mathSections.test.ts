@@ -21,7 +21,6 @@ const BAD_WORDS = /\b(nan|infinity|inf)\b/i;
 const NOT_YET: string[] = [
   'classification/k-nearest-neighbours',
   'classification/naive-bayes',
-  'classification/softmax-regression',
   'classification/support-vector-machines',
   'neural/backpropagation',
   'neural/multi-layer-network',

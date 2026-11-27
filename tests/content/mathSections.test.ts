@@ -24,7 +24,6 @@ const NOT_YET: string[] = [
   'neural/perceptron',
   'neural/training-tricks',
   'trees/adaboost',
-  'trees/decision-tree',
   'trees/gradient-boosting',
   'trees/random-forest',
   'trees/xgboost-lightgbm',

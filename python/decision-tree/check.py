@@ -58,6 +58,12 @@ def math_section_numbers(results: dict) -> None:
     # 4. at most 59 places to cut for each input of 60 points
     assert all(len(np.unique(points[:, j])) - 1 <= 59 for j in range(2))
 
+    # 5. the error of a leaf by hand: the answers 10, 12 and 17
+    leaf = np.array([10, 12, 17])
+    assert (10 + 12 + 17) / 3 == 13 == leaf.mean() and list(leaf - 13) == [-3, -1, 4]
+    assert (-3) ** 2 + (-1) ** 2 + 4 ** 2 == 26 and round(26 / 3, 2) == 8.67 == round(np.var(leaf), 2)
+    # the variance divides by n (ddof 0), as numpy's default and scikit-learn's impurity
+    assert np.var(leaf) == np.mean((leaf - leaf.mean()) ** 2)
     # 5. the tree for numbers: the wavy data of Part 2
     x, y = results["library"]["x"], results["library"]["y"]
     assert DecisionTreeRegressor().criterion == "squared_error"

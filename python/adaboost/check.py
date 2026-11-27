@@ -54,6 +54,16 @@ def math_section_numbers(results: dict) -> None:
     # in scikit-learn 1.8 the weight of a stump also holds ln(K - 1), which is 0 for two groups
     assert model.n_classes_ == 2 and log(model.n_classes_ - 1) == 0
 
+    # the conditions: with half the say (learning rate 0.5) the wrong points carry only a third (err 0.2);
+    # with three groups scikit-learn's weight is not twice alpha (it adds ln 2)
+    half = 0.5 * say(0.2)
+    assert round(0.2 * exp(half) / (0.2 * exp(half) + 0.8 * exp(-half)), 10) == round(1 / 3, 10)
+    three = AdaBoostClassifier(DecisionTreeClassifier(max_depth=1), n_estimators=1, random_state=0)
+    three.fit(np.array([[i] for i in range(9)]), np.array([0, 0, 0, 1, 1, 1, 2, 2, 2]))
+    err3 = three.estimator_errors_[0]
+    assert abs(three.estimator_weights_[0] - (log((1 - err3) / err3) + log(2))) < 1e-9
+    assert abs(three.estimator_weights_[0] - 2 * say(err3)) > 0.5
+
     # 4. the final vote of three stumps with the says of rounds 1 to 3
     assert [round(s, 2) for s in scratch["says"][:3]] == [0.87, 0.82, 0.63]
     assert round(0.87 - 0.82 - 0.63, 2) == -0.58

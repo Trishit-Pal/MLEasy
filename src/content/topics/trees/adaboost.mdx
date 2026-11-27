@@ -199,7 +199,8 @@ then half of it.
 
 </div>
 
-$\alpha$ (alpha) is the say of the stump in the final vote. $\ln$ is the natural logarithm (see
+$\alpha$ (alpha) is the say of the stump in the final vote (in the gradient descent lesson, $\alpha$ is the
+learning rate). $\ln$ is the natural logarithm (see
 [logistic regression](/topics/classification/logistic-regression/#4-the-loss)).
 
 <div class="table-scroll">
@@ -248,13 +249,12 @@ right and one wrong.
 - **Sum:** $0.4 + 4 \times 0.1 = 0.8$.
 - **After scaling:** the wrong point has $0.4 \div 0.8 = 0.5$. Each right point has $0.1 \div 0.8 = 0.125$.
 
-Now the one wrong point weighs as much as the four right points together. This always happens: after a round,
-the wrong points carry exactly half of all the weight. So for the next stump, the old stump looks like a coin
+Now the one wrong point weighs as much as the four right points together. This always happens with the full say (a
+learning rate of 1): after a round, the wrong points carry exactly half of all the weight. So for the next stump, the old stump looks like a coin
 flip, and the new stump must find something different.
 
-scikit-learn's `AdaBoostClassifier` takes another way to the same weights. Its stump weight is twice our
-$\alpha$, and it multiplies only the wrong points, by $e^{2\alpha} = 4$ here: $0.2 \times 4 = 0.8$, while the right
-points keep 0.2. Divided by the sum $0.8 + 4 \times 0.2 = 1.6$, the weights are again 0.5 and 0.125.
+For two groups and a learning rate of 1, scikit-learn's `AdaBoostClassifier` takes another way to the same
+weights: its stump weight is twice our $\alpha$, and it multiplies only the wrong points, by $e^{2\alpha}$.
 
 ### 4. The final vote
 

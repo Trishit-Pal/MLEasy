@@ -175,7 +175,7 @@ steps.
 
 ### 1. The model is a sum
 
-**Where it comes from.** The model starts with one number for every input, $F_0$: the mean of the answers. For
+**Where it comes from.** The model starts with the same number for every input, $F_0$: the mean of the answers. For
 the squared error, the mean is the best single number
 ([decision tree, step 5](/topics/trees/decision-tree/#5-a-tree-for-numbers)), and scikit-learn starts from it
 too. Each round then adds a share $\eta$ of one more tree.
@@ -282,7 +282,7 @@ question).
 
 With this one question, a loss of 1 would be the best (predictions 3, 3, 11, 11). But boosting is not tied to
 one question. After round 2 the errors are $-2$, $0$, $0$ and $2$, and the best stump for these errors asks
-"$x \le 1.5$?" ("$x \le 3.5$?" is just as good; scikit-learn takes the first). With new questions the loss goes on
+"$x \le 1.5$?" ("$x \le 3.5$?" is just as good; scikit-learn takes the first in the order of $x$, 1.5). With new questions the loss goes on
 falling: 17, 5, 2, 1, 0.31, and so on towards 0. A sum of stumps can do what one stump cannot.
 
 ### 4. Why the residual is a gradient
@@ -293,6 +293,12 @@ half cancels the 2 of the slope rule. scikit-learn's `GradientBoostingRegressor`
 $$
 L = \tfrac{1}{2}\,\bigl(y - F\bigr)^2
 $$
+
+<div class="in-words">
+
+**In words:** half of the squared residual of one point.
+
+</div>
 
 **With numbers.** For the first point of step 3, $y = 2$ and $F = 7$:
 $L = \tfrac{1}{2} \times (2 - 7)^2 = \tfrac{1}{2} \times 25 = 12.5$.
@@ -343,8 +349,8 @@ $$
 should go up a little. A point of group 0 with the same chance has $0 - 0.8 = -0.8$: its score should go down a
 lot.
 
-scikit-learn's `GradientBoostingClassifier` fits each tree to these residuals, but then corrects the answers
-of the leaves (on the moons data, one leaf of its first tree: mean residual 0.46, answer 1.83).
+scikit-learn's `GradientBoostingClassifier` fits each tree to these residuals, but then gives
+each leaf the sum of its residuals divided by the sum of $p\,(1 - p)$, not their mean.
 
 ### 6. When to stop
 

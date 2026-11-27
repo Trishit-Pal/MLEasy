@@ -72,6 +72,17 @@ def math_section_numbers(results: dict) -> None:
     leaf = tree.apply(pts)
     first = np.unique(leaf)[0]
     assert round((grp[leaf == first] - 0.5).mean(), 2) == 0.46 and round(tree.tree_.value[first, 0, 0], 2) == 1.83
+    # each leaf gets sum(y - p) / sum(p (1 - p)), also in round 2, where p differs from point to point
+    p = np.full(60, 0.5)
+    assert np.isclose(tree.tree_.value[first, 0, 0], np.sum((grp - p)[leaf == first]) / np.sum((p * (1 - p))[leaf == first]))
+    two = GradientBoostingClassifier(n_estimators=2, max_depth=1, learning_rate=1.0, random_state=0).fit(pts, grp)
+    p = 1 / (1 + np.exp(-two.estimators_[0, 0].predict(pts)))                # the start score is 0 for 30 and 30
+    second = two.estimators_[1, 0]
+    leaf2 = second.apply(pts)
+    for node in np.unique(leaf2):
+        here = leaf2 == node
+        assert np.isclose(second.tree_.value[node, 0, 0], np.sum((grp - p)[here]) / np.sum((p * (1 - p))[here]))
+        assert not np.isclose(second.tree_.value[node, 0, 0], np.mean((grp - p)[here]))
     # the structure of that tree is the stump that is best for the residuals y - p
     plain = DecisionTreeRegressor(max_depth=1, criterion="friedman_mse").fit(pts, grp - 0.5)
     assert plain.tree_.feature[0] == tree.tree_.feature[0] and np.isclose(plain.tree_.threshold[0], tree.tree_.threshold[0])

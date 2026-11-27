@@ -108,8 +108,8 @@ fit of the example = fit of input 1 × fit of input 2 × fit of input 3 × …
 
 </div>
 
-This is only correct if the inputs are <Term id="independent">independent</Term>: if knowing one of them tells
-you nothing about the others. In real data this is rarely true. "Free" and "prize" often come together. The
+This is only correct if the inputs are <Term id="independent">independent</Term> inside each group: if, within
+a group, knowing one of them tells you nothing about the others. In real data this is rarely true. "Free" and "prize" often come together. The
 method ignores this, and that is why it is called **naive**.
 
 The surprise is how well it still works. Its chances are often too extreme, but the group with the biggest
@@ -174,34 +174,10 @@ That is all. There are no steps to repeat.
 
 ### 1. Bayes' rule with counts
 
-We have 100 emails.
-
-<div class="table-scroll">
-
-| | Spam | Normal |
-| --- | --- | --- |
-| Number of emails | 40 | 60 |
-| … that contain "free" | 30 | 6 |
-| Share that contains "free" | $30 \div 40 = 0.75$ | $6 \div 60 = 0.10$ |
-
-</div>
-
-A new email contains "free". For each group, multiply its share of all emails by the share of its emails that
-contain the word.
-
-- Spam: $0.4 \times 0.75 = 0.30$
-- Normal: $0.6 \times 0.10 = 0.06$
-
-The chance of spam is the spam product divided by the sum:
-
-$$
-\frac{0.30}{0.30 + 0.06} = 0.83
-$$
-
-**Check with the counts.** 36 emails contain "free": 30 spam and 6 normal. And $30 \div 36 = 0.83$. The rule gives
-the same answer as counting.
-
-As a formula, this is <Term id="bayes-rule">Bayes' rule</Term>:
+**Where it comes from.** This is <Term id="bayes-rule">Bayes' rule</Term> from
+[probability basics](/topics/starter/probability-basics/#4-bayes-rule), with the group for $A$ and the input for
+$B$. Its bottom, the chance of the input, is the sum of "share of the group × chance of the input in the group"
+over all the groups, because each example is in exactly one group.
 
 $$
 P(\text{group} \mid \text{input}) = \frac{P(\text{group}) \times P(\text{input} \mid \text{group})}{\text{sum of this product over all groups}}
@@ -225,9 +201,52 @@ the input fits the group, divided by the sum of these products for all the group
 
 </div>
 
+**With numbers.** We have 100 emails.
+
+<div class="table-scroll">
+
+| | Spam | Normal |
+| --- | --- | --- |
+| Number of emails | 40 | 60 |
+| … that contain "free" | 30 | 6 |
+| Share that contains "free" | $30 \div 40 = 0.75$ | $6 \div 60 = 0.10$ |
+
+</div>
+
+A new email contains "free". For each group, multiply its share of all emails by the share of its emails that
+contain the word.
+
+- Spam: $0.4 \times 0.75 = 0.30$
+- Normal: $0.6 \times 0.10 = 0.06$
+
+The chance of spam is the spam product divided by the sum: $0.30 \div (0.30 + 0.06) = 0.83$.
+
+**Check with the counts.** 36 emails contain "free": 30 spam and 6 normal. And $30 \div 36 = 0.83$. The rule gives
+the same answer as counting.
+
+The bottom is the same for every group. To know only which group is most likely, we can leave it out and compare
+the products: 0.30 is bigger than 0.06, so the answer is spam.
+
 ### 2. Several inputs: the naive step
 
-Now the email contains "free" and "meeting". We add one row to the table.
+**Where it comes from.** For two words we need the chance of "free and meeting" inside a group. The naive step
+assumes that the words are independent inside each group: within spam, "free" tells nothing about "meeting". Then the "and" rule of
+[probability basics](/topics/starter/probability-basics/#2-three-rules) multiplies their shares. Over all emails
+together the words are still not independent: "free" points to spam, and that makes "meeting" less likely.
+
+In general, for inputs $x_1, x_2, \dots, x_d$:
+
+$$
+\text{product for a group} = P(\text{group}) \times P(x_1 \mid \text{group}) \times P(x_2 \mid \text{group}) \times \dots \times P(x_d \mid \text{group})
+$$
+
+<div class="in-words">
+
+**In words:** the share of the group, times the fit of each input inside the group.
+
+</div>
+
+**With numbers.** Now the email contains "free" and "meeting". We add one row to the table.
 
 <div class="table-scroll">
 
@@ -245,29 +264,33 @@ The naive step is to multiply the shares of the single words:
 
 The chance of spam is $0.015 \div (0.015 + 0.024) = 0.38$. The word "meeting" has turned the answer around.
 
-In general, for inputs $x_1, x_2, \dots, x_d$:
-
-$$
-\text{product for a group} = P(\text{group}) \times P(x_1 \mid \text{group}) \times P(x_2 \mid \text{group}) \times \dots \times P(x_d \mid \text{group})
-$$
-
 ### 3. A word that was never seen
 
 Suppose "prize" appears in 12 spam emails and in **no** normal email. Its share for normal is $0 \div 60 = 0$.
 Then the product for "normal" is 0 for every email that contains "prize", whatever else it says. One unlucky
 count decides everything.
 
-The fix is to add 1 to every count before dividing. This is called
-<Term id="laplace-smoothing">Laplace smoothing</Term>.
+**Where it comes from.** The fix is to add 1 to every count before dividing. This is called
+<Term id="laplace-smoothing">Laplace smoothing</Term>. The 2 in the bottom line stands for the two possible cases:
+the word is there, or it is not. Each case gets 1 more, so the two shares still add up to 1.
 
 $$
 \text{share} = \frac{\text{count} + 1}{\text{number of emails in the group} + 2}
 $$
 
-For "prize" in normal emails: $(0 + 1) \div (60 + 2) = 0.016$. Small, but not 0. The 2 in the bottom line stands
-for the two possible cases: the word is there, or it is not.
+<div class="in-words">
+
+**In words:** add 1 to the count and 2 to the number of emails of the group, then divide.
+
+</div>
+
+**With numbers.** For "prize" in normal emails: $(0 + 1) \div (60 + 2) = 0.016$. Small, but not 0.
 
 ### 4. Measured numbers: the bell curve
+
+**Why it has this shape.** It is the bell curve of
+[probability basics](/topics/starter/probability-basics/#6-the-bell-curve), with the average and the spread of this
+input inside the group. A value near the average of the group fits well, and a value far away fits badly.
 
 For an input that is a measured number, the fit is the height of a bell curve
 (a <Term id="normal-distribution">normal distribution</Term>) at the value $x$:
@@ -284,7 +307,10 @@ smaller the fit.
 </div>
 
 $m$ is the average of this input in the group, and $s$ is its spread (the standard deviation). $\pi$ is about
-3.14 and $e$ about 2.718.
+3.14 and $e$ about 2.718. The spread divides by $n$, not by $n - 1$
+([probability basics](/topics/starter/probability-basics/#5-mean-and-spread)). scikit-learn's `GaussianNB` does
+the same, and adds a tiny amount (`var_smoothing`, here about 0.000000004) to each squared spread, so that it is
+never 0.
 
 **With numbers.** Group A of the playground has $m = 3.0$ and $s = 1.29$ for the first input. The cross is at
 $x = 5$.
@@ -298,7 +324,34 @@ The playground shows 0.0927, because it calculates with more digits.
 The fit is not a chance. It can even be larger than 1 for a very narrow bell curve. That does no harm, because at
 the end every product is divided by the sum of the products.
 
-### 5. Why the border can be curved
+### 5. Adding logarithms instead of multiplying
+
+**Where it comes from.**
+
+1. With many inputs, the product has many small parts. 0.1 multiplied 400 times is a 1 after 399 zeros behind
+   the point. That is too small for the computer, and NumPy gives 0 for every group.
+2. The logarithm turns the product into a sum, because $\ln(a \times b) = \ln(a) + \ln(b)$. The sum for the 400
+   parts is just $400 \times \ln(0.1) = -921.0$.
+3. A bigger product has a bigger logarithm. So the group with the largest sum is the group with the largest
+   product.
+
+$$
+\ln(\text{product}) = \ln P(\text{group}) + \ln P(x_1 \mid \text{group}) + \dots + \ln P(x_d \mid \text{group})
+$$
+
+<div class="in-words">
+
+**In words:** add the logarithms of the parts instead of multiplying the parts. The group with the largest sum
+wins. scikit-learn works with these sums too.
+
+</div>
+
+**With numbers.** For "free" and "meeting" (step 2), spam gets
+$\ln(0.4) + \ln(0.75) + \ln(0.05) = -0.916 - 0.288 - 2.996 = -4.200$, which is $\ln(0.015)$. Normal gets
+$\ln(0.6) + \ln(0.10) + \ln(0.40) = -0.511 - 2.303 - 0.916 = -3.730$, which is $\ln(0.024)$. The larger sum is
+$-3.730$, so normal wins, as in step 2.
+
+### 6. Why the border can be curved
 
 With two groups, the border is where the two products are equal. If the groups have the same spreads, the border
 is a straight line, as in logistic regression. If their spreads differ, the border bends. In "A ring around a

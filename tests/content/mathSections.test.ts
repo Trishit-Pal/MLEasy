@@ -23,7 +23,6 @@ const NOT_YET: string[] = [
   'neural/multi-layer-network',
   'neural/perceptron',
   'neural/training-tricks',
-  'trees/adaboost',
   'trees/gradient-boosting',
   'trees/xgboost-lightgbm',
   'unsupervised/anomaly-detection',

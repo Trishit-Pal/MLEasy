@@ -162,6 +162,9 @@ The two groups are written as $y = +1$ and $y = -1$. A stump answers with $h(x) 
 
 ### 1. The error of a stump
 
+**Where it comes from.** A heavy point should count like several light points. So the error adds up the
+weights of the wrong points instead of counting them.
+
 $$
 \text{err} = \sum_{\text{wrong points}} w_i
 $$
@@ -175,7 +178,15 @@ $$
 $w_i$ is the weight of point number $i$. All the weights together are 1, so the error is a number between 0 and
 1. An error of 0.5 means "as good as a coin flip".
 
+**With numbers.** In round 1 of the playground every point has the weight $1 \div 60$, and the stump gets 9 points
+wrong. So $\text{err} = 9 \times \frac{1}{60} = 0.15$.
+
 ### 2. The say of a stump
+
+**Why it has this shape.** $\frac{1 - \text{err}}{\text{err}}$ is the weight of the right points divided by the
+weight of the wrong points: 1 for a coin flip, and larger and larger as the error comes close to 0. The logarithm
+turns the ratio 1 into the say 0, and an error above 0.5 into a negative say. The half makes the wrong and the
+right points carry the same total weight after the update of step 3.
 
 $$
 \alpha = \frac{1}{2} \ln\!\left(\frac{1 - \text{err}}{\text{err}}\right)
@@ -188,19 +199,32 @@ then half of it.
 
 </div>
 
-$\alpha$ (alpha) is the say of the stump in the final vote. $\ln$ is the natural logarithm.
+$\alpha$ (alpha) is the say of the stump in the final vote. $\ln$ is the natural logarithm (see
+[logistic regression](/topics/classification/logistic-regression/#4-the-loss)).
 
 <div class="table-scroll">
 
-| Error | 0.05 | 0.15 | 0.3 | 0.45 | 0.5 |
-| --- | --- | --- | --- | --- | --- |
-| Say $\alpha$ | 1.47 | 0.87 | 0.42 | 0.10 | 0 |
+| Error | 0.05 | 0.1 | 0.15 | 0.3 | 0.45 | 0.5 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Say $\alpha$ | 1.47 | 1.10 | 0.87 | 0.42 | 0.10 | 0 |
 
 </div>
 
-A stump that only guesses gets no say at all.
+A stump that only guesses gets no say at all. At an error of 0 the formula divides by zero and has no value:
+the playground and scikit-learn stop boosting there.
+
+**With numbers.** The first stump of the playground has $\text{err} = 0.15$. So
+$\alpha = \frac{1}{2} \ln(0.85 \div 0.15) = \frac{1}{2} \ln 5.667 = \frac{1}{2} \times 1.735 = 0.867$.
 
 ### 3. The new weights
+
+**Where it comes from.**
+
+1. A wrong point should get heavier, more so for a stump with a big say: it is multiplied by $e^{\alpha}$. A
+   right point is multiplied by $e^{-\alpha} = 1 \div e^{\alpha}$.
+2. With the groups +1 and −1, $y_i\, h(x_i)$ is +1 for a right point and −1 for a wrong one. One rule covers
+   both: $w_i \times e^{-\alpha\, y_i\, h(x_i)}$.
+3. Then all the weights are divided by their sum, so that they add up to 1 again.
 
 $$
 w_i \leftarrow w_i \times e^{\alpha} \ \text{ if the point was wrong,} \qquad w_i \leftarrow w_i \times e^{-\alpha} \ \text{ if it was right}
@@ -214,9 +238,8 @@ their sum, so that they add up to 1 again.
 
 </div>
 
-### 4. One round by hand
-
-Five points, each with a weight of 0.2. The first stump gets four of them right and one wrong.
+**With numbers.** One round by hand: five points, each with a weight of 0.2. The first stump gets four of them
+right and one wrong.
 
 - **Error:** $0.2$.
 - **Say:** $\alpha = 0.5 \times \ln(0.8 \div 0.2) = 0.5 \times \ln 4 = 0.693$.
@@ -229,7 +252,14 @@ Now the one wrong point weighs as much as the four right points together. This a
 the wrong points carry exactly half of all the weight. So for the next stump, the old stump looks like a coin
 flip, and the new stump must find something different.
 
-### 5. The final vote
+scikit-learn's `AdaBoostClassifier` takes another way to the same weights. Its stump weight is twice our
+$\alpha$, and it multiplies only the wrong points, by $e^{2\alpha} = 4$ here: $0.2 \times 4 = 0.8$, while the right
+points keep 0.2. Divided by the sum $0.8 + 4 \times 0.2 = 1.6$, the weights are again 0.5 and 0.125.
+
+### 4. The final vote
+
+**Where it comes from.** A stump with a bigger say should count more. So its answer, +1 or −1, is multiplied by
+its $\alpha$, and the results of all the stumps are added.
 
 $$
 F(x) = \alpha_1 h_1(x) + \alpha_2 h_2(x) + \dots + \alpha_M h_M(x)

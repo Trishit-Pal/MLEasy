@@ -19,7 +19,6 @@ const BAD_WORDS = /\b(nan|infinity|inf)\b/i;
 
 /** Lessons (`section/name`) whose math section is not converted yet. */
 const NOT_YET: string[] = [
-  'classification/k-nearest-neighbours',
   'classification/naive-bayes',
   'classification/support-vector-machines',
   'neural/backpropagation',

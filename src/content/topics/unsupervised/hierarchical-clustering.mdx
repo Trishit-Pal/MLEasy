@@ -192,6 +192,9 @@ $d(a, b) = \sqrt{(a_1 - b_1)^2 + (a_2 - b_2)^2}$. $A$ and $B$ are two clusters.
 
 ### 1. Single linkage
 
+**Where it comes from.** Here two clusters count as close when some point of one is close to some point of the
+other. So we look at every pair, one point from each, and keep the smallest distance:
+
 $$
 D(A, B) = \min_{a \in A,\; b \in B} d(a, b)
 $$
@@ -199,30 +202,6 @@ $$
 <div class="in-words">
 
 **In words:** look at every pair with one point from $A$ and one point from $B$. Take the smallest distance.
-
-</div>
-
-### 2. Complete linkage
-
-$$
-D(A, B) = \max_{a \in A,\; b \in B} d(a, b)
-$$
-
-<div class="in-words">
-
-**In words:** the same pairs, but take the biggest distance.
-
-</div>
-
-### 3. Average linkage
-
-$$
-D(A, B) = \frac{1}{|A| \cdot |B|} \sum_{a \in A} \sum_{b \in B} d(a, b)
-$$
-
-<div class="in-words">
-
-**In words:** add up the distances of all these pairs and divide by the number of pairs.
 
 </div>
 
@@ -236,6 +215,43 @@ $$
 | $\lvert A \rvert$ | the number of points in $A$ |
 
 </div>
+
+**With numbers.** $A = \{1, 2\}$ and $B = \{8, 9.2\}$ on a number line. The four pairs have the distances
+$8 - 1 = 7$, $9.2 - 1 = 8.2$, $8 - 2 = 6$ and $9.2 - 2 = 7.2$. Single linkage gives the smallest: 6.
+
+### 2. Complete linkage
+
+**Where it comes from.** Now two clusters count as close only when all their points are close. The farthest pair
+decides:
+
+$$
+D(A, B) = \max_{a \in A,\; b \in B} d(a, b)
+$$
+
+<div class="in-words">
+
+**In words:** the same pairs, but take the biggest distance.
+
+</div>
+
+**With numbers.** The same four pairs of $A$ and $B$: the biggest distance is 8.2.
+
+### 3. Average linkage
+
+**Where it comes from.** Between the two: every pair counts the same. Each of the $|A|$ points pairs with each of
+the $|B|$ points, so there are $|A| \cdot |B|$ pairs:
+
+$$
+D(A, B) = \frac{1}{|A| \cdot |B|} \sum_{a \in A} \sum_{b \in B} d(a, b)
+$$
+
+<div class="in-words">
+
+**In words:** add up the distances of all these pairs and divide by the number of pairs.
+
+</div>
+
+**With numbers.** $A$ and $B$ have $2 \cdot 2 = 4$ pairs: $(7 + 8.2 + 6 + 7.2) \div 4 = 28.4 \div 4 = 7.1$.
 
 ### 4. A whole run by hand
 
@@ -286,11 +302,48 @@ The join distances for single linkage are 1, 1.2, 2.5 and 3.5. To get $k$ cluste
 - 2 clusters: undo the last join. $\{1, 2, 4.5\}$ and $\{8, 9.2\}$.
 - 3 clusters: undo the last two joins. $\{1, 2\}$, $\{4.5\}$ and $\{8, 9.2\}$.
 
-### 6. Ward linkage in one sentence
+### 6. Ward linkage
 
 Ward joins the two clusters for which the sum of squared distances to the cluster centres, the inertia, grows the
 least. The height of the join is a measure of that growth, so Ward heights are on another scale than the
 others.
+
+**Why it has this shape.** The inertia is made of squared distances, so its growth is the squared distance
+between the two centres, times a factor for the points that move. If $B$ is very big, its centre hardly moves, and
+the factor is close to $n_A$. (The algebra is too long for this page; the example checks the result.)
+
+$$
+\Delta = \frac{n_A\, n_B}{n_A + n_B}\, \lVert c_A - c_B \rVert^2
+$$
+
+<div class="in-words">
+
+**In words:** the growth of the inertia is the squared distance between the two centres, times a factor that
+grows with the sizes of both clusters.
+
+</div>
+
+$n_A$ and $n_B$ are the numbers of points, $c_A$ and $c_B$ the centres (the means), and $\lVert\ \rVert$ is the
+length.
+
+**With numbers.** $A = \{1, 2\}$ has the centre 1.5, and $B = \{8, 9.2\}$ has 8.6. The factor is
+$2 \cdot 2 \div 4 = 1$, so $\Delta = 1 \times (8.6 - 1.5)^2 = 7.1^2 = 50.41$. Check: $A$ and $B$ have the inertias
+0.5 and 0.72. All four points, with their mean 5.05, have 51.63, and $51.63 - 0.5 - 0.72 = 50.41$.
+
+SciPy (`linkage(points, method="ward")`) and scikit-learn (`AgglomerativeClustering(linkage="ward")`) report the
+height $\sqrt{2\Delta}$:
+
+$$
+\text{height} = \sqrt{\frac{2\, n_A n_B}{n_A + n_B}}\; \lVert c_A - c_B \rVert
+$$
+
+<div class="in-words">
+
+**In words:** the height grows with the distance between the two centres, and more for bigger clusters.
+
+</div>
+
+**With numbers.** For $A$ and $B$: $\sqrt{2 \times 50.41} = \sqrt{100.82} = 10.04$.
 
 ## Settings that matter
 

@@ -26,7 +26,6 @@ const NOT_YET: string[] = [
   'unsupervised/anomaly-detection',
   'unsupervised/dbscan',
   'unsupervised/gaussian-mixtures',
-  'unsupervised/hierarchical-clustering',
   'unsupervised/pca',
   'unsupervised/tsne-umap',
 ];

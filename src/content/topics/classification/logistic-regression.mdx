@@ -326,15 +326,14 @@ $n$ is the number of examples, $y_i$ the right answer of example number $i$, and
 formula looks long, but for each example only one of the two parts counts: the other is multiplied by 0.
 
 **With numbers.** One student passed with $p = 0.9$, one failed with $p = 0.2$. The costs are $-\ln(0.9) = 0.105$
-and $-\ln(1 - 0.2) = -\ln(0.8) = 0.223$, so $L = (0.105 + 0.223) \div 2 = 0.164$. scikit-learn's `log_loss`, also
-with the natural logarithm, gives 0.164 too.
+and $-\ln(1 - 0.2) = -\ln(0.8) = 0.223$, so $L = (0.105 + 0.223) \div 2 = 0.164$. scikit-learn's `log_loss` gives
+0.164 too.
 
 A model that knows nothing gives 0.5 to everything. Its loss is 0.693. This is the starting loss in the
 playground.
 
 $\ln(0)$ does not exist. For a chance of exactly 0 for the right answer, scikit-learn's `log_loss` moves the chance
 about 0.0000000000000002 away from 0, and the cost is about 36.
-scikit-learn's `LogisticRegression` also adds a penalty on big weights unless `C` is very large.
 
 ### 5. The slope of the sigmoid
 
@@ -363,9 +362,11 @@ $(\sigma(2.001) - \sigma(2)) \div 0.001 = (0.880902 - 0.880797) \div 0.001 = 0.1
    ([lesson on slopes](/topics/starter/slopes-derivatives-gradients/#5-the-chain-rule)), its slope for $w_1$ is
    (its slope for $p$) × $p\,(1 - p)$ × $x_1$. The middle part is step 5; the last is there because $z$ grows by
    $x_1$ when $w_1$ grows by 1. For $b$ it is 1.
-2. If $y = 1$, the cost $-\ln(p)$ has the slope $-1 \div p$ (the slope of $\ln(p)$ is $1 \div p$). Times
+2. If $y = 1$, the cost $-\ln(p)$ has the slope $-1 \div p$ (the slope of $\ln(p)$ is $1 \div p$: a rule of the natural logarithm that this site
+   uses without proof). Times
    $p\,(1 - p)$: $-(1 - p) = p - y$.
-3. If $y = 0$, the cost $-\ln(1 - p)$ has the slope $1 \div (1 - p)$. Times $p\,(1 - p)$: $p = p - y$.
+3. If $y = 0$, the cost $-\ln(1 - p)$ has the slope $1 \div (1 - p)$: by the chain rule again, $1 - p$ has the
+   slope $-1$, and the two minus signs cancel. Times $p\,(1 - p)$: $p = p - y$.
 4. So each example gives $(p - y)\,x_1$, and the average loss has the average of these.
 
 $$
@@ -396,8 +397,8 @@ scaled input $x = 1$ and passed: $y = 1$. Start with $w = 0$ and $b = 0$, and us
 - New weight: $w = 0 - 1 \times (-0.5 \times 1) = 0.5$. New intercept: $b = 0 - 1 \times (-0.5) = 0.5$.
 - New score: $z = 0.5 \times 1 + 0.5 = 1$. New chance: $p = 0.731$.
 
-The chance for the right answer went up from 0.5 to 0.731. Each step does this, a little, for all the examples
-together.
+The chance for the right answer went up from 0.5 to 0.731. With a learning rate that is small enough, each step
+does this, a little, for all the examples together.
 
 ## Settings that matter
 

@@ -42,6 +42,10 @@ def math_section_numbers(results: dict) -> None:
     assert round(0.880902 - 0.880797, 6) == 0.000105 and round(0.000105 / 0.001, 3) == 0.105
     assert round((sigmoid(2.001) - sigmoid(2)) / 0.001, 3) == 0.105
     assert round(0.5 * 0.5, 2) == 0.25
+    # 6. the slopes of the two costs at p = 0.3, by a small step: ln(p) has 1 / p; 1 - p has -1; -ln(1 - p) has 1 / (1 - p)
+    assert round((np.log(0.3001) - np.log(0.3)) / 0.0001, 2) == round(1 / 0.3, 2)
+    assert round(((1 - 0.3001) - (1 - 0.3)) / 0.0001, 6) == -1
+    assert round((-np.log(1 - 0.3001) + np.log(1 - 0.3)) / 0.0001, 2) == round(1 / (1 - 0.3), 2)
     # 6. the gradient, one step by hand: x = 1, y = 1, start at 0, learning rate 1
     assert sigmoid(0) == 0.5 and 0.5 - 1 == -0.5 and 0 - 1 * (-0.5 * 1) == 0.5 and 0 - 1 * (-0.5) == 0.5
     assert 0.5 * 1 + 0.5 == 1 and round(sigmoid(1), 3) == 0.731

@@ -231,10 +231,10 @@ the products: 0.30 is bigger than 0.06, so the answer is spam.
 
 **Where it comes from.** For two words we need the chance of "free and meeting" inside a group. The naive step
 assumes that the words are independent inside each group: within spam, "free" tells nothing about "meeting". Then the "and" rule of
-[probability basics](/topics/starter/probability-basics/#2-three-rules) multiplies their shares. Over all emails
-together the words are still not independent: "free" points to spam, and that makes "meeting" less likely.
+[probability basics](/topics/starter/probability-basics/#2-three-rules) multiplies their shares. Here, over all
+emails together, the words are still not independent: "free" points to spam, and that makes "meeting" less likely.
 
-In general, for inputs $x_1, x_2, \dots, x_d$:
+In general, for $d$ inputs $x_1, x_2, \dots, x_d$:
 
 $$
 \text{product for a group} = P(\text{group}) \times P(x_1 \mid \text{group}) \times P(x_2 \mid \text{group}) \times \dots \times P(x_d \mid \text{group})
@@ -309,7 +309,8 @@ smaller the fit.
 $m$ is the average of this input in the group, and $s$ is its spread (the standard deviation). $\pi$ is about
 3.14 and $e$ about 2.718. The spread divides by $n$, not by $n - 1$
 ([probability basics](/topics/starter/probability-basics/#5-mean-and-spread)). scikit-learn's `GaussianNB` does
-the same, and adds a tiny amount (`var_smoothing`, here about 0.000000004) to each squared spread, so that it is
+the same, and adds a tiny amount (the setting `var_smoothing`, 0.000000001, times the largest squared spread of an input over
+all the data: here about 0.000000004) to each squared spread, so that it is
 never 0.
 
 **With numbers.** Group A of the playground has $m = 3.0$ and $s = 1.29$ for the first input. The cross is at
@@ -330,7 +331,8 @@ the end every product is divided by the sum of the products.
 
 1. With many inputs, the product has many small parts. 0.1 multiplied 400 times is a 1 after 399 zeros behind
    the point. That is too small for the computer, and NumPy gives 0 for every group.
-2. The logarithm turns the product into a sum, because $\ln(a \times b) = \ln(a) + \ln(b)$. The sum for the 400
+2. The logarithm ($\ln$, the natural logarithm of
+   [logistic regression, step 4](/topics/classification/logistic-regression/#4-the-loss)) turns the product into a sum, because $\ln(a \times b) = \ln(a) + \ln(b)$. The sum for the 400
    parts is just $400 \times \ln(0.1) = -921.0$.
 3. A bigger product has a bigger logarithm. So the group with the largest sum is the group with the largest
    product.

@@ -33,6 +33,7 @@ def math_section_numbers(results: dict) -> None:
     assert np.allclose(scratch["spread"][0], points[group == 0].std(axis=0, ddof=0))
     model = library["model"]
     assert round(model.epsilon_, 9) == 0.000000004 and np.allclose(model.var_ - scratch["spread"] ** 2, model.epsilon_)
+    assert model.var_smoothing == 0.000000001 and np.isclose(model.epsilon_, 0.000000001 * points.var(axis=0).max())
     assert round(points[group == 0, 0].std(ddof=1), 2) == 1.31                     # dividing by n - 1 would differ
     # 5. the log form: the sums for free and meeting, and a product that is too small for the computer
     assert [round(ln(v), 3) for v in (0.4, 0.75, 0.05)] == [-0.916, -0.288, -2.996]

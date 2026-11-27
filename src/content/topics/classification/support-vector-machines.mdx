@@ -179,7 +179,7 @@ without ever calculating those numbers.
 ### 1. The decision value
 
 **Why it has this shape.** For a straight border the SVM calculates the same kind of score as logistic
-regression. Its sign tells the side.
+regression (there it is called $z$).
 
 $$
 f(x) = w_1 x_1 + w_2 x_2 + b
@@ -216,7 +216,8 @@ The edges of the street are the two lines where the decision value is $+1$ and $
 **Where it comes from.** Call the length of the weights $\|w\| = \sqrt{w_1^2 + w_2^2}$
 ([vectors and matrices](/topics/starter/vectors-and-matrices/#2-length)).
 
-1. A step of length 1 straight across the border, along the weights, is $(w_1, w_2) \div \|w\|$. It raises the
+1. Along the border $f(x)$ does not change, so the weights are at a right angle to it. A step of length 1
+   straight across the border, along the weights, is $(w_1, w_2) \div \|w\|$. It raises the
    decision value by $(w_1 \times w_1 + w_2 \times w_2) \div \|w\| = \|w\|^2 \div \|w\| = \|w\|$.
 2. So a point with the decision value $f(x)$ is $|f(x)| \div \|w\|$ away from the border, where $f(x) = 0$.
 3. Each edge, at $+1$ or $-1$, is $1 \div \|w\|$ away from the border, on its own side. Together:
@@ -242,7 +243,8 @@ different model.)
 A point follows the rule when it is on its own side **and** outside the street.
 
 **Where it comes from.** On its own side means that $y \times f(x) > 0$ (step 1). Outside the street means
-$f(x) \ge 1$ for $y = +1$, and $f(x) \le -1$ for $y = -1$. Multiplying by $y$ writes both cases in one line:
+$f(x) \ge 1$ for $y = +1$, and $f(x) \le -1$ for $y = -1$. Multiplying by $y$ writes both cases in one line (for $y = -1$, multiplying by $-1$ turns "$\le -1$" into
+"$\ge 1$"):
 
 $$
 y \times f(x) \ge 1
@@ -295,12 +297,13 @@ This is called the <Term id="hinge-loss">hinge loss</Term>.
 </div>
 
 **With numbers.** The two points of step 3 cost $\max(0, 1 - 2.26) = \max(0, -1.26) = 0$ and
-$\max(0, 1 - 0.5) = 0.5$. A point on the wrong side with $y \times f(x) = -1$ costs $\max(0, 1 - (-1)) = 2$.
+$\max(0, 1 - 0.5) = 0.5$.
 
 ### 5. What training makes small
 
 **Where it comes from.** Training wants a wide street, so a small length of the weights (step 2), and small costs
-(step 4). It adds the two parts. As in scikit-learn's `SVC`, the setting $C$ multiplies the costs.
+(step 4). It adds the two parts. It uses half the squared length: the weights with the smallest squared
+length also have the smallest length, and the half only makes the slope simpler. As in scikit-learn's `SVC`, the setting $C$ multiplies the costs.
 
 $$
 \frac{1}{2}\left(w_1^2 + w_2^2\right) \;+\; C \sum_{i=1}^{n} \max\big(0,\; 1 - y_i \times f(x_i)\big)
@@ -315,8 +318,7 @@ $$
 $n$ is the number of points, and $x_i$, $y_i$ are point number $i$ and its side.
 
 The first part wants small weights: a wide street. The second part wants few rule-breakers. **C decides which
-part is more important.** The first part is the ridge penalty from the lesson on ridge and lasso. A large C makes
-the costs expensive and the street narrow. A small C makes them cheap and the street wide.
+part is more important.** The first part is the ridge penalty from the lesson on ridge and lasso.
 
 **With numbers.** For the model of step 2, with $C = 1$, the first part is $\frac{1}{2} \times 2.148 = 1.074$. The
 costs of the 60 points add up to 8.818, so the total is $1.074 + 1 \times 8.818 = 9.892$.
@@ -329,7 +331,8 @@ the street, or on the wrong side. Only they push or pull on the border.
 For a curved border, the SVM does not use the inputs directly. It asks how **similar** a new point is to each
 support vector. The RBF kernel measures this.
 
-**Why it has this shape.** A squared distance is never negative, so $e^{-\gamma d^2}$ lies between 0 and 1: 1 at
+**Why it has this shape.** A squared distance is never negative and $\gamma$ is a positive number, so $e^{-\gamma d^2}$ lies
+between 0 and 1: 1 at
 the distance 0, close to 0 far away. $\gamma$ sets how fast it falls.
 
 $$

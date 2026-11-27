@@ -164,7 +164,7 @@ The pale colours show the answer of the whole forest. The small pictures below s
 ### 1. How many different points are in a bootstrap sample?
 
 **Where it comes from.** In one draw, a certain point is missed with a chance of $1 - \dfrac{1}{n}$. Every point is
-put back, so the draws are independent, and the "and" rule of
+put back, so the draws are <Term id="independent">independent</Term>, and the "and" rule of
 [probability basics](/topics/starter/probability-basics/#2-three-rules) multiplies their chances. To stay out of
 the whole sample, the point must be missed in all $n$ draws:
 
@@ -239,7 +239,7 @@ other. The majority is right when at least two trees are right.
 
 </div>
 
-Three voters of 70% give a vote of 78%. With more voters the number climbs further.
+Three voters of 70% give a vote of 78%. With more such voters (independent, and each right more than half of the time) the number climbs further.
 
 An average of numbers works in the same way. A deep tree has a high <Term id="bias-variance">variance</Term>: it changes a lot with the training
 points ([overfitting](/topics/core/overfitting-underfitting/#5-the-numbers-from-the-playground)). When the trees

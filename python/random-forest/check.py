@@ -52,6 +52,12 @@ def math_section_numbers(results: dict) -> None:
 
     assert round(majority(3), 3) == 0.784 and majority(3) < majority(5) < majority(7) < majority(11)
 
+    # the condition: voters that are right less than half of the time get worse together (40%: 0.352, 0.317, 0.290)
+    def majority_at(k, p):
+        return sum(comb(k, j) * p ** j * (1 - p) ** (k - j) for j in range(k // 2 + 1, k + 1))
+
+    assert [round(majority_at(k, 0.4), 3) for k in (3, 5, 7)] == [0.352, 0.317, 0.290]
+
     # 5. feature_importances_ of a forest: each tree's numbers scaled to sum to 1, then averaged over the trees
     per_tree = np.mean([t.feature_importances_ for t in forest.estimators_], axis=0)
     assert np.allclose(per_tree / per_tree.sum(), forest.feature_importances_)

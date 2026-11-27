@@ -227,7 +227,7 @@ Group B has 3 votes and group A has 2. The answer is B.
 
 The share of the votes can be read as a chance: B has $3 \div 5 = 0.6$.
 
-If two groups get the same number of votes, scikit-learn picks the group that comes first in its list of groups.
+If two groups get the same number of votes, scikit-learn picks the group that comes first in its sorted list of groups (`classes_`).
 The code's `votes.argmax()` does the same.
 
 ### 4. When closer neighbours count more

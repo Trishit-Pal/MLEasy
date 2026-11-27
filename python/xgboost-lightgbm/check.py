@@ -17,10 +17,10 @@ def math_section_numbers(results: dict) -> None:
     X, y = np.array([[1.0], [2.0], [3.0], [4.0]]), np.array([2.0, 4.0, 10.0, 12.0])
 
     def one_tree(**settings):
-        model = XGBRegressor(n_estimators=1, max_depth=1, learning_rate=1.0, tree_method="exact", min_child_weight=0, **settings)
+        model = XGBRegressor(n_estimators=1, max_depth=1, **settings)       # only the settings that the page names
         return model.fit(X, y).get_booster()
 
-    booster = one_tree(reg_lambda=0, gamma=0)
+    booster = one_tree(learning_rate=1, reg_lambda=0)
     assert json.loads(booster.save_config())["learner"]["learner_model_param"]["base_score"] == "[7E0]"
     r = y - 7
     assert list(r) == [-5, -3, 3, 5]
@@ -54,8 +54,10 @@ def math_section_numbers(results: dict) -> None:
     assert min(range(-60, 1), key=lambda k: objective(k / 10)) == -20        # really the lowest of many tried values
     leaves = lambda dump: [float(part.split("leaf=")[1].split(",")[0]) for part in dump.split("\n") if "leaf=" in part]
     assert leaves(booster.get_dump(with_stats=True)[0]) == [-4, 4]
-    with_lambda = one_tree(reg_lambda=2, gamma=0).get_dump(with_stats=True)[0]
+    with_lambda = one_tree(learning_rate=1, reg_lambda=2).get_dump(with_stats=True)[0]
     assert leaves(with_lambda) == [-2, 2]
+    # XGBoost multiplies w by the learning rate afterwards: with its default 0.3 it stores 0.3 * (-2) = -0.6
+    assert round(0.3 * -2, 10) == -0.6 and np.allclose(leaves(one_tree(reg_lambda=2).get_dump()[0]), [-0.6, 0.6])
 
     # 4. the score G^2 / (H + lambda), the lowest point -G^2 / (2 (H + lambda)), and the gain of the question x <= 2.5
     assert 8 ** 2 / 2 == 32 and (-8) ** 2 == 64 and 64 / 4 == 16 and -0.5 * 64 / 4 == -8

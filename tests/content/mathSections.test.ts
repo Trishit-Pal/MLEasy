@@ -25,7 +25,6 @@ const NOT_YET: string[] = [
   'neural/training-tricks',
   'trees/adaboost',
   'trees/gradient-boosting',
-  'trees/random-forest',
   'trees/xgboost-lightgbm',
   'unsupervised/anomaly-detection',
   'unsupervised/dbscan',

@@ -163,8 +163,10 @@ The pale colours show the answer of the whole forest. The small pictures below s
 
 ### 1. How many different points are in a bootstrap sample?
 
-In one draw, a certain point is missed with a chance of $1 - \dfrac{1}{n}$. To stay out of the whole sample, it
-must be missed in all $n$ draws:
+**Where it comes from.** In one draw, a certain point is missed with a chance of $1 - \dfrac{1}{n}$. Every point is
+put back, so the draws are independent, and the "and" rule of
+[probability basics](/topics/starter/probability-basics/#2-three-rules) multiplies their chances. To stay out of
+the whole sample, the point must be missed in all $n$ draws:
 
 $$
 P(\text{never drawn}) = \left(1 - \frac{1}{n}\right)^n
@@ -178,10 +180,15 @@ $$
 
 $n$ is the number of points, and also the number of draws.
 
-**With numbers.** For $n = 60$: $\left(\dfrac{59}{60}\right)^{60} = 0.365$. So about 36.5% of the points are left
-out, and about 63.5% are in the sample: 38 of 60. For large $n$ these shares settle at 36.8% and 63.2%.
+**With numbers.** For $n = 3$: $\left(1 - \frac{1}{3}\right)^3 = \frac{2}{3} \times \frac{2}{3} \times \frac{2}{3} = \frac{8}{27} = 0.296$. For $n = 60$:
+$\left(\dfrac{59}{60}\right)^{60} = 0.365$. So about 36.5% of the points are left out, and about 63.5% are in the
+sample: 38 of 60. For large $n$ these shares settle at 36.8% and 63.2% (already 0.368 for $n = 1000$; stated here
+without proof).
 
 ### 2. The vote
+
+**Where it comes from.** Each of the $T$ trees gives one answer for the new point, and each answer counts as one
+vote.
 
 $$
 \hat{y} = \text{the group that the most trees answer}
@@ -194,8 +201,28 @@ $\hat{y}$ ("y hat") stands for the prediction.
 
 </div>
 
-The share of the votes can be read as a chance. With 54 of 100 trees for group A, the forest gives group A a
-chance of 0.54.
+**With numbers.** In the playground, 100 trees vote 54 to 46 for the point (5, 5), so $\hat{y}$ is group A. The
+share of the votes can be read as a chance: the forest gives group A a chance of $54 \div 100 = 0.54$.
+
+For a number, the forest takes the average of the $T$ answers
+$\hat{y}_1, \dots, \hat{y}_T$ of its trees:
+
+$$
+\hat{y} = \frac{\hat{y}_1 + \hat{y}_2 + \dots + \hat{y}_T}{T}
+$$
+
+<div class="in-words">
+
+**In words:** add the answers of all the trees and divide by the number of trees.
+
+</div>
+
+**With numbers.** Three trees answer 12, 15 and 18. The forest answers $(12 + 15 + 18) \div 3 = 15$.
+
+The playground and our own code count whole votes. scikit-learn's `RandomForestClassifier` instead averages the
+trees' chances (the share of each group in a tree's leaf). For trees grown to the end, every leaf here holds one group,
+so this is the share of the votes: the 0.64 at (5, 5) in the library code is 64 of the 100 trees. With trees of
+depth 2 the two can differ: 65 to 35 votes, but chances of 0.55 to 0.45.
 
 ### 3. Why a vote is better than one voter
 
@@ -214,9 +241,15 @@ other. The majority is right when at least two trees are right.
 
 Three voters of 70% give a vote of 78%. With more voters the number climbs further.
 
+An average of numbers works in the same way. A deep tree has a high variance: it changes a lot with the training
+points ([overfitting](/topics/core/overfitting-underfitting/#5-the-numbers-from-the-playground)). When the trees
+err in different directions, their errors partly cancel in the average.
+
 **One condition.** This only works when the trees make **different** mistakes. Trees that are grown on the same data
 are similar, so the gain in real life is smaller. This is why a forest works so hard to make its trees
-different: random samples, and random inputs for each question.
+different: random samples, and random inputs for each question. Without the random inputs, the trees ask about
+the same strong input first: in the library code, 95 of the 100 bagging trees start with $x_2$, against 51 of the
+100 forest trees.
 
 ### 4. The out-of-bag score
 
@@ -234,8 +267,9 @@ It is a test on unseen data that needs no points to be kept aside.
 ### 5. Which inputs matter?
 
 Every question in every tree lowers the impurity by its gain. Multiply each gain by the share of the points that reach its
-question. Add up these numbers for all the questions that used a certain input, over all the trees, and scale the sums so that they add up to 1. The result says how much the
-forest relied on each input. scikit-learn calls it `feature_importances_`.
+question. In each tree, add up these numbers for each input and scale them so that they add up to 1. Then take
+the average over all the trees. The result says how much the forest relied on each input. scikit-learn calls it
+`feature_importances_`.
 
 ## Settings that matter
 

@@ -40,6 +40,14 @@ def math_section_numbers(results: dict) -> None:
     a = DBSCAN(eps=1, min_samples=4).fit(rows).labels_
     b = DBSCAN(eps=1, min_samples=4).fit(rows[::-1]).labels_[::-1]
     assert a[3] == a[2] and b[3] == b[4], "with one order 1 goes with 0, with the other order with 2"
+    # the lesson's own code does the same
+    ours = results["scratch"]["dbscan"]
+    flat = np.c_[rows, np.zeros(len(rows))]
+    c, _ = ours(flat, 1, 4)
+    c_reverse, _ = ours(flat[::-1], 1, 4)
+    c_reverse = c_reverse[::-1]
+    assert c[3] == c[2] and c[3] != c[4], "the lesson's code, this order: 1 goes with 0"
+    assert c_reverse[3] == c_reverse[4] and c_reverse[3] != c_reverse[2], "the lesson's code, reverse order: 1 goes with 2"
     # 4. the moons: the bend near 0.75; only radii of about 1.1 keep each moon in one piece
     points = results["scratch"]["points"]
     third = np.sort(np.sort(np.sqrt(((points[:, None] - points[None]) ** 2).sum(axis=2)), axis=1)[:, 3])

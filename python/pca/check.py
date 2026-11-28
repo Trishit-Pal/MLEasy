@@ -23,7 +23,7 @@ def math_section_numbers(results: dict) -> None:
     model = PCA().fit(small)
     assert np.allclose(model.get_covariance(), C), "scikit-learn's PCA divides by n - 1 too"
     # 2. (1, 0) is turned; the opposite of a special direction is special too
-    assert (C @ [1, 0]).round(2).tolist() == [3.33, 2.67]
+    assert (C @ [1, 0]).round(2).tolist() == [3.33, 2.67] == [round(C[0, 0] * 1 + C[0, 1] * 0, 2), round(C[1, 0] * 1 + C[1, 1] * 0, 2)]
     v = np.array([1, 1]) / np.sqrt(2)
     assert np.allclose(C @ -v, 6 * -v)
     # 3. the direction (1, 1) is stretched 6 times, (1, -1) by 0.67; divided by the length sqrt(2)
@@ -52,6 +52,9 @@ def math_section_numbers(results: dict) -> None:
     z = centred[0] @ np.array([v, np.array([1, -1]) / np.sqrt(2)]).T
     assert np.allclose(3 + z[0] * v + z[1] * np.array([1, -1]) / np.sqrt(2), [5, 4])
     assert np.allclose(3 + z[0] * v, [4.5, 4.5]) and 0.5 ** 2 + 0.5 ** 2 == 0.5
+    # step 5 (old sentence): the mean squared distance divides by n, the dropped spread by n - 1
+    dropped = (centred @ (np.array([1, -1]) / np.sqrt(2))) ** 2
+    assert np.isclose(dropped.mean(), 0.5) and np.isclose(dropped.mean(), model.explained_variance_[1] * 3 / 4)
 
 
 def check(results: dict) -> None:

@@ -17,6 +17,7 @@ def math_section_numbers(results: dict) -> None:
     assert round(np.sqrt(2 * np.pi), 3) == 2.507 and round(1.5 * np.sqrt(2 * np.pi), 3) == 3.760
     assert round(1 / 3.760, 3) == 0.266 == round(bell(2.0, 2.0, 1.5), 3)
     assert round((3 - 2) / 1.5, 3) == 0.667 and round(0.5 * 0.667 ** 2, 3) == 0.222 and round(np.exp(-0.222), 3) == 0.801
+    assert round(0.5 * (1 / 1.5) ** 2, 3) == 0.222 and round(np.exp(-0.5 * (1 / 1.5) ** 2), 3) == 0.801   # unrounded
     assert round(0.266 * 0.801, 3) == 0.213 == round(bell(3.0, 2.0, 1.5), 3)
     # a density, not a chance: a narrow bell is higher than 1
     assert round(1 / (0.1 * np.sqrt(2 * np.pi)), 2) == 3.99 == round(bell(0.0, 0.0, 0.1), 2)
@@ -58,6 +59,7 @@ def math_section_numbers(results: dict) -> None:
     # 6. the mean log-likelihood of the six points at the start and after the round
     assert round(bell(1.0, 2.0, 1.5), 4) == 0.2130 and round(bell(1.0, 5.0, 1.5), 4) == 0.0076
     assert round(0.5 * 0.2130 + 0.5 * 0.0076, 4) == 0.1103 and round(np.log(0.1103), 2) == -2.20
+    assert round(h.sum(axis=1)[0], 4) == 0.1103 and round(np.log(h.sum(axis=1)[0]), 2) == -2.20   # unrounded
     start = np.mean(np.log(h.sum(axis=1)))
     after = np.mean(np.log(sum(w * bell(six, m, s) for w, m, s in zip(amount / 6, middle, np.sqrt(var)))))
     assert round(start, 2) == -2.15 and round(after, 2) == -2.04 and after > start

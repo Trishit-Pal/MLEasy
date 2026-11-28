@@ -233,12 +233,13 @@ $$
 $\left(\dfrac{1 + 3 + 2}{3}, \dfrac{2 + 2 + 5}{3}\right) = (2, 3)$.
 
 A centre with no points has no mean (a division by 0). The lesson's code leaves it where it is. scikit-learn
-moves it to the point that lies farthest from its own centre.
+moves it onto the point that lies farthest from the centre of its own group.
 
 ### 3. The inertia
 
 **Where it comes from.** To measure how close the points lie to their centres, square each point's distance to
-its own centre and add. With squares, the mean is the best centre, so both moves lower this number:
+its own centre and add. With squares, the mean is the best centre, so neither move can raise this number
+(step 5):
 
 $$
 J = \sum_{i=1}^{n} d(x_i, \mu_{c(i)})^2
@@ -277,7 +278,7 @@ and 2.
 - In the first **move**, the second centre goes to the mean of 2, 9 and 10, which is 7.
 - In the second **assign**, the point 2 is closer to the centre at 1 than to the centre at 7. It changes its
   group.
-- The inertia falls in every step until nothing changes: 113, 38, 14, 1.
+- Here the inertia falls in every step until nothing changes: 113, 38, 14, 1.
 
 ### 5. Why it always stops, and why it can stop at a bad answer
 
@@ -303,7 +304,8 @@ downhill from where it starts.
 4. Repeat until there are $k$ centres. Then run k-means as usual.
 
 Two centres in the same group become unlikely. scikit-learn uses this start by default (`init="k-means++"`). It
-draws a few candidates for each new centre and keeps the best one. With the default `n_init="auto"` it makes one
+draws a few candidates for each new centre and keeps the one that leaves the smallest sum of squared distances.
+With the default `n_init="auto"` it makes one
 run; with `init="random"` it makes 10.
 
 ## Settings that matter

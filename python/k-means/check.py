@@ -31,7 +31,8 @@ def math_section_numbers(results: dict) -> None:
     assert grid[np.argmin([((three - m) ** 2).sum() for m in grid])] == 5, "no other place has a smaller sum"
     group = np.array([[1, 2], [3, 2], [2, 5]])
     assert (1 + 3 + 2) / 3 == 2 and (2 + 2 + 5) / 3 == 3 and list(group.mean(axis=0)) == [2, 3]
-    # an empty group: the lesson's code leaves its centre; scikit-learn moves it to the point farthest from its centre
+    # an empty group: the lesson's code leaves its centre; scikit-learn moves it onto the point farthest from the
+    # centre of its own group (13 leaves the group of 10)
     line = np.array([[0.0], [1.0], [10.0], [13.0]])
     centres, groups, _ = results["scratch"]["k_means"](line, np.array([[0.0], [10.0], [100.0]]))
     assert centres[2, 0] == 100.0 and not np.any(groups == 2)
@@ -59,8 +60,24 @@ def math_section_numbers(results: dict) -> None:
     default = kmeans_plusplus(blobs, 3, random_state=4)[1]
     assert list(default) == list(kmeans_plusplus(blobs, 3, random_state=4, n_local_trials=3)[1])
     assert list(default) != list(kmeans_plusplus(blobs, 3, random_state=4, n_local_trials=1)[1]), "one candidate differs"
-    # n_init="auto": one run with init="k-means++", 10 runs with init="random"
-    assert KMeans(n_clusters=3).fit(blobs)._n_init == 1 and KMeans(n_clusters=3, init="random").fit(blobs)._n_init == 10
+    # n_init="auto": one run with init="k-means++", 10 runs with init="random" (public check: the default gives the
+    # inertia of the explicit count at the same seed, and not that of the other count)
+    run = lambda **settings: KMeans(n_clusters=4, random_state=0, **settings).fit(blobs).inertia_
+    assert run() == run(n_init=1) != run(n_init=10)
+    assert run(init="random") == run(init="random", n_init=10) != run(init="random", n_init=1)
+    # 3. neither move raises the inertia (and a move can leave it the same): 300 random starts of scratch.k_means
+    rng = np.random.default_rng(3)
+    for _ in range(300):
+        centres = blobs[rng.choice(len(blobs), size=3, replace=False)]
+        before = None
+        for _ in range(20):
+            distance = ((blobs[:, None] - centres[None]) ** 2).sum(axis=2)
+            group = distance.argmin(axis=1)
+            after_assign = distance.min(axis=1).sum()
+            assert before is None or after_assign <= before + 1e-9, "assign never raises the inertia"
+            centres = np.array([blobs[group == j].mean(axis=0) if np.any(group == j) else centres[j] for j in range(3)])
+            before = sum(((blobs[group == j] - centres[j]) ** 2).sum() for j in range(3))
+            assert before <= after_assign + 1e-9, "move never raises the inertia"
     assert KMeans().get_params()["init"] == "k-means++" and KMeans().get_params()["n_init"] == "auto"
 
 

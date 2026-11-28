@@ -7,7 +7,51 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 
 
+# numbers of the math section
+def math_section_numbers(results: dict) -> None:
+    from sklearn.manifold import TSNE
+    from sklearn.manifold._utils import _binary_search_perplexity
+    # 1. three rows at the distances 1, 2 and 3 with the width 1
+    d = np.array([1.0, 2.0, 3.0])
+    heights = np.exp(-d ** 2 / 2)
+    assert heights.round(3).tolist() == [0.607, 0.135, 0.011] and round(heights.sum(), 3) == 0.753
+    shares = heights / heights.sum()
+    assert round(0.607 / 0.753, 2) == 0.81 and shares.round(2).tolist() == [0.81, 0.18, 0.01]
+    # p_ij: the two shares averaged and divided by the number of rows (the lesson's code and scikit-learn)
+    table = results["scratch"]["table"][:12]
+    sq = ((table[:, None] - table[None]) ** 2).sum(axis=2)
+    conditional = _binary_search_perplexity(sq.astype(np.float32), 5.0, 0)
+    joint = (conditional + conditional.T) / (2 * len(table))
+    from sklearn.manifold._t_sne import _joint_probabilities
+    from scipy.spatial.distance import squareform
+    assert np.allclose(squareform(_joint_probabilities(sq, 5.0, 0)), joint, atol=1e-6)
+    # perplexity: 2 to the power of the entropy in bits; an even split over 4 rows gives 4
+    assert -4 * (1 / 4) * np.log2(1 / 4) == 2 and np.log2(1 / 4) == -2 and 2 ** 2 == 4
+    entropy = -(shares * np.log2(shares)).sum()
+    assert round(entropy, 2) == 0.79 and round(2 ** entropy, 1) == 1.7
+    # scikit-learn and the lesson's code use ln and e to the entropy: the same number
+    assert abs(np.exp(-(shares * np.log(shares)).sum()) - 2 ** entropy) < 1e-12
+    row = conditional[0][np.arange(len(table)) != 0]
+    assert abs(2 ** -(row * np.log2(row)).sum() - 5) < 0.001, "the searched widths give the perplexity asked for"
+    # 2. the curve of the picture against the bell
+    assert [round(np.exp(-x ** 2), 4) for x in (0, 1, 2, 3)] == [1, 0.3679, 0.0183, 0.0001]
+    assert [round(np.exp(-x ** 2), 2) for x in (0, 1, 2)] == [1, 0.37, 0.02]
+    assert [round(1 / (1 + x ** 2), 1) for x in (0, 1, 2, 3)] == [1, 0.5, 0.2, 0.1] and 1 / (1 + 2 ** 2) == 1 / 5 == 0.2
+    assert round(0.2 / np.exp(-4), 0) == 11
+    # 3. the cost of two pairs
+    assert round(0.01 / 0.001, 10) == 10 and round(0.01 * np.log(10), 3) == 0.023
+    assert round(0.001 * np.log(0.1), 4) == -0.0023
+    p, q = np.array([0.5, 0.3, 0.2]), np.array([0.5, 0.3, 0.2])
+    assert (p * np.log(p / q)).sum() == 0
+    q2 = np.array([0.2, 0.3, 0.5])
+    assert (p * np.log(p / q2)).sum() > 0 and (p * np.log(p / q2))[2] < 0, "the total is positive, one pair is negative"
+    # 4. scikit-learn's defaults: exaggeration 12 for 250 iterations, the approximate Barnes-Hut method
+    defaults = TSNE().get_params()
+    assert defaults["early_exaggeration"] == 12 and defaults["method"] == "barnes_hut" and TSNE._EXPLORATION_MAX_ITER == 250
+
+
 def check(results: dict) -> None:
+    math_section_numbers(results)
     scratch, library = results["scratch"], results["library"]
 
     # the snippets make the data of the graph themselves

@@ -24,7 +24,6 @@ const NOT_YET: string[] = [
   'neural/perceptron',
   'neural/training-tricks',
   'unsupervised/anomaly-detection',
-  'unsupervised/tsne-umap',
 ];
 
 /** The math section of a lesson, from its heading up to the next `## ` heading; null if it has none. */

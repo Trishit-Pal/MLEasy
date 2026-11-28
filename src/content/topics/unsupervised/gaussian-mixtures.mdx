@@ -204,8 +204,7 @@ fraction in front makes the area under the bell equal to 1.
 **With numbers.** The first bell of step 5 has $\mu = 2$ and $\sigma = 1.5$. In front, $1.5 \times \sqrt{2\pi} =
 3.760$, so the height at the middle is $1 \div 3.760 = 0.266$. At $x = 3$: $(3 - 2) \div 1.5 = 0.667$,
 $e^{-0.5 \times 0.667^2} = e^{-0.222} = 0.801$, and the height is $0.266 \times 0.801 = 0.213$. A height is not a
-chance: a narrow bell with $\sigma = 0.1$ is $1 \div (0.1 \times \sqrt{2\pi}) = 3.99$ high at its middle. Only an
-area under the bell is a chance.
+chance: a narrow bell with $\sigma = 0.1$ is $1 \div (0.1 \times \sqrt{2\pi}) = 3.99$ high at its middle.
 
 With two inputs the idea is the same. The middle is a point. The spread becomes a small table of four numbers,
 the <Term id="covariance">covariance matrix</Term> $\Sigma$. It holds the spread along each input, and how much
@@ -229,7 +228,7 @@ the weight of its bell.
 </div>
 
 $\pi_j$ (pi) is the weight of bell $j$. Here $\pi$ is only a name, not the number 3.14. The weights add up
-to 1.
+to 1. $N_j(x)$ is the height of bell $j$ (step 1), and $k$ is the number of bells.
 
 **With numbers.** Two bells have the weight 0.5 each. At a point, the first bell is 0.12 high and the second
 0.04. The mixture is $0.5 \times 0.12 + 0.5 \times 0.04 = 0.06 + 0.02 = 0.08$ high there.
@@ -261,8 +260,7 @@ and 0.25.
 **Where it comes from.** If every share were 0 or 1, each point would belong to one bell. Then $n_j$ would be the
 number of points of bell $j$, $\pi_j$ its part of all the $n$ points, and $\mu_j$ the plain mean of its points, as
 in [k-means, step 2](/topics/unsupervised/k-means/#2-the-two-moves). EM uses the same formulas, but every point
-counts with its share. (With these choices the log-likelihood of step 6 cannot fall; the proof needs more than
-school math.)
+counts with its share.
 
 $$
 n_j = \sum_i r_{ij}, \qquad
@@ -291,8 +289,8 @@ $$
 
 <div class="in-words">
 
-**In words:** the squared spread is a mean of the squared distances from the new middle, with the shares as
-counts. It is divided by $n_j$, the sum of the shares, not by $n_j - 1$. scikit-learn does the same, and adds a
+**In words:** the same mean, written as a formula. It is divided by $n_j$, the sum of the shares, not by
+$n_j - 1$. scikit-learn does the same, and adds a
 tiny 0.000001 (`reg_covar`) so that a bell never shrinks to a spread of 0.
 
 </div>
@@ -322,7 +320,8 @@ The point 3 lies nearer to the middle of bell 1, but bell 2 is not far: it is sh
 **M step.**
 
 - Bell 1 holds $0.97 + 0.88 + 0.66 + 0.12 + 0.03 + 0.01 = 2.67$ points. Bell 2 holds the other $3.33$.
-- New weights: with the exact amounts, $2.6701 \div 6 = 0.44502$ and $3.3299 \div 6 = 0.55498$, so 0.45 and 0.55.
+- New weights: $2.67 \div 6 = 0.445$ and $3.33 \div 6 = 0.555$. Both lie on a rounding border. The unrounded
+  amounts give 0.44501 and 0.55499, so the code prints 0.45 and 0.55.
 - New middle of bell 1:
   $(0.97 \times 1 + 0.88 \times 2 + 0.66 \times 3 + 0.12 \times 5 + 0.03 \times 6 + 0.01 \times 7) \div 2.67 = 2.09$.
   (The shares in the table are rounded to two digits. With them you get 2.08; the exact shares give 2.09.)
@@ -352,8 +351,7 @@ all the points.
 </div>
 
 Higher is better. Every round of EM makes it bigger or leaves it as it is. This is why the curve in the
-playground never falls. But, as in k-means, EM can stop at a local best. scikit-learn starts from k-means and
-makes one run (`n_init=1`) unless you ask for more.
+playground never falls. But, as in k-means, EM can stop at a local best.
 
 **With numbers.** The six points of step 5 at the start. At the point 1 the two bells are 0.2130 and 0.0076 high,
 so $p(1) = 0.5 \times 0.2130 + 0.5 \times 0.0076 = 0.1103$ and $\ln 0.1103 = -2.20$. The mean over all six points

@@ -47,9 +47,11 @@ def math_section_numbers(results: dict) -> None:
     assert share[:, 0].round(2).tolist() == [0.97, 0.88, 0.66, 0.12, 0.03, 0.01]
     assert share[:, 1].round(2).tolist() == [0.03, 0.12, 0.34, 0.88, 0.97, 0.99]
     assert round(0.97 + 0.88 + 0.66 + 0.12 + 0.03 + 0.01, 10) == 2.67 and amount.round(2).tolist() == [2.67, 3.33]
-    # the old text divided the rounded 3.33 by 6: that is 0.555, not 0.55; the exact amounts give 0.44502 and 0.55498
-    assert round(3.33 / 6, 3) == 0.555 and amount.round(4).tolist() == [2.6701, 3.3299]
-    assert round(2.6701 / 6, 5) == 0.44502 and round(3.3299 / 6, 5) == 0.55498 and (amount / 6).round(2).tolist() == [0.45, 0.55]
+    # the rounded amounts give 0.445 and 0.555, both on a rounding border; the unrounded amounts give 0.44501 and
+    # 0.55499, which is scikit-learn's weights_ after the same round, so the code prints 0.45 and 0.55
+    assert round(2.67 / 6, 3) == 0.445 and round(3.33 / 6, 3) == 0.555
+    assert (amount / 6).round(5).tolist() == [0.44501, 0.55499] == one.weights_.round(5).tolist()
+    assert (amount / 6).round(2).tolist() == [0.45, 0.55]
     rounded = (0.97 * 1 + 0.88 * 2 + 0.66 * 3 + 0.12 * 5 + 0.03 * 6 + 0.01 * 7) / 2.67
     assert round(rounded, 2) == 2.08 and middle.round(2).tolist() == [2.09, 5.53]
     assert np.sqrt(var).round(2).tolist() == [1.14, 1.45]
@@ -61,7 +63,6 @@ def math_section_numbers(results: dict) -> None:
     assert round(start, 2) == -2.15 and round(after, 2) == -2.04 and after > start
     # scikit-learn: score is the mean per point; lower_bound_ is the mean at the last E step (before the last M step)
     assert round(one.score(six.reshape(-1, 1)), 2) == -2.04 and round(one.lower_bound_, 2) == -2.15
-    assert GaussianMixture().get_params()["n_init"] == 1 and GaussianMixture().get_params()["init_params"] == "kmeans"
 
 
 def check(results: dict) -> None:

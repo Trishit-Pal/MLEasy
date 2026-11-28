@@ -24,7 +24,6 @@ const NOT_YET: string[] = [
   'neural/perceptron',
   'neural/training-tricks',
   'unsupervised/anomaly-detection',
-  'unsupervised/pca',
   'unsupervised/tsne-umap',
 ];
 

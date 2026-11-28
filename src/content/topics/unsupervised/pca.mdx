@@ -172,6 +172,29 @@ little noise.
 
 ### 1. The covariance matrix
 
+**Where it comes from.** PCA looks at the spread around the middle of the cloud. So it first moves the middle
+to 0:
+
+$$
+x_1^{\text{centred}} = x_1 - \bar{x}_1
+$$
+
+<div class="in-words">
+
+**In words:** subtract from each input its mean $\bar{x}_1$ (and $\bar{x}_2$ for the second input).
+
+</div>
+
+**With numbers.** Four points: $(5, 4)$, $(4, 5)$, $(1, 2)$ and $(2, 1)$. The mean of the first input is
+$(5 + 4 + 1 + 2) \div 4 = 3$, and the second gives 3 too. After subtracting them the points are $(2, 1)$, $(1, 2)$,
+$(-2, -1)$ and $(-1, -2)$.
+
+The spread of one input is the mean of its squares after centring
+([probability basics, step 5](/topics/starter/probability-basics/#5-mean-and-spread)). The product $x_1 x_2$ is
+positive when both inputs lie on the same side of their means. PCA divides these sums by $n - 1$, as
+scikit-learn's PCA and `np.cov` do. (Probability basics divides by $n$. That changes the spreads,
+`explained_variance_`, but not the directions and not the shares of step 4.)
+
 For two inputs $x_1$ and $x_2$, with their means already subtracted:
 
 $$
@@ -193,7 +216,17 @@ negative when one falls while the other rises.
 $n$ is the number of examples, and $\sum$ means "add up over all the examples". This table is the
 <Term id="covariance">covariance matrix</Term> that also gave the bells of the last lesson their shape.
 
+**With numbers.** For the four centred points, the spread of the first input is
+$(2^2 + 1^2 + (-2)^2 + (-1)^2) \div 3 = (4 + 1 + 4 + 1) \div 3 = 3.33$. The second input gives the same.
+Together: $(2 \times 1 + 1 \times 2 + (-2)(-1) + (-1)(-2)) \div 3 = 8 \div 3 = 2.67$. So
+$C = \begin{pmatrix} 3.33 & 2.67 \\ 2.67 & 3.33 \end{pmatrix}$.
+
 ### 2. The directions
+
+**Why it has this shape.** A matrix times a direction gives a new arrow
+([vectors and matrices, step 5](/topics/starter/vectors-and-matrices/#5-a-matrix-times-a-vector)), usually turned.
+The directions that $C$ only stretches are the axes of the cloud. (Why the stretch is the spread needs more than
+school math; step 3 checks it.)
 
 A direction is a vector $v$ of length 1. PCA looks for the directions that the covariance matrix only stretches
 and does not turn:
@@ -220,36 +253,48 @@ principal components.
 
 </div>
 
+**With numbers.** The direction $(1, 0)$ is not special: $C$ times $(1, 0)$ is $(3.33, 2.67)$, which points another
+way. If $v$ is special, so is $-v$, because $C(-v) = \lambda(-v)$. So the sign of a direction means nothing.
+
 ### 3. A small example by hand
 
-Four points: $(5, 4)$, $(4, 5)$, $(1, 2)$ and $(2, 1)$.
-
-**Centre.** Both means are 3. After subtracting them the points are $(2, 1)$, $(1, 2)$, $(-2, -1)$ and
-$(-1, -2)$.
-
-**Covariance matrix.**
-
-- Spread of the first input: $(4 + 1 + 4 + 1) \div 3 = 3.33$. The second input gives the same.
-- Together: $(2 \times 1 + 1 \times 2 + (-2)(-1) + (-1)(-2)) \div 3 = 8 \div 3 = 2.67$.
-
-$$
-C = \begin{pmatrix} 3.33 & 2.67 \\ 2.67 & 3.33 \end{pmatrix}
-$$
+The four points of step 1, with their covariance matrix $C$.
 
 **The directions.** Try the diagonal direction $(1, 1)$:
-
-$$
-C \begin{pmatrix} 1 \\ 1 \end{pmatrix} = \begin{pmatrix} 3.33 + 2.67 \\ 2.67 + 3.33 \end{pmatrix} = \begin{pmatrix} 6 \\ 6 \end{pmatrix} = 6 \begin{pmatrix} 1 \\ 1 \end{pmatrix}
-$$
+$C$ times $(1, 1)$ is $(3.33 + 2.67, 2.67 + 3.33) = (6, 6) = 6 \times (1, 1)$.
 
 The result points the same way, 6 times as long. So $(1, 1)$ is a special direction, and the spread along it
 is 6. In the same way, $(1, -1)$ gives $0.67 \times (1, -1)$: the spread along the other diagonal is 0.67.
 Divided by their length $\sqrt{2}$, the two directions are $(0.707, 0.707)$ and $(0.707, -0.707)$.
 
-**The new numbers.** How far does the first point lie along the first direction? After centring it is $(2, 1)$:
-$2 \times 0.707 + 1 \times 0.707 = 2.12$. Along the second: $2 \times 0.707 - 1 \times 0.707 = 0.71$.
+**The new numbers.**
+
+**Where it comes from.** The two directions have the length 1 and meet at a right angle. So a centred point is a
+walk $z_1$ along $v_1$ plus $z_2$ along $v_2$: $\text{point} - \text{mean} = z_1 v_1 + z_2 v_2$. Take the dot
+product with $v_1$ on both sides ([vectors and matrices, step 3](/topics/starter/vectors-and-matrices/#3-the-dot-product)):
+$v_1 \cdot v_1 = 1$ (the squared length) and $v_2 \cdot v_1 = 0$ (right angle). What is left is $z_1$, and the
+same holds for every direction:
+
+$$
+z_i = (\text{point} - \text{mean}) \cdot v_i
+$$
+
+<div class="in-words">
+
+**In words:** the new number of a point for direction $i$ is the dot product of the centred point with that
+direction.
+
+</div>
+
+**With numbers.** How far does the first point lie along the first direction? After centring it is $(2, 1)$:
+$2 \times 0.707 + 1 \times 0.707 = 2.12$. Along the second: $2 \times 0.707 - 1 \times 0.707 = 0.71$. (The code
+below finds the second direction as $(-0.707, 0.707)$ and so prints $-0.71$: only the sign differs.)
 
 ### 4. How much is kept
+
+**Where it comes from.** The total spread is the sum of the spreads of the inputs, the diagonal of $C$. The
+directions share it out without overlap: their spreads add up to the same total, here
+$\frac{10}{3} + \frac{10}{3} = 6.67 = 6 + 0.67$. So each $\lambda_i$ divided by the sum is its part of the whole:
 
 $$
 \text{share of direction } i = \frac{\lambda_i}{\lambda_1 + \lambda_2 + \dots}
@@ -261,12 +306,13 @@ $$
 
 </div>
 
-In the example: $6 \div (6 + 0.67) = 0.90$. One number for each point keeps 90% of the spread. This share is
-called the <Term id="explained-variance">explained variance ratio</Term>.
+**With numbers.** In the example: $6 \div (6 + 0.67) = 0.90$. One number for each point keeps 90% of the spread.
+This share is called the <Term id="explained-variance">explained variance ratio</Term>.
 
 ### 5. Going back
 
-To build a point up again from its new numbers, start at the mean and walk along each kept direction:
+**Where it comes from.** Step 3 wrote the centred point as a walk along the directions. Add the mean on both
+sides. To build a point up again from its new numbers, start at the mean and walk along each kept direction:
 
 $$
 \text{rebuilt point} = \text{mean} + z_1 v_1 + z_2 v_2 + \dots
@@ -282,6 +328,10 @@ mean.
 $z_i$ is the new number of the point for direction $i$. With all the directions, the rebuilt point is the
 original point. With fewer, it is the closest place on the kept line or sheet. The mean squared distance
 between the points and their rebuilt copies is the spread of the directions that were dropped (almost exactly: see the output of the code below).
+
+**With numbers.** The first point:
+$(3, 3) + 2.12 \times (0.707, 0.707) + 0.71 \times (0.707, -0.707) = (3 + 1.50 + 0.50, 3 + 1.50 - 0.50) = (5, 4)$,
+the original point.
 
 ## Settings that matter
 

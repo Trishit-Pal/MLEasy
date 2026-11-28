@@ -36,16 +36,19 @@ def math_section_numbers(results: dict) -> None:
     c64 = 2 * (np.log(63) + np.euler_gamma) - 2 * 63 / 64
     assert round(c64, 2) == 7.47 == round(_average_path_length([64])[0], 2) and round(9.4406 - 1.96875, 2) == 7.47
     assert round(c64, 1) == 7.5
+    # the scores of the text are the same with the unrounded c(64) = 7.47
+    assert [round(2 ** -(h / c64), 2) for h in (3.3, 1, 15)] == [0.74, 0.91, 0.25]
     exact_harmonic = 2 * sum(1 / i for i in range(1, 64)) - 2 * 63 / 64
     assert round(exact_harmonic, 2) == 7.49, "the exact harmonic number gives almost the same"
     # scikit-learn: score_samples is minus the score; decision_function subtracts offset_
     forest = library["detectors"]["isolation forest"]
+    assert forest.max_samples_ == min(256, len(scratch["points"])) == 80, "n of c(n) is the sample of each tree"
     places = np.array([[3.0, 4.0], [5.0, 5.0], [9.5, 0.5]])
     assert forest.score_samples(places).round(3).tolist() == [-0.404, -0.499, -0.745]
     assert np.allclose(forest.decision_function(places), forest.score_samples(places) - forest.offset_)
     auto = IsolationForest(random_state=0).fit(scratch["points"])
     assert auto.offset_ == -0.5 and IsolationForest().get_params()["contamination"] == "auto"
-    assert round(np.mean(forest.decision_function(scratch["points"]) < 0), 1) == 0.1, "contamination=0.1 flags a tenth"
+    assert np.sum(forest.decision_function(scratch["points"]) < 0) == 8 and np.mean(forest.decision_function(scratch["points"]) < 0) == 0.1, "contamination=0.1 flags a tenth: 8 of the 80 rows"
 
 
 def check(results: dict) -> None:

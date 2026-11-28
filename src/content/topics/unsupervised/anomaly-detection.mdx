@@ -241,8 +241,8 @@ The Python code below tries this 2,000 times: the value 20 needs 1.25 cuts on av
 
 ### 4. From cuts to a score
 
-**Why it has this shape.** The mean number of cuts is divided by $c(n)$, the usual number for data of this size,
-so that the score does not depend on $n$. Then 2 to the power of minus this ratio gives a number between 0 and 1:
+**Why it has this shape.** The mean number of cuts is divided by $c(n)$, the usual number for a tree that is
+grown on $n$ points (the sample of each tree), so that the score does not depend on $n$. Then 2 to the power of minus this ratio gives a number between 0 and 1:
 0 cuts give $2^0 = 1$, the usual number gives $2^{-1} = 0.5$, and very many cuts give almost 0.
 
 $$
@@ -275,9 +275,10 @@ scikit-learn's `score_samples` returns minus this score: $-0.745$ in the corner 
 the border is the score 0.5. With `contamination=0.1`, as in the code below, `offset_` is set so that a tenth of
 the rows fall below 0.
 
-The usual number $c(n)$ is the one of the original paper; scikit-learn uses it too. A
-random tree on $n$ points looks like a random search tree, and $c(n)$ is the mean depth at which such a search
-ends. $H$ is the harmonic number $1 + \frac{1}{2} + \dots + \frac{1}{i}$, which is close to $\ln i + 0.5772$ ($\ln$
+The usual number $c(n)$ is the one of the original paper; scikit-learn uses it too. A tree of random cuts on $n$
+points has the same shape as a tree that sorts $n$ numbers that come in a random order, and $c(n)$ is the mean
+depth at which a search in such a tree ends. $H(i)$ is the sum $1 + \frac{1}{2} + \dots + \frac{1}{i}$, which is
+close to $\ln i + 0.5772$ ($\ln$
 as in [logistic regression, step 4](/topics/classification/logistic-regression/#4-the-loss)):
 
 $$
@@ -286,13 +287,13 @@ $$
 
 <div class="in-words">
 
-**In words:** twice the harmonic number of $n - 1$, minus a small correction. It grows slowly, like $2 \ln n$.
+**In words:** twice the sum $H(n - 1)$, minus a small correction. It grows slowly, like $2 \ln n$.
 
 </div>
 
 **With numbers.** For 64 points: $\ln 63 + 0.5772 = 4.1431 + 0.5772 = 4.7203$, and
-$c(64) = 2 \times 4.7203 - 2 \times 63 \div 64 = 9.4406 - 1.9688 = 7.47$, about 7.5. (The exact harmonic
-number gives 7.49.)
+$c(64) = 2 \times 4.7203 - 2 \times 63 \div 64 = 9.4406 - 1.9688 = 7.47$, about 7.5. (The exact sum
+$H(63)$ gives 7.49.)
 
 ## Settings that matter
 

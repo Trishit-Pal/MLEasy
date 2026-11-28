@@ -40,6 +40,12 @@ def math_section_numbers(results: dict) -> None:
     assert round(inertia(joined), 10) == 51.63 and round(51.63 - 0.5 - 0.72, 10) == 50.41
     assert round(inertia(joined) - inertia(A) - inertia(B), 10) == round(1 * (B.mean() - A.mean()) ** 2, 10)
     assert round(2 * 50.41, 10) == 100.82 and round(np.sqrt(100.82), 2) == 10.04
+    factor = 2 * len(A) * len(B) / (len(A) + len(B))
+    assert 2 * 2 * 2 / 4 == 2 == factor and round((np.sqrt(2) * 7.1) ** 2, 10) == 100.82
+    assert round(np.sqrt(factor) * abs(B.mean() - A.mean()), 2) == 10.04 == round(linkage(np.r_[A, B].reshape(-1, 1), method="ward")[-1, 2], 2)
+    # scikit-learn keeps the heights in distances_ only with compute_distances=True (or a distance_threshold)
+    plain = AgglomerativeClustering(n_clusters=1, linkage="ward").fit(np.r_[A, B].reshape(-1, 1))
+    assert not hasattr(plain, "distances_")
     assert round(linkage(joined.reshape(-1, 1), method="ward")[-1, 2], 2) == 10.04
     assert round(np.sqrt(2 * 2 * 1 / 3) * (4.5 - 1.5), 2) == round(np.sqrt(4 / 3) * 3, 2) == 3.46
     ward = AgglomerativeClustering(n_clusters=1, linkage="ward", compute_distances=True).fit(five.reshape(-1, 1))

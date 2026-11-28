@@ -308,12 +308,12 @@ Ward joins the two clusters for which the sum of squared distances to the cluste
 least. The height of the join is a measure of that growth, so Ward heights are on another scale than the
 others.
 
-**Why it has this shape.** The inertia is made of squared distances, so its growth is the squared distance
-between the two centres, times a factor for the points that move. If $B$ is very big, its centre hardly moves, and
-the factor is close to $n_A$. (The algebra is too long for this page; the example checks the result.)
+**Why it has this shape.** After the join, every point is measured from the new centre, which lies between $c_A$
+and $c_B$. So the growth is the squared distance between the two centres, times a factor for the points that move. If $B$ is very big, its centre hardly moves, and
+the factor is close to $\lvert A \rvert$.
 
 $$
-\Delta = \frac{n_A\, n_B}{n_A + n_B}\, \lVert c_A - c_B \rVert^2
+\Delta = \frac{\lvert A \rvert\, \lvert B \rvert}{\lvert A \rvert + \lvert B \rvert}\, \lVert c_A - c_B \rVert^2
 $$
 
 <div class="in-words">
@@ -323,18 +323,18 @@ grows with the sizes of both clusters.
 
 </div>
 
-$n_A$ and $n_B$ are the numbers of points, $c_A$ and $c_B$ the centres (the means), and $\lVert\ \rVert$ is the
-length.
+$c_A$ and $c_B$ are the centres (the means), and $\lVert\ \rVert$ is the length.
 
 **With numbers.** $A = \{1, 2\}$ has the centre 1.5, and $B = \{8, 9.2\}$ has 8.6. The factor is
 $2 \cdot 2 \div 4 = 1$, so $\Delta = 1 \times (8.6 - 1.5)^2 = 7.1^2 = 50.41$. Check: $A$ and $B$ have the inertias
 0.5 and 0.72. All four points, with their mean 5.05, have 51.63, and $51.63 - 0.5 - 0.72 = 50.41$.
 
-SciPy (`linkage(points, method="ward")`) and scikit-learn (`AgglomerativeClustering(linkage="ward")`) report the
-height $\sqrt{2\Delta}$:
+SciPy (`linkage(points, method="ward")`) and scikit-learn
+(`AgglomerativeClustering(linkage="ward", compute_distances=True)`, in `distances_`) report the height
+$\sqrt{2\Delta}$:
 
 $$
-\text{height} = \sqrt{\frac{2\, n_A n_B}{n_A + n_B}}\; \lVert c_A - c_B \rVert
+\text{height} = \sqrt{\frac{2\, \lvert A \rvert\, \lvert B \rvert}{\lvert A \rvert + \lvert B \rvert}}\; \lVert c_A - c_B \rVert
 $$
 
 <div class="in-words">
@@ -343,7 +343,8 @@ $$
 
 </div>
 
-**With numbers.** For $A$ and $B$: $\sqrt{2 \times 50.41} = \sqrt{100.82} = 10.04$.
+**With numbers.** For $A$ and $B$: $\sqrt{2 \cdot 2 \cdot 2 \div 4} \times 7.1 = \sqrt{2} \times 7.1 = \sqrt{100.82}
+= 10.04$.
 
 ## Settings that matter
 

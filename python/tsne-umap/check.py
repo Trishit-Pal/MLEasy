@@ -38,6 +38,19 @@ def math_section_numbers(results: dict) -> None:
     assert [round(np.exp(-x ** 2), 2) for x in (0, 1, 2)] == [1, 0.37, 0.02]
     assert [round(1 / (1 + x ** 2), 1) for x in (0, 1, 2, 3)] == [1, 0.5, 0.2, 0.1] and 1 / (1 + 2 ** 2) == 1 / 5 == 0.2
     assert round(0.2 / np.exp(-4), 0) == 11
+    # q_ij of three points at 0, 1 and 3: every pair counts twice in the sum, as in the lesson's code
+    y = np.array([[0.0, 0.0], [1.0, 0.0], [3.0, 0.0]])
+    closeness = 1 / (1 + ((y[:, None] - y[None]) ** 2).sum(axis=2))
+    np.fill_diagonal(closeness, 0)
+    q = closeness / closeness.sum()                                     # the lesson's code (t_sne in scratch.py)
+    assert [closeness[0, 1], round(closeness[0, 2], 10), closeness[1, 2]] == [0.5, 0.1, 0.2]
+    assert round(closeness.sum(), 10) == round(2 * (0.5 + 0.1 + 0.2), 10) == 1.6
+    assert q[0, 1] == 0.5 / 1.6 and round(q[0, 1], 2) == 0.31 and round(q.sum(), 10) == 1
+    from scipy.spatial.distance import pdist
+    top = 1 / (1 + pdist(y, "sqeuclidean"))
+    assert np.isclose((top / (2 * top.sum()))[0], q[0, 1]), "scikit-learn's Q: dist / (2 * sum(dist))"
+    # Barnes-Hut uses only the nearest min(n - 1, 3 * perplexity + 1) rows: 91 for the default perplexity 30
+    assert min(len(results["library"]["pictures"]) - 1, int(3.0 * TSNE().get_params()["perplexity"] + 1)) == 91
     # 3. the cost of two pairs
     assert round(0.01 / 0.001, 10) == 10 and round(0.01 * np.log(10), 3) == 0.023
     assert round(0.001 * np.log(0.1), 4) == -0.0023

@@ -728,6 +728,10 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Soft threshold',
     meaning: 'A rule that moves a number towards 0 by a fixed amount, and gives exactly 0 when the number is closer to 0 than that amount. Lasso uses it, which is why it can set weights to exactly 0.',
   },
+  'kl-divergence': {
+    term: 'Kullback–Leibler divergence',
+    meaning: 'A number that measures how much one table of shares differs from another. It is 0 when the two tables are equal, and bigger when they differ more.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

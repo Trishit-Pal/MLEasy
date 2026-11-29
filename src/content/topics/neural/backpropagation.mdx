@@ -174,6 +174,9 @@ to hidden neuron 2, and $v_1, v_2, c$ to the output neuron.
 
 ### 1. The chain rule
 
+**Where it comes from.** This is the chain rule of [slopes, step 5](/topics/starter/slopes-derivatives-gradients/#5-the-chain-rule). It is
+written with $\partial$ here, because the loss depends on many numbers at once.
+
 $$
 \frac{\partial L}{\partial x} = \frac{\partial L}{\partial u} \times \frac{\partial u}{\partial x}
 $$
@@ -185,11 +188,20 @@ changes with $u$, times how much $u$ changes with $x$.
 
 </div>
 
-The sign $\partial$ means "a small change of". In the price example: bread changes by 3 for each coin of
+The sign $\partial$ means "a small change of".
+
+**With numbers.** In the price example: bread changes by 3 for each coin of
 flour, and flour changes by 2 for each coin of wheat, so bread changes by $3 \times 2 = 6$ for each coin of
 wheat.
 
 ### 2. The error signal of the output neuron
+
+**Where it comes from.** $\delta_{\text{out}}$ is the slope of the loss for the sum $z$ of the output neuron. By
+the chain rule it is (the slope of the log loss for $\hat{p}$) × (the slope of the sigmoid, $\hat{p}(1 - \hat{p})$,
+from [the last lesson, step 3](/topics/neural/multi-layer-network/#3-the-activation-functions)).
+[Logistic regression, step 6](/topics/classification/logistic-regression/#6-the-gradient) works this out: for
+$y = 1$ it is $-\frac{1}{\hat{p}} \times \hat{p}(1 - \hat{p}) = \hat{p} - 1$, and for $y = 0$ it is $\hat{p}$. Both are
+$\hat{p} - y$.
 
 $$
 \delta_{\text{out}} = \hat{p} - y
@@ -213,10 +225,17 @@ answer.
 </div>
 
 This short formula holds for a sigmoid output with the log loss, the same pair as in
-[logistic regression](/topics/classification/logistic-regression/). **With numbers:** $0.622 - 1 = -0.378$.
+[logistic regression](/topics/classification/logistic-regression/). With a squared error $(\hat{p} - y)^2$ the
+slope of the sigmoid would stay in it as a factor: $2(\hat{p} - y) \times \hat{p}(1 - \hat{p})$.
+
+**With numbers.** $0.622 - 1 = -0.378$.
 The minus sign says: a bigger sum would make the loss smaller.
 
 ### 3. The gradients of the output neuron's weights
+
+**Where it comes from.** The sum of the output neuron is $z = v_1 h_1 + v_2 h_2 + c$. When $v_j$ grows by 1, $z$
+grows by $h_j$; when $c$ grows by 1, $z$ grows by 1. The chain rule multiplies this by $\delta_{\text{out}}$, the
+slope of the loss for $z$.
 
 $$
 \frac{\partial L}{\partial v_j} = \delta_{\text{out}} \times h_j, \qquad \frac{\partial L}{\partial c} = \delta_{\text{out}}
@@ -230,9 +249,17 @@ gradient is the error signal itself.
 
 </div>
 
-**With numbers:** $v_1$: $-0.378 \times 1 = -0.378$. $v_2$: $-0.378 \times 0.5 = -0.189$. $c$: $-0.378$.
+**With numbers.** $v_1$: $-0.378 \times 1 = -0.378$. $v_2$: $-0.378 \times 0.5 = -0.189$. $c$: $-0.378$.
 
 ### 4. The error signal of a hidden neuron
+
+**Where it comes from.** A change of the sum $z_j$ of hidden neuron $j$ reaches the loss along one path, one
+link at a time:
+
+1. $h_j = g(z_j)$ changes with the slope $g'(z_j)$ of the activation function.
+2. The output sum $z = v_1 h_1 + v_2 h_2 + c$ grows by $v_j$ when $h_j$ grows by 1.
+3. The loss changes with $z$ by $\delta_{\text{out}}$ (step 2).
+4. The chain rule multiplies the three links.
 
 $$
 \delta_j = v_j \times \delta_{\text{out}} \times g'(z_j)
@@ -246,12 +273,19 @@ neuron $j$ to the output. Multiply by the slope of the activation function at th
 </div>
 
 $g'(z_j)$ is the slope of the activation function at $z_j$. For ReLU it is 1 when the sum is positive, and 0
-otherwise. **With numbers:** hidden neuron 1: $1 \times (-0.378) \times 1 = -0.378$. Hidden neuron 2:
-$(-2) \times (-0.378) \times 1 = 0.755$.
+otherwise (at exactly 0 the code uses 0, as in
+[the last lesson, step 3](/topics/neural/multi-layer-network/#3-the-activation-functions)).
+
+**With numbers.** Hidden neuron 1: $1 \times (-0.378) \times 1 = -0.378$. Hidden neuron 2:
+$(-2) \times (-0.3775) \times 1 = 0.755$.
 
 If the next layer has several neurons, the products for all of them are added up before the slope is applied.
+Each of them is one more path from $z_j$ to the loss, and the effects of small changes along the paths add up.
 
 ### 5. The gradients of the hidden weights
+
+**Where it comes from.** As in step 3: the sum $z_j = w_{j1} x_1 + w_{j2} x_2 + b_j$ grows by $x_i$ when $w_{ji}$
+grows by 1, and by 1 when $b_j$ grows by 1. The chain rule multiplies this by $\delta_j$ from step 4.
 
 $$
 \frac{\partial L}{\partial w_{ji}} = \delta_j \times x_i, \qquad \frac{\partial L}{\partial b_j} = \delta_j
@@ -264,11 +298,13 @@ layer, what comes in is the input $x_i$.
 
 </div>
 
+**With numbers.** The input is $(2, 1)$:
+
 <div class="table-scroll">
 
 | Number | Calculation | Gradient |
 | --- | --- | --- |
-| $w_{11}$ | $-0.378 \times 2$ | $-0.755$ |
+| $w_{11}$ | $-0.3775 \times 2$ | $-0.755$ |
 | $w_{12}$ | $-0.378 \times 1$ | $-0.378$ |
 | $b_1$ | $-0.378$ | $-0.378$ |
 | $w_{21}$ | $0.755 \times 2$ | $1.51$ |
@@ -278,9 +314,14 @@ layer, what comes in is the input $x_i$.
 </div>
 
 Follow the chain for $w_{11}$ in one line: input 2, times the slope 1, times the weight $v_1 = 1$, times the
-error signal $-0.378$ of the output. Four links, multiplied: $-0.755$.
+error signal $-0.3775$ of the output. Four links, multiplied: $-0.755$. PyTorch's `backward()` gives the same
+gradients (code below).
 
 ### 6. The update
+
+**Where it comes from.** This is the downhill step of
+[gradient descent](/topics/optimization/gradient-descent/#2-the-rule-with-symbols) (written there with $\alpha$),
+used for every weight and every bias.
 
 $$
 w \leftarrow w - \eta \times \frac{\partial L}{\partial w}
@@ -293,7 +334,7 @@ $\eta$ (eta) sets how far.
 
 </div>
 
-**With numbers,** for a learning rate of 0.1: $w_{11}$: $1 - 0.1 \times (-0.755) = 1.08$. $w_{21}$:
+**With numbers.** For a learning rate of 0.1: $w_{11}$: $1 - 0.1 \times (-0.755) = 1.08$. $w_{21}$:
 $0.5 - 0.1 \times 1.51 = 0.349$. After all nine numbers have moved, the loss is 0.165 instead of 0.474.
 
 ### 7. Why this is cheap

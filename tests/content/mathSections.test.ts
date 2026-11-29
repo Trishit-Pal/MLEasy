@@ -21,7 +21,6 @@ const BAD_WORDS = /\b(nan|infinity|inf)\b/i;
 const NOT_YET: string[] = [
   'neural/backpropagation',
   'neural/multi-layer-network',
-  'neural/perceptron',
   'neural/training-tricks',
 ];
 

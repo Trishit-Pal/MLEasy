@@ -194,8 +194,8 @@ Press **First**, then **Play**, to watch the border bend into shape.
 1. One neuron works like the perceptron ([step 1](/topics/neural/perceptron/#1-the-neuron)): a weighted sum of
    its inputs plus its bias. Only the step is replaced by an activation function.
 2. A layer is a row of such neurons. They all get the same inputs, and each has its own weights.
-3. Write the weights of neuron $j$ in row $j$ of a table $W$. Then all the sums together are a matrix times a
-   vector ([vectors and matrices, step 5](/topics/starter/vectors-and-matrices/#5-a-matrix-times-a-vector)), plus
+3. Write the weights of neuron $j$ in row $j$ of a table $W$. Then all the sums together are a <Term id="matrix">matrix</Term> times a
+   <Term id="vector">vector</Term> ([vectors and matrices, step 5](/topics/starter/vectors-and-matrices/#5-a-matrix-times-a-vector)), plus
    the biases.
 
 $$
@@ -232,9 +232,9 @@ The output neuron does the same with the $h_j$ as its inputs, and uses the sigmo
 chance between 0 and 1. Its loss is the log loss of
 [logistic regression, step 4](/topics/classification/logistic-regression/#4-the-loss).
 
-**With numbers.** The hidden layer of step 2 has the rows $(1, -1)$ and $(0.5, 0.5)$ in $W$, the inputs
-$\mathbf{a} = (2, 1)$ and the biases $\mathbf{b} = (0, -1)$. The rows give $1 \times 2 - 1 \times 1 + 0 = 1$ and
-$0.5 \times 2 + 0.5 \times 1 - 1 = 0.5$, so $W\mathbf{a} + \mathbf{b} = (1, 0.5)$.
+**With numbers.** For the input $\mathbf{a} = (2, 1)$, the rows $(1, -1)$ and $(0.5, 0.5)$ of $W$ and the
+biases $(0, -1)$ give $1 \times 2 - 1 \times 1 + 0 = 1$ and $0.5 \times 2 + 0.5 \times 1 - 1 = 0.5$. ReLU keeps
+both, so $\mathbf{h} = (1, 0.5)$, as in the table of step 2.
 
 ### 2. A forward pass with numbers
 
@@ -269,14 +269,17 @@ through it.
 **With numbers,** for $z = 2$: the step gives 1, the sigmoid 0.881, tanh 0.964, and ReLU 2. Move the slider
 below and read the table.
 
-**Where it comes from.** Gradient descent needs the slope of each function.
+**Where it comes from.**
 
-1. Sigmoid: the slope of $e^{z}$ is $e^{z}$ (a rule that this site uses without proof). With the power rule for
+1. Sigmoid: the slope of $e^{z}$ is $e^{z}$ (a rule that this site uses without proof), so $e^{-z}$ has the
+   slope $-e^{-z}$ (the inner $-z$ has the slope $-1$). With the power rule for
    the power $-1$ ([slopes, step 4](/topics/starter/slopes-derivatives-gradients/#4-rules-so-we-do-not-need-the-table-every-time)) and the
    [chain rule](/topics/starter/slopes-derivatives-gradients/#5-the-chain-rule), $(1 + e^{-z})^{-1}$ has the slope
    $-(1 + e^{-z})^{-2} \times (-e^{-z}) = \frac{1}{1 + e^{-z}} \times \frac{e^{-z}}{1 + e^{-z}}$. The minus signs
    cancel. The two parts are $\sigma$ and $1 - \sigma$
    ([logistic regression, step 2](/topics/classification/logistic-regression/#2-the-sigmoid-turns-the-score-into-a-chance)).
+   [Logistic regression, step 5](/topics/classification/logistic-regression/#5-the-slope-of-the-sigmoid) checks
+   it with a small step.
 2. Tanh (taken here without proof): the slope is 1 at 0, where tanh is steepest, and near 0 where it is flat.
 3. ReLU is the line $z$ for a positive sum (slope 1) and the flat 0 for a negative sum (slope 0).
 
@@ -292,10 +295,10 @@ minus tanh squared. The slope of ReLU is 1 for a positive sum and 0 for a negati
 
 </div>
 
-The dash (′) means "the slope of", and $\tanh^2(z)$ is $\tanh(z)$ squared. At exactly 0, ReLU has a kink and
-no slope. The code of this site and PyTorch use 0 there.
+The dash (′) means "the slope of", and $\tanh^2(z)$ is $\tanh(z)$ squared. At exactly 0, ReLU has a sharp corner
+and no slope. The code of this site and PyTorch use 0 there.
 
-**With numbers.** At $z = 2$, the sigmoid: $0.881 \times (1 - 0.881) = 0.881 \times 0.119 = 0.105$. Tanh:
+**With numbers.** At $z = 2$, the sigmoid gives 0.105, as in logistic regression. Tanh:
 $1 - 0.964^2 = 1 - 0.929 = 0.071$. ReLU: 1, because $2 > 0$.
 
 <ActivationPlayground client:visible />
@@ -328,8 +331,7 @@ the bias 1 calculates. The hidden layer has added nothing.
 </div>
 
 **With numbers.** For the input $(1, 2)$: $h_1 = 2 \times 1 + 2 = 4$ and $h_2 = 1 - 2 + 1 = 0$, so
-$z = 4 - 2 \times 0 + 3 = 7$. The single neuron gives $0 \times 1 + 3 \times 2 + 1 = 7$ too, as the code below
-prints.
+$z = 4 - 2 \times 0 + 3 = 7$. The single neuron gives $0 \times 1 + 3 \times 2 + 1 = 7$ too.
 
 This is true for every choice of weights and for any number of layers. Only a function with a bend between the
 layers gives the network more than one line.
@@ -351,9 +353,7 @@ $$
 
 **With numbers.** For the network of the
 playground with 4 hidden neurons: $2 \times 4 + 4 = 12$ numbers in the hidden layer, and $4 \times 1 + 1 = 5$
-in the output neuron. Together 17. With 2 hidden layers of 8 neurons it is $24 + 72 + 9 = 105$. The
-scikit-learn and PyTorch code below count 17 too. scikit-learn stores each table as inputs × neurons, the other
-way round from $W$.
+in the output neuron. Together 17. With 2 hidden layers of 8 neurons it is $24 + 72 + 9 = 105$.
 
 ## Settings that matter
 

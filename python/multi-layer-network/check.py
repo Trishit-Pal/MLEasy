@@ -19,6 +19,7 @@ def math_section_numbers(results: dict) -> None:
     a = np.array([2.0, 1.0])
     assert W.shape == (2, 2) and b.shape == (2,) and V.shape == (1, 2)
     assert (W @ a + b).tolist() == [1 * 2 - 1 * 1 + 0, 0.5 * 2 + 0.5 * 1 - 1] == [1.0, 0.5]
+    assert scratch["relu"](W @ a + b).tolist() == [1.0, 0.5]                            # h, as in the table of step 2
 
     # 2. the output chance and its log loss for the right answer 1 (natural logarithm)
     p = sigmoid(scratch["z_out"])

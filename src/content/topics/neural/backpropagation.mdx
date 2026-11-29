@@ -200,8 +200,9 @@ wheat.
 the chain rule it is (the slope of the log loss for $\hat{p}$) × (the slope of the sigmoid, $\hat{p}(1 - \hat{p})$,
 from [the last lesson, step 3](/topics/neural/multi-layer-network/#3-the-activation-functions)).
 [Logistic regression, step 6](/topics/classification/logistic-regression/#6-the-gradient) works this out: for
-$y = 1$ it is $-\frac{1}{\hat{p}} \times \hat{p}(1 - \hat{p}) = \hat{p} - 1$, and for $y = 0$ it is $\hat{p}$. Both are
-$\hat{p} - y$.
+$y = 1$ it is $-\frac{1}{\hat{p}} \times \hat{p}(1 - \hat{p}) = \hat{p} - 1$, and for $y = 0$ it is
+$\frac{1}{1 - \hat{p}} \times \hat{p}(1 - \hat{p}) = \hat{p}$ (the slope of $-\ln(1 - \hat{p})$; the two minus signs
+cancel). Both are $\hat{p} - y$.
 
 $$
 \delta_{\text{out}} = \hat{p} - y
@@ -228,7 +229,8 @@ This short formula holds for a sigmoid output with the log loss, the same pair a
 [logistic regression](/topics/classification/logistic-regression/). With a squared error $(\hat{p} - y)^2$ the
 slope of the sigmoid would stay in it as a factor: $2(\hat{p} - y) \times \hat{p}(1 - \hat{p})$.
 
-**With numbers.** $0.622 - 1 = -0.378$.
+**With numbers.** $0.622 - 1 = -0.378$ (to four places $-0.3775$; the products in steps 4 and 5 use the four
+places where the third digit depends on it).
 The minus sign says: a bigger sum would make the loss smaller.
 
 ### 3. The gradients of the output neuron's weights
@@ -320,8 +322,8 @@ gradients (code below).
 ### 6. The update
 
 **Where it comes from.** This is the downhill step of
-[gradient descent](/topics/optimization/gradient-descent/#2-the-rule-with-symbols) (written there with $\alpha$),
-used for every weight and every bias.
+[gradient descent](/topics/optimization/gradient-descent/#2-the-rule-with-symbols) (where the learning rate is
+written $\alpha$, here $\eta$), used for every weight and every bias.
 
 $$
 w \leftarrow w - \eta \times \frac{\partial L}{\partial w}

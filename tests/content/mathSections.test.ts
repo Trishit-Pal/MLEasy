@@ -19,7 +19,6 @@ const BAD_WORDS = /\b(nan|infinity|inf)\b/i;
 
 /** Lessons (`section/name`) whose math section is not converted yet. */
 const NOT_YET: string[] = [
-  'neural/training-tricks',
 ];
 
 /** The math section of a lesson, from its heading up to the next `## ` heading; null if it has none. */

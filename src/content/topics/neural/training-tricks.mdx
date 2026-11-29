@@ -184,6 +184,15 @@ One pass over all the training points is called an <Term id="epoch">epoch</Term>
 
 ### 1. Weight decay
 
+**Where it comes from.**
+
+1. Every weight gets the penalty $\frac{1}{2} \lambda w^2$ in the loss. Its slope is $\lambda w$: the pull towards 0
+   that [ridge and lasso, step 5](/topics/regression/ridge-lasso/#5-what-the-penalty-does-to-one-weight) derives
+   (there as $2 \alpha w$, for a penalty without the $\frac{1}{2}$).
+2. Slopes add up, so the gradient becomes $\frac{\partial L}{\partial w} + \lambda w$.
+3. Put this into the step of
+   [gradient descent](/topics/optimization/gradient-descent/#2-the-rule-with-symbols) (written there with $\alpha$).
+
 $$
 w \leftarrow w - \eta \left( \frac{\partial L}{\partial w} + \lambda \, w \right)
 $$
@@ -191,7 +200,7 @@ $$
 <div class="in-words">
 
 **In words:** the usual step of gradient descent, with one addition. The weight itself, times a small number
-$\lambda$, is added to the gradient. So every step also moves the weight a little towards 0.
+$\lambda$, is added to the gradient. So this part of every step moves the weight a little towards 0.
 
 </div>
 
@@ -211,9 +220,24 @@ Without weight decay: $2 - 0.5 \times 0.1 = 1.95$. With it: $2 - 0.5 \times (0.1
 A weight that the loss does not need (gradient 0) shrinks step by step: $2 \to 1.99 \to 1.98 \dots$
 
 This is the same idea as the penalty of
-[ridge regression](/topics/regression/ridge-lasso/): big weights cost something. The biases are not decayed.
+[ridge regression](/topics/regression/ridge-lasso/): big weights cost something. The playground does not decay
+the biases. The PyTorch code below does, because `weight_decay` decays every number that it is given.
+
+PyTorch's `SGD(weight_decay=λ)` adds $\lambda w$ to the gradient, as above (one step with these numbers gives
+1.94). It shows no $\frac{1}{2}$, but $\lambda w$ is the slope of $\frac{1}{2} \lambda w^2$. For Adam this differs
+from `AdamW`, which pulls the weight towards 0 outside Adam's own scaling.
 
 ### 2. Dropout
+
+**Where it comes from.** Why make the kept outputs bigger? On average over many coin tosses, the next layer then
+receives as much as without dropout. A kept neuron sends $h_j \div (1 - p)$, with the chance $1 - p$. A neuron
+that is off sends 0, with the chance $p$. On average it sends
+
+$$
+(1 - p) \times \frac{h_j}{1 - p} + p \times 0 = h_j
+$$
+
+So nothing must be changed when dropout is switched off for predictions. The rule:
 
 $$
 h_j \leftarrow \frac{m_j \, h_j}{1 - p}, \qquad m_j = \begin{cases} 0 & \text{with chance } p \\ 1 & \text{otherwise} \end{cases}
@@ -226,12 +250,15 @@ sends 0. The outputs of the others are divided by $1 - p$, which makes them a li
 
 </div>
 
-$h_j$ is the output of hidden neuron $j$, and $p$ is the dropout share. **With numbers,** for $p = 0.2$: four
-neurons send 0.5, 0.8, 0.3 and 0.6. The coin switches off the second one. The others are divided by 0.8. The
-next layer receives 0.625, 0, 0.375 and 0.75.
+$h_j$ is the output of hidden neuron $j$, and $p$ is the dropout share.
 
-Why make the others bigger? On average over many coin tosses, the next layer then receives as much as without
-dropout. So nothing must be changed when dropout is switched off for predictions.
+**With numbers.** For $p = 0.2$: four
+neurons send 0.5, 0.8, 0.3 and 0.6. The coin switches off the second one. The others are divided by 0.8. The
+next layer receives 0.625, 0, 0.375 and 0.75. On average the first neuron sends
+$0.8 \times 0.625 + 0.2 \times 0 = 0.5$, its own output.
+
+In PyTorch, $p$ in `nn.Dropout(p)` is the chance to drop. After `model.eval()` nothing is dropped and
+nothing is divided.
 
 Why does it help? No neuron can rely on one special neighbour, because that neighbour is sometimes missing.
 The network must spread what it knows over many neurons.
@@ -246,9 +273,11 @@ of 150 steps the run ends at step 255, because nothing better came. The network 
 
 ### 4. The size of the starting weights
 
-Each layer multiplies the signal that passes through it, forward and backward. If every layer makes it a
+**Why it has this shape.** Each layer multiplies the signal that passes through it, forward and backward. If every layer makes it a
 little smaller, almost nothing is left after many layers. If every layer makes it a little bigger, it
-explodes. Good starting weights keep the signal at about the same size:
+explodes. A neuron adds one product for each of its $n$ inputs, so more inputs give a sum with a bigger spread,
+and smaller weights make up for this. ReLU sends 0 for about half of the sums, and the factor 2 makes up for
+that. Good starting weights keep the signal at about the same size:
 
 $$
 w \sim \text{random number with mean 0 and spread } \sqrt{\frac{2}{n}}
@@ -261,9 +290,15 @@ weights must be.
 
 </div>
 
-$n$ is the number of inputs of the neuron. With the factor 2 this is the usual rule for ReLU. For tanh and the
-sigmoid the factor 1 is used. **With numbers:** a neuron with 16 inputs gets starting weights with a spread of
-$\sqrt{2 / 16} = 0.35$. Libraries do this for you.
+$n$ is the number of inputs of the neuron. With the factor 2 this is the usual rule for ReLU (named after
+Kaiming He). For tanh and the sigmoid the factor 1 is used. The rule of Xavier Glorot takes the
+<Term id="variance">variance</Term> (the spread squared) $2 \div (n_{\text{in}} + n_{\text{out}})$, with the
+numbers of inputs and outputs of the layer.
+
+**With numbers.** A neuron with 16 inputs gets starting weights with a spread of $\sqrt{2 / 16} = 0.35$. For the
+second hidden layer of the playground (8 inputs, 8 outputs), He gives $\sqrt{2 / 8} = 0.5$ and Xavier
+$\sqrt{2 / (8 + 8)} = 0.35$. Libraries have these rules built in. PyTorch's own start for `nn.Linear` is neither:
+for 8 inputs it draws evenly between $-0.35$ and $0.35$ ($1 / \sqrt{8}$), a spread of $0.35 \div \sqrt{3} = 0.20$.
 
 The next graph shows a network with 8 hidden layers before its first step. The slider multiplies the spread
 $\sqrt{1/n}$ by a number.
@@ -285,6 +320,45 @@ $\sqrt{1/n}$ by a number.
 A step with all $n$ training points costs $n$ forward and backward passes. A step with a batch of 16 points
 costs 16. The gradient of a batch is a rough guess of the full gradient, so the path is bumpy, but there are
 many more steps for the same work. For large data this is the only way that is fast enough.
+
+### 6. Batch normalization
+
+**Why it has this shape.** <Term id="batch-normalization">Batch normalization</Term> is the standard scaling of
+[feature scaling, step 2](/topics/core/feature-scaling/#2-standard-scaling), done inside the network for each
+mini-batch. The small $\varepsilon$ keeps the division safe when the spread is 0. The learned $\gamma$ and
+$\beta$ let the network choose another spread and mean.
+
+$$
+s_i = \frac{h_i - \mu}{\sqrt{\sigma^2 + \varepsilon}}, \qquad \text{output}_i = \gamma \, s_i + \beta
+$$
+
+<div class="in-words">
+
+**In words:** take the values of one output of the layer over the batch. Take away their mean, divide by their
+spread, multiply by $\gamma$ and add $\beta$.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $h_i$ | the value for example $i$ of the batch |
+| $\mu$, $\sigma^2$ | their mean and variance (divided by the number of values, not that number minus 1) |
+| $\varepsilon$ (epsilon) | a tiny number: 0.00001 in PyTorch |
+| $\gamma, \beta$ (gamma, beta) | a scale and a shift, learned like weights. PyTorch starts them at 1 and 0. |
+
+</div>
+
+**With numbers.** A batch of 4 gives the column 0, 2, 2, 8, with the mean $(0 + 2 + 2 + 8) \div 4 = 3$. The
+differences $-3, -1, -1, 5$ have the squares $9, 1, 1, 25$, so $\sigma^2 = 36 \div 4 = 9$ and the spread is
+$\sqrt{9 + 0.00001} \approx 3$. The scaled values are $-3 \div 3 = -1$, $-1 \div 3 = -0.333$, $-0.333$ and
+$5 \div 3 = 1.667$, as PyTorch's `BatchNorm1d(1)` gives in training mode. With $\gamma = 2$ and $\beta = 0.5$,
+the first becomes $2 \times (-1) + 0.5 = -1.5$.
+
+For predictions, the layer uses <Term id="running-average">running averages</Term> of the means and variances
+from training. PyTorch puts the variance divided by the number of values minus 1 into its running average:
+here $36 \div 3 = 12$, not 9.
 
 ## Settings that matter
 

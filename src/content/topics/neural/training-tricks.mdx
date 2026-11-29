@@ -188,10 +188,10 @@ One pass over all the training points is called an <Term id="epoch">epoch</Term>
 
 1. Every weight gets the penalty $\frac{1}{2} \lambda w^2$ in the loss. Its slope is $\lambda w$: the pull towards 0
    that [ridge and lasso, step 5](/topics/regression/ridge-lasso/#5-what-the-penalty-does-to-one-weight) derives
-   (there as $2 \alpha w$, for a penalty without the $\frac{1}{2}$).
+   (there written $2 \alpha w$: ridge calls the strength $\alpha$, and its penalty has no $\frac{1}{2}$).
 2. Slopes add up, so the gradient becomes $\frac{\partial L}{\partial w} + \lambda w$.
 3. Put this into the step of
-   [gradient descent](/topics/optimization/gradient-descent/#2-the-rule-with-symbols) (written there with $\alpha$).
+   [gradient descent](/topics/optimization/gradient-descent/#2-the-rule-with-symbols) (where the learning rate is written $\alpha$).
 
 $$
 w \leftarrow w - \eta \left( \frac{\partial L}{\partial w} + \lambda \, w \right)
@@ -223,9 +223,9 @@ This is the same idea as the penalty of
 [ridge regression](/topics/regression/ridge-lasso/): big weights cost something. The playground does not decay
 the biases. The PyTorch code below does, because `weight_decay` decays every number that it is given.
 
-PyTorch's `SGD(weight_decay=λ)` adds $\lambda w$ to the gradient, as above (one step with these numbers gives
-1.94). It shows no $\frac{1}{2}$, but $\lambda w$ is the slope of $\frac{1}{2} \lambda w^2$. For Adam this differs
-from `AdamW`, which pulls the weight towards 0 outside Adam's own scaling.
+PyTorch's `SGD(weight_decay=λ)` adds $\lambda w$ to the gradient, as above. With
+[Adam](/topics/optimization/adam/) this differs: `AdamW` takes the pull towards 0 off the weight directly, not
+through Adam's scaling of the gradient.
 
 ### 2. Dropout
 
@@ -257,9 +257,6 @@ neurons send 0.5, 0.8, 0.3 and 0.6. The coin switches off the second one. The ot
 next layer receives 0.625, 0, 0.375 and 0.75. On average the first neuron sends
 $0.8 \times 0.625 + 0.2 \times 0 = 0.5$, its own output.
 
-In PyTorch, $p$ in `nn.Dropout(p)` is the chance to drop. After `model.eval()` nothing is dropped and
-nothing is divided.
-
 Why does it help? No neuron can rely on one special neighbour, because that neighbour is sometimes missing.
 The network must spread what it knows over many neurons.
 
@@ -276,8 +273,7 @@ of 150 steps the run ends at step 255, because nothing better came. The network 
 **Why it has this shape.** Each layer multiplies the signal that passes through it, forward and backward. If every layer makes it a
 little smaller, almost nothing is left after many layers. If every layer makes it a little bigger, it
 explodes. A neuron adds one product for each of its $n$ inputs, so more inputs give a sum with a bigger spread,
-and smaller weights make up for this. ReLU sends 0 for about half of the sums, and the factor 2 makes up for
-that. Good starting weights keep the signal at about the same size:
+and smaller weights balance this. ReLU sends 0 for about half of the sums, and the factor 2 balances that. Good starting weights keep the signal at about the same size:
 
 $$
 w \sim \text{random number with mean 0 and spread } \sqrt{\frac{2}{n}}
@@ -296,17 +292,16 @@ Kaiming He). For tanh and the sigmoid the factor 1 is used. The rule of Xavier G
 numbers of inputs and outputs of the layer.
 
 **With numbers.** A neuron with 16 inputs gets starting weights with a spread of $\sqrt{2 / 16} = 0.35$. For the
-second hidden layer of the playground (8 inputs, 8 outputs), He gives $\sqrt{2 / 8} = 0.5$ and Xavier
-$\sqrt{2 / (8 + 8)} = 0.35$. Libraries have these rules built in. PyTorch's own start for `nn.Linear` is neither:
-for 8 inputs it draws evenly between $-0.35$ and $0.35$ ($1 / \sqrt{8}$), a spread of $0.35 \div \sqrt{3} = 0.20$.
+second hidden layer of the first playground (8 inputs, 8 outputs), Xavier gives $\sqrt{2 / (8 + 8)} = 0.35$.
+Libraries have these rules built in.
 
 The next graph shows a network with 8 hidden layers before its first step. The slider multiplies the spread
 $\sqrt{1/n}$ by a number.
 
 <DeepGradientPlayground client:visible />
 
-- **A good size.** With ReLU and a size of 1.4 (that is $\sqrt{2}$, the rule from above), the gradients are
-  about equally big in all nine layers.
+- **A good size.** With ReLU and a size of 1.4 (that is $\sqrt{2}$, the rule from above), the gradients do
+  not fade on the way back: they have a similar size in all nine layers.
 - **Too small.** Set the size to 0.5. All the gradients are several thousand times smaller. Set it to 0.1:
   they are almost 0, and the network would hardly move.
 - **Too big.** Set it to 3. The gradients are huge. One step would throw the weights far away. This is called
@@ -344,6 +339,7 @@ spread, multiply by $\gamma$ and add $\beta$.
 | Symbol | Meaning |
 | --- | --- |
 | $h_i$ | the value for example $i$ of the batch |
+| $s_i$, $\text{output}_i$ | the scaled value of example $i$, and what the layer sends on |
 | $\mu$, $\sigma^2$ | their mean and variance (divided by the number of values, not that number minus 1) |
 | $\varepsilon$ (epsilon) | a tiny number: 0.00001 in PyTorch |
 | $\gamma, \beta$ (gamma, beta) | a scale and a shift, learned like weights. PyTorch starts them at 1 and 0. |
@@ -353,7 +349,7 @@ spread, multiply by $\gamma$ and add $\beta$.
 **With numbers.** A batch of 4 gives the column 0, 2, 2, 8, with the mean $(0 + 2 + 2 + 8) \div 4 = 3$. The
 differences $-3, -1, -1, 5$ have the squares $9, 1, 1, 25$, so $\sigma^2 = 36 \div 4 = 9$ and the spread is
 $\sqrt{9 + 0.00001} \approx 3$. The scaled values are $-3 \div 3 = -1$, $-1 \div 3 = -0.333$, $-0.333$ and
-$5 \div 3 = 1.667$, as PyTorch's `BatchNorm1d(1)` gives in training mode. With $\gamma = 2$ and $\beta = 0.5$,
+$5 \div 3 = 1.667$. With $\gamma = 2$ and $\beta = 0.5$,
 the first becomes $2 \times (-1) + 0.5 = -1.5$.
 
 For predictions, the layer uses <Term id="running-average">running averages</Term> of the means and variances

@@ -1,0 +1,52 @@
+count     9.00000
+mean     19.00000
+std       5.85235
+min      12.00000
+25%      15.00000
+50%      18.00000
+75%      22.00000
+max      30.00000
+Name: minutes, dtype: float64
+median 18.0 | modes [15]
+pandas .std() divides by n - 1: 5.8523
+np.std divides by n:            5.5176
+quantiles [15.0, 22.0, 26.0]
+skewness: scipy.stats.skew 0.6469, pandas .skew() 0.7842
+kurtosis: scipy.stats.kurtosis -0.6554
+       hours  score
+hours    2.5   15.0
+score   15.0  150.0
+          hours     score
+hours  1.000000  0.774597
+score  0.774597  1.000000
+rows and columns: (9, 5)
+missing values per column:
+minutes      0
+transport    0
+year         0
+sleep        1
+score        0
+dtype: int64
+       minutes  year  sleep  score
+count     9.00  9.00   8.00   9.00
+mean     19.00  2.00   7.69  71.11
+std       5.85  0.87   0.84   9.39
+min      12.00  1.00   6.50  55.00
+25%      15.00  1.00   7.00  66.00
+50%      18.00  2.00   7.75  72.00
+75%      22.00  3.00   8.12  77.00
+max      30.00  3.00   9.00  85.00
+transport
+bus     4
+walk    3
+bike    2
+Name: count, dtype: int64
+           count   mean  median
+transport                      
+bike           2  17.50    17.5
+bus            4  23.75    23.5
+walk           3  13.67    14.0
+         minutes  sleep  score
+minutes    1.000 -0.928 -0.951
+sleep     -0.928  1.000  0.975
+score     -0.951  0.975  1.000

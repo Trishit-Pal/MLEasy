@@ -1,0 +1,10 @@
+mean 19.0000, median 18.0, modes [15], range 18
+variance: divided by n 30.4444, by n - 1 34.2500
+spread: sigma 5.5176, s 5.8523
+Q1 15.0, Q3 22.0, IQR 7.0, 90th percentile 26.0
+skewness 0.6469
+with 60: mean 23.1000, median 19.0, Q1 15.0, Q3 24.25, IQR 9.25
+fences 1.125 and 38.125, outside: [60], z-score of 60: 2.6188
+true variance 1.0, average over the samples: divided by n 0.5, by n - 1 1.0
+skewness: right tail 0.6469, balanced 0.0000, left tail -0.6469
+covariance 15.0, spreads 1.5811 and 12.2474, correlation 0.7746

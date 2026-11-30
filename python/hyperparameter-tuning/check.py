@@ -19,6 +19,7 @@ class CountedRidge(Ridge):
 def math_section_numbers(results: dict) -> None:
     library = results["library"]
     degrees, ridges = [1, 3, 5, 7, 9, 12], [0.0001, 0.01, 1, 100]
+    assert results["scratch"]["degrees"] == degrees and results["scratch"]["ridges"] == ridges   # the grid of the code
     # 1. the number of tries in a grid
     assert 3 * 3 == 9 and len(degrees) * len(ridges) == 6 * 4 == 24 == len(library["grid"].cv_results_["params"])
     assert 5 * 5 == 25 and 25 * 25 == 625 == 5 * 5 * 5 * 5

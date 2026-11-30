@@ -16,6 +16,8 @@ const DISPLAYED_FORMULA = /\$\$[\s\S]*?\$\$/g;
 const E_NOTATION = /\d(\.\d+)?e[-+−]?\d/i;
 // Whole words in any letter case, also inside code: what a broken calculation prints.
 const BAD_WORDS = /\b(nan|infinity|inf)\b/i;
+// A paragraph that starts with a marker word must carry the exact marker ("**With numbers,**" is a slip).
+const MARKER_SLIP = /^\*\*(With numbers|Where it comes from|Why it has this shape)(?!\.\*\*)[^\n]{0,30}/m;
 
 /** The math section of a lesson, from its heading up to the next `## ` heading; null if it has none. */
 function mathSection(text: string): string | null {
@@ -48,6 +50,8 @@ function mathProblems(lesson: string, section: string): string[] {
   if (eNotation) problems.push(`${lesson}: the section shows the e-notation number "${eNotation[0]}…"`);
   const badWord = section.match(BAD_WORDS);
   if (badWord) problems.push(`${lesson}: the section contains the word "${badWord[0]}"`);
+  const slip = section.match(MARKER_SLIP);
+  if (slip) problems.push(`${lesson}: a marker is not written exactly: "${slip[0]}…"`);
 
   for (const { heading, body } of steps(section)) {
     const formulas = [...body.matchAll(DISPLAYED_FORMULA)];
@@ -61,6 +65,11 @@ function mathProblems(lesson: string, section: string): string[] {
     }
     if (!afterLast.includes(IN_WORDS)) problems.push(`${where}: no in-words block after the last formula`);
     if (!WITH_NUMBERS.test(afterLast)) problems.push(`${where}: no "With numbers." paragraph after the last formula`);
+    const inWordsAt = afterLast.indexOf(IN_WORDS);
+    const numbersAt = afterLast.search(WITH_NUMBERS);
+    if (inWordsAt >= 0 && numbersAt >= 0 && numbersAt < inWordsAt) {
+      problems.push(`${where}: "With numbers." stands before the in-words block`);
+    }
   }
   return problems;
 }
@@ -101,6 +110,19 @@ describe('the math-section checker', () => {
     expect(mathProblems('demo/lesson', section)).toEqual([
       'demo/lesson › 1. A step: no in-words block after the last formula',
       'demo/lesson › 1. A step: no "With numbers." paragraph after the last formula',
+    ]);
+  });
+
+  test('a marker word without the exact marker fails and says so', () => {
+    expect(mathProblems('demo/lesson', step([origin, formula, inWords, '**With numbers,** $2 + 3 = 5$.']))).toEqual([
+      'demo/lesson: a marker is not written exactly: "**With numbers,** $2 + 3 = 5$.…"',
+      'demo/lesson › 1. A step: no "With numbers." paragraph after the last formula',
+    ]);
+  });
+
+  test('"With numbers." before the in-words block fails and says so', () => {
+    expect(mathProblems('demo/lesson', step([origin, formula, withNumbers, inWords]))).toEqual([
+      'demo/lesson › 1. A step: "With numbers." stands before the in-words block',
     ]);
   });
 

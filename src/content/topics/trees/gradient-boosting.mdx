@@ -281,7 +281,7 @@ question).
 </div>
 
 With this one question, a loss of 1 would be the best (predictions 3, 3, 11, 11). But boosting is not tied to
-one question. After round 2 the errors are $-2$, $0$, $0$ and $2$, and the best stump for these errors asks
+one question. After round 2 the residuals are $-2$, $0$, $0$ and $2$, and the best stump for these residuals asks
 "$x \le 1.5$?" ("$x \le 3.5$?" is just as good; scikit-learn takes the first in the order of $x$, 1.5). With new questions the loss goes on
 falling: 17, 5, 2, 1, 0.31, and so on towards 0. A sum of stumps can do what one stump cannot.
 

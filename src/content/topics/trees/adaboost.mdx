@@ -254,7 +254,8 @@ learning rate of 1): after a round, the wrong points carry exactly half of all t
 flip, and the new stump must find something different.
 
 For two groups and a learning rate of 1, scikit-learn's `AdaBoostClassifier` takes another way to the same
-weights: its stump weight is twice our $\alpha$, and it multiplies only the wrong points, by $e^{2\alpha}$.
+weights after the division by their sum: its stump weight is twice our $\alpha$, and it multiplies only the wrong
+points, by $e^{2\alpha}$.
 
 ### 4. The final vote
 

@@ -212,9 +212,9 @@ prediction so far.
 ### 1. What the libraries make small
 
 **Why it has this shape.** The first part is the loss of the training points. Then each new tree pays a price
-$\gamma$ for each of its $T$ leaves (every question adds one leaf), and $\tfrac{1}{2} \lambda w^2$ for each leaf
-value $w$, so that big values cost more, as in [ridge regression](/topics/regression/ridge-lasso/) (there the strength is called alpha). The halves
-are XGBoost's convention; they keep later results tidy.
+$\gamma$ for each of its $T$ leaves (every question adds one leaf). It also pays $\tfrac{1}{2} \lambda w^2$ for each
+leaf value $w$, so that big values cost more, as in [ridge regression](/topics/regression/ridge-lasso/) (there the
+strength is called alpha). The halves are XGBoost's convention; they keep later results tidy.
 
 $$
 \text{objective} = \sum_i \tfrac{1}{2}\left(y_i - \hat{y}_i\right)^2 + \gamma\, T + \tfrac{1}{2}\, \lambda \sum_{\text{leaves}} w^2
@@ -294,8 +294,10 @@ $$
 - With $\lambda = 0$: $-8 \div 2 = -4$, the mean.
 - With $\lambda = 2$: $-8 \div (2 + 2) = -2$.
 
-XGBoost gives the same values with one question (`max_depth=1`) and `learning_rate=1`. It finds $w$
-first and then multiplies it by the learning rate: with its default 0.3 it stores $0.3 \times (-2) = -0.6$. A leaf with 200 points hardly feels $\lambda = 2$: it
+XGBoost gives the same two values for the left leaf of the four points of the gradient boosting lesson
+(answers 2, 4, 10 and 12), with `reg_lambda` set to this $\lambda$, one question (`max_depth=1`) and
+`learning_rate=1`. It starts from the mean of the answers, 7 (XGBoost 2 and later does this by
+itself). It finds $w$ first and then multiplies it by the learning rate: with its default 0.3 it stores $0.3 \times (-2) = -0.6$. A leaf with 200 points hardly feels $\lambda = 2$: it
 divides by 202 instead of 200. A leaf with 2 points is cut in half. So lambda quiets the leaves that rest on
 little data.
 
@@ -344,12 +346,13 @@ and the last two on the right. First with $\lambda = 0$:
 - Gain: $32 + 32 - 0 = 64$.
 
 With $\lambda = 2$ the two scores are $64 \div 4 = 16$ each, and the gain is 32. Lambda makes every gain
-smaller, too. XGBoost, with `max_depth=1`, prints the same gains.
+smaller, too. XGBoost, with `max_depth=1` and `reg_lambda` set to this $\lambda$, prints the same gains.
 
 ### 5. The price of a question
 
 **Where it comes from.** By step 4 the question lowers the objective by half its gain, and by step 1 its new
-leaf costs $\gamma$. So by the objective, a question pays when $\tfrac{1}{2} \times \text{gain} \ge \gamma$. XGBoost
+leaf costs $\gamma$. So by the objective, a question is worth its price when
+$\tfrac{1}{2} \times \text{gain} \ge \gamma$. XGBoost
 leaves out the half: it keeps a question when the gain itself is at least $\gamma$.
 
 $$
@@ -362,9 +365,9 @@ $$
 
 </div>
 
-**With numbers.** In the example the gain is 64 (with $\lambda = 0$). With $\gamma = 60$ the question stays, although
-by the objective's rule it would go ($\tfrac{1}{2} \times 64 = 32 < 60$). With $\gamma = 70$ it is removed, and the
-four points stay in one leaf. We checked exactly this with XGBoost itself (`max_depth=1`, `reg_lambda=0`).
+**With numbers.** In the example the gain is 64 (with $\lambda = 0$). With $\gamma = 60$ the question stays. With
+$\gamma = 70$ it is removed, and the four points stay in one leaf. We checked exactly this with XGBoost itself
+(`max_depth=1`, `reg_lambda=0`).
 
 Many books write the gain with a factor $\tfrac{1}{2}$ in front. XGBoost compares the number without the half to
 gamma, so this page does the same.

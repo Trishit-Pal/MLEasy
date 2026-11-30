@@ -22,6 +22,7 @@ def math_section_numbers(results: dict) -> None:
 
     booster = one_tree(learning_rate=1, reg_lambda=0)
     assert json.loads(booster.save_config())["learner"]["learner_model_param"]["base_score"] == "[7E0]"
+    assert y.mean() == 7                                  # the mean of the answers 2, 4, 10 and 12 (step 3)
     r = y - 7
     assert list(r) == [-5, -3, 3, 5]
     # XGBoost's defaults: lambda 1, gamma 0, learning rate 0.3

@@ -1,7 +1,7 @@
 import numpy as np
 
 # ---- 1. One list: minutes to get to school for 9 students ----
-minutes = np.array([12, 14, 15, 15, 18, 20, 22, 25, 30])
+minutes = np.array([12, 14, 15, 16, 18, 18, 22, 25, 31])
 n = len(minutes)
 
 
@@ -33,7 +33,7 @@ p90 = quantile(minutes, 0.9)
 print(f"mean {mean:.4f}, median {median}, modes {modes.tolist()}, range {value_range}")
 print(f"variance: divided by n {var_n:.4f}, by n - 1 {var_n1:.4f}")
 print(f"spread: sigma {sigma:.4f}, s {s:.4f}")
-print(f"Q1 {q1}, Q3 {q3}, IQR {iqr}, 90th percentile {p90}")
+print(f"Q1 {q1}, Q3 {q3}, IQR {iqr}, 90th percentile {p90:.2f}")
 print(f"skewness {skewness:.4f}")
 
 # ---- 2. One far-away point: 60 minutes ----

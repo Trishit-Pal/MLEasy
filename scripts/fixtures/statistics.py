@@ -6,7 +6,7 @@ A value that is not defined (NumPy and SciPy give nan) is written as null.
 import math
 
 # The lists of the lesson: minutes to get to school for 9 students, and the far-away point of the playground.
-COMMUTE = [12, 14, 15, 15, 18, 20, 22, 25, 30]
+COMMUTE = [12, 14, 15, 16, 18, 18, 22, 25, 31]
 FAR_AWAY = 60
 # Hours studied and exam score of 5 students.
 HOURS = [1, 2, 3, 4, 5]

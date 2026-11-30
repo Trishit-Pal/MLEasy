@@ -22,7 +22,7 @@ describe('the playground "One list of numbers"', () => {
     expect(v.message).toBeNull();
   });
 
-  test('"Add one far-away point" moves the mean much more than the median, and the new point is ringed', () => {
+  test('"Add one far-away point" moves the mean and leaves the median where it was, and the new point is ringed', () => {
     const ref = fixture.withFarAway;
     const state = after({ type: 'addFarAway' });
     expect(state.values).toEqual(ref.values);
@@ -35,7 +35,8 @@ describe('the playground "One list of numbers"', () => {
     expect(v.skewness).toBeCloseTo(ref.skewness!, DIGITS);
     expect(v.outlierCount).toBe(1);
     expect(v.points.filter((p) => p.ring).map((p) => p.x)).toEqual([FAR_AWAY]);
-    expect(v.mean! - view(INITIAL).mean!).toBeGreaterThan(4 * (v.median! - view(INITIAL).median!));
+    expect(v.mean! - view(INITIAL).mean!).toBeGreaterThan(4);
+    expect(v.median).toBe(view(INITIAL).median);
   });
 
   test('points can be added and dragged; values are kept to one decimal and inside the axis', () => {
@@ -64,9 +65,9 @@ describe('the playground "One list of numbers"', () => {
 
   test('equal values are stacked upwards, so every point stays visible', () => {
     const v = view(INITIAL);
-    const fifteens = v.points.filter((p) => p.x === 15);
-    expect(fifteens).toHaveLength(2);
-    expect(fifteens[1].y).toBeGreaterThan(fifteens[0].y);
+    const eighteens = v.points.filter((p) => p.x === 18);
+    expect(eighteens).toHaveLength(2);
+    expect(eighteens[1].y).toBeGreaterThan(eighteens[0].y);
     expect(v.points.every((p) => p.y > 0 && p.y < 10)).toBe(true);
   });
 

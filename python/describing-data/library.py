@@ -3,12 +3,12 @@ import pandas as pd
 from scipy import stats
 
 # ---- 1. One list in pandas ----
-minutes = pd.Series([12, 14, 15, 15, 18, 20, 22, 25, 30], name="minutes")
+minutes = pd.Series([12, 14, 15, 16, 18, 18, 22, 25, 31], name="minutes")
 print(minutes.describe())                       # its "std" divides by n - 1
 print("median", minutes.median(), "| modes", minutes.mode().tolist())
 print(f"pandas .std() divides by n - 1: {minutes.std():.4f}")
 print(f"np.std divides by n:            {np.std(minutes):.4f}")
-print("quantiles", minutes.quantile([0.25, 0.75, 0.9]).tolist())
+print("quantiles", minutes.quantile([0.25, 0.75, 0.9]).round(4).tolist())
 
 # scipy.stats.skew divides by n, as the math section; pandas .skew() corrects for small samples
 skewness = stats.skew(minutes)
@@ -23,7 +23,7 @@ print(students.corr())
 
 # ---- 3. A first look at a table ----
 table = pd.DataFrame({
-    "minutes": [25, 12, 30, 15, 18, 22, 14, 20, 15],
+    "minutes": [25, 12, 31, 16, 18, 22, 14, 18, 15],
     "transport": ["bus", "walk", "bus", "bike", "bus", "bus", "walk", "bike", "walk"],
     "year": [1, 2, 3, 1, 2, 3, 1, 2, 3],
     "sleep": [7.0, 8.5, 6.5, 8.0, None, 7.0, 9.0, 7.5, 8.0],   # one student did not answer

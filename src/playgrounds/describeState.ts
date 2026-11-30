@@ -8,7 +8,7 @@ import { fences, median, outliers, quartiles, skewness, spread } from '../ml/des
 import { average } from '../ml/probability';
 
 /** Minutes to get to school for 9 students: the list of the lesson and its code. */
-export const TRAVEL_TIMES = [12, 14, 15, 15, 18, 20, 22, 25, 30];
+export const TRAVEL_TIMES = [12, 14, 15, 16, 18, 18, 22, 25, 31];
 export const FAR_AWAY = 60;
 export const X_DOMAIN: Domain = [0, 70];
 export const Y_DOMAIN: Domain = [0, 10];

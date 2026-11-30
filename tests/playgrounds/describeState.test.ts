@@ -1,0 +1,108 @@
+import { describe, expect, test } from 'vitest';
+import fixture from '../fixtures/statistics.json';
+import { FAR_AWAY, INITIAL, MAX_POINTS, MIN_POINTS, reduce, view, type Action, type State } from '../../src/playgrounds/describeState';
+
+const after = (...actions: Action[]): State => actions.reduce(reduce, INITIAL);
+const DIGITS = 9;
+
+describe('the playground "One list of numbers"', () => {
+  test('starts with the 9 travel times of the lesson, and its tiles agree with NumPy, SciPy and pandas', () => {
+    const ref = fixture.commute;
+    expect(INITIAL.values).toEqual(ref.values);
+    const v = view(INITIAL);
+    expect(v.mean).toBeCloseTo(ref.mean, DIGITS);
+    expect(v.median).toBeCloseTo(ref.median, DIGITS);
+    expect(v.range).toBeCloseTo(ref.range, DIGITS);
+    expect(v.iqr).toBeCloseTo(ref.iqr, DIGITS);
+    expect(v.sampleSpread).toBeCloseTo(ref.spreadN1, DIGITS);
+    expect(v.skewness).toBeCloseTo(ref.skewness!, DIGITS);
+    expect(v.fences!.low).toBeCloseTo(ref.fences.low, DIGITS);
+    expect(v.fences!.high).toBeCloseTo(ref.fences.high, DIGITS);
+    expect(v.outlierCount).toBe(0);
+    expect(v.message).toBeNull();
+  });
+
+  test('"Add one far-away point" moves the mean much more than the median, and the new point is ringed', () => {
+    const ref = fixture.withFarAway;
+    const state = after({ type: 'addFarAway' });
+    expect(state.values).toEqual(ref.values);
+    expect(FAR_AWAY).toBe(ref.values[ref.values.length - 1]);
+    const v = view(state);
+    expect(v.mean).toBeCloseTo(ref.mean, DIGITS);
+    expect(v.median).toBeCloseTo(ref.median, DIGITS);
+    expect(v.iqr).toBeCloseTo(ref.iqr, DIGITS);
+    expect(v.sampleSpread).toBeCloseTo(ref.spreadN1, DIGITS);
+    expect(v.skewness).toBeCloseTo(ref.skewness!, DIGITS);
+    expect(v.outlierCount).toBe(1);
+    expect(v.points.filter((p) => p.ring).map((p) => p.x)).toEqual([FAR_AWAY]);
+    expect(v.mean! - view(INITIAL).mean!).toBeGreaterThan(4 * (v.median! - view(INITIAL).median!));
+  });
+
+  test('points can be added and dragged; values are kept to one decimal and inside the axis', () => {
+    const state = after({ type: 'addPoint', x: 33.333 }, { type: 'movePoint', index: 0, x: -20 }, { type: 'movePoint', index: 1, x: 999 });
+    expect(state.values).toHaveLength(10);
+    expect(state.values[9]).toBe(33.3);
+    expect(state.values[0]).toBe(0);
+    expect(state.values[1]).toBe(70);
+  });
+
+  test('a move or an add that is not a number changes nothing', () => {
+    expect(after({ type: 'addPoint', x: Number.NaN })).toEqual(INITIAL);
+    expect(after({ type: 'movePoint', index: 2, x: Number.NaN })).toEqual(INITIAL);
+    expect(after({ type: 'movePoint', index: 99, x: 5 })).toEqual(INITIAL);
+  });
+
+  test(`keeps between ${MIN_POINTS} and ${MAX_POINTS} points`, () => {
+    const many = Array.from({ length: 40 }, (): Action => ({ type: 'addPoint', x: 40 }));
+    const full = after(...many);
+    expect(full.values).toHaveLength(MAX_POINTS);
+    expect(reduce(full, { type: 'addFarAway' }).values).toHaveLength(MAX_POINTS);
+    expect(view(full).message?.text).toContain(`${MAX_POINTS} points`);
+    const few = after(...Array.from({ length: 20 }, (): Action => ({ type: 'removeLast' })));
+    expect(few.values).toEqual([12, 14]);
+  });
+
+  test('equal values are stacked upwards, so every point stays visible', () => {
+    const v = view(INITIAL);
+    const fifteens = v.points.filter((p) => p.x === 15);
+    expect(fifteens).toHaveLength(2);
+    expect(fifteens[1].y).toBeGreaterThan(fifteens[0].y);
+    expect(v.points.every((p) => p.y > 0 && p.y < 10)).toBe(true);
+  });
+
+  test('reset brings back the first state', () => {
+    expect(reduce(after({ type: 'addFarAway' }, { type: 'removeLast' }, { type: 'movePoint', index: 0, x: 3 }), { type: 'reset' })).toEqual(INITIAL);
+  });
+});
+
+describe('data at the edge (Review Focus 3)', () => {
+  const allAt = (x: number) => after(...INITIAL.values.map((_, index): Action => ({ type: 'movePoint', index, x })));
+
+  test('all points at one value: spread 0, skewness not defined, no outlier, a message in words and nothing that is not a number', () => {
+    const v = view(allAt(20));
+    expect(v.sampleSpread).toBe(0);
+    expect(v.range).toBe(0);
+    expect(v.iqr).toBe(0);
+    expect(v.skewness).toBeNull();
+    expect(v.outlierCount).toBe(0);
+    expect(v.message?.text).toContain('not defined');
+    const numbers = [v.mean, v.median, v.range, v.iqr, v.sampleSpread, ...v.points.flatMap((p) => [p.x, p.y]), ...v.paths.flatMap((p) => p.points.flatMap((q) => [q.x, q.y]))];
+    expect(numbers.every((n) => n === null || Number.isFinite(n))).toBe(true);
+  });
+
+  test('the IQR is 0 but one point is elsewhere: no point is flagged, and the message says why', () => {
+    const state = after(...INITIAL.values.slice(0, 8).map((_, index): Action => ({ type: 'movePoint', index, x: 20 })));
+    const v = view(state);
+    expect(v.iqr).toBe(0);
+    expect(v.skewness).not.toBeNull();
+    expect(v.outlierCount).toBe(0);
+    expect(v.points.some((p) => p.ring)).toBe(false);
+    expect(v.message?.text).toContain('IQR is 0');
+  });
+
+  test('two points: every tile has a value, the skewness is 0', () => {
+    const v = view(after(...Array.from({ length: 7 }, (): Action => ({ type: 'removeLast' }))));
+    expect([v.mean, v.median, v.range, v.iqr, v.sampleSpread, v.skewness].every((n) => n !== null && Number.isFinite(n))).toBe(true);
+    expect(v.skewness).toBeCloseTo(0, 12);
+  });
+});

@@ -309,9 +309,9 @@ smaller the fit.
 $m$ is the average of this input in the group, and $s$ is its spread (the standard deviation). $\pi$ is about
 3.14 and $e$ about 2.718. The spread divides by $n$, not by $n - 1$
 ([probability basics](/topics/starter/probability-basics/#5-mean-and-spread)). scikit-learn's `GaussianNB` does
-the same, and adds a tiny amount (the setting `var_smoothing`, 0.000000001, times the largest squared spread of an input over
-all the data: here about 0.000000004) to each squared spread, so that it is
-never 0.
+the same. It also adds a tiny amount to each squared spread, so that it is never 0. The amount is the setting
+`var_smoothing`, 0.000000001, times the largest squared spread of an input over all the data: here about
+0.000000004.
 
 **With numbers.** Group A of the playground has $m = 3.0$ and $s = 1.29$ for the first input. The cross is at
 $x = 5$.

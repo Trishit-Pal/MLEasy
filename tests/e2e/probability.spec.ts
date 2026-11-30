@@ -1,0 +1,97 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { openPlayground } from './helpers';
+
+// The lessons of the section "Probability and distributions".
+const tile = (playground: Locator, name: string) =>
+  playground.locator('.metric-tile').filter({ has: playground.page().locator('.metric-name', { hasText: new RegExp(`^${name}$`) }) }).locator('.metric-value');
+
+async function drag(page: Page, point: Locator, to: { x: number; y: number }) {
+  const from = (await point.locator('.plot-mark').boundingBox())!;
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 4 });
+  await page.mouse.up();
+}
+
+test.describe('describing data lesson', () => {
+  const url = '/topics/probability/describing-data/';
+
+  test('one list: the tiles of the travel times, and the far-away point moves the mean tile and not the median tile', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const readout = playground.locator('.playground-readout');
+    await expect(tile(playground, 'Mean x̄')).toHaveText('19');
+    await expect(tile(playground, 'Median')).toHaveText('18');
+    await expect(tile(playground, 'Range')).toHaveText('19');
+    await expect(tile(playground, 'IQR')).toHaveText('7');
+    await expect(tile(playground, 'Sample spread s')).toHaveText('6.02');
+    await expect(tile(playground, 'Skewness')).toHaveText('0.857');
+    await expect(readout).toContainText('9 points · 0 points outside the fences (ringed) · fences at 4.5 and 32.5');
+
+    await playground.getByRole('button', { name: 'Add one far-away point' }).click();
+    await expect(tile(playground, 'Mean x̄')).toHaveText('23.1');
+    await expect(tile(playground, 'Median')).toHaveText('18');
+    await expect(tile(playground, 'Sample spread s')).toHaveText('14.2');
+    await expect(tile(playground, 'Range')).toHaveText('48');
+    await expect(tile(playground, 'IQR')).toHaveText('9');
+    await expect(readout).toContainText('10 points · 1 point outside the fences');
+    await expect(playground.locator('.plot-ring')).toHaveCount(1);
+
+    await playground.getByRole('button', { name: 'Remove the last point' }).click();
+    await expect(tile(playground, 'Mean x̄')).toHaveText('19');
+  });
+
+  test('one list with the keyboard: pick a point and move it with the arrow keys', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const first = playground.locator('.plot-point').first();
+    await first.focus();
+    await expect(first).toHaveAttribute('aria-label', 'Point 1 of 9: minutes to get to school 12.00');
+    await page.keyboard.press('ArrowRight'); // 1% of the axis: 0.7 minutes
+    await expect(first).toHaveAttribute('aria-label', 'Point 1 of 9: minutes to get to school 12.70');
+    await expect(tile(playground, 'Mean x̄')).toHaveText('19.1');
+  });
+
+  test('all points dragged to one value: the page says "not defined" in words and shows no NaN (Review Focus 3)', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    const frame = (await playground.locator('.plot-frame').first().boundingBox())!;
+    const target = { x: frame.x + frame.width * 0.3, y: frame.y + frame.height * 0.4 };
+    const points = playground.locator('.plot-point');
+    for (let i = 0; i < 9; i++) await drag(page, points.nth(i), target);
+
+    await expect(tile(playground, 'Sample spread s')).toHaveText('0');
+    await expect(tile(playground, 'Range')).toHaveText('0');
+    await expect(tile(playground, 'Skewness')).toHaveText('not defined');
+    await expect(playground.locator('.playground-message')).toContainText('the skewness is not defined');
+    await expect(playground.locator('.playground-readout')).toContainText('0 points outside the fences');
+    await expect(playground.locator('.plot-ring')).toHaveCount(0);
+    expect(await page.locator('main').innerText()).not.toMatch(/\bNaN\b|\bInfinity\b|\bundefined\b/);
+  });
+
+  test('two lists: the students, the four ready-made shapes, and "not defined" when all scores are equal', async ({ page }) => {
+    const playground = await openPlayground(page, url, 1);
+    await expect(tile(playground, 'Covariance')).toHaveText('15');
+    await expect(tile(playground, 'Correlation r')).toHaveText('0.775');
+
+    const shapes: [string, string][] = [
+      ['Rising line', '0.998'],
+      ['Falling line', '-0.999'],
+      ['Cloud with no link', '-0.0283'],
+      ['A curve', '0'],
+    ];
+    for (const [name, r] of shapes) {
+      await playground.getByRole('button', { name }).click();
+      await expect(tile(playground, 'Correlation r'), name).toHaveText(r);
+    }
+
+    await playground.getByRole('button', { name: 'Reset' }).click();
+    const frame = (await playground.locator('.plot-frame').first().boundingBox())!;
+    const points = playground.locator('.plot-point');
+    for (let i = 0; i < 5; i++) {
+      const box = (await points.nth(i).locator('.plot-mark').boundingBox())!;
+      await drag(page, points.nth(i), { x: box.x + box.width / 2, y: frame.y + frame.height * 0.5 });
+    }
+    await expect(tile(playground, 'Correlation r')).toHaveText('not defined');
+    await expect(tile(playground, 'Covariance')).toHaveText('0');
+    await expect(playground.locator('.playground-message')).toContainText('the same score');
+    expect(await page.locator('main').innerText()).not.toMatch(/\bNaN\b|\bInfinity\b|\bundefined\b/);
+  });
+});

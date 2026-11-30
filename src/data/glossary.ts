@@ -732,6 +732,82 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Kullback–Leibler divergence',
     meaning: 'A number that measures how much one table of shares differs from another. It is 0 when the two tables are equal, and bigger when they differ more.',
   },
+  population: {
+    term: 'Population',
+    meaning: 'The whole group you want to know about, for example all students of a school. You can rarely measure all of it.',
+  },
+  sample: {
+    term: 'Sample',
+    meaning: 'The part of a population that you really measure, for example 50 students of the school. It should be picked at random.',
+  },
+  variable: {
+    term: 'Variable',
+    meaning: 'One thing that is measured or recorded for every example: one column of a table, such as the height or the city.',
+  },
+  categorical: {
+    term: 'Categorical variable',
+    meaning: 'A variable whose values are groups, not amounts, such as a city or a T-shirt size.',
+  },
+  nominal: {
+    term: 'Nominal variable',
+    meaning: 'A categorical variable whose groups have no order, such as bus, bike and walk.',
+  },
+  ordinal: {
+    term: 'Ordinal variable',
+    meaning: 'A categorical variable whose groups have an order, such as small, medium and large.',
+  },
+  median: {
+    term: 'Median',
+    meaning: 'The middle value of a sorted list: half of the values lie below it and half above.',
+  },
+  mode: {
+    term: 'Mode',
+    meaning: 'The value that turns up most often in a list.',
+  },
+  percentile: {
+    term: 'Percentile',
+    meaning: 'The value below which a given share of the values lies. The 90th percentile has 90% of the values below it.',
+  },
+  quartile: {
+    term: 'Quartile',
+    meaning: 'One of the three values that cut a sorted list into four equal parts: Q1 (25% below it), the median and Q3 (75% below it).',
+  },
+  iqr: {
+    term: 'Interquartile range (IQR)',
+    meaning: 'The third quartile minus the first: the width of the middle half of the values.',
+  },
+  'box-plot': {
+    term: 'Box plot',
+    meaning: 'A picture of a list of numbers: a box from the first to the third quartile, a line at the median, and lines out to the furthest values that are not outliers.',
+  },
+  skewness: {
+    term: 'Skewness',
+    meaning: 'A number that says whether a list has a long tail on one side. Above 0: a long tail to the right. Below 0: to the left.',
+  },
+  kurtosis: {
+    term: 'Kurtosis',
+    meaning: 'A number that says how heavy the tails of a list are: how often values far from the mean turn up.',
+  },
+  'covariance-pair': {
+    term: 'Covariance',
+    meaning: 'A number that says whether two lists rise and fall together: above 0 when they rise together, below 0 when one falls as the other rises.',
+  },
+  correlation: {
+    term: 'Correlation',
+    meaning: 'The covariance put on a scale from −1 to 1. Near 1 or −1: the points lie close to a straight line. Near 0: no straight-line link.',
+  },
+  eda: {
+    term: 'Exploratory data analysis (EDA)',
+    meaning: 'The first look at new data before any model: its size, missing values, summaries, pictures and links between columns.',
+  },
+  pandas: {
+    term: 'pandas',
+    meaning: 'A Python library for tables of data: reading, cleaning, summing up and grouping them.',
+  },
+  dataframe: {
+    term: 'DataFrame',
+    meaning: 'A table in pandas: one row for each example and one named column for each variable.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

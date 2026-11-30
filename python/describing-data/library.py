@@ -34,5 +34,7 @@ print("missing values per column:")
 print(table.isna().sum())
 print(table.describe().round(2))
 print(table["transport"].value_counts())
+# a histogram as a table: each value goes into a bin of 5 minutes, and the bins are counted in order
+print(pd.cut(table["minutes"], bins=[10, 15, 20, 25, 30, 35]).value_counts(sort=False))
 print(table.groupby("transport")["minutes"].agg(["count", "mean", "median"]).round(2))
 print(table[["minutes", "sleep", "score"]].corr().round(3))

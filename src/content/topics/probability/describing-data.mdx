@@ -1,0 +1,659 @@
+---
+title: Describing data
+oneLine: A few numbers and one picture describe a long list of values - where its middle is, how spread out it is, and which values are unusual.
+readFirst:
+  - starter/probability-basics
+  - starter/numpy-basics
+summary:
+  useWhen:
+    - You get a new list or table and want to see what is in it before you build any model.
+    - You must report the typical value and the spread of some measurements.
+    - You want to know whether two columns rise and fall together.
+  strengths:
+    - A handful of numbers describes thousands of values.
+    - The median and the IQR stay steady when a few values are extreme.
+    - In pandas, one call (describe) gives most of these numbers.
+  weaknesses:
+    - The mean, the spread and the range are pulled by a single extreme value.
+    - Correlation only sees straight-line links, and it says nothing about cause.
+    - Tools differ in small ways (n or n − 1, how quartiles are found), so numbers from two tools can differ.
+  keySettings:
+    - name: Divide by n or by n − 1
+      note: By n for a whole population, by n − 1 for a sample. NumPy's np.std divides by n, pandas' .std() by n − 1.
+    - name: Mean or median
+      note: The median for skewed data or data with outliers; the mean when the values are balanced.
+    - name: The 1.5 of the fences
+      note: A bigger number flags fewer points as outliers, a smaller number flags more.
+quiz:
+  - q: Nine students take 12, 14, 15, 16, 18, 18, 22, 25 and 31 minutes to get to school. A tenth student takes 60 minutes. What happens?
+    options:
+      - The mean goes up from 19 to 23.1, and the median stays at 18.
+      - The median goes up a lot, and the mean stays the same.
+      - The mean and the median both go up by the same amount.
+      - Neither of them changes.
+    answer: 0
+    why: The mean adds up every value, so one large value pulls it. The median only looks at the middle of the sorted list, and the two middle values are still 18 and 18.
+  - q: You ask 50 of the 2,000 students of a school how many hours they sleep. You want to estimate the spread for the whole school. What do you divide the sum of the squared distances by?
+    options:
+      - "50"
+      - "49"
+      - "2,000"
+      - "1,999"
+    answer: 1
+    why: The 50 students are a sample, so we divide by n − 1 = 49. Dividing by 50 would make the spread too small on average.
+  - q: A list has Q1 = 10 and Q3 = 14. Which value lies outside the fences of the 1.5 × IQR rule?
+    options:
+      - "5"
+      - "8"
+      - "19"
+      - "21"
+    answer: 3
+    why: The IQR is 14 − 10 = 4, and 1.5 × 4 = 6. The fences are 10 − 6 = 4 and 14 + 6 = 20. Only 21 lies outside them.
+  - q: The correlation of two columns is 0.02. What can you say?
+    options:
+      - The two columns have no link of any kind.
+      - There is no straight-line link, but there could still be a curved one.
+      - One column causes the other.
+      - The data must contain an error.
+    answer: 1
+    why: Correlation only measures how close the points are to a straight line. Points on a curve, like the "curve" shape in the playground, can have a correlation of 0.
+  - q: Over the days of a year, ice cream sales and swimming accidents have a correlation of 0.8. What follows?
+    options:
+      - Eating ice cream causes swimming accidents.
+      - Swimming accidents make people buy ice cream.
+      - On days with more ice cream sales there tend to be more accidents. A third thing, hot weather, may drive both.
+      - Nothing. A correlation of 0.8 is too small to mean anything.
+    answer: 2
+    why: Correlation says that two things rise together, not why. Here hot days bring both more ice cream and more swimming.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - SciPy 1.17.1
+  - pandas 3.0.6
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { DescribePlayground } from '../../../playgrounds/DescribePlayground';
+import { CorrelationPlayground } from '../../../playgrounds/CorrelationPlayground';
+import scratchCode from '../../../../python/describing-data/scratch.py?raw';
+import scratchOutput from '../../../../python/describing-data/scratch.out.txt?raw';
+import libraryCode from '../../../../python/describing-data/library.py?raw';
+import libraryOutput from '../../../../python/describing-data/library.out.txt?raw';
+
+## In one line
+
+A long list of values is hard to read. A few numbers and one picture say where its middle is, how spread out it
+is, and which values are unusual.
+
+**An everyday example.** Nine students say how many minutes they need to get to school: 12, 14, 15, 16, 18, 18,
+22, 25 and 31. "Most need between 15 and 22 minutes, the middle student needs 18, and nobody is very far from the
+others" says almost everything about this list. This lesson gives the numbers behind such a sentence.
+
+## The idea
+
+**Population and sample.** The <Term id="population">population</Term> is the whole group we want to know about,
+for example all 2,000 students of a school. We can rarely measure all of them. So we measure a
+<Term id="sample">sample</Term>: a part of the population, for example 9 students. A number of the population (its
+mean, its spread) is fixed, but we do not know it. The same number worked out from the sample is our estimate of
+it. A different sample would give a slightly different estimate. The estimate is only fair if the sample is picked
+at random: 9 students who all live next to the school say little about the whole school.
+
+**Kinds of variables.** A <Term id="variable">variable</Term> is one thing we measure, one column of a table. The
+kind of variable decides which numbers and pictures make sense.
+
+<div class="table-scroll">
+
+| Kind | Example | A fitting summary | A fitting picture |
+| --- | --- | --- | --- |
+| Numeric, continuous: any value in a range | minutes to school, height | mean, median, spread, quartiles | histogram, box plot |
+| Numeric, discrete: whole numbers you count | number of brothers and sisters | mean, median, counts of each value | bar chart |
+| <Term id="categorical">Categorical</Term>, <Term id="nominal">nominal</Term>: groups with no order | bus, bike, walk | counts and shares, the mode | bar chart |
+| Categorical, <Term id="ordinal">ordinal</Term>: groups with an order | school year 1, 2, 3; sizes S, M, L | counts, the median, the mode | bar chart in the right order |
+
+</div>
+
+A number code does not make a variable numeric. If bus = 1, bike = 2 and walk = 3, the mean of these codes means
+nothing.
+
+**The middle.** Three numbers answer "what is a typical value?". The <Term id="mean">mean</Term> is the average.
+The <Term id="median">median</Term> is the middle value of the sorted list. The <Term id="mode">mode</Term> is the
+value that turns up most often. One very large value pulls the mean towards it, but it hardly moves the median.
+
+**The spread.** The range is the largest value minus the smallest. The <Term id="variance">variance</Term> and
+the <Term id="standard-deviation">spread</Term> measure the typical distance from the mean. The
+<Term id="quartile">quartiles</Term> cut the sorted list into four equal parts. The middle half of the values lies
+between the first and the third quartile, and the width of that part is the <Term id="iqr">IQR</Term>. A
+<Term id="box-plot">box plot</Term> draws all of this in one picture.
+
+**Unusual values.** An <Term id="outlier">outlier</Term> is a value far from the others. It may be a typing
+error, or the most important value in the list. A rule can find it, but a person must decide what it is.
+
+**The shape.** <Term id="skewness">Skewness</Term> says whether the values have a long tail on one side. Travel
+times have a long tail to the right: most trips are short, a few are very long.
+
+**Two lists together.** <Term id="covariance-pair">Covariance</Term> and <Term id="correlation">correlation</Term>
+say whether two lists rise and fall together, such as the hours a student studied and their exam score. Two
+warnings come with them. Correlation is not cause: two things can rise together because a third thing drives both.
+And correlation only sees straight lines: points on a clear curve can have a correlation of 0.
+
+## Play with it
+
+### Part 1: one list of numbers
+
+Each point is one student's travel time. Under the points, the box plot shows the quartiles. The dashed lines are
+the fences of the outlier rule. Points outside them get a ring.
+
+<DescribePlayground client:visible />
+
+**Try this**
+
+1. **Read the tiles.** The mean is 19 minutes and the median 18. The range is 19 and the IQR 7. The sample spread
+   is 6.02. The skewness is 0.857: the list has a longer tail to the right.
+2. **Add one far-away point.** Press **Add one far-away point**: a student who needs 60 minutes. The mean jumps
+   from 19 to 23.1. The median stays at 18. The new point lies outside the right fence and gets a ring.
+3. **Look at the spread.** With the far-away point, the sample spread grows from 6.02 to 14.2, and the range from
+   19 to 48. The IQR only grows from 7 to 9. One extreme value changes the spread a lot and the IQR a little.
+4. **Make the outlier normal.** Drag the point at 60 to the left, to about 35. Its ring goes away, because it is
+   now inside the fences.
+5. **All points on one value.** Press **Reset**. Drag every point onto the same place. The spread and the range
+   become 0, and the skewness tile says "not defined": it would divide by 0. No point is flagged.
+6. **Your own list.** Click on the graph to add points, and press **Remove the last point** to take them away. Make
+   a list with a long tail to the left and watch the skewness turn negative.
+
+### Part 2: two lists together
+
+Each point is a student: the hours they studied and their exam score. The two thin lines are the mean of the hours
+and the mean of the scores.
+
+<CorrelationPlayground client:visible />
+
+**Try this**
+
+1. **Read the tiles.** Five students. The covariance is 15 and the correlation is 0.775: more hours tend to go with
+   a higher score.
+2. **The four ways a point can lie.** A point above and to the right of both mean lines adds to the covariance. So
+   does a point below and to the left. A point in the other two corners takes away from it. Drag the student with
+   5 hours down to a score of 30 and watch both tiles fall.
+3. **Rising and falling.** Press **Rising line**: the correlation is 0.998, very close to 1. Press **Falling
+   line**: −0.999.
+4. **No link.** Press **Cloud with no link**: −0.0283, close to 0.
+5. **A curve.** Press **A curve**. The points lie on a clear, smooth curve, but the correlation is 0. Correlation
+   only measures how close the points are to a **straight** line.
+6. **No spread.** Drag every point to the same score. The correlation tile says "not defined": one list has no
+   spread, and the formula would divide by 0.
+
+## How it works, step by step
+
+**A first look at a new table.** This is called <Term id="eda">exploratory data analysis</Term> (EDA). The steps
+below are the same for any table.
+
+1. **Size.** How many rows and columns are there?
+2. **Missing values.** Count the empty cells of every column.
+3. **Kinds.** Decide for each column which kind of variable it is (see the table above).
+4. **Summaries.** For number columns: mean, median, spread, quartiles. For group columns: the counts of each group.
+5. **Pictures.** A histogram or a box plot of each number column. Look at the shape: is it skewed? Are there
+   outliers?
+6. **Links.** The correlation of each pair of number columns, and the summaries of a number column for each group.
+7. **Write down what you found,** in a few short sentences, before you build anything.
+
+## The math, one step at a time
+
+The symbols: $x_1, \dots, x_n$ are the values and $n$ is how many there are. $\bar{x}$ is the mean of a sample.
+$\mu$ (mu) and $\sigma$ (sigma) are the mean and the spread of a whole population, and $s$ is the spread of a
+sample. All the numbers below use the 9 travel times of the playground, and the far-away point of 60 minutes.
+
+### 1. The middle: mean, median and mode
+
+The mean is the sum divided by how many values there are, as in
+[Probability basics, step 5](/topics/starter/probability-basics/#5-mean-and-spread).
+
+**Where it comes from.** The median is the value in the middle of the sorted list.
+
+1. Sort the values from small to large. We count the places from 0, as Python does: $x_{(0)}$ is the smallest
+   value and $x_{(n-1)}$ the largest.
+2. With an odd number of values, one value stands in the middle, at place $\frac{n-1}{2}$. As many values lie on
+   its left as on its right.
+3. With an even number, two values share the middle, at the places $\frac{n}{2} - 1$ and $\frac{n}{2}$. We take
+   the point halfway between them.
+
+$$
+\text{median} =
+\begin{cases}
+x_{\left(\frac{n-1}{2}\right)} & \text{if } n \text{ is odd} \\[4pt]
+\frac{1}{2}\left( x_{\left(\frac{n}{2} - 1\right)} + x_{\left(\frac{n}{2}\right)} \right) & \text{if } n \text{ is even}
+\end{cases}
+$$
+
+<div class="in-words">
+
+**In words:** sort the values. The median is the middle one, or halfway between the two middle ones.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $x_{(k)}$ | The value at place $k$ of the sorted list, counting from 0. |
+| $n$ | How many values there are. |
+
+</div>
+
+The mode is the value that turns up most often. It is the only one of the three that works for a nominal variable
+too ("the most common way to school is the bus").
+
+**With numbers.** The sorted travel times are 12, 14, 15, 16, 18, 18, 22, 25, 31.
+
+- $n = 9$ is odd, so the median is at place $(9 - 1) \div 2 = 4$: $x_{(4)} = 18$. Four values lie below it and four
+  above.
+- The mean is $171 \div 9 = 19$. The mode is 18, the only value that turns up twice.
+- Add the far-away 60. Now $n = 10$ is even, and the middle places are $10 \div 2 - 1 = 4$ and $10 \div 2 = 5$. The
+  median is $(18 + 18) \div 2 = 18$, the same as before.
+- The mean becomes $(171 + 60) \div 10 = 231 \div 10 = 23.1$. One value moved the mean by 4.1 minutes and the
+  median by 0.
+
+### 2. Range, variance and spread, for a population and for a sample
+
+**Why it has this shape.**
+
+- The range only looks at the two most extreme values: the largest minus the smallest.
+- The variance is the average squared distance from the mean, as in
+  [Probability basics, step 5](/topics/starter/probability-basics/#5-mean-and-spread). The square root of it, the
+  spread, is back in the units of the values (minutes).
+- A whole population is divided by $n$. A sample is divided by $n - 1$. The reason is in words below the example:
+  the mean of a sample sits too close to its own values, so their distances come out too small, and dividing by a
+  slightly smaller number makes up for it.
+
+$$
+\text{range} = x_{\max} - x_{\min}
+\qquad
+\sigma^2 = \frac{1}{n} \sum_{i=1}^{n} (x_i - \mu)^2
+\qquad
+s^2 = \frac{1}{n - 1} \sum_{i=1}^{n} (x_i - \bar{x})^2
+$$
+
+<div class="in-words">
+
+**In words:** the range is the largest value minus the smallest. The variance is the sum of the squared distances
+from the mean, divided by $n$ for a whole population and by $n - 1$ for a sample. The spread is its square root.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $\mu$, $\sigma$ | The mean and the spread of a whole population (divide by $n$). |
+| $\bar{x}$, $s$ | The mean and the spread of a sample (divide by $n - 1$). |
+| $\sigma^2$, $s^2$ | The variances: the spreads squared. |
+| $x_{\max}$, $x_{\min}$ | The largest and the smallest value. |
+| $\sum$ | "Add up for every value", from $i = 1$ to $n$. |
+
+</div>
+
+(The lesson Probability basics writes $s$ for the spread that divides by $n$. This lesson calls that one $\sigma$
+and keeps $s$ for the spread of a sample.)
+
+**With numbers.** The range is $31 - 12 = 19$. The distances from the mean 19 are −7, −5, −4, −3, −1, −1, 3, 6,
+12. Their squares are 49, 25, 16, 9, 1, 1, 9, 36, 144, and their sum is 290.
+
+- Divided by $n$: $\sigma^2 = 290 \div 9 = 32.22$, and $\sigma = \sqrt{32.22} = 5.68$.
+- Divided by $n - 1$: $s^2 = 290 \div 8 = 36.25$, and $s = \sqrt{36.25} = 6.02$.
+
+If the 9 students are the whole group we care about, 5.68 is the right spread. If they are a sample of a school,
+6.02 is the better estimate.
+
+**Why $n - 1$, with a tiny example.** Take a population of only two values, 0 and 2. Its mean is 1, and its
+variance is $((0 - 1)^2 + (2 - 1)^2) \div 2 = 1$. Now draw samples of 2 values, putting each value back after it
+is drawn. There are four samples, all equally likely: (0, 0), (0, 2), (2, 0) and (2, 2).
+
+- For (0, 2) and (2, 0), the sample mean is 1, and the sum of the squared distances is $1 + 1 = 2$. For (0, 0) and
+  (2, 2), it is 0.
+- Divided by $n = 2$, the four samples give 0, 1, 1, 0. Their average is $2 \div 4 = 0.5$: too small.
+- Divided by $n - 1 = 1$, they give 0, 2, 2, 0. Their average is $4 \div 4 = 1$: exactly the true variance.
+
+This is not a proof, but it shows the idea. Each sample measures distances from its own mean, which always sits
+in the middle of that sample. So the distances come out too small, and dividing by $n - 1$ makes up for it.
+
+**Careful with the tools.** NumPy's `np.var` and `np.std` divide by $n$. pandas' `.var()` and `.std()` divide by
+$n - 1$. `np.std(x, ddof=1)` gives $s$. With one value only, $s$ is not defined: $n - 1 = 0$.
+
+### 3. Percentiles and quartiles
+
+**Where it comes from.** A <Term id="percentile">percentile</Term> is the value below which a given share of the
+values lies. The 90th percentile is the value with 90% of the values below it.
+
+1. Sort the values. The smallest is at place 0 and the largest at place $n - 1$.
+2. A share $q$ (from 0 to 1) belongs to the place $h = q \, (n - 1)$. So $q = 0$ is the smallest value, $q = 1$ the
+   largest, and $q = 0.5$ the median of step 1.
+3. Most of the time $h$ is not a whole number. Then it lies between two places: $k$, which is $h$ rounded down, and
+   $k + 1$.
+4. We go from the value at place $k$ towards the next value, along a straight line. The part of the way is
+   $h - k$.
+
+$$
+h = q \,(n - 1),
+\qquad
+Q(q) = x_{(k)} + (h - k) \, \bigl( x_{(k+1)} - x_{(k)} \bigr),
+\qquad
+k = \lfloor h \rfloor
+$$
+
+<div class="in-words">
+
+**In words:** find the place $h$ of the share in the sorted list. If it falls between two values, go that part of
+the way from the lower value to the higher one.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $q$ | The share, from 0 to 1. The 90th percentile has $q = 0.9$. |
+| $h$ | The place of the share in the sorted list. It may lie between two places. |
+| $\lfloor h \rfloor$ | $h$ rounded down to a whole number. |
+| $Q(q)$ | The value at the share $q$. |
+
+</div>
+
+The three quartiles are $Q_1 = Q(0.25)$, the median $Q(0.5)$ and $Q_3 = Q(0.75)$. The IQR is $Q_3 - Q_1$.
+
+**With numbers.** First the 9 travel times (an odd count), places 0 to 8.
+
+- The 90th percentile: $h = 0.9 \times 8 = 7.2$, so $k = 7$. The values at places 7 and 8 are 25 and 31. So
+  $Q(0.9) = 25 + 0.2 \times (31 - 25) = 25 + 1.2 = 26.2$.
+- $Q_1$: $h = 0.25 \times 8 = 2$, a whole place: $Q_1 = x_{(2)} = 15$. $Q_3$: $h = 0.75 \times 8 = 6$: $Q_3 = x_{(6)} = 22$.
+- The IQR is $22 - 15 = 7$.
+
+Now the 10 values with the far-away 60 (an even count), places 0 to 9: 12, 14, 15, 16, 18, 18, 22, 25, 31, 60.
+
+- $Q_1$: $h = 0.25 \times 9 = 2.25$, so $k = 2$. The values at places 2 and 3 are 15 and 16. So
+  $Q_1 = 15 + 0.25 \times (16 - 15) = 15.25$.
+- $Q_3$: $h = 0.75 \times 9 = 6.75$, so $k = 6$. The values at places 6 and 7 are 22 and 25. So
+  $Q_3 = 22 + 0.75 \times (25 - 22) = 22 + 2.25 = 24.25$.
+- The IQR is $24.25 - 15.25 = 9$.
+
+**Careful with the tools.** NumPy's `np.percentile` and `np.quantile` and pandas' `.quantile()` use this rule
+(NumPy calls it `method="linear"`, its default), and so do the playground and the code below. Other rules exist.
+Many school books take the median of the lower half: 12, 14, 15, 16 gives $(14 + 15) \div 2 = 14.5$ for $Q_1$, and
+NumPy's `method="weibull"` gives 14.5 too. So two tools can give slightly different quartiles for the same list.
+
+A percentile is a **value**, not a share of a total. "The 90th percentile is 26.2 minutes" means that 90% of the
+students need less time than 26.2 minutes.
+
+### 4. Outliers: the 1.5 × IQR rule
+
+**Why it has this shape.** The box of a box plot holds the middle half of the values. A value far beyond the box,
+measured in box widths, is unusual. The rule puts a fence 1.5 box widths (1.5 IQR) beyond each end of the box. The
+number 1.5 is a custom, chosen by the statistician John Tukey, not the result of a calculation. For values from a
+bell curve, the two fences leave out only about 0.7% of the values.
+
+$$
+\text{low fence} = Q_1 - 1.5 \cdot \text{IQR},
+\qquad
+\text{high fence} = Q_3 + 1.5 \cdot \text{IQR}
+$$
+
+<div class="in-words">
+
+**In words:** go one and a half box widths down from the first quartile and up from the third quartile. A value
+beyond these fences is flagged as an outlier.
+
+</div>
+
+**With numbers.** The 9 travel times: $1.5 \times 7 = 10.5$. The fences are $15 - 10.5 = 4.5$ and
+$22 + 10.5 = 32.5$. All values, from 12 to 31, lie between them: no outlier.
+
+With the far-away 60: $1.5 \times 9 = 13.5$. The fences are $15.25 - 13.5 = 1.75$ and $24.25 + 13.5 = 37.75$. The
+value 60 lies beyond the high fence: it is flagged.
+
+**The z-score rule.** The other common rule flags a value whose <Term id="z-score">z-score</Term> is above 3 or below
+−3 (some people use 2), as in [anomaly detection, step 1](/topics/unsupervised/anomaly-detection/#1-one-input-the-z-score). For the 60, with
+the mean 23.1 and the sample spread 14.15 of the 10 values, it is $(60 - 23.1) \div 14.15 = 2.61$: below 3. The
+far-away value made the spread bigger and so hid itself. The quartiles are not moved much by one extreme value,
+which is why the 1.5 × IQR rule still finds it.
+
+**When the IQR is 0.** If at least half of the values are equal, $Q_1 = Q_3$ and the IQR is 0. Both fences then
+sit on that one value, and the rule would flag every other value, which tells us nothing. The playground then
+flags no point and says why.
+
+### 5. Skewness
+
+**Where it comes from.**
+
+1. Turn each value into its z-score $\frac{x_i - \bar{x}}{\sigma}$: its distance from the mean, in spreads, with
+   its sign.
+2. Cube it. A cube keeps the sign, and it makes large distances much larger: 2 spreads become 8, but 1 spread
+   stays 1.
+3. Take the mean of the cubes. On a balanced list the cubes on the two sides cancel. A long tail on the right gives
+   a few large positive cubes, and they win.
+
+$$
+g = \frac{1}{n} \sum_{i=1}^{n} \left( \frac{x_i - \bar{x}}{\sigma} \right)^3
+$$
+
+<div class="in-words">
+
+**In words:** the skewness is the mean of the cubed z-scores. Above 0 means a long tail to the right, below 0 a
+long tail to the left, and 0 a balanced list.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $g$ | The skewness. |
+| $\sigma$ | The spread that divides by $n$, as in step 2. If it is 0, the skewness is not defined. |
+
+</div>
+
+**With numbers.** The distances from step 2 are −7, −5, −4, −3, −1, −1, 3, 6, 12, and $\sigma = 5.6765$ (step 2
+rounded it to 5.68). Every
+distance is divided by the same $\sigma$, so we can cube the distances first and divide by $\sigma^3$ at the end:
+$g = \frac{1}{\sigma^3} \cdot \frac{1}{n} \sum (x_i - \bar{x})^3$.
+
+- The cubes are −343, −125, −64, −27, −1, −1, 27, 216, 1728. The negative ones add up to −561, the positive
+  ones to $1971$. The sum is $1971 - 561 = 1410$.
+- Their mean is $1410 \div 9 = 156.67$.
+- $\sigma^3 = 5.6765^3 = 182.91$. So $g = 156.67 \div 182.91 = 0.857$.
+
+The single 1728, from the value 31, outweighs all the negative cubes together.
+
+Three lists with three shapes:
+
+<div class="table-scroll">
+
+| List | Shape | Skewness | Mean and median |
+| --- | --- | --- | --- |
+| 12, 14, 15, 16, 18, 18, 22, 25, 31 | long tail to the right | 0.857 | mean 19, above the median 18 |
+| 10, 15, 20, 25, 30 | balanced | 0 | mean and median both 20 |
+| 42 minus each travel time: 30, 28, 27, 26, 24, 24, 20, 17, 11 | long tail to the left | −0.857 | mean 23, below the median 24 |
+
+</div>
+
+In a list with a long tail to the right, the mean usually sits to the right of the median, as here. Incomes and
+house prices are typical examples.
+
+**Careful with the tools.** `scipy.stats.skew` divides by $n$, as this formula does, and gives 0.857. pandas'
+`.skew()` corrects for small samples and gives 1.038 for the same list.
+
+### 6. Kurtosis
+
+<Term id="kurtosis">Kurtosis</Term> uses the same idea with the fourth power: $\frac{1}{n} \sum z_i^4$, where $z_i$
+is the z-score of step 5. The fourth power makes the values far out count even more, so kurtosis measures how heavy
+the tails are: how often extreme values turn up. It is used to warn that a bell curve would make extreme values
+look too rare, for example in money data. A bell curve has a kurtosis of 3. Most tools subtract 3, so that a bell
+curve gets 0; `scipy.stats.kurtosis` does this. The 9 travel times get −0.27: tails a little lighter than a bell
+curve. This site goes no further with kurtosis.
+
+### 7. Covariance
+
+**Where it comes from.**
+
+1. For each student, take the distance from the mean in both lists: $x_i - \bar{x}$ for the hours and
+   $y_i - \bar{y}$ for the score.
+2. Multiply the two distances. The product is above 0 when both are above their means, or both are below. It is
+   below 0 when one is above and the other below.
+3. Take the average of the products. As for the variance of a sample, we divide by $n - 1$. (The variance is the
+   covariance of a list with itself.)
+
+$$
+\text{cov}(x, y) = \frac{1}{n - 1} \sum_{i=1}^{n} (x_i - \bar{x})(y_i - \bar{y})
+$$
+
+<div class="in-words">
+
+**In words:** for each pair, multiply the two distances from the means. Add the products and divide by $n - 1$.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $x_i$, $y_i$ | The two values of example $i$: here the hours and the score of student $i$. |
+| $\bar{x}$, $\bar{y}$ | The means of the two lists. |
+| $\text{cov}(x, y)$ | The covariance. Its unit is the two units multiplied: hours × score points. |
+
+</div>
+
+**With numbers.** Five students studied 1, 2, 3, 4, 5 hours and scored 50, 70, 80, 70, 80.
+
+- The means are $15 \div 5 = 3$ hours and $350 \div 5 = 70$ points.
+- The distances are −2, −1, 0, 1, 2 for the hours and −20, 0, 10, 0, 10 for the scores.
+- The products are $(-2)(-20) = 40$, $(-1)(0) = 0$, $0 \times 10 = 0$, $1 \times 0 = 0$ and $2 \times 10 = 20$.
+  Their sum is 60.
+- So $\text{cov}(x, y) = 60 \div 4 = 15$.
+
+### 8. Correlation
+
+**Where it comes from.**
+
+1. The covariance has the units of both lists multiplied. Scores out of 1,000 instead of 100 would give a
+   covariance ten times bigger, for the same students. So its size alone says little.
+2. Divide it by the spread of each list. Each spread takes one unit away, and the result has no unit.
+3. A rule that this site uses without proof says that the result always lies between −1 and 1, and that it is 1 or
+   −1 only when all points lie on one straight line.
+
+$$
+r = \frac{\text{cov}(x, y)}{s_x \, s_y}
+$$
+
+<div class="in-words">
+
+**In words:** the correlation is the covariance divided by the two spreads. It is the covariance on a common scale
+from −1 to 1.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $r$ | The correlation of a sample. |
+| $s_x$, $s_y$ | The spreads of the two lists, dividing by $n - 1$. |
+
+</div>
+
+The $n - 1$ is in the covariance and in both spreads, so it cancels. Dividing by $n$ everywhere would give the same
+$r$.
+
+**With numbers.** For the five students, the squared distances of the hours add up to $4 + 1 + 0 + 1 + 4 = 10$, and
+those of the scores to $400 + 0 + 100 + 0 + 100 = 600$.
+
+- $s_x = \sqrt{10 \div 4} = \sqrt{2.5} = 1.5811$ and $s_y = \sqrt{600 \div 4} = \sqrt{150} = 12.2474$.
+- $r = 15 \div (\sqrt{2.5} \times \sqrt{150}) = 15 \div \sqrt{375} = 15 \div 19.365 = 0.775$.
+
+A correlation near 1 or −1 means the points lie close to a straight line. A correlation near 0 means no
+straight-line link; there may still be a curved one, like the "curve" shape of the playground.
+
+## Code from scratch (NumPy)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the code**
+
+- `quantile` is the rule of step 3: the place `q * (len(s) - 1)` in the sorted list, then a straight line to the
+  next value.
+- `np.unique(minutes, return_counts=True)` gives each value once, with how often it turns up. The mode is the value
+  with the largest count.
+- `var_n` divides by `n` and `var_n1` by `n - 1`, as in step 2.
+- Part 2 adds the far-away point with `np.append` and works out the fences and the z-score of 60.
+- Part 3 is the tiny example of step 2: every sample of 2 from the population 0 and 2.
+- Part 5 is the covariance and the correlation of steps 7 and 8.
+
+**Reading the output**
+
+- The mean is 19, the median 18, the mode 18 and the range 19, as in step 1 and step 2.
+- The two spreads are 5.6765 (divide by $n$) and 6.0208 (divide by $n - 1$).
+- With the far-away point, the median stays at 18 and $Q_1$ becomes 15.25, as worked out in step 3. Only 60 lies
+  outside the fences 1.75 and 37.75, but its z-score is only 2.6071.
+- Dividing by $n$ gives 0.5 on average for the tiny population, and dividing by $n - 1$ gives exactly 1, its true
+  variance.
+- The skewness of the three lists is 0.8565, 0 and −0.8565.
+
+## Code with a library (pandas and SciPy)
+
+<Term id="pandas">pandas</Term> is the usual Python library for tables. A table in pandas is a
+<Term id="dataframe">DataFrame</Term>, and one column of it is a `Series`.
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the code**
+
+- `minutes.describe()` gives the count, mean, spread, smallest value, quartiles and largest value in one call. Its
+  `std` divides by $n - 1$.
+- `.std()` divides by $n - 1$ and `np.std` by $n$. The two lines print both.
+- `stats.skew` is SciPy's skewness, which divides by $n$ like step 5. pandas' `.skew()` corrects for small samples.
+- `students.cov()` and `students.corr()` give the covariance and the correlation of every pair of columns, as a
+  small table.
+- Part 3 is a first look at a table, following the steps of "How it works". `table.shape` is (rows, columns).
+  `isna().sum()` counts the missing values of each column. `value_counts()` counts each group of a group column.
+  `pd.cut` puts each travel time into a bin of 5 minutes; counting the bins in order gives a histogram as a table.
+  `groupby("transport")["minutes"].agg([...])` works out the count, mean and median of the minutes for each way to
+  school.
+
+**Reading the output**
+
+- `describe()` shows the same mean 19, median 18 (the "50%" row) and quartiles 15 and 22 as our own code. Its std
+  is 6.020797, our $s$.
+- `.std()` gives 6.0208 and `np.std` gives 5.6765. They differ only because one divides by $n - 1$ and the other by
+  $n$.
+- The quantiles 15, 22 and 26.2 are the ones of step 3. SciPy's skewness 0.8565 matches ours; pandas gives 1.0383.
+- The covariance of hours and score is 15 and the correlation 0.774597, as in steps 7 and 8. The table also shows
+  the variance of each column: 2.5 and 150.
+- The histogram as a table counts 3, 3, 2, 0 and 1 students in the bins from 10 to 35 minutes: most trips are
+  short, and one long trip makes the tail on the right.
+- One sleep value is missing, so `describe()` counts 8 values for sleep. pandas leaves missing values out of the
+  mean and the other summaries, and `corr()` uses only the rows where both columns have a value.
+- Three findings from the table: the students who walk have the shortest trips (a median of 14 minutes, against
+  23.5 by bus); one sleep value is missing; and longer trips go together with less sleep and lower scores
+  (correlations −0.916 and −0.958). The last one is a correlation, not a cause: the data cannot tell whether the
+  trip itself is to blame.
+- The column `year` is ordinal. `describe()` still works out its mean (2), because the column holds numbers. Only
+  the counts and the median of such a column mean something.
+
+## Common mistakes and when it fails
+
+- **Mixing up `np.std` and pandas' `.std()`.** The first divides by $n$, the second by $n - 1$. For the 9 travel
+  times they give 5.68 and 6.02. Say which one you used.
+- **Reporting the mean of a skewed list.** For incomes, house prices or travel times, a few large values pull the
+  mean up. The median says better what a typical value is.
+- **Deleting outliers without looking at them.** An outlier may be a typing error, or the most important case in
+  the data (a fraud, a broken machine). Look at each one, find out why it is there, and say what you did with it.
+- **Reading correlation as cause.** Ice cream sales and swimming accidents rise together because of hot weather.
+  A correlation says that two things move together, never why.
+- **Trusting a correlation near 0.** Correlation only sees straight lines. Points on a curve can have $r = 0$.
+  Always look at the picture.
+- **Reading a percentile as a share of the total.** The 90th percentile of the travel times is 26.2 minutes, a
+  value. It is not 90% of the total time.
+- **A sample that is not random.** Numbers from a sample only describe the population if the sample was picked at
+  random. Asking only the students who arrive early gives travel times that are too short.
+- **Averaging codes.** The mean of category codes (bus = 1, bike = 2, walk = 3) means nothing. Count the groups
+  instead.
+- **Not defined is not 0.** With one value, the sample spread is not defined. With a spread of 0, the skewness and
+  the correlation are not defined. NumPy and SciPy then return a "not a number" value, and pandas' `.skew()` even
+  returns 0 for equal values. Check the size and the spread of your data before you trust such a number.

@@ -41,6 +41,12 @@ describe('the playground "Two lists together"', () => {
     expect(after({ type: 'movePoint', index: 9, p: { x: 1, y: 5 } })).toEqual(INITIAL);
   });
 
+  test('the student with 5 hours dragged down to a score of 30 makes both tiles fall (step 2 of "Try this")', () => {
+    const v = view(after({ type: 'movePoint', index: 4, p: { x: 5, y: 30 } }));
+    expect(v.covariance).toBeCloseTo(-10, 12);
+    expect(v.correlation!).toBeLessThan(0);
+  });
+
   test('an unknown shape changes nothing, and reset brings back the students', () => {
     expect(reduce(INITIAL, { type: 'useShape', shape: 'spiral' as ShapeId })).toEqual(INITIAL);
     expect(reduce(after({ type: 'useShape', shape: 'cloud' }), { type: 'reset' })).toEqual(INITIAL);

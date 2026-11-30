@@ -44,6 +44,7 @@ export const LESSONS = [
   '/topics/neural/training-tricks/',
   '/topics/wrap-up/which-algorithm-when/',
   '/topics/wrap-up/full-project/',
+  '/topics/probability/describing-data/',
 ];
 
 /**

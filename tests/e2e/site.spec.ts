@@ -98,6 +98,8 @@ test.describe('the comparison pages', () => {
     page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
     await page.goto('/compare/');
     await expect(page.locator('tr[data-slug]')).toHaveCount(comparedTopics().length);
+    // the statistics lessons have no row: they are not compared with the machine learning methods
+    await expect(page.locator('tr[data-slug^="probability/"]')).toHaveCount(0);
     for (const { slug } of comparedTopics()) {
       const row = page.locator(`tr[data-slug="${slug}"]`);
       await expect(row, slug).toHaveCount(1);

@@ -75,6 +75,7 @@ export const SECTIONS: Section[] = [
     ['which-algorithm-when', 'Which algorithm when?'],
     ['full-project', 'One full project, start to end'],
   ]),
+  section('probability', 'Probability and distributions', [['describing-data', 'Describing data']], { compare: false }),
 ];
 
 export function allTopics(): (TopicRef & { sectionId: string })[] {

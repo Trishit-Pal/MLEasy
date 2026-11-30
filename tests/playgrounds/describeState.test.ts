@@ -37,6 +37,14 @@ describe('the playground "One list of numbers"', () => {
     expect(v.points.filter((p) => p.ring).map((p) => p.x)).toEqual([FAR_AWAY]);
     expect(v.mean! - view(INITIAL).mean!).toBeGreaterThan(4);
     expect(v.median).toBe(view(INITIAL).median);
+    expect(v.range).toBe(ref.range);
+  });
+
+  test('the far-away point dragged back to 35 is inside the fences and loses its ring (step 4 of "Try this")', () => {
+    const v = view(after({ type: 'addFarAway' }, { type: 'movePoint', index: 9, x: 35 }));
+    expect(v.fences!.high).toBe(37.75);
+    expect(v.outlierCount).toBe(0);
+    expect(v.points.some((p) => p.ring)).toBe(false);
   });
 
   test('points can be added and dragged; values are kept to one decimal and inside the axis', () => {

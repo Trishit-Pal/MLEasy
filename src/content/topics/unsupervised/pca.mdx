@@ -189,8 +189,9 @@ $$
 $(5 + 4 + 1 + 2) \div 4 = 3$, and the second gives 3 too. After subtracting them the points are $(2, 1)$, $(1, 2)$,
 $(-2, -1)$ and $(-1, -2)$.
 
-The spread of one input is the mean of its squares after centring
-([probability basics, step 5](/topics/starter/probability-basics/#5-mean-and-spread)). PCA divides these sums by
+The spread of one input (in this lesson: its variance) is the mean of its squares after centring. This is the
+number that [probability basics, step 5](/topics/starter/probability-basics/#5-mean-and-spread) calls the variance,
+before the square root is taken. PCA divides these sums by
 $n - 1$, as
 scikit-learn's PCA and `np.cov` do. (Probability basics divides by $n$. That changes the spreads,
 `explained_variance_`, but not the directions and not the shares of step 4.)
@@ -294,7 +295,7 @@ below prints $-0.71$: the other sign, see step 2.)
 ### 4. How much is kept
 
 **Where it comes from.** The total spread is the sum of the spreads of the inputs, the diagonal of $C$. The
-directions share it out without overlap: their spreads add up to the same total (a rule that this site uses
+directions divide it between them without overlap: their spreads add up to the same total (a rule that this site uses
 without proof), here
 $\frac{10}{3} + \frac{10}{3} = 6.67 = 6 + 0.67$. So each $\lambda_i$ divided by the sum is its part of the whole:
 
@@ -329,7 +330,8 @@ mean.
 
 $z_i$ is the new number of the point for direction $i$. With all the directions, the rebuilt point is the
 original point. With fewer, it is the closest place on the kept line or sheet. The mean squared distance
-between the points and their rebuilt copies is the spread of the directions that were dropped (almost exactly: the mean divides by $n$, the spread by $n - 1$; see the output of the code below).
+between the points and their rebuilt copies is the spread of the directions that were dropped. (Almost
+exactly: the mean divides by $n$ and the spread by $n - 1$; see the output of the code below.)
 
 **With numbers.** The first point:
 $(3, 3) + 2.12 \times (0.707, 0.707) + 0.71 \times (0.707, -0.707) = (3 + 1.50 + 0.50, 3 + 1.50 - 0.50) = (5, 4)$,

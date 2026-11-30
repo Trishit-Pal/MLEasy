@@ -179,7 +179,7 @@ value lies away from the mean.
 
 </div>
 
-$\mu$ (mu) is the mean and $\sigma$ (sigma) is the spread (the standard deviation) of the input. This number is
+$\mu$ (mu) is the mean and $\sigma$ (sigma) is the spread (the standard deviation) of the input. (Feature scaling writes $\bar{x}$ and $s$ for them.) This number is
 called the <Term id="z-score">z-score</Term>.
 
 **With numbers.** Ten trips to work: nine take between 28 and 33 minutes, and one takes 58. The mean is 33.1 and
@@ -251,8 +251,8 @@ $$
 
 <div class="in-words">
 
-**In words:** divide the mean number of cuts of the point by the usual number of cuts for a point in data of
-this size. Put a minus sign in front and raise 2 to this power.
+**In words:** divide the mean number of cuts of the point by the usual number of cuts for a point in a sample of
+this size (the sample of one tree). Put a minus sign in front and raise 2 to this power.
 
 </div>
 
@@ -276,8 +276,8 @@ the border is the score 0.5. With `contamination=0.1`, as in the code below, `of
 the rows fall below 0.
 
 The usual number $c(n)$ is the one of the original paper; scikit-learn uses it too. A tree of random cuts on $n$
-points has the same shape as a tree that sorts $n$ numbers that come in a random order, and $c(n)$ is the mean
-depth at which a search in such a tree ends. $H(i)$ is the sum $1 + \frac{1}{2} + \dots + \frac{1}{i}$, which is
+points is shaped like a tree that sorts $n$ numbers that come in a random order. $c(n)$ is the mean depth at
+which a search in such a tree ends. $H(i)$ is the sum $1 + \frac{1}{2} + \dots + \frac{1}{i}$, which is
 close to $\ln i + 0.5772$ ($\ln$
 as in [logistic regression, step 4](/topics/classification/logistic-regression/#4-the-loss)):
 

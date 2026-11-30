@@ -289,7 +289,8 @@ $$
 
 <div class="in-words">
 
-**In words:** the same mean, written as a formula. It is divided by $n_j$, the sum of the shares, not by
+**In words:** the new squared spread is the mean of the squared distances from the new middle, in which every
+point counts with its share. It is divided by $n_j$, the sum of the shares, not by
 $n_j - 1$. scikit-learn does the same, and adds a
 tiny 0.000001 (`reg_covar`) so that a bell never shrinks to a spread of 0.
 

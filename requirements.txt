@@ -1,6 +1,8 @@
 numpy==1.26.4
 scipy==1.17.1
 scikit-learn==1.8.0
+# pandas: the newest version that installs with numpy 1.26.4 (pandas 3.1 needs a newer NumPy)
+pandas==3.0.6
 xgboost==3.2.0
 lightgbm==4.7.0
 # PyTorch, CPU build. Install with:  pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu

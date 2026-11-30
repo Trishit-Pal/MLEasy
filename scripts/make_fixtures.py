@@ -1,4 +1,4 @@
-"""Writes reference answers from scikit-learn, NumPy and PyTorch for the TypeScript tests.
+"""Writes reference answers from scikit-learn, NumPy, SciPy, pandas and PyTorch for the TypeScript tests.
 
 Run from the project root:  node scripts/py.mjs scripts/make_fixtures.py
 
@@ -15,6 +15,7 @@ from fixtures.probability import probability
 from fixtures.regression import regression
 from fixtures.regularized import regularized
 from fixtures.scaling import scaling
+from fixtures.statistics import statistics
 from fixtures.trees import trees
 from fixtures.unsupervised import unsupervised
 
@@ -31,3 +32,4 @@ if __name__ == "__main__":
     write("trees.json", trees())
     write("unsupervised.json", unsupervised())
     write("neural.json", neural())
+    write("statistics.json", statistics())

@@ -160,14 +160,10 @@ other two use fewer.
 
 ### 1. The gradient of the whole dataset
 
-**Where it comes from.** The loss is the <Term id="mse">mean squared error</Term> of
-[linear regression](/topics/regression/linear-regression/#3-the-loss-with-symbols), with $\hat{y}_i = w\,x_i + b$.
-
-1. One example alone has the loss $(\hat{y}_i - y_i)^2$. By the <Term id="chain-rule">chain rule</Term>
-   ([lesson on slopes](/topics/starter/slopes-derivatives-gradients/#5-the-chain-rule)), its slope for $w$ is
-   $2\,(\hat{y}_i - y_i)$ times $x_i$, the slope of $\hat{y}_i$.
-2. The loss of the dataset adds these $n$ losses and divides by $n$. Slopes add up the same way, so the gradient
-   is their sum divided by $n$.
+**Where it comes from.** This is the gradient of the <Term id="mse">mean squared error</Term> for $w$, from
+[linear regression, step 4](/topics/regression/linear-regression/#4-which-way-is-downhill-the-gradient). That step
+derives it with the <Term id="chain-rule">chain rule</Term>: one example alone has the slope
+$2\,(\hat{y}_i - y_i)\,x_i$, and the dataset takes the average of these.
 
 For linear regression, the gradient for the slope $w$ is
 
@@ -239,8 +235,8 @@ size.
 
 </div>
 
-**With numbers.** With $B = 2$, the formula is the average of two own gradients from the table of step 1. Step 3
-works out three such batches: they give $-4$, $-24$ and $-14$.
+**With numbers.** With $B = 2$ and students 3 and 4 of step 1:
+$\frac{2}{2} \times \big((-4)(3) + (-3)(4)\big) = -24$. Step 3 works out two more batches: they give $-4$ and $-14$.
 
 ### 3. A small example
 

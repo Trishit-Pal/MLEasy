@@ -186,7 +186,7 @@ $$
 | --- | --- |
 | $g$ | The gradient of this one parameter, at the place where we are now. |
 | $m$ | The direction memory. It starts at 0. |
-| $v$ | The size memory. It starts at 0. |
+| $v$ | The size memory. It starts at 0. (RMSProp calls it $G$. It is not the speed $v$ of the momentum lesson.) |
 | $\beta_1$ | "Beta one". The share of the old direction memory that is kept. Usually 0.9. |
 | $\beta_2$ | "Beta two". The share of the old size memory that is kept. Usually 0.999. |
 
@@ -222,8 +222,9 @@ Both are far too small. They started at zero, and they fill up slowly.
    $1 - \beta_1$. Dividing by $1 - \beta_1$ gives back $g$.
 2. Step 2: $m = \beta_1 (1 - \beta_1)\,g + (1 - \beta_1)\,g = (1 - \beta_1)(1 + \beta_1)\,g = (1 - \beta_1^{\,2})\,g$.
 3. Every further step works the same way: $\beta_1 (1 - \beta_1^{\,t})\,g + (1 - \beta_1)\,g = (1 - \beta_1^{\,t+1})\,g$.
-   So after $t$ steps, $m = (1 - \beta_1^{\,t})\,g$, and dividing by $1 - \beta_1^{\,t}$ gives back $g$. The same
-   holds for $v$, with $\beta_2$ and $g^2$.
+   (Multiply out: $\beta_1 - \beta_1^{\,t+1} + 1 - \beta_1$, and the two $\beta_1$ cancel.) So after $t$ steps,
+   $m = (1 - \beta_1^{\,t})\,g$, and dividing by $1 - \beta_1^{\,t}$ gives back $g$. The same holds for $v$, with
+   $\beta_2$ and $g^2$.
 
 $$
 \hat{m} = \frac{m}{1 - \beta_1^{\,t}}
@@ -273,8 +274,9 @@ $w$ is the parameter and $\alpha$ ("alpha") is the learning rate, as in the earl
 **With numbers.** With the numbers above: $0.1 \times 4 \div \sqrt{16} = 0.1 \times 4 \div 4 = 0.1$.
 
 The step is the learning rate itself, from the very first step. Compare this with RMSProp in the last lesson,
-whose first step was 0.316. In the very first step this holds for any gradient, because $\hat{m} = g$ and
-$\hat{v} = g^2$. So the code's first step moves both parameters by 0.1, to $(-4.4,\ 1.4)$, as its output shows.
+whose first step was 0.316. In the very first step this holds for any gradient that is not 0 or
+extremely small, because $\hat{m} = g$ and $\hat{v} = g^2$. So the code's first step moves both parameters by 0.1,
+to $(-4.4,\ 1.4)$, as its output shows.
 
 (As before, the real formula adds a tiny number to $\sqrt{\hat{v}}$ so that it can never divide by zero.)
 

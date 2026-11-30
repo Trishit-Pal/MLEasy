@@ -274,7 +274,8 @@ row, the second throw gives the column.
 
 </div>
 
-1. The table has $2 \times 2 = 4$ cells, and each one is equally likely.
+1. The table has $2 \times 2 = 4$ cells, and each one is equally likely. (This is where independence is used: the
+   first throw does not change the chances of the second.)
 2. "Heads and heads" is the cells in the heads row and the heads column: $1 \times 1 = 1$ cell.
 3. So its chance is $1 \div 4$. This is the same as $\frac{1}{2} \times \frac{1}{2}$: the counts of the rows and of
    the columns are multiplied, so the chances are multiplied too.
@@ -314,6 +315,9 @@ share of them $A$ is true too.
 
 </div>
 
+This needs $P(B)$ to be above 0. If $B$ never happens, there are no cases to look at, and the formula would divide
+by 0.
+
 The upright bar $\mid$ is read "given". $P(A \mid B)$ is "the probability of A given B".
 
 **With numbers.** We have 100 emails.
@@ -350,9 +354,10 @@ $P(\text{spam} \mid \text{free})$. <Term id="bayes-rule">Bayes' rule</Term> turn
 **Where it comes from.** We write the chance of "$A$ and $B$" in two ways.
 
 1. Multiply both sides of the formula in step 3 by $P(B)$: $P(A \text{ and } B) = P(A \mid B) \times P(B)$.
-2. Swap the roles of $A$ and $B$. The same reasoning gives $P(A \text{ and } B) = P(B \mid A) \times P(A)$.
+2. Swap the roles of $A$ and $B$. The same reasoning gives $P(B \text{ and } A) = P(B \mid A) \times P(A)$, and
+   "$B$ and $A$" is the same thing as "$A$ and $B$".
 3. Both lines give the same chance. So $P(A \mid B) \times P(B) = P(B \mid A) \times P(A)$.
-4. Divide both sides by $P(B)$.
+4. Divide both sides by $P(B)$, which must not be 0.
 
 $$
 P(A \mid B) = \frac{P(B \mid A) \times P(A)}{P(B)}
@@ -447,7 +452,7 @@ is small.
 
 </div>
 
-You do not need to work with this formula by hand. It is enough to know its parts:
+You will rarely work with this formula by hand. It is enough to know its parts:
 
 <div class="table-scroll">
 

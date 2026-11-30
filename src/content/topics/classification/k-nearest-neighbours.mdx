@@ -152,6 +152,10 @@ would win at every place.
 
 ### 1. The straight-line distance
 
+**Where it comes from.** The two differences ($a_1 - b_1$ and $a_2 - b_2$, without their signs) are the short
+sides of a right-angled triangle, and the distance is its long side. Pythagoras gives it
+([vectors and matrices, step 2](/topics/starter/vectors-and-matrices/#2-length)).
+
 $$
 d = \sqrt{(a_1 - b_1)^2 + (a_2 - b_2)^2}
 $$
@@ -167,9 +171,13 @@ $a$ and $b$ are two points. $a_1$ and $a_2$ are the two inputs of the point $a$.
 Euclidean distance.
 
 **With numbers.** $a = (1, 2)$ and $b = (4, 6)$. The differences are 3 and 4.
-$d = \sqrt{3^2 + 4^2} = \sqrt{25} = 5$.
+$d = \sqrt{3^2 + 4^2} = \sqrt{9 + 16} = \sqrt{25} = 5$.
 
 ### 2. The city-block distance
+
+**Where it comes from.** This is the way a taxi drives in a town with a grid of streets. It cannot cut across. It
+drives $|a_1 - b_1|$ along one direction and $|a_2 - b_2|$ along the other. The bars mean "without the sign",
+because a length is never negative.
 
 $$
 d = |a_1 - b_1| + |a_2 - b_2|
@@ -182,12 +190,25 @@ sign.
 
 </div>
 
-**With numbers.** For the same two points: $3 + 4 = 7$. This is the way a taxi drives in a town with a grid of
-streets. It is also called the Manhattan distance.
+**With numbers.** For the same two points: $|1 - 4| + |2 - 6| = 3 + 4 = 7$. It is also called the Manhattan
+distance.
 
 ### 3. The vote
 
-A small example with $k = 5$. The new point has these five nearest neighbours:
+**Where it comes from.** Each of the $k$ nearest neighbours gives one vote to its own group, and the group with
+the most votes wins. Dividing the votes by $k$ gives shares that add up to 1:
+
+$$
+\text{share of a group} = \frac{\text{votes for the group}}{k}
+$$
+
+<div class="in-words">
+
+**In words:** count how many of the $k$ nearest neighbours belong to the group, and divide by $k$.
+
+</div>
+
+**With numbers.** A small example with $k = 5$. The new point has these five nearest neighbours:
 
 <div class="table-scroll">
 
@@ -205,9 +226,26 @@ Group B has 3 votes and group A has 2. The answer is B.
 
 The share of the votes can be read as a chance: B has $3 \div 5 = 0.6$.
 
+If two groups get the same number of votes, scikit-learn picks the group that comes first in its sorted list of groups (`classes_`).
+The code's `votes.argmax()` does the same.
+
 ### 4. When closer neighbours count more
 
-Each neighbour's vote can be given the weight $1 \div d$: one divided by its distance.
+**Where it comes from.** A closer neighbour should count more. $1 \div d$ does this: it grows when the distance
+shrinks, and half the distance gives twice the weight. Each group adds up the weights of its neighbours:
+
+$$
+\text{vote of a group} = \sum_{\text{its neighbours}} \frac{1}{d}
+$$
+
+<div class="in-words">
+
+**In words:** each neighbour's vote can be given the weight $1 \div d$: one divided by its distance. A group's vote
+is the sum of these weights.
+
+</div>
+
+**With numbers.** The five neighbours of step 3:
 
 <div class="table-scroll">
 
@@ -219,7 +257,10 @@ Each neighbour's vote can be given the weight $1 \div d$: one divided by its dis
 </div>
 
 B still wins here, and more clearly. The neighbour at a distance of 0.5 counts four times as much as the one at
-2.0.
+2.0: $2 \div 0.5 = 4$.
+
+A neighbour at the distance 0 would get $1 \div 0$, which does not exist. scikit-learn (`weights="distance"`) then
+gives the neighbours at the distance 0 the weight 1 and all the others the weight 0.
 
 ### 5. Why the inputs must be scaled
 
@@ -229,7 +270,8 @@ and 1,000 in salary.
 $d = \sqrt{35^2 + 1000^2} = \sqrt{1{,}225 + 1{,}000{,}000} = 1000.6$
 
 The 35 years hardly change the distance. The salary decides everything, only because its numbers are bigger.
-After <Term id="scaling">scaling</Term>, both inputs count the same.
+After <Term id="scaling">scaling</Term>, both inputs count the same
+([feature scaling](/topics/core/feature-scaling/#4-why-raw-numbers-make-distances-unfair)).
 
 ### 6. The choice of k
 

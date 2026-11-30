@@ -164,6 +164,10 @@ The data has two groups and eight strange points that were added by hand. Bright
 
 ### 1. One input: the z-score
 
+**Where it comes from.** This is the standard scaling of
+[feature scaling, step 2](/topics/core/feature-scaling/#2-standard-scaling), used on one value: the distance from
+the mean, counted in spreads.
+
 $$
 z = \frac{x - \mu}{\sigma}
 $$
@@ -175,17 +179,22 @@ value lies away from the mean.
 
 </div>
 
-$\mu$ (mu) is the mean and $\sigma$ (sigma) is the spread (the standard deviation) of the input. This number is
+$\mu$ (mu) is the mean and $\sigma$ (sigma) is the spread (the standard deviation) of the input. (Feature scaling writes $\bar{x}$ and $s$ for them.) This number is
 called the <Term id="z-score">z-score</Term>.
 
 **With numbers.** Ten trips to work: nine take between 28 and 33 minutes, and one takes 58. The mean is 33.1 and
 the spread 8.88. The z-score of the slow day is $(58 - 33.1) \div 8.88 = 2.8$. All the others lie within 0.6. A
-common border is 2 or 3.
+common border is 2 or 3. This spread is divided by $n - 1$ (`std(ddof=1)` in the code below). Divided by $n$, as
+in feature scaling and `StandardScaler`, it is 8.42, and the slow day gets 2.96.
 
 Note that the slow day has pulled the mean up and made the spread much bigger. Strange values disturb the very
 numbers that are used to find them.
 
 ### 2. Several inputs: distance in spreads
+
+**Why it has this shape.** It is the z-score of step 1 for a whole cloud. $x - \mu$ is the point seen from the
+mean. $\Sigma^{-1}$ divides by the spread in every direction of the cloud, also along a tilt. The row times the
+table times the column adds up the squares, as in Pythagoras:
 
 $$
 d(x) = \sqrt{(x - \mu)^{\top} \, \Sigma^{-1} \, (x - \mu)}
@@ -232,14 +241,18 @@ The Python code below tries this 2,000 times: the value 20 needs 1.25 cuts on av
 
 ### 4. From cuts to a score
 
+**Why it has this shape.** The mean number of cuts is divided by $c(n)$, the usual number for a tree that is
+grown on $n$ points (the sample of each tree), so that the score does not depend on $n$. Then 2 to the power of minus this ratio gives a number between 0 and 1:
+0 cuts give $2^0 = 1$, the usual number gives $2^{-1} = 0.5$, and very many cuts give almost 0.
+
 $$
 s(x) = 2^{-\frac{\text{mean number of cuts for } x}{c(n)}}
 $$
 
 <div class="in-words">
 
-**In words:** divide the mean number of cuts of the point by the usual number of cuts for a point in data of
-this size. Put a minus sign in front and raise 2 to this power.
+**In words:** divide the mean number of cuts of the point by the usual number of cuts for a point in a sample of
+this size (the sample of one tree). Put a minus sign in front and raise 2 to this power.
 
 </div>
 
@@ -254,7 +267,33 @@ $c(n)$ is the usual number of cuts for $n$ points. For 64 points it is about 7.5
 </div>
 
 **With numbers.** A point needs 3.3 cuts on average, and the usual number is 7.5. Its score is
-$2^{-3.3 \div 7.5} = 2^{-0.44} = 0.74$.
+$2^{-3.3 \div 7.5} = 2^{-0.44} = 0.74$. A short path of 1 cut gives $2^{-1 \div 7.5} = 2^{-0.13} = 0.91$. A long path
+of 15 cuts gives $2^{-15 \div 7.5} = 2^{-2} = 0.25$.
+
+scikit-learn's `score_samples` returns minus this score: $-0.745$ in the corner of the code below means 0.745.
+`decision_function` subtracts `offset_` from it. With the default `contamination="auto"`, `offset_` is $-0.5$, so
+the border is the score 0.5. With `contamination=0.1`, as in the code below, `offset_` is set so that a tenth of
+the rows fall below 0.
+
+The usual number $c(n)$ is the one of the original paper; scikit-learn uses it too. A tree of random cuts on $n$
+points is shaped like a tree that sorts $n$ numbers that come in a random order. $c(n)$ is the mean depth at
+which a search in such a tree ends. $H(i)$ is the sum $1 + \frac{1}{2} + \dots + \frac{1}{i}$, which is
+close to $\ln i + 0.5772$ ($\ln$
+as in [logistic regression, step 4](/topics/classification/logistic-regression/#4-the-loss)):
+
+$$
+c(n) = 2\,H(n - 1) - \frac{2\,(n - 1)}{n}, \qquad H(i) \approx \ln i + 0.5772
+$$
+
+<div class="in-words">
+
+**In words:** twice the sum $H(n - 1)$, minus a small correction. It grows slowly, like $2 \ln n$.
+
+</div>
+
+**With numbers.** For 64 points: $\ln 63 + 0.5772 = 4.1431 + 0.5772 = 4.7203$, and
+$c(64) = 2 \times 4.7203 - 2 \times 63 \div 64 = 9.4406 - 1.9688 = 7.47$, about 7.5. (The exact sum
+$H(63)$ gives 7.49.)
 
 ## Settings that matter
 

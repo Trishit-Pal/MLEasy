@@ -162,6 +162,9 @@ lie inside.
 
 ### 1. The neighbourhood of a point
 
+**Where it comes from.** A region is dense when many points lie close together. To measure this around one point
+$p$, draw a circle with the radius $\varepsilon$ around it and collect the points inside, the edge included:
+
 $$
 N_\varepsilon(p) = \{\, q : d(p, q) \le \varepsilon \,\}
 $$
@@ -184,7 +187,15 @@ the radius. The point $p$ itself is in it, because its distance to itself is 0.
 
 </div>
 
+**With numbers.** The points 1, 2, 3, 4, 4.9, 8 and 20 of step 3, and the radius 1.2. From the point 2, the
+points 1, 2, 3 and 4 are $1$, $0$, $1$ and $2$ away. So $N_{1.2}(2) = \{1, 2, 3\}$, and
+$\lvert N_{1.2}(2) \rvert = 3$. A point at exactly the radius counts ($\le$), in the lesson's code and in
+scikit-learn.
+
 ### 2. The three kinds of points
+
+**Where it comes from.** Count the points in the neighbourhood of step 1. If the count reaches the number
+needed, the region around $p$ is dense:
 
 $$
 p \text{ is a core point} \quad \text{if} \quad \lvert N_\varepsilon(p) \rvert \ge \text{minPts}
@@ -199,6 +210,17 @@ points needed.
 
 - **Border point:** not a core point, but in the neighbourhood of a core point.
 - **Noise:** neither.
+
+A border point lies at the edge of a dense region: near it, but with too few neighbours of its own. Noise has no
+dense region near it at all.
+
+**With numbers.** With minPts = 3, the point 2 has $3 \ge 3$ points: a core point. The point 1 has only the 2
+points 1 and 2, and $2 < 3$. But it lies in the neighbourhood of the core point 2, so it is a border point.
+scikit-learn's `min_samples` is minPts and counts the point itself, as here: `DBSCAN(eps=1.2, min_samples=3)` finds
+the core points 2, 3 and 4.
+
+A border point can lie within the radius of core points of two clusters. It then joins the cluster that reaches it
+first, in the lesson's code and in scikit-learn. So its cluster can depend on the order of the rows.
 
 ### 3. A small example by hand
 

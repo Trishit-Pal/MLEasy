@@ -47,6 +47,19 @@ for (const url of LESSONS) {
       expect(sideways).toBeLessThanOrEqual(0);
     });
 
+    test('does not scroll sideways at 1024 × 768 in classroom mode', async ({ page }) => {
+      await page.setViewportSize({ width: 1024, height: 768 });
+      await page.addInitScript(() => localStorage.setItem('mleasy-classroom', 'on'));
+      await page.goto(url);
+      await expect(page.locator('html')).toHaveAttribute('data-classroom', 'on');
+      for (const playground of await page.locator('.playground').all()) {
+        await playground.scrollIntoViewIfNeeded();
+        await playground.locator('xpath=ancestor::astro-island[not(@ssr)]').waitFor();
+      }
+      const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(sideways).toBeLessThanOrEqual(0);
+    });
+
     test('has five quiz questions and a summary card', async ({ page }) => {
       await page.goto(url);
       await expect(page.locator('.quiz > li')).toHaveCount(5);

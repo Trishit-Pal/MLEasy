@@ -209,10 +209,78 @@ test loss of plain gradient boosting, to compare with.
 The formulas here are for the squared error. $r_i$ is the error (residual) of point $i$: its answer minus the
 prediction so far.
 
-### 1. The value of a leaf
+### 1. What the libraries make small
+
+**Why it has this shape.** The first part is the loss of the training points. Then each new tree pays a price
+$\gamma$ for each of its $T$ leaves (every question adds one leaf). It also pays $\tfrac{1}{2} \lambda w^2$ for each
+leaf value $w$, so that big values cost more, as in [ridge regression](/topics/regression/ridge-lasso/) (there the
+strength is called alpha). The halves are XGBoost's convention; they keep later results tidy.
 
 $$
-w = \frac{\sum r_i}{n + \lambda}
+\text{objective} = \sum_i \tfrac{1}{2}\left(y_i - \hat{y}_i\right)^2 + \gamma\, T + \tfrac{1}{2}\, \lambda \sum_{\text{leaves}} w^2
+$$
+
+<div class="in-words">
+
+**In words:** the loss of all the points, plus a price for every leaf, plus a penalty for big leaf values.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $w$ | the value of a leaf: what the tree answers for a point that lands there. (In the AdaBoost lesson, $w$ was the weight of a point. Here it is something else.) |
+| $T$ | the number of leaves of the tree |
+| $\gamma$ (gamma) | the price of one leaf |
+| $\lambda$ (lambda) | the penalty. With $\lambda = 0$ the value is the plain mean. |
+| $y_i$, $\hat{y}_i$ | the answer of point $i$, and its prediction with the new tree: the prediction so far plus the value of its leaf |
+| $\sum r_i$ | the sum of the errors of the points in the leaf |
+| $n$ | the number of points in the leaf |
+
+</div>
+
+**With numbers.** A leaf holds the errors $-5$ and $-3$; $\lambda = 2$ and $\gamma = 0$. The leaf value $w$
+changes the errors to $r_i - w$. With $w = -2$ they are $-3$ and $-1$: the loss is
+$\tfrac{1}{2} \times 9 + \tfrac{1}{2} \times 1 = 5$, the penalty $\tfrac{1}{2} \times 2 \times (-2)^2 = 4$, the
+total 9.
+
+### 2. The two numbers of a leaf: G and H
+
+**Where it comes from.** XGBoost describes the loss of every point by two numbers.
+
+1. $g_i$ is the slope of the loss for the prediction. For $\tfrac{1}{2}(y - \hat{y})^2$ it is
+   $\hat{y} - y = -r_i$, prediction minus answer
+   ([gradient boosting, step 4](/topics/trees/gradient-boosting/#4-why-the-residual-is-a-gradient)).
+2. $h_i$ is the slope of that slope: $\hat{y} - y$ grows by 1 when $\hat{y}$ grows by 1, so $h_i = 1$.
+3. A leaf adds them up over its $n$ points:
+
+$$
+G = \sum g_i = -\sum r_i \qquad\qquad H = \sum h_i = n
+$$
+
+<div class="in-words">
+
+**In words:** $G$ is minus the sum of the errors in the leaf, and $H$ is the number of its points.
+
+</div>
+
+**With numbers.** For the errors $-5$ and $-3$: $g = 5$ and $g = 3$, so $G = 5 + 3 = 8$ and
+$H = 1 + 1 = 2$. XGBoost's own squared error uses the same $g$ and $h$.
+
+### 3. The value of a leaf
+
+**Where it comes from.** Take the part of the objective that depends on one leaf value $w$.
+
+1. Its points have the errors $r_i - w$, so it is $\tfrac{1}{2}\sum (r_i - w)^2 + \tfrac{1}{2}\lambda w^2$.
+2. Each square is $\tfrac{1}{2}(r_i - w)^2 = \tfrac{1}{2} r_i^2 - r_i w + \tfrac{1}{2} w^2$. Added up, with $G$ and
+   $H$: $\tfrac{1}{2}\sum r_i^2 + G w + \tfrac{1}{2}(H + \lambda)\, w^2$.
+3. In $w$ this is a parabola that opens upward ($H + \lambda$ is positive). Its slope is $G + (H + \lambda)\, w$ (the rules of
+   [slopes](/topics/starter/slopes-derivatives-gradients/#4-rules-so-we-do-not-need-the-table-every-time)).
+4. At its lowest point the slope is 0: $G + (H + \lambda)\, w = 0$.
+
+$$
+w = -\frac{G}{H + \lambda} = \frac{\sum r_i}{n + \lambda}
 $$
 
 <div class="in-words">
@@ -221,31 +289,28 @@ $$
 
 </div>
 
-<div class="table-scroll">
-
-| Symbol | Meaning |
-| --- | --- |
-| $w$ | the value of the leaf: what the tree answers for a point that lands there. (In the AdaBoost lesson, $w$ was the weight of a point. Here it is something else.) |
-| $\sum r_i$ | the sum of the errors of the points in the leaf |
-| $n$ | the number of points in the leaf |
-| $\lambda$ (lambda) | the penalty. With $\lambda = 0$ the value is the plain mean. |
-
-</div>
-
 **With numbers.** A leaf holds two points with the errors $-5$ and $-3$. Their sum is $-8$.
 
 - With $\lambda = 0$: $-8 \div 2 = -4$, the mean.
 - With $\lambda = 2$: $-8 \div (2 + 2) = -2$.
 
-A leaf with 200 points hardly feels $\lambda = 2$: it divides by 202 instead of 200. A leaf with 2 points is cut
-in half. So lambda quiets the leaves that rest on little data.
+XGBoost gives the same two values for the left leaf of the four points of the gradient boosting lesson
+(answers 2, 4, 10 and 12), with `reg_lambda` set to this $\lambda$, one question (`max_depth=1`) and
+`learning_rate=1`. It starts from the mean of the answers, 7 (XGBoost 2 and later does this by
+itself). It finds $w$ first and then multiplies it by the learning rate: with its default 0.3 it stores $0.3 \times (-2) = -0.6$. A leaf with 200 points hardly feels $\lambda = 2$: it
+divides by 202 instead of 200. A leaf with 2 points is cut in half. So lambda quiets the leaves that rest on
+little data.
 
-### 2. The gain of a question
+### 4. The gain of a question
 
-First a score for a group of points:
+**Where it comes from.** Put the best $w = -\frac{G}{H + \lambda}$ back into the parabola
+$Gw + \tfrac{1}{2}(H + \lambda) w^2$. The first part is $Gw = -\frac{G^2}{H + \lambda}$. The second part is
+$\tfrac{1}{2}(H + \lambda) \cdot \frac{G^2}{(H + \lambda)^2} = \frac{1}{2} \cdot \frac{G^2}{H + \lambda}$. Together:
+$-\frac{G^2}{H + \lambda} + \frac{1}{2} \cdot \frac{G^2}{H + \lambda} = -\frac{1}{2} \cdot \frac{G^2}{H + \lambda}$.
+So a leaf lowers the objective by half of a score, compared with $w = 0$:
 
 $$
-\text{score} = \frac{\left(\sum r_i\right)^2}{n + \lambda}
+\text{score} = \frac{G^2}{H + \lambda} = \frac{\left(\sum r_i\right)^2}{n + \lambda}
 $$
 
 <div class="in-words">
@@ -255,7 +320,11 @@ score is high when the errors of the group point in the same direction.
 
 </div>
 
-A question cuts a group into a left part and a right part.
+**With numbers.** For $G = 8$, $H = 2$ and $\lambda = 2$ the score is $64 \div 4 = 16$. Half of it, 8, is what the
+best leaf saves: the objective falls from $\tfrac{1}{2} \times (25 + 9) = 17$ at $w = 0$ to 9 at $w = -2$ (step 1).
+
+A question cuts a group into a left part and a right part. Each part gets its own leaf, so the objective falls by
+half of both scores instead of half of one: by half of the gain more.
 
 $$
 \text{gain} = \text{score}_{\text{left}} + \text{score}_{\text{right}} - \text{score}_{\text{all}}
@@ -269,7 +338,7 @@ it was cut. A big gain means that the question separates positive errors from ne
 </div>
 
 **With numbers.** Four points have the errors $-5$, $-3$, $3$ and $5$. A question puts the first two on the left
-and the last two on the right.
+and the last two on the right. First with $\lambda = 0$:
 
 - Left: the sum is $-8$, so the score is $64 \div 2 = 32$.
 - Right: the sum is $8$, so the score is $64 \div 2 = 32$.
@@ -277,9 +346,14 @@ and the last two on the right.
 - Gain: $32 + 32 - 0 = 64$.
 
 With $\lambda = 2$ the two scores are $64 \div 4 = 16$ each, and the gain is 32. Lambda makes every gain
-smaller, too.
+smaller, too. XGBoost, with `max_depth=1` and `reg_lambda` set to this $\lambda$, prints the same gains.
 
-### 3. The price of a question
+### 5. The price of a question
+
+**Where it comes from.** By step 4 the question lowers the objective by half its gain, and by step 1 its new
+leaf costs $\gamma$. So by the objective, a question is worth its price when
+$\tfrac{1}{2} \times \text{gain} \ge \gamma$. XGBoost
+leaves out the half: it keeps a question when the gain itself is at least $\gamma$.
 
 $$
 \text{keep the question only if} \quad \text{gain} \ge \gamma
@@ -291,13 +365,14 @@ $$
 
 </div>
 
-In the example the gain is 64. With $\gamma = 60$ the question stays. With $\gamma = 70$ it is removed, and the
-four points stay in one leaf. We checked exactly this with XGBoost itself.
+**With numbers.** In the example the gain is 64 (with $\lambda = 0$). With $\gamma = 60$ the question stays. With
+$\gamma = 70$ it is removed, and the four points stay in one leaf. We checked exactly this with XGBoost itself
+(`max_depth=1`, `reg_lambda=0`).
 
 Many books write the gain with a factor $\tfrac{1}{2}$ in front. XGBoost compares the number without the half to
 gamma, so this page does the same.
 
-### 4. Two notes
+### 6. Two notes
 
 - **Other losses.** For the squared error, every point counts as 1 in the formulas, which gives the $n$. For
   other losses, such as the log loss for groups, each point counts with the curvature of its loss instead: how

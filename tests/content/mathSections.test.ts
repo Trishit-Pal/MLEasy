@@ -1,6 +1,6 @@
 // The section "The math, one step at a time" of every lesson: each step that shows a displayed formula says where
 // the formula comes from (or why it has its shape) before the formula, and explains it in words and with a small
-// calculation after it. Lessons on NOT_YET are not converted yet; the last task of Milestone 8 deletes the list.
+// calculation after it. Every lesson with a math section is checked.
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 
@@ -16,34 +16,8 @@ const DISPLAYED_FORMULA = /\$\$[\s\S]*?\$\$/g;
 const E_NOTATION = /\d(\.\d+)?e[-+−]?\d/i;
 // Whole words in any letter case, also inside code: what a broken calculation prints.
 const BAD_WORDS = /\b(nan|infinity|inf)\b/i;
-
-/** Lessons (`section/name`) whose math section is not converted yet. */
-const NOT_YET: string[] = [
-  'classification/k-nearest-neighbours',
-  'classification/logistic-regression',
-  'classification/naive-bayes',
-  'classification/softmax-regression',
-  'classification/support-vector-machines',
-  'neural/backpropagation',
-  'neural/multi-layer-network',
-  'neural/perceptron',
-  'neural/training-tricks',
-  'regression/linear-regression',
-  'regression/polynomial-regression',
-  'regression/ridge-lasso',
-  'trees/adaboost',
-  'trees/decision-tree',
-  'trees/gradient-boosting',
-  'trees/random-forest',
-  'trees/xgboost-lightgbm',
-  'unsupervised/anomaly-detection',
-  'unsupervised/dbscan',
-  'unsupervised/gaussian-mixtures',
-  'unsupervised/hierarchical-clustering',
-  'unsupervised/k-means',
-  'unsupervised/pca',
-  'unsupervised/tsne-umap',
-];
+// A paragraph that starts with a marker word must carry the exact marker ("**With numbers,**" is a slip).
+const MARKER_SLIP = /^\*\*(With numbers|Where it comes from|Why it has this shape)(?!\.\*\*)[^\n]{0,30}/m;
 
 /** The math section of a lesson, from its heading up to the next `## ` heading; null if it has none. */
 function mathSection(text: string): string | null {
@@ -76,6 +50,8 @@ function mathProblems(lesson: string, section: string): string[] {
   if (eNotation) problems.push(`${lesson}: the section shows the e-notation number "${eNotation[0]}…"`);
   const badWord = section.match(BAD_WORDS);
   if (badWord) problems.push(`${lesson}: the section contains the word "${badWord[0]}"`);
+  const slip = section.match(MARKER_SLIP);
+  if (slip) problems.push(`${lesson}: a marker is not written exactly: "${slip[0]}…"`);
 
   for (const { heading, body } of steps(section)) {
     const formulas = [...body.matchAll(DISPLAYED_FORMULA)];
@@ -89,6 +65,11 @@ function mathProblems(lesson: string, section: string): string[] {
     }
     if (!afterLast.includes(IN_WORDS)) problems.push(`${where}: no in-words block after the last formula`);
     if (!WITH_NUMBERS.test(afterLast)) problems.push(`${where}: no "With numbers." paragraph after the last formula`);
+    const inWordsAt = afterLast.indexOf(IN_WORDS);
+    const numbersAt = afterLast.search(WITH_NUMBERS);
+    if (inWordsAt >= 0 && numbersAt >= 0 && numbersAt < inWordsAt) {
+      problems.push(`${where}: "With numbers." stands before the in-words block`);
+    }
   }
   return problems;
 }
@@ -101,7 +82,6 @@ const lessons = readdirSync(TOPICS, { recursive: true, encoding: 'utf8' })
   })
   .sort((a, b) => a.slug.localeCompare(b.slug));
 const withMath = lessons.filter((lesson) => lesson.section !== null);
-const converted = withMath.filter((lesson) => !NOT_YET.includes(lesson.slug));
 
 describe('the math-section checker', () => {
   const step = (parts: string[]) => ['## The math, one step at a time', '', '### 1. A step', '', ...parts, ''].join('\n');
@@ -130,6 +110,19 @@ describe('the math-section checker', () => {
     expect(mathProblems('demo/lesson', section)).toEqual([
       'demo/lesson › 1. A step: no in-words block after the last formula',
       'demo/lesson › 1. A step: no "With numbers." paragraph after the last formula',
+    ]);
+  });
+
+  test('a marker word without the exact marker fails and says so', () => {
+    expect(mathProblems('demo/lesson', step([origin, formula, inWords, '**With numbers,** $2 + 3 = 5$.']))).toEqual([
+      'demo/lesson: a marker is not written exactly: "**With numbers,** $2 + 3 = 5$.…"',
+      'demo/lesson › 1. A step: no "With numbers." paragraph after the last formula',
+    ]);
+  });
+
+  test('"With numbers." before the in-words block fails and says so', () => {
+    expect(mathProblems('demo/lesson', step([origin, formula, withNumbers, inWords]))).toEqual([
+      'demo/lesson › 1. A step: "With numbers." stands before the in-words block',
     ]);
   });
 
@@ -206,19 +199,12 @@ describe('the math-section checker', () => {
 });
 
 describe('math sections of the lessons', () => {
-  test('NOT_YET only names lessons that exist and have a math section', () => {
-    const known = withMath.map((lesson) => lesson.slug);
-    expect(NOT_YET.filter((slug) => !known.includes(slug))).toEqual([]);
-    expect(new Set(NOT_YET).size).toBe(NOT_YET.length);
-  });
-
-  test('every lesson with a math section is either converted or on the list', () => {
+  test('every lesson with a math section is checked', () => {
     expect(withMath).toHaveLength(40);
-    expect(converted.length + NOT_YET.length).toBe(withMath.length);
-    console.log(`math sections converted: ${converted.length} of ${withMath.length}`);
+    console.log(`math sections checked: ${withMath.length}`);
   });
 
-  for (const { slug, section } of converted) {
+  for (const { slug, section } of withMath) {
     test(`${slug}: every formula has its origin, its words and its numbers`, () => {
       expect(mathProblems(slug, section!)).toEqual([]);
     });

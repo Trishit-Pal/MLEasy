@@ -188,6 +188,9 @@ the model would choose at each place, and the line is the border between them.
 
 ### 1. The score
 
+**Why it has this shape.** It is the score of linear regression: each input counts as much as its weight says,
+and the intercept moves all of it.
+
 $$
 z = w_1 x_1 + w_2 x_2 + b
 $$
@@ -211,7 +214,13 @@ $$
 
 With one input this is just $z = w x + b$.
 
+**With numbers.** For the hours, the code below finds $w = 2.561$ and $b = -11.405$. For 6 hours:
+$z = 2.561 \times 6 - 11.405 = 15.366 - 11.405 = 3.96$ (rounded).
+
 ### 2. The sigmoid turns the score into a chance
+
+**Why it has this shape.** $e^{-z}$ is always above 0, so $p$ stays between 0 and 1. A large score makes $e^{-z}$
+almost 0 and $p$ almost 1. A very negative score makes $e^{-z}$ huge and $p$ almost 0.
 
 $$
 p = \sigma(z) = \frac{1}{1 + e^{-z}}
@@ -235,28 +244,60 @@ $\sigma$ is the Greek letter sigma, the name of the sigmoid function. $e$ is a f
 
 **With numbers.** For $z = 2$: $e^{-2} = 0.135$, so $p = 1 \div 1.135 = 0.881$.
 
+**Where it comes from.** $e^{0} = 1$, so $\sigma(0) = 1 \div (1 + 1) = 0.5$. And
+$1 - \sigma(z) = \frac{1 + e^{-z} - 1}{1 + e^{-z}} = \frac{e^{-z}}{1 + e^{-z}}$. Multiply the top and the bottom by
+$e^{z}$: this is $\frac{1}{e^{z} + 1}$, which is $\sigma(-z)$.
+
+$$
+\sigma(0) = 0.5 \qquad\qquad \sigma(-z) = 1 - \sigma(z)
+$$
+
+<div class="in-words">
+
+**In words:** a score of 0 gives an even chance. Changing the sign of the score swaps the chances of "yes" and
+"no".
+
+</div>
+
+**With numbers.** $e^{2} = 7.389$, so $\sigma(-2) = 1 \div 8.389 = 0.119$. And $1 - \sigma(2) = 1 - 0.881 = 0.119$.
+
 ### 3. From the chance to a group
 
-The model says "second group" when $p \ge 0.5$. The table shows that this is the same as $z \ge 0$. So the
-border between the two groups is the place where
+**Where it comes from.** The model says "second group" when $p \ge 0.5$. Step 2 showed $\sigma(0) = 0.5$. A
+bigger score makes $e^{-z}$ smaller and so $p$ bigger. So $p \ge 0.5$ exactly when $z \ge 0$, and the border is
+the place where
 
 $$
 w_1 x_1 + w_2 x_2 + b = 0
 $$
 
+<div class="in-words">
+
+**In words:** the border is made of the points with the score 0. There the chance is exactly 0.5.
+
+</div>
+
 This is the formula of a straight line. That is why logistic regression can only draw a straight border.
 
-**With one input,** the border is a single value: $x = -b \div w$. In the code below, $w = 2.561$ and
+**With numbers.** With one input, the border is a single value: $x = -b \div w$. In the code below, $w = 2.561$ and
 $b = -11.405$, so the border is at $11.405 \div 2.561 = 4.45$ hours.
 
 ### 4. The loss
+
+**Where it comes from.**
+
+1. For all the examples together, the chance of the right answers is the product of their chances (the "and"
+   rule of [probability basics](/topics/starter/probability-basics/#2-three-rules), for independent examples).
+2. This product is extremely small. The logarithm turns it into a sum, $\ln(a \times b) = \ln(a) + \ln(b)$, and a
+   larger chance still has a larger logarithm.
+3. The logarithm of a chance is 0 or less. We change its sign, so that smaller is better, and take the average.
 
 For one example with the right answer $y$ (0 or 1) and the predicted chance $p$, the cost is
 
 - $-\ln(p)$ if $y = 1$,
 - $-\ln(1 - p)$ if $y = 0$.
 
-$\ln$ is the natural logarithm. In both cases the cost is "minus the logarithm of the chance that the model gave
+$\ln$ is the natural logarithm, with the base $e$. In both cases the cost is "minus the logarithm of the chance that the model gave
 to the right answer".
 
 <div class="table-scroll">
@@ -284,10 +325,50 @@ them, and change the sign.
 $n$ is the number of examples, $y_i$ the right answer of example number $i$, and $p_i$ its predicted chance. The
 formula looks long, but for each example only one of the two parts counts: the other is multiplied by 0.
 
+**With numbers.** One student passed with $p = 0.9$, one failed with $p = 0.2$. The costs are $-\ln(0.9) = 0.105$
+and $-\ln(1 - 0.2) = -\ln(0.8) = 0.223$, so $L = (0.105 + 0.223) \div 2 = 0.164$. scikit-learn's `log_loss` gives
+0.164 too.
+
 A model that knows nothing gives 0.5 to everything. Its loss is 0.693. This is the starting loss in the
 playground.
 
-### 5. The gradient
+$\ln(0)$ does not exist. For a chance of exactly 0 for the right answer, scikit-learn's `log_loss` moves the chance
+about 0.0000000000000002 away from 0, and the cost is about 36.
+
+### 5. The slope of the sigmoid
+
+**Why it has this shape.** Finding it needs the slope of $e^{-z}$, a rule that this site uses without proof,
+so here we check the result with a small step. The slope is largest in the middle, $0.5 \times 0.5 = 0.25$, and
+almost 0 at the flat ends.
+
+$$
+\frac{dp}{dz} = \sigma(z)\,\big(1 - \sigma(z)\big) = p\,(1 - p)
+$$
+
+<div class="in-words">
+
+**In words:** the slope of the S-curve is the chance times one minus the chance.
+
+</div>
+
+**With numbers.** At $z = 2$: $0.881 \times 0.119 = 0.105$. A small step, as in
+[the lesson on slopes](/topics/starter/slopes-derivatives-gradients/#3-the-derivative-with-symbols), agrees:
+$(\sigma(2.001) - \sigma(2)) \div 0.001 = (0.880902 - 0.880797) \div 0.001 = 0.105$.
+
+### 6. The gradient
+
+**Where it comes from.** Take the cost of one example.
+
+1. By the <Term id="chain-rule">chain rule</Term>
+   ([lesson on slopes](/topics/starter/slopes-derivatives-gradients/#5-the-chain-rule)), its slope for $w_1$ is
+   (its slope for $p$) × $p\,(1 - p)$ × $x_1$. The middle part is step 5; the last is there because $z$ grows by
+   $x_1$ when $w_1$ grows by 1. For $b$ it is 1.
+2. If $y = 1$, the cost $-\ln(p)$ has the slope $-1 \div p$ (the slope of $\ln(p)$ is $1 \div p$: a rule of the natural logarithm that this site
+   uses without proof). Times
+   $p\,(1 - p)$: $-(1 - p) = p - 1$, which is $p - y$.
+3. If $y = 0$, the cost $-\ln(1 - p)$ has the slope $1 \div (1 - p)$: by the chain rule again, $1 - p$ has the
+   slope $-1$, and the two minus signs cancel. Times $p\,(1 - p)$: $p$, which is $p - 0 = p - y$.
+4. So each example gives $(p - y)\,x_1$, and the average loss has the average of these.
 
 $$
 \frac{\partial L}{\partial w_1} = \frac{1}{n} \sum_{i=1}^{n} (p_i - y_i)\, x_{1,i}
@@ -304,21 +385,21 @@ the average of "error times that input". The slope for the intercept is the aver
 
 $x_{1,i}$ is the first input of example number $i$. The slope for $w_2$ has the same form, with the second input.
 
-These have the same form as in linear regression (there, a 2 stood in front). Only the prediction is different: there it was the score
+These have the same form as in
+[linear regression, step 4](/topics/regression/linear-regression/#4-which-way-is-downhill-the-gradient) (there, a 2
+stood in front). Only the prediction is different: there it was the score
 itself, and here it is the sigmoid of the score.
 
-### 6. One step by hand
-
-One student, with a scaled input $x = 1$, passed: $y = 1$. Start with $w = 0$ and $b = 0$, and use a learning
-rate of 1.
+**With numbers.** One step by hand, for one student (so the average is its own value). The student has a
+scaled input $x = 1$ and passed: $y = 1$. Start with $w = 0$ and $b = 0$, and use a learning rate of 1.
 
 - Score: $z = 0 \times 1 + 0 = 0$. Chance: $p = 0.5$.
 - Error: $p - y = 0.5 - 1 = -0.5$.
 - New weight: $w = 0 - 1 \times (-0.5 \times 1) = 0.5$. New intercept: $b = 0 - 1 \times (-0.5) = 0.5$.
 - New score: $z = 0.5 \times 1 + 0.5 = 1$. New chance: $p = 0.731$.
 
-The chance for the right answer went up from 0.5 to 0.731. Each step does this, a little, for all the examples
-together.
+The chance for the right answer went up from 0.5 to 0.731. With a learning rate that is small enough, each step
+does this, a little, for all the examples together.
 
 ## Settings that matter
 

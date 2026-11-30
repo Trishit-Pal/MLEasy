@@ -61,7 +61,7 @@ quiz:
   - q: Why is the step of the perceptron not used in the hidden layers?
     options:
       - It is too slow to calculate.
-      - Its slope is 0 everywhere, so gradient descent gets no signal about how to change the weights.
+      - Its slope is 0 on both sides of its jump, so gradient descent gets no signal about how to change the weights.
       - It can only give negative numbers.
       - It needs too much memory.
     answer: 1
@@ -189,14 +189,27 @@ Press **First**, then **Play**, to watch the border bend into shape.
 
 ### 1. One layer
 
+**Where it comes from.**
+
+1. One neuron works like the perceptron ([step 1](/topics/neural/perceptron/#1-the-neuron)): a weighted sum of
+   its inputs plus its bias. Only the step is replaced by an activation function.
+2. A layer is a row of such neurons. They all get the same inputs, and each has its own weights.
+3. Write the weights of neuron $j$ in row $j$ of a table $W$. Then all the sums together are a <Term id="matrix">matrix</Term> times a
+   <Term id="vector">vector</Term> ([vectors and matrices, step 5](/topics/starter/vectors-and-matrices/#5-a-matrix-times-a-vector)), plus
+   the biases.
+
 $$
-z_j = \sum_i w_{ji} \, a_i + b_j, \qquad h_j = g(z_j)
+\begin{gathered}
+z_j = \sum_i w_{ji} \, a_i + b_j, \qquad h_j = g(z_j) \\
+\mathbf{h} = g(W \mathbf{a} + \mathbf{b})
+\end{gathered}
 $$
 
 <div class="in-words">
 
 **In words:** for neuron number $j$ of the layer: multiply every input by its weight, add them up, and add the
-bias. Then put the sum through the activation function.
+bias. Then put the sum through the activation function. For the whole layer: the table times the inputs, plus
+the biases, then the activation function on each number.
 
 </div>
 
@@ -210,11 +223,18 @@ bias. Then put the sum through the activation function.
 | $z_j$ | the weighted sum of neuron $j$ |
 | $g$ | the activation function |
 | $h_j$ | what neuron $j$ sends on to the next layer |
+| $W$ | the table of weights: one row for each of the $m$ neurons, one column for each of the $n$ inputs |
+| $\mathbf{a}, \mathbf{b}, \mathbf{h}$ | the $n$ inputs, the $m$ biases and the $m$ outputs of the layer, as vectors |
 
 </div>
 
 The output neuron does the same with the $h_j$ as its inputs, and uses the sigmoid, so that its output is a
-chance between 0 and 1.
+chance between 0 and 1. Its loss is the log loss of
+[logistic regression, step 4](/topics/classification/logistic-regression/#4-the-loss).
+
+**With numbers.** For the input $\mathbf{a} = (2, 1)$, the rows $(1, -1)$ and $(0.5, 0.5)$ of $W$ and the
+biases $(0, -1)$ give $1 \times 2 - 1 \times 1 + 0 = 1$ and $0.5 \times 2 + 0.5 \times 1 - 1 = 0.5$. ReLU keeps
+both, so $\mathbf{h} = (1, 0.5)$, as in the table of step 2.
 
 ### 2. A forward pass with numbers
 
@@ -239,15 +259,51 @@ through it.
 
 | Name | Formula | Output | Slope |
 | --- | --- | --- | --- |
-| Step | 1 if $z \ge 0$, else 0 | 0 or 1 | 0 everywhere |
+| Step | 1 if $z \ge 0$, else 0 | 0 or 1 | 0, except at the jump at 0, where it has none |
 | <Term id="sigmoid">Sigmoid</Term> | $1 / (1 + e^{-z})$ | between 0 and 1 | at most 0.25, almost 0 far from 0 |
 | <Term id="tanh">Tanh</Term> | $(e^{z} - e^{-z}) / (e^{z} + e^{-z})$ | between −1 and 1 | at most 1, almost 0 far from 0 |
 | <Term id="relu">ReLU</Term> | $z$ if $z > 0$, else 0 | 0 or more | 1 for a positive sum, 0 for a negative sum |
 
 </div>
 
-**With numbers,** for $z = 2$: the step gives 1, the sigmoid 0.881, tanh 0.964, and ReLU 2. Move the slider
+**With numbers.** For $z = 2$: the step gives 1, the sigmoid 0.881, tanh 0.964, and ReLU 2. Move the slider
 below and read the table.
+
+**Where it comes from.**
+
+1. Sigmoid, in three small moves.
+   - The slope of $e^{z}$ is $e^{z}$ (a rule that this site uses without proof). So $e^{-z}$ has the slope
+     $-e^{-z}$: the inner $-z$ has the slope $-1$.
+   - The sigmoid is 1 divided by $(1 + e^{-z})$, which is $(1 + e^{-z})$ to the power $-1$. The power rule
+     ([slopes, step 4](/topics/starter/slopes-derivatives-gradients/#4-rules-so-we-do-not-need-the-table-every-time))
+     holds for the power $-1$ too. With the
+     [chain rule](/topics/starter/slopes-derivatives-gradients/#5-the-chain-rule) the slope is
+     $-(1 + e^{-z})^{-2} \times (-e^{-z}) = \frac{1}{1 + e^{-z}} \times \frac{e^{-z}}{1 + e^{-z}}$. The minus signs
+     cancel.
+   - The two parts are $\sigma$ and $1 - \sigma$
+     ([logistic regression, step 2](/topics/classification/logistic-regression/#2-the-sigmoid-turns-the-score-into-a-chance)).
+     [Logistic regression, step 5](/topics/classification/logistic-regression/#5-the-slope-of-the-sigmoid) checks
+     the result with a small step.
+2. Tanh (taken here without proof): the slope is 1 at 0, where tanh is steepest, and near 0 where it is flat.
+3. ReLU is the line $z$ for a positive sum (slope 1) and the flat 0 for a negative sum (slope 0).
+
+$$
+\sigma'(z) = \sigma(z)\,\big(1 - \sigma(z)\big), \qquad \tanh'(z) = 1 - \tanh^2(z), \qquad
+\text{ReLU}'(z) = \begin{cases} 1 & \text{if } z > 0 \\ 0 & \text{if } z < 0 \end{cases}
+$$
+
+<div class="in-words">
+
+**In words:** the slope of the sigmoid is the sigmoid times one minus the sigmoid. The slope of tanh is one
+minus tanh squared. The slope of ReLU is 1 for a positive sum and 0 for a negative sum.
+
+</div>
+
+The dash (′) means "the slope of", and $\tanh^2(z)$ is $\tanh(z)$ squared. At exactly 0, ReLU has a sharp corner
+and no slope. The code of this site and PyTorch use 0 there.
+
+**With numbers.** At $z = 2$, the sigmoid gives 0.105, as in logistic regression. Tanh:
+$1 - 0.964^2 = 1 - 0.929 = 0.071$. ReLU: 1, because $2 > 0$.
 
 <ActivationPlayground client:visible />
 
@@ -259,7 +315,7 @@ below and read the table.
 
 ### 4. Why an activation function is needed
 
-Take two hidden neurons **without** an activation function:
+**Where it comes from.** Take two hidden neurons **without** an activation function:
 
 $$
 h_1 = 2 x_1 + x_2, \qquad h_2 = x_1 - x_2 + 1
@@ -278,12 +334,28 @@ the bias 1 calculates. The hidden layer has added nothing.
 
 </div>
 
+**With numbers.** For the input $(1, 2)$: $h_1 = 2 \times 1 + 2 = 4$ and $h_2 = 1 - 2 + 1 = 0$, so
+$z = 4 - 2 \times 0 + 3 = 7$. The single neuron gives $0 \times 1 + 3 \times 2 + 1 = 7$ too.
+
 This is true for every choice of weights and for any number of layers. Only a function with a bend between the
 layers gives the network more than one line.
 
 ### 5. Counting the numbers that are learned
 
-A layer with $n$ inputs and $m$ neurons has $n \times m$ weights and $m$ biases. For the network of the
+**Where it comes from.** Each of the $m$ neurons has one weight for each of the $n$ inputs, and one bias. So a
+layer with $n$ inputs and $m$ neurons has $n \times m$ weights and $m$ biases:
+
+$$
+n \times m + m = (n + 1) \times m
+$$
+
+<div class="in-words">
+
+**In words:** one more than the number of inputs, times the number of neurons. Add this up over the layers.
+
+</div>
+
+**With numbers.** For the network of the
 playground with 4 hidden neurons: $2 \times 4 + 4 = 12$ numbers in the hidden layer, and $4 \times 1 + 1 = 5$
 in the output neuron. Together 17. With 2 hidden layers of 8 neurons it is $24 + 72 + 9 = 105$.
 

@@ -175,6 +175,11 @@ steps.
 
 ### 1. The model is a sum
 
+**Where it comes from.** The model starts with the same number for every input, $F_0$: the mean of the answers. For
+the squared error, the mean is the best single number
+([decision tree, step 5](/topics/trees/decision-tree/#5-a-tree-for-numbers)), and scikit-learn starts from it
+too. Each round then adds a share $\eta$ of one more tree.
+
 $$
 F_M(x) = F_0 + \eta \, h_1(x) + \eta \, h_2(x) + \dots + \eta \, h_M(x)
 $$
@@ -193,12 +198,19 @@ the answer of the second tree, and so on.
 | $F_M(x)$ | the prediction for the input $x$ after $M$ trees |
 | $F_0$ | the start value: the mean of the answers |
 | $h_m(x)$ | the answer of tree number $m$ |
-| $\eta$ (eta) | the learning rate, a number between 0 and 1 |
+| $\eta$ (eta) | the learning rate, usually a number between 0 and 1 (the gradient descent lesson writes it $\alpha$) |
 | $M$ | the number of trees |
 
 </div>
 
+**With numbers.** In the playground and the code, $F_0 = 19.1$ and $\eta = 0.1$. For $x = 1$ the first two trees
+answer $h_1(1) = 12.22$ and $h_2(1) = 11.24$. So
+$F_2(1) = 19.1 + 0.1 \times 12.22 + 0.1 \times 11.24 = 19.1 + 1.22 + 1.12 = 21.44$.
+
 ### 2. The residual
+
+**Where it comes from.** The residual is what is still missing: the real answer minus what the model says now.
+(The error of linear regression, prediction minus answer, has the opposite sign.)
 
 $$
 r_i = y_i - F(x_i)
@@ -212,7 +224,13 @@ $$
 
 A positive residual means the prediction is too low. A negative one means it is too high.
 
+**With numbers.** The first training point of the code has $x = 2.56$ and $y = 17.67$. At the start the
+prediction is 19.1, so $r = 17.67 - 19.1 = -1.43$.
+
 ### 3. One round
+
+**Where it comes from.** After $m - 1$ rounds the model is $F_{m-1}$. The new tree $h_m$ is fitted to its
+residuals, so $h_m(x)$ says how far the model is still off near $x$. Only the share $\eta$ of it is added.
 
 $$
 F_m(x) = F_{m-1}(x) + \eta \, h_m(x)
@@ -225,9 +243,8 @@ residuals of the old model.
 
 </div>
 
-### 4. Two rounds by hand
-
-Four points. The learning rate is 0.5, and every tree is a stump (one question).
+**With numbers.** Two rounds by hand. Four points. The learning rate is 0.5, and every tree is a stump (one
+question).
 
 <div class="table-scroll">
 
@@ -264,19 +281,31 @@ Four points. The learning rate is 0.5, and every tree is a stump (one question).
 </div>
 
 With this one question, a loss of 1 would be the best (predictions 3, 3, 11, 11). But boosting is not tied to
-one question. After round 2 the errors are $-2$, $0$, $0$ and $2$, and the best stump for these errors asks
-"$x \le 1.5$?". With new questions the loss goes on falling: 17, 5, 2, 1, 0.31, and so on towards 0. A sum of
-stumps can do what one stump cannot.
+one question. After round 2 the residuals are $-2$, $0$, $0$ and $2$, and the best stump for these residuals asks
+"$x \le 1.5$?" ("$x \le 3.5$?" is just as good; scikit-learn takes the first in the order of $x$, 1.5). With new questions the loss goes on
+falling: 17, 5, 2, 1, 0.31, and so on towards 0. A sum of stumps can do what one stump cannot.
 
-### 5. Why the residual is a gradient
+### 4. Why the residual is a gradient
 
-Take the squared error of one point, with a half in front to keep the result tidy:
+**Where it comes from.** Take the squared error of one point, with a half in front to keep the result tidy: the
+half cancels the 2 of the slope rule. scikit-learn's `GradientBoostingRegressor` uses this half too.
 
 $$
 L = \tfrac{1}{2}\,\bigl(y - F\bigr)^2
 $$
 
-Its slope with respect to the prediction $F$ is
+<div class="in-words">
+
+**In words:** half of the squared residual of one point.
+
+</div>
+
+**With numbers.** For the first point of step 3, $y = 2$ and $F = 7$:
+$L = \tfrac{1}{2} \times (2 - 7)^2 = \tfrac{1}{2} \times 25 = 12.5$.
+
+By the <Term id="chain-rule">chain rule</Term> ([lesson on slopes](/topics/starter/slopes-derivatives-gradients/#5-the-chain-rule)), the slope
+of $\tfrac{1}{2} u^2$ is $u$, here with $u = y - F$. The inner part $y - F$ has the slope $-1$ for $F$: when $F$
+grows by 1, it falls by 1. So the slope of $L$ is $u \times (-1)$:
 
 $$
 \frac{\partial L}{\partial F} = -(y - F) = -r
@@ -289,14 +318,39 @@ exactly downhill.
 
 </div>
 
+**With numbers.** For the same point the slope is $-(2 - 7) = 5$, and the residual is $r = -5$. The slope is
+positive, so the loss falls when $F$ goes down: the residual $-5$ says the same.
+
 [Gradient descent](/topics/optimization/gradient-descent/) says: move against the slope, by a small step. Here
 that means: move every prediction in the direction of its residual, by a share $\eta$. That is what adding
 $\eta \, h_m(x)$ does. The tree is needed because we also want the step for inputs that are **not** training
 points: the tree carries the residuals over to the whole range of inputs.
 
-For other losses the recipe stays the same. Each tree is fitted to minus the slope of that loss. This is how
-gradient boosting sorts examples into groups: it uses the
-<Term id="log-loss">log loss</Term>, and the "errors" are then *real group (0 or 1) minus predicted chance*.
+### 5. Groups instead of numbers
+
+**Why it has this shape.** For other losses the recipe stays the same. Each tree is fitted to minus the slope of
+that loss. This is how gradient boosting sorts examples into groups: it uses the
+<Term id="log-loss">log loss</Term>. The sum $F$ is then a score, and the <Term id="sigmoid">sigmoid</Term> turns it into a chance $p$
+(logistic regression calls the score $z$). The slope of the log loss for the score is $p - y$
+([logistic regression, step 6](/topics/classification/logistic-regression/#6-the-gradient): the slope for $b$).
+Minus this slope is the new residual:
+
+$$
+r_i = y_i - p_i
+$$
+
+<div class="in-words">
+
+**In words:** the "error" of a point is its real group (0 or 1) minus its predicted chance.
+
+</div>
+
+**With numbers.** A point of group 1 with the chance $p = 0.8$ has the residual $1 - 0.8 = 0.2$: its score
+should go up a little. A point of group 0 with the same chance has $0 - 0.8 = -0.8$: its score should go down a
+lot.
+
+scikit-learn's `GradientBoostingClassifier` fits each tree to these residuals, but then gives
+each leaf the sum of its residuals divided by the sum of $p\,(1 - p)$, not their mean.
 
 ### 6. When to stop
 

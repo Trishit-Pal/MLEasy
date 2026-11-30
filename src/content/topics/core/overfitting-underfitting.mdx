@@ -233,7 +233,7 @@ measured afterwards.
 
 **With numbers.** Two training points are $(1, 3)$ and $(3, 7)$. The straight line $\hat{y} = 2x + 1$ goes
 through both: $2 \times 1 + 1 = 3$ and $2 \times 3 + 1 = 7$. The errors are $3 - 3 = 0$ and $7 - 7 = 0$, so
-$L_{\text{train}} = (0 + 0) \div 2 = 0$. Two test points are $(2, 4)$ and $(4, 10)$. The line predicts
+$L_{\text{train}} = (0^2 + 0^2) \div 2 = 0$. Two test points are $(2, 4)$ and $(4, 10)$. The line predicts
 $2 \times 2 + 1 = 5$ and $2 \times 4 + 1 = 9$. The errors are $5 - 4 = 1$ and $9 - 10 = -1$, so
 $L_{\text{test}} = (1^2 + (-1)^2) \div 2 = 1$. A perfect training loss does not mean a perfect test loss.
 
@@ -280,7 +280,7 @@ With 15 training points:
 
 Read the training loss column from top to bottom: it only falls. Read the test loss column: it falls, and then it
 explodes. The difference between the two columns is the sign of overfitting. A small difference is normal. A
-large one means the model has memorised.
+large one is a warning: the model may have memorised. The lines below say when.
 
 **Why it has this shape.** The training loss is measured on the points that the curve was fitted to. The test
 loss is measured on new points. So their difference, the gap, has two parts.

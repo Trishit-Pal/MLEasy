@@ -184,7 +184,7 @@ This first lesson needs only three small ideas. All later lessons build on them.
 
 **Why it has this shape.** A model takes an input and gives back an answer. So we write it as a rule with the
 input inside. The simplest rule that can still learn something is a straight line. It has two numbers: one says
-how steep the line is, and one says where the line starts.
+how steep the line is, and one says how high the line is at the input 0.
 
 $$
 \hat{y} = f(x)
@@ -298,15 +298,9 @@ group's examples. A new point gets the group whose centre is closest.
 Call the two points $(x_1, y_1)$ and $(x_2, y_2)$. Here $x$ and $y$ are the two positions of a point on the graph: left to
 right, and bottom to top.
 
-**Where it comes from.** Go from the first point to the second in two moves: first straight across, then straight
-up or down.
-
-1. The move across is $x_1 - x_2$ long. The move up or down is $y_1 - y_2$ long. (A minus sign does not matter
-   here, because we square these numbers next.)
-2. The two moves meet at a right angle. Together with the straight line between the points, they make a
-   right-angled triangle.
-3. The rule of Pythagoras says: the long side squared is the sum of the two short sides squared.
-4. The long side is the distance we want. So we take the square root of that sum.
+**Why it has this shape.** The two differences ($x_1 - x_2$ and $y_1 - y_2$, without their minus signs) are the
+short sides of a right-angled triangle, and the distance is its long side. The rule of Pythagoras gives the long
+side: square the two short sides, add them, and take the square root.
 
 The distance between the two points is
 

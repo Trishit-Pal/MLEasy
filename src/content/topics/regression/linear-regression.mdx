@@ -219,6 +219,9 @@ We will use small numbers first. Then we will write the same thing with symbols.
 
 ### 1. The line
 
+**Why it has this shape.** Each time $x$ grows by 1, $w x$ grows by the same amount $w$. So the graph is a
+straight line. $b$ moves the whole line up or down.
+
 $$
 \hat{y} = w x + b
 $$
@@ -241,6 +244,9 @@ $$
 
 </div>
 
+**With numbers.** The code below learns $w = 7.979$ and $b = 11.166$. For 3 hours of study the line predicts
+$7.979 \times 3 + 11.166 \approx 35.1$ points.
+
 ### 2. How wrong is a line? A small example
 
 Take three points: $(1, 3)$, $(2, 5)$ and $(3, 6)$. Try the line with $w = 1$ and $b = 1$. So the rule is
@@ -262,7 +268,11 @@ Add the squared errors: $1 + 4 + 4 = 9$. Divide by the number of points: $9 \div
 
 ### 3. The loss, with symbols
 
-What we just did has a name: <Term id="mse">mean squared error</Term>. "Mean" is another word for average.
+What we just did has a name: <Term id="mse">mean squared error</Term>. "<Term id="mean">Mean</Term>" is another
+word for average.
+
+**Where it comes from.** Take the error of each point, $\hat{y}_i - y_i$, and square it (the reasons are below).
+Add the squares of all $n$ points. Divide by $n$ to get the average.
 
 $$
 L = \frac{1}{n} \sum_{i=1}^{n} (\hat{y}_i - y_i)^2
@@ -293,11 +303,27 @@ $$
 - Squaring makes big errors count much more. An error of 2 becomes 4. An error of 10 becomes 100. So the line
   tries hard to avoid big misses.
 
+**With numbers.** Step 2 used this formula with $n = 3$:
+$L = \frac{(-1)^2 + (-2)^2 + (-2)^2}{3} = \frac{1 + 4 + 4}{3} = 3$. Like this formula, `np.mean` in the code and
+scikit-learn's `mean_squared_error` divide by $n$.
+
 ### 4. Which way is downhill? The gradient
 
 We need to know how the loss changes when $w$ changes a little, and when $b$ changes a little. These two numbers
-are the gradient. A part of mathematics called calculus gives a formula for each one. The lesson on slopes and derivatives shows where the
-formulas come from. Here we only use them.
+are the gradient. A part of mathematics called calculus gives a formula for each one. The lesson on slopes and
+derivatives shows where such formulas come from. Here we walk through them.
+
+**Where it comes from.** First the slope for $b$.
+
+1. One point alone has the loss $(\hat{y}_i - y_i)^2$, with $\hat{y}_i = w x_i + b$.
+2. By the <Term id="chain-rule">chain rule</Term>
+   ([lesson on slopes](/topics/starter/slopes-derivatives-gradients/#5-the-chain-rule)), its slope for $b$ is
+   $2\,(\hat{y}_i - y_i)$ times the slope of $\hat{y}_i$ for $b$.
+3. When $b$ grows by 1, $\hat{y}_i$ grows by exactly 1. So that slope is 1.
+4. The loss is the average over the $n$ points, so its slope is the average of the $2\,(\hat{y}_i - y_i)$.
+
+For $w$: when $w$ grows by 1, $\hat{y}_i$ grows by $x_i$. So line 3 gives $x_i$ instead of 1, and each error is
+multiplied by its input.
 
 $$
 \frac{\partial L}{\partial w} = \frac{2}{n} \sum_{i=1}^{n} (\hat{y}_i - y_i)\, x_i
@@ -315,20 +341,19 @@ $b$: add all the errors, then multiply by 2 and divide by $n$.
 Read $\frac{\partial L}{\partial w}$ as "how much the loss changes when $w$ grows a little". If this number is
 negative, a bigger $w$ makes the loss smaller. If it is positive, a bigger $w$ makes the loss bigger.
 
-**With the example** (errors $-1$, $-2$, $-2$ and inputs 1, 2, 3):
+**With numbers.** Use the example of step 2 (errors $-1$, $-2$, $-2$ and inputs 1, 2, 3).
 
-$$
-\frac{\partial L}{\partial w} = \frac{2}{3}\,\big((-1)(1) + (-2)(2) + (-2)(3)\big) = \frac{2}{3} \times (-11) = -7.33
-$$
-
-$$
-\frac{\partial L}{\partial b} = \frac{2}{3}\,\big((-1) + (-2) + (-2)\big) = \frac{2}{3} \times (-5) = -3.33
-$$
+- For $w$: $\frac{2}{3}\,\big((-1)(1) + (-2)(2) + (-2)(3)\big) = \frac{2}{3} \times (-11) = -7.33$.
+- For $b$: $\frac{2}{3}\,\big((-1) + (-2) + (-2)\big) = \frac{2}{3} \times (-5) = -3.33$.
 
 Both numbers are negative. So the loss gets smaller when $w$ grows and when $b$ grows. We should make both a
 little bigger.
 
 ### 5. Take one step
+
+**Why it has this shape.** This is the rule of
+[gradient descent](/topics/optimization/gradient-descent/#2-the-rule-with-symbols), used once for $w$ and once
+for $b$.
 
 $$
 w_{\text{new}} = w - \alpha \, \frac{\partial L}{\partial w}
@@ -345,13 +370,8 @@ walk downhill, not uphill.
 
 $\alpha$ is the Greek letter "alpha". It is the learning rate: how big each step is.
 
-**With the example**, using a learning rate of $\alpha = 0.1$:
-
-$$
-w_{\text{new}} = 1 - 0.1 \times (-7.33) = 1.733
-\qquad\qquad
-b_{\text{new}} = 1 - 0.1 \times (-3.33) = 1.333
-$$
+**With numbers.** With a learning rate of $\alpha = 0.1$:
+$w_{\text{new}} = 1 - 0.1 \times (-7.33) = 1.733$ and $b_{\text{new}} = 1 - 0.1 \times (-3.33) = 1.333$.
 
 Did the line get better? Check the loss of the new line $\hat{y} = 1.733\,x + 1.333$:
 
@@ -374,6 +394,49 @@ $b = 1.667$. That is the best line for these three points. Its loss is 0.056, an
 
 For linear regression, the best $w$ and $b$ can also be found directly, with one formula and no steps. Ready-made
 libraries use this shortcut. You will see it in the scikit-learn code below.
+
+**Where it comes from.** At the bottom of the bowl, both slopes of step 4 are 0. Their $\frac{2}{n}$ is not 0,
+so the sums themselves are 0. $\bar{x}$ and $\bar{y}$ are the means of the inputs and the answers.
+
+1. The slope for $b$ is 0: $\sum (w x_i + b - y_i) = 0$. So $w \sum x_i + n b = \sum y_i$. Divide by $n$:
+   $w\,\bar{x} + b = \bar{y}$, so $b = \bar{y} - w\,\bar{x}$.
+2. Put this $b$ into the error: $w x_i + \bar{y} - w\,\bar{x} - y_i = w\,(x_i - \bar{x}) - (y_i - \bar{y})$.
+3. The slope for $w$ is 0: $\sum (\hat{y}_i - y_i)\, x_i = 0$. Line 1, times $\bar{x}$, gives
+   $\sum (\hat{y}_i - y_i)\, \bar{x} = 0$. Take the second from the first:
+   $\sum (\hat{y}_i - y_i)(x_i - \bar{x}) = 0$.
+4. Put in the error of line 2 and multiply out:
+   $w \sum (x_i - \bar{x})^2 - \sum (x_i - \bar{x})(y_i - \bar{y}) = 0$. Solve for $w$.
+
+$$
+w = \frac{\sum_{i=1}^{n} (x_i - \bar{x})(y_i - \bar{y})}{\sum_{i=1}^{n} (x_i - \bar{x})^2}
+\qquad\qquad
+b = \bar{y} - w\,\bar{x}
+$$
+
+<div class="in-words">
+
+**In words:** for $w$, add up "input minus its mean" times "answer minus its mean". Divide by the sum of the
+squares of "input minus its mean". $b$ puts the line through the point of the two means.
+
+</div>
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $\bar{x}$ | "x bar": the mean of the inputs. |
+| $\bar{y}$ | "y bar": the mean of the real answers. |
+
+</div>
+
+**With numbers.** For the points of step 2, $\bar{x} = (1 + 2 + 3) \div 3 = 2$ and
+$\bar{y} = (3 + 5 + 6) \div 3 = 4.667$. Inputs minus their mean: $-1$, 0, 1. Answers minus theirs: $-1.667$,
+$0.333$, $1.333$. The products add up to $(-1)(-1.667) + 0 \times 0.333 + 1 \times 1.333 = 3$, and the squares
+to $(-1)^2 + 0^2 + 1^2 = 2$. So $w = 3 \div 2 = 1.5$ and $b = 4.667 - 1.5 \times 2 = 1.667$: the best line of
+step 5.
+
+If all $x_i$ are equal, the bottom of the fraction is 0, and there is no single best line. scikit-learn's
+`LinearRegression` then returns $w = 0$ and $b = \bar{y}$.
 
 So why learn gradient descent? Because most other models on this site have no shortcut. Gradient descent works
 for them too. Linear regression is the easiest place to see how it works.

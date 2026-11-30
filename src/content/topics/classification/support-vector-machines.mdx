@@ -178,7 +178,8 @@ without ever calculating those numbers.
 
 ### 1. The decision value
 
-For a straight border the SVM calculates the same kind of score as logistic regression:
+**Why it has this shape.** For a straight border the SVM calculates the same kind of score as logistic
+regression (there it is called $z$).
 
 $$
 f(x) = w_1 x_1 + w_2 x_2 + b
@@ -204,13 +205,25 @@ $$
 The two groups get the numbers $y = +1$ and $y = -1$. A point is on the right side when $y$ and $f(x)$ have the
 same sign.
 
+**With numbers.** The code below finds $w = (1.08, 0.991)$ and $b = -10.169$. For the point $(6, 6)$:
+$f(x) = 1.08 \times 6 + 0.991 \times 6 - 10.169 = 6.48 + 5.946 - 10.169 = 2.26$ (rounded). It is positive: the side
+of group $+1$.
+
 ### 2. The street and its width
 
-The edges of the street are the two lines where the decision value is $+1$ and $-1$. The distance between them
-is
+The edges of the street are the two lines where the decision value is $+1$ and $-1$.
+
+**Where it comes from.** Call the length of the weights $\|w\| = \sqrt{w_1^2 + w_2^2}$
+([vectors and matrices](/topics/starter/vectors-and-matrices/#2-length)).
+
+1. Along the border $f(x)$ does not change, so the weights are at a right angle to it. A step of length 1
+   straight across the border, along the weights, is $(w_1, w_2) \div \|w\|$. It raises the
+   decision value by $(w_1 \times w_1 + w_2 \times w_2) \div \|w\| = \|w\|^2 \div \|w\| = \|w\|$.
+2. So a point with the decision value $f(x)$ is $|f(x)| \div \|w\|$ away from the border, where $f(x) = 0$.
+3. Each edge, at $+1$ or $-1$, is $1 \div \|w\|$ away from the border, on its own side. Together:
 
 $$
-\text{width} = \frac{2}{\sqrt{w_1^2 + w_2^2}}
+\text{width} = \frac{2}{\|w\|} = \frac{2}{\sqrt{w_1^2 + w_2^2}}
 $$
 
 <div class="in-words">
@@ -222,11 +235,16 @@ $$
 So **small weights mean a wide street**.
 
 **With numbers.** In the playground the model starts with $w = (1.08, 0.991)$. The length is
-$\sqrt{1.08^2 + 0.991^2} = \sqrt{2.148} = 1.466$. The width is $2 \div 1.466 = 1.36$. (The playground shows 1.37, because it calculates with more digits.)
+$\sqrt{1.08^2 + 0.991^2} = \sqrt{2.148} = 1.466$. The width is $2 \div 1.466 = 1.36$. (The playground shows 1.37, because its own training ends at a very slightly
+different model.)
 
 ### 3. The rule for every point
 
-A point follows the rule when it is on its own side **and** outside the street:
+A point follows the rule when it is on its own side **and** outside the street.
+
+**Where it comes from.** On its own side means that $y \times f(x) > 0$ (step 1). Outside the street means
+$f(x) \ge 1$ for $y = +1$, and $f(x) \le -1$ for $y = -1$. Multiplying by $y$ writes both cases in one line (for $y = -1$, multiplying by $-1$ turns "$\le -1$" into
+"$\ge 1$"):
 
 $$
 y \times f(x) \ge 1
@@ -238,9 +256,20 @@ $$
 
 </div>
 
+**With numbers.** A point of group $+1$ at $(6, 6)$: $1 \times 2.26 = 2.26$, so it follows the rule. A point of
+group $-1$ with $f(x) = -0.5$: $(-1) \times (-0.5) = 0.5$, so it is inside the street.
+
 ### 4. The cost: the hinge loss
 
-When the groups overlap, not every point can follow the rule. A point that breaks it pays a cost:
+When the groups overlap, not every point can follow the rule. A point that breaks it pays a cost.
+
+**Where it comes from.** One point is in one of three cases.
+
+1. Outside the street, on its own side ($y \times f(x) \ge 1$): no cost.
+2. Inside the street, on its own side ($0 < y \times f(x) < 1$): the cost $1 - y \times f(x)$ is below 1.
+3. On the border or the wrong side ($y \times f(x) \le 0$): the same cost is 1 or more.
+
+$\max(0, \ldots)$, the larger of the two numbers, writes all three cases in one formula:
 
 $$
 \text{cost of a point} = \max\big(0,\; 1 - y \times f(x)\big)
@@ -267,7 +296,14 @@ This is called the <Term id="hinge-loss">hinge loss</Term>.
 
 </div>
 
+**With numbers.** The two points of step 3 cost $\max(0, 1 - 2.26) = \max(0, -1.26) = 0$ and
+$\max(0, 1 - 0.5) = 0.5$.
+
 ### 5. What training makes small
+
+**Where it comes from.** Training wants a wide street, so a small length of the weights (step 2), and small costs
+(step 4). It adds the two parts. It uses half the squared length: the weights with the smallest squared
+length also have the smallest length, and the half only makes the slope simpler. As in scikit-learn's `SVC`, the setting $C$ multiplies the costs.
 
 $$
 \frac{1}{2}\left(w_1^2 + w_2^2\right) \;+\; C \sum_{i=1}^{n} \max\big(0,\; 1 - y_i \times f(x_i)\big)
@@ -284,13 +320,20 @@ $n$ is the number of points, and $x_i$, $y_i$ are point number $i$ and its side.
 The first part wants small weights: a wide street. The second part wants few rule-breakers. **C decides which
 part is more important.** The first part is the ridge penalty from the lesson on ridge and lasso.
 
+**With numbers.** For the model of step 2, with $C = 1$, the first part is $\frac{1}{2} \times 2.148 = 1.074$. The
+costs of the 60 points add up to 8.818, so the total is $1.074 + 1 \times 8.818 = 9.892$.
+
 The <Term id="support-vector">support vectors</Term> are the points with $y \times f(x) \le 1$: on the edge, inside
 the street, or on the wrong side. Only they push or pull on the border.
 
 ### 6. The RBF kernel
 
 For a curved border, the SVM does not use the inputs directly. It asks how **similar** a new point is to each
-support vector. The RBF kernel measures this:
+support vector. The RBF kernel measures this.
+
+**Why it has this shape.** A squared distance is never negative and $\gamma$ is a positive number, so $e^{-\gamma d^2}$ lies
+between 0 and 1: 1 at
+the distance 0, close to 0 far away. $\gamma$ sets how fast it falls.
 
 $$
 K(a, b) = e^{-\gamma \, d^2}
@@ -320,7 +363,12 @@ that you choose.
 With a small gamma, points far away still count as similar: the border is smooth. With a large gamma, only
 points very close by count: the border can wrap around single points.
 
-The decision value is then a weighted vote of the support vectors:
+**With numbers.** For $d = 0.5$ and $\gamma = 1$: $\gamma\,d^2 = 1 \times 0.5^2 = 0.25$, and $e^{-0.25} = 0.779$, as in
+the table.
+
+**Why it has this shape.** With a kernel, the computer does not look for $w$. It solves an equivalent problem
+with one number $\alpha_i$ for each point, which this lesson does not show. Its answer is a weighted vote of the
+support vectors:
 
 $$
 f(x) = \sum_{i} \alpha_i \, y_i \, K(x_i, x) + b
@@ -333,8 +381,13 @@ point, and when its own weight $\alpha_i$ is large.
 
 </div>
 
-$\alpha_i$ ("alpha i") is a number that training finds for support vector number $i$. For all other points it is
+$\alpha_i$ ("alpha i") is a number that training finds for support vector number $i$ (not the $\alpha$ of
+ridge and lasso). For all other points it is
 0, which is why they do not matter.
+
+**With numbers.** For example, with $\gamma = 1$, $b = 0$ and $\alpha = 1$ for two support vectors: one of group
+$+1$ at the distance 0.5, and one of group $-1$ at the distance 1. Then
+$f(x) = 1 \times 1 \times 0.779 + 1 \times (-1) \times 0.368 = 0.411$: group $+1$.
 
 ## Settings that matter
 

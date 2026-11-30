@@ -76,7 +76,7 @@ export function ActivationPlayground() {
       </div>
       <p className="playground-note">
         A weight learns through the slope of its neuron. Where the slope is almost 0, the neuron learns almost nothing. The step has a slope of
-        0 everywhere, so a network of step neurons cannot be trained with gradient descent.
+        0 on both sides of its jump, so a network of step neurons cannot be trained with gradient descent.
       </p>
     </PlaygroundFrame>
   );

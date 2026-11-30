@@ -339,7 +339,7 @@ spread, multiply by $\gamma$ and add $\beta$.
 | Symbol | Meaning |
 | --- | --- |
 | $h_i$ | the value for example $i$ of the batch |
-| $s_i$, $\text{output}_i$ | the scaled value of example $i$, and what the layer sends on |
+| $s_i$, $\text{output}_i$ | the scaled value of example $i$ (feature scaling writes it $x_{\text{scaled}}$, and uses $s$ for the spread), and what the layer sends on |
 | $\mu$, $\sigma^2$ | their mean and variance (divided by the number of values, not that number minus 1) |
 | $\varepsilon$ (epsilon) | a tiny number: 0.00001 in PyTorch |
 | $\gamma, \beta$ (gamma, beta) | a scale and a shift, learned like weights. PyTorch starts them at 1 and 0. |

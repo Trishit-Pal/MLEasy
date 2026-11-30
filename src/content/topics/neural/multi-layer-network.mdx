@@ -61,7 +61,7 @@ quiz:
   - q: Why is the step of the perceptron not used in the hidden layers?
     options:
       - It is too slow to calculate.
-      - Its slope is 0 everywhere, so gradient descent gets no signal about how to change the weights.
+      - Its slope is 0 on both sides of its jump, so gradient descent gets no signal about how to change the weights.
       - It can only give negative numbers.
       - It needs too much memory.
     answer: 1
@@ -271,15 +271,19 @@ below and read the table.
 
 **Where it comes from.**
 
-1. Sigmoid: the slope of $e^{z}$ is $e^{z}$ (a rule that this site uses without proof), so $e^{-z}$ has the
-   slope $-e^{-z}$ (the inner $-z$ has the slope $-1$). With the power rule for
-   the power $-1$ ([slopes, step 4](/topics/starter/slopes-derivatives-gradients/#4-rules-so-we-do-not-need-the-table-every-time)) and the
-   [chain rule](/topics/starter/slopes-derivatives-gradients/#5-the-chain-rule), $(1 + e^{-z})^{-1}$ has the slope
-   $-(1 + e^{-z})^{-2} \times (-e^{-z}) = \frac{1}{1 + e^{-z}} \times \frac{e^{-z}}{1 + e^{-z}}$. The minus signs
-   cancel. The two parts are $\sigma$ and $1 - \sigma$
-   ([logistic regression, step 2](/topics/classification/logistic-regression/#2-the-sigmoid-turns-the-score-into-a-chance)).
-   [Logistic regression, step 5](/topics/classification/logistic-regression/#5-the-slope-of-the-sigmoid) checks
-   it with a small step.
+1. Sigmoid, in three small moves.
+   - The slope of $e^{z}$ is $e^{z}$ (a rule that this site uses without proof). So $e^{-z}$ has the slope
+     $-e^{-z}$: the inner $-z$ has the slope $-1$.
+   - The sigmoid is 1 divided by $(1 + e^{-z})$, which is $(1 + e^{-z})$ to the power $-1$. The power rule
+     ([slopes, step 4](/topics/starter/slopes-derivatives-gradients/#4-rules-so-we-do-not-need-the-table-every-time))
+     holds for the power $-1$ too. With the
+     [chain rule](/topics/starter/slopes-derivatives-gradients/#5-the-chain-rule) the slope is
+     $-(1 + e^{-z})^{-2} \times (-e^{-z}) = \frac{1}{1 + e^{-z}} \times \frac{e^{-z}}{1 + e^{-z}}$. The minus signs
+     cancel.
+   - The two parts are $\sigma$ and $1 - \sigma$
+     ([logistic regression, step 2](/topics/classification/logistic-regression/#2-the-sigmoid-turns-the-score-into-a-chance)).
+     [Logistic regression, step 5](/topics/classification/logistic-regression/#5-the-slope-of-the-sigmoid) checks
+     the result with a small step.
 2. Tanh (taken here without proof): the slope is 1 at 0, where tanh is steepest, and near 0 where it is flat.
 3. ReLU is the line $z$ for a positive sum (slope 1) and the flat 0 for a negative sum (slope 0).
 

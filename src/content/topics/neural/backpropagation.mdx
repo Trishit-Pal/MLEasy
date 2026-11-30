@@ -220,7 +220,7 @@ answer.
 | Symbol | Meaning |
 | --- | --- |
 | $\delta$ (delta) | the error signal of a neuron: how much the loss changes when the sum $z$ of this neuron changes |
-| $\hat{p}$ ("p hat") | the chance at the output |
+| $\hat{p}$ ("p hat") | the chance at the output (logistic regression writes it $p$) |
 | $y$ | the right answer, 0 or 1 |
 
 </div>
@@ -229,8 +229,8 @@ This short formula holds for a sigmoid output with the log loss, the same pair a
 [logistic regression](/topics/classification/logistic-regression/). With a squared error $(\hat{p} - y)^2$ the
 slope of the sigmoid would stay in it as a factor: $2(\hat{p} - y) \times \hat{p}(1 - \hat{p})$.
 
-**With numbers.** $0.622 - 1 = -0.378$ (to four places $-0.3775$; the products in steps 4 and 5 use the four
-places where the third digit depends on it).
+**With numbers.** $0.622 - 1 = -0.378$ (with four places it is $-0.3775$. Steps 4 and 5 use $-0.3775$ in the
+products where the rounded $-0.378$ would give a wrong last digit.)
 The minus sign says: a bigger sum would make the loss smaller.
 
 ### 3. The gradients of the output neuron's weights

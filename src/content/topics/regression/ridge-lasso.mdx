@@ -262,7 +262,7 @@ $L_{\text{lasso}} = \frac{1}{2}(1.5 - 2)^2 + 0.3 \times 1.5 = 0.125 + 0.45 = 0.5
 ### 4. Elastic net
 
 **Why it has this shape.** A share $r$ of the penalty is lasso, and the rest is ridge (this is scikit-learn's
-form; the $\frac{1}{2}$ keeps it on the same scale as the $\frac{1}{2n}$ of lasso).
+form: both squared parts carry a half, so their slopes have no 2 in front).
 
 $$
 L_{\text{elastic}} = \frac{1}{2n} \sum_{i=1}^{n} \left( \hat{y}_i - y_i \right)^2 \;+\; \alpha \, r \sum_{j=1}^{d} |w_j| \;+\; \frac{\alpha \, (1 - r)}{2} \sum_{j=1}^{d} w_j^2

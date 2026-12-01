@@ -1,4 +1,5 @@
-"""Reference numbers for the lesson "Describing data" from NumPy, SciPy and pandas.
+"""Reference numbers for the lessons "Describing data" and "Random variables and expected value" from NumPy,
+SciPy and pandas.
 
 The three libraries are first checked against each other here; the fixture keeps one value of each.
 A value that is not defined (NumPy and SciPy give nan) is written as null.
@@ -24,6 +25,20 @@ SHAPES = {
 }
 # The edge cases of the first playground and of the unit tests: one value, all values equal, two values.
 EDGE_CASES = [[5], [4, 4, 4], [3, 7]]
+
+# "Random variables": a die whose load moves chance from the 1 to the 6 (0 = fair, 1 = a second 6 instead of the 1).
+DIE_LOADS = {"fair": 0, "halfLoaded": 0.5, "trick": 1}
+# 20 families: X = number of cars (rows), Y = number of children (columns).
+CARS = [1, 2]
+CHILDREN = [0, 1, 2]
+JOINTS = {
+    "families": [[3, 6, 1], [1, 4, 5]],
+    # both rows have the same mean number of children, so the covariance is 0, but X and Y are not independent
+    "zeroCovariance": [[1, 8, 1], [4, 2, 4]],
+    # no family has 1 car: the chances given X = 1 are not defined
+    "emptyRow": [[0, 0, 0], [2, 5, 3]],
+    "allZero": [[0, 0, 0], [0, 0, 0]],
+}
 
 
 def _same(*numbers: float) -> float:
@@ -94,6 +109,76 @@ def _pair(xs: list, ys: list) -> dict:
     }
 
 
+def _discrete(values, chances) -> dict:
+    """A PMF: its mean and variance from NumPy and from scipy.stats.rv_discrete, and its CDF (np.cumsum)."""
+    import numpy as np
+    from scipy import stats
+
+    v, p = np.array(values, dtype=float), np.array(chances, dtype=float)
+    mean = float(np.dot(v, p))
+    variance = float(np.dot((v - mean) ** 2, p))
+    rv = stats.rv_discrete(values=(v, p))
+    return {
+        "values": v.tolist(),
+        "chances": p.tolist(),
+        "mean": _same(mean, rv.mean()),
+        "variance": _same(variance, rv.var()),
+        "cdf": np.cumsum(p).tolist(),
+    }
+
+
+def _die(load: float) -> dict:
+    chances = [(1 - load) / 6] + [1 / 6] * 4 + [(1 + load) / 6]
+    return {"load": load, **_discrete(range(1, 7), chances)}
+
+
+def _two_dice() -> dict:
+    import numpy as np
+
+    sums, counts = np.unique(np.add.outer(np.arange(1, 7), np.arange(1, 7)), return_counts=True)
+    return _discrete(sums, counts / 36)
+
+
+def _joint(counts: list) -> dict:
+    """A table of counts read as the joint distribution of X (rows) and Y (columns). nan (an empty row or table) is null."""
+    import numpy as np
+
+    def nulls(a):
+        return [None if math.isnan(v) else float(v) for v in a]
+
+    def work():
+        n = np.array(counts, dtype=float)
+        x, y = np.array(CARS, dtype=float), np.array(CHILDREN, dtype=float)
+        joint = n / n.sum()
+        px, py = joint.sum(axis=1), joint.sum(axis=0)
+        mx, my = float(x @ px), float(y @ py)
+        cov = ((x - mx)[:, None] * (y - my)[None, :] * joint).sum()
+        sx, sy = np.sqrt(((x - mx) ** 2) @ px), np.sqrt(((y - my) ** 2) @ py)  # NumPy floats: 0 / 0 gives nan
+        given_x = joint / px[:, None]
+        empty = n.sum() == 0
+        return {
+            "counts": n.tolist(),
+            "xValues": x.tolist(),
+            "yValues": y.tolist(),
+            "marginals": None if empty else {"x": px.tolist(), "y": py.tolist()},
+            "conditional": [None if math.isnan(row[0]) else row.tolist() for row in given_x],
+            "conditionalMean": nulls(given_x @ y),
+            "covariance": _same(cov, float(x @ joint @ y) - mx * my),
+            "correlation": _same(cov / (sx * sy)),
+            "independent": None if empty else bool(np.allclose(joint, np.outer(px, py), rtol=0, atol=1e-9)),
+            "independentTable": None if empty else (np.outer(n.sum(axis=1), n.sum(axis=0)) / n.sum()).tolist(),
+        }
+
+    return _quiet(work)
+
+
+def random_variables() -> dict:
+    return {
+        "dice": {**{name: _die(load) for name, load in DIE_LOADS.items()}, "twoDice": _two_dice()},
+        "joints": {name: _joint(counts) for name, counts in JOINTS.items()},
+    }
+
+
 def statistics():
     return {
         "commute": _one_list(COMMUTE),
@@ -102,4 +187,5 @@ def statistics():
         "students": _pair(HOURS, SCORES),
         "shapes": {name: _pair(SHAPE_HOURS, ys) for name, ys in SHAPES.items()},
         "edgePairs": [_pair([2, 2, 2], [10, 20, 30]), _pair([1, 2, 3], [5, 5, 5]), _pair([1, 4], [9, 3])],
+        "randomVariables": random_variables(),
     }

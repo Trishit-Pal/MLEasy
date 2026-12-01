@@ -800,3 +800,67 @@
   display: block;
   font-size: 0.95rem;
 }
+
+/* ---------- Random variables: split PMF/CDF and 2x3 joint table ---------- */
+.playground-split {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17.5rem, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+.playground-panel h4 {
+  margin: 0 0 0.35rem;
+  font-size: 0.95rem;
+}
+.plot-split .plot2d-box {
+  aspect-ratio: 4 / 3;
+  min-height: 12rem;
+  max-height: 19rem;
+}
+.playground-row button[aria-pressed='true'] {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  font-weight: 600;
+}
+.joint-table th,
+.joint-table td {
+  text-align: center;
+  vertical-align: middle;
+}
+.joint-table tbody th {
+  text-align: left;
+  white-space: nowrap;
+}
+.joint-table tr.is-picked > th,
+.joint-table tr.is-picked > td {
+  background: var(--accent-soft);
+}
+.joint-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+}
+.joint-cell button {
+  min-width: 2rem;
+  min-height: 2rem;
+  padding: 0.15rem 0.45rem;
+  font-weight: 700;
+}
+.joint-count {
+  font-family: var(--mono);
+  font-weight: 700;
+  min-width: 2.2rem;
+  text-align: center;
+}
+.joint-chance {
+  display: block;
+  margin-top: 0.2rem;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.joint-total {
+  font-family: var(--mono);
+  font-weight: 600;
+}

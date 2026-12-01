@@ -55,8 +55,8 @@ export type Plot2DProps = {
   movable?: number[];
   /** replaces the default "click to add / drag to move" text under the graph */
   hint?: string;
-  /** false hides the numbers and grid of the up-down axis, where the height means nothing */
-  yTicks?: boolean;
+  /** false hides the numbers and grid of the up-down axis, where the height means nothing; the names of the points then give only the left-right value */
+  showYTicks?: boolean;
   onAddPoint?(p: Point): void;
   onMovePoint?(index: number, p: Point): void;
 };

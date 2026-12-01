@@ -22,7 +22,7 @@ export function DescribePlayground() {
           yDomain={Y_DOMAIN}
           xLabel="minutes to get to school"
           yLabel=""
-          yTicks={false}
+          showYTicks={false}
           ariaLabel="Travel times as points on a line, with a box plot under them, the two fences, the mean and the median. Points outside the fences have a ring."
           points={v.points}
           paths={v.paths}

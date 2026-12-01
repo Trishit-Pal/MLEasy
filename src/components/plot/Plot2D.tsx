@@ -14,7 +14,7 @@ export type { PlotArrow, PlotBar, PlotHeatmap, PlotLine, PlotPath, PlotPoint, Po
 /** A 2D graph: an optional colour map, bars, lines, paths, arrows and points that can be added, dragged and moved by keyboard. */
 export function Plot2D(props: Plot2DProps) {
   const { xDomain, xLabel, yLabel, ariaLabel, points = [], lines = [], paths = [], arrows = [], bars = [], heatmap } = props;
-  const { showErrorsFor, lockAspect, movable, hint, yTicks = true, onAddPoint, onMovePoint } = props;
+  const { showErrorsFor, lockAspect, movable, hint, showYTicks = true, onAddPoint, onMovePoint } = props;
   const clipId = useId();
   const boxRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -88,7 +88,7 @@ export function Plot2D(props: Plot2DProps) {
             </clipPath>
           </defs>
 
-          <PlotAxes {...scales} margin={margin} plotWidth={plotWidth} plotHeight={plotHeight} height={height} xLabel={xLabel} yLabel={yLabel} showGrid={!heatmap} showYTicks={yTicks} />
+          <PlotAxes {...scales} margin={margin} plotWidth={plotWidth} plotHeight={plotHeight} height={height} xLabel={xLabel} yLabel={yLabel} showGrid={!heatmap} showYTicks={showYTicks} />
 
           <g clipPath={`url(#${clipId})`}>
             <BarsLayer {...scales} bars={bars} />
@@ -98,7 +98,7 @@ export function Plot2D(props: Plot2DProps) {
             <ArrowsLayer {...scales} arrows={arrows} />
           </g>
 
-          <PlotPoints {...scales} points={points} xLabel={xLabel} yLabel={yLabel} canMove={canMove} focusIndex={focusIndex} onPointKeyDown={onPointKeyDown} showY={yTicks} />
+          <PlotPoints {...scales} points={points} xLabel={xLabel} yLabel={yLabel} canMove={canMove} focusIndex={focusIndex} onPointKeyDown={onPointKeyDown} showYTicks={showYTicks} />
         </svg>
       </div>
 

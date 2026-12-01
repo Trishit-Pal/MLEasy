@@ -16,11 +16,11 @@ type Props = {
   focusIndex: number | undefined;
   onPointKeyDown(event: KeyboardEvent, index: number): void;
   /** false where the height of a point means nothing: its name then gives only the left-right value */
-  showY?: boolean;
+  showYTicks: boolean;
 };
 
 /** The points of a 2D graph. A movable point is a button with a bigger, invisible target around it. */
-export function PlotPoints({ points, xScale, yScale, xLabel, yLabel, canMove, focusIndex, onPointKeyDown, showY = true }: Props) {
+export function PlotPoints({ points, xScale, yScale, xLabel, yLabel, canMove, focusIndex, onPointKeyDown, showYTicks }: Props) {
   return points.map((p, i) => {
     const cx = xScale(p.x);
     const cy = yScale(p.y);
@@ -40,7 +40,7 @@ export function PlotPoints({ points, xScale, yScale, xLabel, yLabel, canMove, fo
         className={classes.filter(Boolean).join(' ')}
         tabIndex={movableHere && i === focusIndex ? 0 : -1}
         role={movableHere ? 'button' : undefined}
-        aria-label={movableHere ? `Point ${i + 1} of ${points.length}: ${xLabel} ${p.x.toFixed(2)}${showY ? `, ${yLabel} ${p.y.toFixed(2)}` : ''}` : undefined}
+        aria-label={movableHere ? `Point ${i + 1} of ${points.length}: ${xLabel} ${p.x.toFixed(2)}${showYTicks ? `, ${yLabel} ${p.y.toFixed(2)}` : ''}` : undefined}
         onKeyDown={movableHere ? (event) => onPointKeyDown(event, i) : undefined}
       >
         {movableHere && <circle className="plot-hit" cx={cx} cy={cy} r={HIT_RADIUS} />}

@@ -2,6 +2,9 @@
 
 The three libraries are first checked against each other here; the fixture keeps one value of each.
 A value that is not defined (NumPy and SciPy give nan) is written as null.
+Every setting a value depends on is written in the call, also where it is the default.
+The fences and the outliers are plain arithmetic on the library quartiles (q1 - 1.5 iqr, q3 + 1.5 iqr): no
+library has the 1.5 x IQR rule, so they agree with src/ml/describe.ts only because both use the same formula.
 """
 import math
 
@@ -54,7 +57,8 @@ def _one_list(values: list) -> dict:
     for name, q in (("q1", 0.25), ("q2", 0.5), ("q3", 0.75), ("p90", 0.9)):
         # NumPy's default method is "linear"; pandas uses straight-line interpolation by default too
         quart[name] = _same(np.quantile(a, q, method="linear"), np.percentile(a, 100 * q), s.quantile(q))
-    iqr = quart["q3"] - quart["q1"]
+    # scipy.stats.iqr with interpolation="linear" is the same straight-line rule
+    iqr = _same(quart["q3"] - quart["q1"], stats.iqr(a, rng=(25, 75), interpolation="linear"))
     low, high = quart["q1"] - 1.5 * iqr, quart["q3"] + 1.5 * iqr
     return {
         "values": [float(v) for v in values],
@@ -64,12 +68,12 @@ def _one_list(values: list) -> dict:
         **quart,
         "iqr": iqr,
         "range": float(a.max() - a.min()),
-        "varianceN": _same(np.var(a), s.var(ddof=0)),
-        "varianceN1": _quiet(lambda: _same(np.var(a, ddof=1), s.var())),
-        "spreadN": _same(np.std(a), s.std(ddof=0)),
-        "spreadN1": _quiet(lambda: _same(np.std(a, ddof=1), s.std())),
-        # scipy.stats.skew divides by n (bias=True, its default); pandas .skew() corrects for small samples, so it is not used
-        "skewness": _quiet(lambda: _same(stats.skew(a))),
+        "varianceN": _same(np.var(a, ddof=0), s.var(ddof=0)),
+        "varianceN1": _quiet(lambda: _same(np.var(a, ddof=1), s.var(ddof=1))),
+        "spreadN": _same(np.std(a, ddof=0), s.std(ddof=0)),
+        "spreadN1": _quiet(lambda: _same(np.std(a, ddof=1), s.std(ddof=1))),
+        # scipy.stats.skew with bias=True divides by n; pandas .skew() corrects for small samples, so it is not used
+        "skewness": _quiet(lambda: _same(stats.skew(a, bias=True))),
         "fences": {"low": low, "high": high},
         "outliers": [float(v) for v in a if v < low or v > high],
     }
@@ -84,8 +88,8 @@ def _pair(xs: list, ys: list) -> dict:
     return {
         "xs": [float(v) for v in xs],
         "ys": [float(v) for v in ys],
-        # np.cov divides by n - 1 by default, and so does pandas .cov()
-        "covariance": _same(np.cov(xs, ys)[0, 1], x.cov(y)),
+        # np.cov and pandas .cov() with ddof=1 divide by n - 1
+        "covariance": _same(np.cov(xs, ys, ddof=1)[0, 1], x.cov(y, ddof=1)),
         "correlation": _quiet(lambda: _same(np.corrcoef(xs, ys)[0, 1], x.corr(y), stats.pearsonr(xs, ys)[0])),
     }
 

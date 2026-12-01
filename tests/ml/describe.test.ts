@@ -100,7 +100,17 @@ describe('values at the edge (Review Focus 3)', () => {
     expect(skewness(same)).toBeNull();
   });
 
-  test('no outlier is flagged when the IQR is 0, even though the plain rule would flag every other value', () => {
+  test('the IQR is 0 only when every value from the place of Q1 to the place of Q3 is equal; half equal is not enough', () => {
+    // half of the values equal: Q1 1.75, Q3 2.25
+    expect(quartiles([1, 2, 2, 3])).toEqual({ q1: 1.75, q2: 2, q3: 2.25, iqr: 0.5 });
+    // half of the values equal, but not every value from place 2.25 to place 6.75: Q1 5, Q3 8
+    const q = quartiles([1, 2, 5, 5, 5, 5, 5, 9, 10, 11])!;
+    expect([q.q1, q.q3]).toEqual([5, 8]);
+    // every value from place 1.25 to place 3.75 (places 1 to 4) is 5: the IQR is 0
+    expect(quartiles([1, 5, 5, 5, 5, 9])!.iqr).toBe(0);
+  });
+
+  test('no outlier is flagged when the IQR is 0, even though the plain rule would flag all the other values', () => {
     const mostlyFives = [5, 5, 5, 5, 5, 9];
     expect(quartiles(mostlyFives)!.iqr).toBe(0);
     expect(outliers(mostlyFives)).toEqual([]);

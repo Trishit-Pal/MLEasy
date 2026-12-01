@@ -73,8 +73,9 @@ export function fences(values: number[]): { low: number; high: number } | null {
 }
 
 /**
- * The values outside the fences, in their order. When the IQR is 0 (the middle half of the sorted values are equal),
- * the rule would call every value that is not on that one value an outlier, which says little; then no value is flagged.
+ * The values outside the fences, in their order. When the IQR is 0 (every value from the place of Q1 to the place
+ * of Q3 is equal), the rule would call every value that is not on that one value an outlier, which says little;
+ * then no value is flagged.
  */
 export function outliers(values: number[]): number[] {
   const q = quartiles(values);

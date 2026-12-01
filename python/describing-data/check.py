@@ -61,6 +61,9 @@ def math_section_numbers(results: dict) -> None:
     assert minutes[(minutes < 4.5) | (minutes > 32.5)].size == 0
     assert 1.5 * 9 == 13.5 and 15.25 - 13.5 == 1.75 == ours["low_fence"] and 24.25 + 13.5 == 37.75 == ours["high_fence"]
     assert ours["outside"].tolist() == [60]
+    # the IQR is 0 only when every value from the place of Q1 to the place of Q3 is equal: half equal is not enough
+    half_equal = np.array([1, 2, 2, 3])
+    assert q(half_equal, 0.75) - q(half_equal, 0.25) == 0.5 == np.percentile(half_equal, 75) - np.percentile(half_equal, 25)
     far_s = lib["pd"].Series(far).std()
     assert round(far.mean(), 1) == 23.1 and round(far_s, 2) == 14.15
     assert round((60 - 23.1) / 14.15, 2) == 2.61 == round(ours["far_z"][-1], 2) and ours["far_z"][-1] < 3

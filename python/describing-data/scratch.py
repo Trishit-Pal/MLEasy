@@ -17,7 +17,7 @@ def quantile(values, q):
 mean = minutes.sum() / n
 median = quantile(minutes, 0.5)
 values, counts = np.unique(minutes, return_counts=True)
-modes = values[counts == counts.max()]          # the values that turn up most often
+modes = values[counts == counts.max()]          # the values that appear most often
 value_range = minutes.max() - minutes.min()
 
 distances = minutes - mean                      # how far each value is from the mean

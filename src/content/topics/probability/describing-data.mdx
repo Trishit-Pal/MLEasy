@@ -418,8 +418,9 @@ the mean 23.1 and the sample spread 14.15 of the 10 values, it is $(60 - 23.1) \
 far-away value made the spread bigger and so hid itself. The quartiles are not moved much by one extreme value,
 which is why the 1.5 × IQR rule still finds it.
 
-**When the IQR is 0.** If the middle half of the sorted values are all equal, $Q_1 = Q_3$ and the IQR is 0. Both
-fences then sit on that one value. The plain rule, as in the code below, would flag all the other values, which
+**When the IQR is 0.** If every value from the place of $Q_1$ to the place of $Q_3$ is equal, $Q_1 = Q_3$ and the
+IQR is 0. Half of the values being equal is not enough: 1, 2, 2, 3 has an IQR of 0.5. Both fences then sit on that
+one value. The plain rule, as in the code below, would flag all the other values, which
 says little. The playground then flags no point and says why.
 
 ### 5. Skewness

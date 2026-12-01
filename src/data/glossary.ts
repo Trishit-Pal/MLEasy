@@ -762,15 +762,15 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
   },
   mode: {
     term: 'Mode',
-    meaning: 'The value that turns up most often in a list.',
+    meaning: 'The value that appears most often in a list.',
   },
   percentile: {
     term: 'Percentile',
-    meaning: 'The value below which a given share of the values lies. The 90th percentile has 90% of the values below it.',
+    meaning: 'The value below which about a given share of the values lies. About 90% of the values lie below the 90th percentile.',
   },
   quartile: {
     term: 'Quartile',
-    meaning: 'One of the three values that cut a sorted list into four equal parts: Q1 (25% below it), the median and Q3 (75% below it).',
+    meaning: 'One of the three values that cut a sorted list into four parts of about the same size: Q1 (about 25% below it), the median and Q3 (about 75% below it).',
   },
   iqr: {
     term: 'Interquartile range (IQR)',
@@ -782,11 +782,11 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
   },
   skewness: {
     term: 'Skewness',
-    meaning: 'A number that says whether a list has a long tail on one side. Above 0: a long tail to the right. Below 0: to the left.',
+    meaning: 'A number that says whether a list has a long tail on one side. Above 0: usually a long tail to the right. Below 0: to the left.',
   },
   kurtosis: {
     term: 'Kurtosis',
-    meaning: 'A number that says how heavy the tails of a list are: how often values far from the mean turn up.',
+    meaning: 'A number that says how heavy the tails of a list are: how often values far from the mean appear.',
   },
   'covariance-pair': {
     term: 'Covariance',
@@ -807,6 +807,10 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
   dataframe: {
     term: 'DataFrame',
     meaning: 'A table in pandas: one row for each example and one named column for each variable.',
+  },
+  histogram: {
+    term: 'Histogram',
+    meaning: 'A bar chart of a list of numbers. The number line is cut into bins of the same width, and each bar shows how many values fall into its bin.',
   },
   dataset: {
     term: 'Dataset',

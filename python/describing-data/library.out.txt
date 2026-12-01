@@ -12,7 +12,7 @@ pandas .std() divides by n - 1: 6.0208
 np.std divides by n:            5.6765
 quantiles [15.0, 22.0, 26.2]
 skewness: scipy.stats.skew 0.8565, pandas .skew() 1.0383
-kurtosis: scipy.stats.kurtosis -0.2735
+kurtosis: scipy.stats.kurtosis -0.2735, pandas .kurt() 0.6220
        hours  score
 hours    2.5   15.0
 score   15.0  150.0
@@ -27,6 +27,8 @@ year         0
 sleep        1
 score        0
 dtype: int64
+mean sleep with pandas: 7.6875, over 8 students
+mean sleep with NumPy is a number: False
        minutes  year  sleep  score
 count     9.00  9.00   8.00   9.00
 mean     19.00  2.00   7.69  71.11

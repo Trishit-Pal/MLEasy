@@ -53,7 +53,7 @@ def math_section_numbers(results: dict) -> None:
     assert 0.75 * 9 == 6.75 and np.sort(far)[6] == 22 and np.sort(far)[7] == 25
     assert 22 + 0.75 * (25 - 22) == 22 + 2.25 == 24.25 == ours["far_q3"] and 24.25 - 15.25 == 9 == ours["far_iqr"]
     assert np.median(np.sort(minutes)[:4]) == (14 + 15) / 2 == 14.5 == np.percentile(minutes, 25, method="weibull")
-    assert np.mean(minutes < 26.2) >= 0.88    # 8 of the 9 values lie below the 90th percentile
+    assert (minutes < ours["p90"]).sum() == 8   # about 90%: 8 of the 9 values lie below the 90th percentile
     # 4. the fences
     z_fence = stats.norm.ppf(0.75) + 1.5 * (stats.norm.ppf(0.75) - stats.norm.ppf(0.25))
     assert round(100 * 2 * stats.norm.sf(z_fence), 1) == 0.7   # share of a bell curve beyond the two fences
@@ -78,7 +78,8 @@ def math_section_numbers(results: dict) -> None:
     assert round(lib["minutes"].skew(), 3) == 1.038 and round(lib["skewness"], 3) == 0.857
     # 6. kurtosis: a bell curve has 3; scipy.stats.kurtosis subtracts 3 (fisher=True, its default)
     assert stats.norm.stats(moments="k") == 0 and round(stats.kurtosis(minutes, fisher=False) - lib["kurtosis"], 10) == 3
-    assert round(lib["kurtosis"], 2) == -0.27
+    assert round(lib["kurtosis"], 2) == -0.27 and close(lib["kurtosis"], stats.kurtosis(minutes, fisher=True, bias=True))
+    assert round(lib["minutes"].kurt(), 2) == 0.62 and close(lib["minutes"].kurt(), stats.kurtosis(minutes, bias=False))
     # 7. covariance
     hours, score = ours["hours"], ours["score"]
     assert hours.sum() == 15 and 15 / 5 == 3 and score.sum() == 350 and 350 / 5 == 70
@@ -134,3 +135,7 @@ def check(results: dict) -> None:
     both = table.dropna(subset=["sleep"])   # corr() uses only the rows where both columns have a value
     assert close(corr.loc["minutes", "sleep"], np.corrcoef(both["minutes"], both["sleep"])[0, 1])
     assert table["year"].mean() == 2 and close(lib["minutes"].std(), 6.020797, 1e-6)
+    # missing values: pandas skips the empty cell (mean over 8 students), NumPy on the plain array does not
+    sleep = table["sleep"]
+    assert sleep.count() == 8 and close(sleep.mean(), sleep.dropna().sum() / 8) and round(sleep.mean(), 4) == 7.6875
+    assert np.isnan(np.mean(sleep.to_numpy())) and not np.isnan(np.mean(sleep))

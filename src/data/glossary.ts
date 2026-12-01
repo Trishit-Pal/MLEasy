@@ -892,6 +892,26 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Hypergeometric distribution',
     meaning: 'The distribution of successes when drawing without putting items back, so the chance changes after each draw.',
   },
+  'uniform-distribution': {
+    term: 'Uniform distribution',
+    meaning: 'A distribution where every value inside an interval [a, b] has the same flat density height 1 / (b − a).',
+  },
+  'exponential-distribution': {
+    term: 'Exponential distribution',
+    meaning: 'The distribution of the waiting time until the next Poisson event, when events arrive at a steady average rate λ.',
+  },
+  memoryless: {
+    term: 'Memoryless property',
+    meaning: 'Having already waited t minutes gives no clue about how much longer you still have to wait. Only the exponential (and geometric) have this property.',
+  },
+  'gamma-distribution': {
+    term: 'Gamma distribution',
+    meaning: 'A continuous distribution for positive skewed amounts, such as the total waiting time for α independent Poisson events.',
+  },
+  'beta-distribution': {
+    term: 'Beta distribution',
+    meaning: 'A continuous distribution defined on [0, 1], used to model an unknown chance or rate such as a click-through rate.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

@@ -200,7 +200,7 @@ describe('the math-section checker', () => {
 
 describe('math sections of the lessons', () => {
   test('every lesson with a math section is checked', () => {
-    expect(withMath).toHaveLength(43);
+    expect(withMath).toHaveLength(44);
     console.log(`math sections checked: ${withMath.length}`);
   });
 

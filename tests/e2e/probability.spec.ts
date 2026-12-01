@@ -219,3 +219,48 @@ test.describe('discrete distributions lesson', () => {
     expect(await page.locator('main').innerText()).not.toMatch(/\bNaN\b|\bInfinity\b|\bundefined\b/);
   });
 });
+
+test.describe('continuous distributions lesson', () => {
+  const url = '/topics/probability/continuous-distributions/';
+
+  test('all four curves, slider extremes (Review Focus 4), and sample bars stay finite with no NaN', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    await expect(tile(playground, 'Mean')).toHaveText('1');
+    await expect(tile(playground, 'Chance in range')).toHaveText('63.2%');
+
+    // Exponential ends: rate 0.2 and 3
+    await playground.locator('#rate-slider-input').fill('0.2');
+    await expect(tile(playground, 'Mean')).toHaveText('5');
+    await playground.locator('#rate-slider-input').fill('3');
+    await expect(tile(playground, 'Mean')).toHaveText('0.333');
+
+    // Uniform ends and narrow gap
+    await playground.getByRole('button', { name: 'Uniform' }).click();
+    await playground.locator('#a-slider-input').fill('-5');
+    await playground.locator('#b-slider-input').fill('5');
+    await expect(tile(playground, 'Mean')).toHaveText('0');
+    await playground.locator('#a-slider-input').fill('2');
+    await playground.locator('#b-slider-input').fill('2.1');
+    await expect(tile(playground, 'Mean')).toHaveText('2.05');
+
+    // Gamma at shape 1 and 10 (rate stays 3 from exponential above, so shape 1 gives mean 1/3 = 0.333)
+    await playground.getByRole('button', { name: 'Gamma' }).click();
+    await playground.locator('#shape-slider-input').fill('1');
+    await expect(tile(playground, 'Mean')).toHaveText('0.333');
+    await playground.locator('#shape-slider-input').fill('10');
+    await playground.locator('#rate-slider-input').fill('0.2');
+    await expect(tile(playground, 'Mean')).toHaveText('50');
+    await playground.locator('#rate-slider-input').fill('3');
+    await expect(tile(playground, 'Mean')).toHaveText('3.33');
+
+    // Beta at 1 and 20 + random samples
+    await playground.getByRole('button', { name: 'Beta' }).click();
+    await playground.locator('#beta-a-slider-input').fill('1');
+    await playground.locator('#beta-b-slider-input').fill('20');
+    await playground.locator('#samples-slider-input').fill('1000');
+    await expect(playground.locator('.playground-readout')).toContainText('of 1000 random values');
+    await playground.locator('#beta-a-slider-input').fill('20');
+    await expect(tile(playground, 'Mean')).toHaveText('0.5');
+    expect(await page.locator('main').innerText()).not.toMatch(/\bNaN\b|\bInfinity\b|\bundefined\b/);
+  });
+});

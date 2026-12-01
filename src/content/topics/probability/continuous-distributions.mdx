@@ -1,0 +1,247 @@
+---
+title: Uniform, exponential, gamma and beta
+oneLine: Four continuous density curves that model flat ranges, waiting times until one event, waiting times until several events, and unknown chances between 0 and 1.
+readFirst:
+  - starter/probability-basics
+  - probability/random-variables
+  - probability/discrete-distributions
+summary:
+  useWhen:
+    - Every value in an interval [a, b] has equal density (uniform).
+    - You wait for the next independent event arriving at a steady rate λ (exponential).
+    - You wait for the α-th event (gamma) or describe an unknown chance between 0 and 1 (beta).
+  strengths:
+    - Uniform and exponential have simple closed-form formulas for both density and area.
+    - The exponential waiting time links directly to the Poisson event rate λ through mean wait 1/λ.
+    - Beta stays strictly inside [0, 1] and shifts smoothly from uniform (a = 1, b = 1) to sharp peaks as counts grow.
+  weaknesses:
+    - Uniform assumes a hard cliff at both ends a and b, with zero chance outside.
+    - Exponential assumes a steady rate and no aging (memoryless), so it fails when the rate changes over the day or parts wear out.
+    - Gamma and beta CDFs have no elementary closed form, so software integrates them numerically.
+  keySettings:
+    - name: Bounds a and b (uniform)
+      note: Lower and upper limits between −5 and 5, kept at least 0.1 apart. Density height is 1 / (b − a).
+    - name: Rate λ (exponential and gamma)
+      note: Average events per unit time (0.2 to 3). Higher λ shortens the mean wait 1/λ and makes the curve steeper.
+    - name: Shape α (gamma)
+      note: Number of events waited for (1 to 10). Shapes below 1 are left out here because the curve has no finite top at 0.
+    - name: Counts a and b (beta)
+      note: Positive shape numbers (1 to 20) controlling where the density peaks inside [0, 1].
+quiz:
+  - q: Buses arrive at a steady average rate of 2 per hour, following a Poisson process. What is the mean waiting time until the next bus, and what parameter does scipy.stats.expon expect?
+    options:
+      - Mean wait is 2 hours; pass scale = 2.
+      - Mean wait is 0.5 hours (1/2); pass scale = 1/2 = 0.5, because SciPy uses scale = 1/λ.
+      - Mean wait is 0.5 hours; pass scale = 2, because SciPy takes the rate directly.
+      - Mean wait is 1 hour; pass loc = 2.
+    answer: 1
+    why: With rate λ = 2 per hour, the mean wait is 1 / λ = 0.5 hours. SciPy's expon takes scale = 1 / rate = 0.5, not rate = 2.
+  - q: A uniform variable X lies on [2, 2.1]. Its density height is 10. Why is a height of 10 valid for a PDF?
+    options:
+      - Because a PDF height is density per unit width, and the total rectangle area 0.1 × 10 still equals 1.
+      - Because uniform chances can exceed 1 on short ranges.
+      - Because 2.1 is larger than 1.
+      - It is invalid; the height must be clipped to 1.
+    answer: 0
+    why: Chance is area (width × height), not height alone. A narrow width of 0.1 needs height 10 so that the total area equals 1.
+  - q: You have already waited 1 minute for a bus whose wait is Exponential(rate = 1). What is the chance you must wait more than 2 additional minutes (total over 3 minutes)?
+    options:
+      - Smaller than P(T > 2), because the bus is overdue.
+      - Equal to P(T > 2) = e⁻² ≈ 0.1353, by the memoryless property.
+      - Larger than P(T > 2), because waiting increases the chance.
+      - Equal to 1 − e⁻³.
+    answer: 1
+    why: An exponential wait has no memory of time already spent waiting, so P(T > 3 | T > 1) = P(T > 2).
+  - q: Why is the beta distribution especially natural for modelling an unknown click-through rate?
+    options:
+      - Because its values are always positive integers.
+      - Because its values stay strictly between 0 and 1, matching any probability or rate.
+      - Because it always has a symmetric bell shape.
+      - Because its mean is always 0.5.
+    answer: 1
+    why: A rate or probability must lie in [0, 1]. Beta(a, b) lives on [0, 1] and reshapes cleanly as success count a and failure count b change.
+  - q: When does an exponential waiting-time model fail in real data?
+    options:
+      - Whenever the average rate λ changes over the day, such as rush hour versus midnight.
+      - Whenever the mean wait 1/λ is below 1.
+      - Whenever you draw random samples with NumPy.
+      - Whenever the distribution starts at 0.
+    answer: 0
+    why: Exponential requires a constant rate λ over time. Varying rates (morning rush vs quiet night) violate that rule.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - SciPy 1.17.1
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { ContinuousPlayground } from '../../../playgrounds/ContinuousPlayground';
+import scratchCode from '../../../../python/continuous-distributions/scratch.py?raw';
+import scratchOutput from '../../../../python/continuous-distributions/scratch.out.txt?raw';
+import libraryCode from '../../../../python/continuous-distributions/library.py?raw';
+import libraryOutput from '../../../../python/continuous-distributions/library.out.txt?raw';
+
+## In one line
+
+Four continuous <Term id="pdf">density curves</Term> model everyday quantities on a number line: **uniform** (flat over a range), **exponential** (wait for the next event), **gamma** (wait for several events) and **beta** (an unknown chance between $0$ and $1$).
+
+**An everyday example.** A shuttle leaves every few minutes so your wait is spread evenly between $1$ and $5$ minutes (<Term id="uniform-distribution">uniform</Term>). Random emails arrive steadily at $1$ per hour: the wait for the next email is <Term id="exponential-distribution">exponential</Term>, the wait for the third email is <Term id="gamma-distribution">gamma</Term>, and the unknown click rate of an ad between $0$ and $1$ follows a <Term id="beta-distribution">beta</Term> curve.
+
+## The idea
+
+For a continuous variable, chance is **area under the curve** $f(x)$, never the height $f(x)$ itself (as shown in [Random variables and expected value](/topics/probability/random-variables/#7-continuous-variables-chance-is-area)). The bell-shaped <Term id="normal-distribution">normal distribution</Term> is already covered in [Probability basics](/topics/starter/probability-basics/#5-the-bell-curve). Here we meet the four other continuous curves you use most often in data science:
+
+- **Uniform** on $[a, b]$: every slice of the same width has the same area, so $f(x)$ is flat.
+- **Exponential** with rate $\lambda$: starts high at $0$ and decays smoothly; it is the continuous partner of the Poisson process.
+- **Gamma** with shape $\alpha$ and rate $\lambda$: adds $\alpha$ independent exponential waits together, producing a skewed positive curve.
+- **Beta** with counts $a$ and $b$: lives only on $[0, 1]$, making it the standard curve for an unknown probability or rate (the Bayesian inference lesson builds directly on it).
+
+## Play with it
+
+Pick each distribution, drag the two diamond bounds on the axis (or move the bound sliders), and push the parameter sliders to their ends. Raise the random-draws slider to compare pale histogram bars against the true density curve.
+
+<ContinuousPlayground client:visible />
+
+**Try this.**
+
+1. Start on **Exponential** ($\lambda = 1$, bounds $0$ to $1$). Check that the shaded area is `63.2%`, matching $1 - e^{-1}$.
+2. Switch to **Uniform**, set **Lower end a** to `2` and **Upper end b** to `2.1`. Notice the height jumps to `10` (above `1`), while the full rectangle area $0.1 \times 10$ stays `1`.
+3. Switch to **Gamma** ($\alpha = 3, \lambda = 1$) and drag **Random values drawn from the curve** up to `2,000`. The pale histogram bars follow the curve closely.
+4. Switch to **Beta** and test `a = 1, b = 1` (flat uniform on $[0, 1]$), then `a = 2, b = 5` (pulled towards $0$) and `a = 20, b = 20` (tight peak around $0.5$).
+
+## The math, one step at a time
+
+In these formulas, $x$ is the value along the curve, $a$ and $b$ are range ends (or beta counts), $\lambda$ is an event rate, and $\alpha$ is the gamma shape. In the playground, gamma $\alpha \ge 1$ and beta $a, b \ge 1$: values below $1$ are left out on purpose because the curve shoots up without a finite top at the boundary, which would break numerical area rules.
+
+### 1. Uniform: flat density on [a, b]
+
+**Where it comes from.** If every interval of equal width inside $[a, b]$ has the same chance, the density $f(x)$ must be a flat constant $c$ on $[a, b]$ and $0$ outside. For the rectangle of width $b - a$ and height $c$ to have total area $1$, we need $(b - a) \times c = 1$, so $c = 1 / (b - a)$. The CDF $F(x)$ is the width from $a$ to $x$ divided by the total width $b - a$.
+
+$$
+f(x) = \frac{1}{b - a} \quad (a \le x \le b), \qquad F(x) = \frac{x - a}{b - a}, \qquad E[X] = \frac{a + b}{2}, \quad \text{Var}(X) = \frac{(b - a)^2}{12}
+$$
+
+<div class="in-words">
+
+**In words:** Inside $[a, b]$, the curve is flat at height $1 / (b - a)$. The chance of landing in a sub-interval is simply its width times that height. The mean is the midpoint $(a + b)/2$.
+
+</div>
+
+| Symbol | Meaning |
+| --- | --- |
+| $a, b$ | Lower and upper ends of the uniform interval ($a < b$) |
+| $f(x)$ | Density height at $x$ |
+| $F(x)$ | Cumulative chance $P(X \le x)$ |
+
+**With numbers.** On $[1, 5]$, the width is $5 - 1 = 4$, so $f(x) = 1 / 4 = 0.25$. The chance of landing between $1.5$ and $3.5$ is $(3.5 - 1.5) \times 0.25 = 0.50$, and $F(3.5) = (3.5 - 1) / 4 = 0.625$. The mean is $(1 + 5) / 2 = 3.0$, variance is $(5 - 1)^2 / 12 = 16 / 12 \approx 1.3333$, and $\sigma \approx 1.1547$. On a narrow $[2, 2.1]$, the height is $1 / 0.1 = 10$ (above $1$), and the area on $[2, 2.05]$ is $0.05 \times 10 = 0.5$.
+
+**Shape and when to use it.** A flat box with sharp drops to $0$ at $a$ and $b$. Use it when every point inside fixed bounds is equally plausible (such as a rounding error or a scheduled shuttle offset). Do not use it merely because you know nothing: an unbounded guess or a sloped range is rarely uniform.
+
+### 2. Exponential: waiting for the next event
+
+**Where it comes from.** Suppose events arrive as a Poisson process at steady rate $\lambda$ per unit time. Having **no event** in the first $t$ units means a $\text{Poisson}(\lambda t)$ count equals $0$: from [Bernoulli, binomial, geometric and Poisson](/topics/probability/discrete-distributions/#7-poisson-counts-in-a-fixed-interval), $P(T > t) = e^{-\lambda t}$. Subtracting from $1$ gives the CDF $F(t) = 1 - e^{-\lambda t}$, whose slope (derivative) is the PDF $f(t) = \lambda e^{-\lambda t}$.
+
+$$
+f(t) = \lambda e^{-\lambda t}, \quad F(t) = 1 - e^{-\lambda t}, \quad P(T > t) = e^{-\lambda t} \quad (t \ge 0), \qquad E[T] = \frac{1}{\lambda}, \quad \text{Var}(T) = \frac{1}{\lambda^2}
+$$
+
+<div class="in-words">
+
+**In words:** Starting at height $\lambda$ at $t = 0$, the density drops exponentially as $t$ grows. Doubling the rate $\lambda$ halves the average wait $1 / \lambda$ and divides the variance by $4$.
+
+</div>
+
+| Symbol | Meaning |
+| --- | --- |
+| $t$ | Waiting time ($t \ge 0$) |
+| $\lambda$ | Average event rate per unit time ($\lambda > 0$) |
+
+**With numbers.** At rate $\lambda = 1$ event per minute, $f(1) = 1 \times e^{-1} \approx 0.3679$, $F(1) = P(T \le 1) = 1 - e^{-1} \approx 0.6321$, and $P(T > 2) = e^{-2} \approx 0.1353$. The mean wait is $1 / 1 = 1$ and variance is $1 / 1^2 = 1$. At $\lambda = 2$, mean wait drops to $1 / 2 = 0.5$ and variance to $1 / 4 = 0.25$.
+
+**Memoryless property (worked check).** An exponential wait is <Term id="memoryless">memoryless</Term>: if you already waited $1$ minute without an event, the chance of waiting more than $2$ *more* minutes is $P(T > 3 \mid T > 1) = P(T > 3) / P(T > 1) = e^{-3} / e^{-1} = e^{-2} \approx 0.1353$ (about $0.0498 / 0.3679 \approx 0.1353$), identical to $P(T > 2)$ at the start.
+
+**Shape and when to use it.** Starts tallest at $0$ and trails off to the right. Use it for times between independent, steady-rate events (radioactive decay, incoming requests at steady load). Do not use it if the rate shifts over time or if failure risk rises with age.
+
+### 3. Gamma: waiting for α events (study later)
+
+**Why it has this shape.** Waiting for the $\alpha$-th Poisson event adds $\alpha$ independent exponential waits of mean $1/\lambda$ together, so the mean becomes $\alpha / \lambda$ and the variance becomes $\alpha / \lambda^2$. Inside the density, $x^{\alpha - 1}$ pulls the curve to $0$ at $x = 0$ (for $\alpha > 1$), $e^{-\lambda x}$ pulls the right tail down, and $\Gamma(\alpha)$ scales the total area to $1$ (when $\alpha$ is a whole number, $\Gamma(\alpha) = (\alpha - 1)!$).
+
+$$
+f(x) = \frac{\lambda^{\alpha}}{\Gamma(\alpha)} x^{\alpha - 1} e^{-\lambda x} \quad (x > 0), \qquad E[X] = \frac{\alpha}{\lambda}, \qquad \text{Var}(X) = \frac{\alpha}{\lambda^2}
+$$
+
+<div class="in-words">
+
+**In words:** Gamma generalizes the exponential ($\alpha = 1$) to waiting for $\alpha$ events at rate $\lambda$. Both the mean and the variance scale linearly with $\alpha$.
+
+</div>
+
+| Symbol | Meaning |
+| --- | --- |
+| $\alpha$ | Shape parameter (how many events we wait for, $\alpha \ge 1$ here) |
+| $\Gamma(\alpha)$ | Gamma function: $(\alpha - 1)!$ when $\alpha$ is a whole number |
+
+**With numbers.** For $\alpha = 3$ and $\lambda = 1$, $\Gamma(3) = 2! = 2$, so at $x = 2$, $f(2) = \frac{1^3}{2} \times 2^2 \times e^{-2} = 2 e^{-2} \approx 0.2707$. Simpson's rule (and SciPy) give $P(1 \le X \le 5) \approx 0.7950$. The mean is $3 / 1 = 3$, variance is $3 / 1^2 = 3$, and $\sigma = \sqrt{3} \approx 1.7321$.
+
+**Shape and when to use it.** Positive and skewed right, turning more symmetric as $\alpha$ grows. Use it for positive, right-skewed totals such as insurance claim sizes or multi-step wait times.
+
+### 4. Beta: a distribution for a chance between 0 and 1
+
+**Why it has this shape.** To model an unknown probability $x \in [0, 1]$, we want a curve built out of $x$ and $1 - x$ that vanishes outside $[0, 1]$. Raising $x$ to $a - 1$ pulls the mass right when $a$ grows, raising $1 - x$ to $b - 1$ pulls it left when $b$ grows, and dividing by the Beta normalizer $B(a, b) = \frac{\Gamma(a)\Gamma(b)}{\Gamma(a + b)}$ makes the total area equal $1$. You can picture $a$ and $b$ as pseudo-counts of successes and failures seen so far: the mean $a / (a + b)$ matches that picture directly.
+
+$$
+f(x) = \frac{\Gamma(a + b)}{\Gamma(a)\,\Gamma(b)} x^{a - 1} (1 - x)^{b - 1} \quad (0 \le x \le 1), \qquad E[X] = \frac{a}{a + b}, \qquad \text{Var}(X) = \frac{a b}{(a + b)^2 (a + b + 1)}
+$$
+
+<div class="in-words">
+
+**In words:** Beta puts all its area on $[0, 1]$, peaking near $a / (a + b)$ and narrowing as $a + b$ grows larger. Setting $a = 1, b = 1$ gives the flat uniform distribution on $[0, 1]$.
+
+</div>
+
+| Symbol | Meaning |
+| --- | --- |
+| $a, b$ | Positive shape counts ($a, b \ge 1$ here) pulling towards $1$ and $0$ |
+
+**With numbers.** For $a = 2$ and $b = 5$, $\frac{\Gamma(2)\Gamma(5)}{\Gamma(7)} = \frac{1! \times 4!}{6!} = \frac{24}{720} = \frac{1}{30}$, so the constant is $30$. At $x = 0.2$, $f(0.2) = 30 \times 0.2^1 \times (1 - 0.2)^4 = 6 \times 0.4096 = 2.4576$ (above $1$, valid because it is density). The area $P(0.1 \le X \le 0.5) \approx 0.7764$. The mean is $2 / (2 + 5) \approx 0.2857$, variance is $\frac{2 \times 5}{49 \times 8} \approx 0.0255$, and $\sigma \approx 0.1597$.
+
+**When to use it.** Use Beta whenever the unknown quantity is a proportion or probability in $[0, 1]$, such as an email click rate or conversion share. The Bayesian inference lesson builds directly on Beta curves by updating $a$ and $b$ as new data arrive.
+
+## Code from scratch (NumPy and math)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the code**
+
+- `area_simpson` splits `[low, high]` into `2000` thin panels and adds weighted heights using Simpson's rule, matching how `src/ml/distributions.ts` calculates gamma and beta areas.
+- `gamma_pdf` and `beta_pdf` evaluate powers in log space using `math.lgamma` so larger shape values never overflow.
+- `rng = np.random.default_rng(42)` draws repeatable random samples using NumPy's `rng.uniform` and `rng.exponential(scale=1 / rate_exp)`.
+
+**Reading the output**
+
+- Every density, CDF, area, mean and variance matches Steps 1 to 4 (`0.50`, `0.6321`, `0.1353`, `0.7950`, `2.4576`, `0.7764`).
+- The 2,000 uniform draws average `3.0113` (true mean `3.00`) and the 2,000 exponential draws average `0.9701` (true mean `1.00`).
+
+## Code with a library (SciPy and NumPy)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the code**
+
+- `stats.uniform(loc=1, scale=4)` takes the left end `loc` and the **width** `scale = b - a` (not the right end `5`).
+- `stats.expon(scale=1 / 1.0)` and `stats.gamma(a=3, scale=1 / 1.0)` take `scale = 1 / rate`, the inverse of the rate $\lambda$ used in formulas.
+- `.pdf()`, `.cdf()`, `.sf()` ($1 - \text{CDF}$, survival function), `.ppf()`, and `.rvs()` share the same interface across all continuous distributions in SciPy.
+
+**Reading the output**
+
+- Every SciPy density, CDF and area matches `scratch.py` (`0.7950` for gamma, `0.7764` for beta).
+- `bet.ppf(0.95)` gives `0.5818`: 95% of draws from $\text{Beta}(2, 5)$ lie below `0.5818`.
+
+## Common mistakes and when it fails
+
+- **Passing `rate` directly as `scale` in SciPy.** `scipy.stats.expon` and `scipy.stats.gamma` expect `scale = 1 / rate`. Passing `rate = 3` as `scale=3` silently gives rate `1/3` instead of `3` (mean `3` instead of `0.333`).
+- **Passing `b` instead of `b - a` to `scipy.stats.uniform`.** `stats.uniform(loc=1, scale=5)` puts the curve on $[1, 6]$, not $[1, 5]$. Always set `scale = b - a`.
+- **Treating density height $f(x)$ as a probability.** For Uniform on $[2, 2.1]$, $f(2.05) = 10$; for $\text{Beta}(2, 5)$, $f(0.2) = 2.4576$. Both heights are above $1$ and completely valid because only area equals chance.
+- **Using exponential when the arrival rate changes over time.** Customer arrivals differ between morning rush hour and midnight; mixing rates violates the steady-rate and memoryless rules.
+- **Picking a uniform prior just because you feel unsure.** A uniform curve puts hard cliffs at $a$ and $b$ and assigns $0$ chance outside them; if values can tail smoothly, a bell or gamma curve is far safer.

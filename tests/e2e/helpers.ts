@@ -47,6 +47,7 @@ export const LESSONS = [
   '/topics/probability/describing-data/',
   '/topics/probability/random-variables/',
   '/topics/probability/discrete-distributions/',
+  '/topics/probability/continuous-distributions/',
 ];
 
 /**

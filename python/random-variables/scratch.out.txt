@@ -1,0 +1,10 @@
+fair die: E[X] = 3.5000, Var(X) = 2.9167, F(3) = 0.5000
+loaded die (0.5): E[X] = 3.9167, Var(X) = 2.7431, sigma = 1.6562
+rescaled Y = 2X + 3: E[Y] = 10.8333, Var(Y) = 10.9722
+flat [0, 10]: height 0.10, P(2 <= W <= 5) = 0.30
+flat [0, 0.5]: height 2.00, P(0.1 <= U <= 0.4) = 0.60
+marginals: p_X = [0.5, 0.5], p_Y = [0.2, 0.5, 0.3]
+given X = 1: [0.3, 0.6, 0.1], E[Y | X = 1] = 0.80
+given X = 2: [0.1, 0.4, 0.5], E[Y | X = 2] = 1.40
+independent: False, Cov(X, Y) = 0.15, rho = 0.4286, Var(X + Y) = 1.04
+zero-covariance table: Cov = 0.00, independent = False

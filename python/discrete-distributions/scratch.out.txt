@@ -1,0 +1,7 @@
+counting: 4! = 24, A(5, 2) = 20, C(5, 2) = 10, C(10, 3) = 120
+bernoulli (p=0.3): pmf = [0.7, 0.3], mean = 0.30, var = 0.2100
+binomial (n=10, p=0.3): p(3) = 0.2668, F(3) = 0.6496, mean = 3.00, var = 2.1000
+geometric (p=0.3): p(3) = 0.1470, F(3) = 0.6570, mean = 3.3333, var = 7.7778
+poisson (rate=3): p(2) = 0.2240, F(3) = 0.6472, mean = 3.00, var = 3.00
+binomial(100, 0.03) p(3) = 0.2275 vs poisson(3) p(3) = 0.2240
+1000 seeded binomial draws mean = 2.9870

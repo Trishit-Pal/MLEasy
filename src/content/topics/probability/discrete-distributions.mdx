@@ -1,0 +1,313 @@
+---
+title: Bernoulli, binomial, geometric and Poisson
+oneLine: Four named discrete distributions that count yes-or-no trials, successes in fixed tries, tries until the first success, and events arriving at a steady rate.
+readFirst:
+  - starter/probability-basics
+  - probability/random-variables
+summary:
+  useWhen:
+    - You have one yes-or-no outcome with chance p (Bernoulli).
+    - You count successes in a fixed number n of independent tries with the same chance p (binomial).
+    - You count how many independent tries it takes to get the first success (geometric), or how many independent events arrive in a fixed window at rate λ (Poisson).
+  strengths:
+    - A single formula gives the full PMF, mean and variance for any choice of n, p or λ.
+    - Logarithmic calculations stay accurate even at n = 100, where plain factorials grow huge.
+    - The Poisson approximates a binomial with many tries and a small chance using only the average count λ = n × p.
+  weaknesses:
+    - Bernoulli and binomial fail when tries depend on each other or when the chance p changes across tries (such as drawing without putting back).
+    - Geometric assumes a constant chance p on every try, so it fails if items wear out or improve over time.
+    - Poisson requires variance equal to mean and a steady rate; real counts often vary more than the mean.
+  keySettings:
+    - name: Number of tries n
+      note: Fixed total tries for the binomial (1 to 100). Raising n shifts the mean n × p right and widens the bars.
+    - name: Chance of success p
+      note: Chance of success on a single try (0 to 1 for Bernoulli and binomial; 0.01 to 1 for geometric).
+    - name: Average rate λ
+      note: Expected number of events per window for the Poisson (0.1 to 30). Controls both the mean and the variance.
+    - name: k for "at most k"
+      note: Shades all bars from the smallest value up to k and reads P(X ≤ k), the CDF at k.
+quiz:
+  - q: A factory tests 100 bulbs, each faulty with chance 0.03. Which distribution fits the count of faulty bulbs, and why can Poisson(3) approximate it?
+    options:
+      - Geometric(0.03), because each bulb is tested one by one until a fault appears.
+      - Binomial(100, 0.03), because 100 independent tries have constant chance; n is large and p is small, so Poisson with λ = 100 × 0.03 = 3 gives almost the same bars.
+      - Bernoulli(0.03), because every bulb is either faulty or working.
+      - Poisson(100), because 100 bulbs are tested in one batch.
+    answer: 1
+    why: Counting successes in n = 100 independent tries with p = 0.03 is binomial. When n is large and p is small, Poisson(λ = np = 3) closely matches it.
+  - q: Each email has chance p = 0.3 of getting a reply. Using SciPy's convention (counting tries up to and including the first reply), what is the chance that the first reply comes on email 3?
+    options:
+      - "0.027"
+      - "0.147"
+      - "0.300"
+      - "0.657"
+    answer: 1
+    why: Emails 1 and 2 must get no reply (0.7 × 0.7 = 0.49) and email 3 gets a reply (0.3), giving 0.49 × 0.3 = 0.147.
+  - q: A call centre receives calls at a steady rate of 3 per minute. Over one week, the mean is 3 calls per minute, but the sample variance is 14 because busy hours mix with quiet hours. Does Poisson(3) fit well?
+    options:
+      - Yes, because the mean is 3 and Poisson only checks the mean.
+      - No, because a Poisson variable always has variance equal to its mean (3), and a shifting rate breaks the steady-rate rule.
+      - Yes, because Poisson counts always have a variance larger than their mean.
+      - No, because Poisson only works for rates below 1.
+    answer: 1
+    why: A Poisson distribution forces Var(X) = λ = 3 and needs a steady rate. When the rate changes across hours, variance exceeds the mean and Poisson underpredicts extreme counts.
+  - q: You draw 5 cards from a 52-card deck without putting them back and count how many are aces. Why is the binomial formula only an approximation here?
+    options:
+      - Because 52 is not a power of 10.
+      - Because without putting cards back, the chance of an ace changes after each draw, so the draws are not independent.
+      - Because a card deck has 4 suits, not 2.
+      - Because binomial only works when p = 0.5.
+    answer: 1
+    why: Binomial requires independent tries with the same p on every try. Drawing without replacement changes the remaining deck after each card (the exact rule is the hypergeometric distribution).
+  - q: For a Bernoulli variable X with chance p of taking value 1, at what value of p is the variance Var(X) = p(1 − p) largest?
+    options:
+      - p = 0, because failure is certain.
+      - p = 0.5, where the outcome is most uncertain and Var(X) = 0.25.
+      - p = 1, because success is certain.
+      - p = 0.25, because p² is smallest there.
+    answer: 1
+    why: At p = 0 or p = 1 the outcome never varies, so Var(X) = 0. Uncertainty peaks at p = 0.5, giving 0.5 × 0.5 = 0.25.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - SciPy 1.17.1
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { DiscretePlayground } from '../../../playgrounds/DiscretePlayground';
+import scratchCode from '../../../../python/discrete-distributions/scratch.py?raw';
+import scratchOutput from '../../../../python/discrete-distributions/scratch.out.txt?raw';
+import libraryCode from '../../../../python/discrete-distributions/library.py?raw';
+import libraryOutput from '../../../../python/discrete-distributions/library.out.txt?raw';
+
+## In one line
+
+Four named <Term id="pmf">discrete distributions</Term> cover the most common counting problems: **Bernoulli** (one yes-or-no try), **binomial** (successes in $n$ tries), **geometric** (tries until the first success) and **Poisson** (events in a fixed window).
+
+**An everyday example.** A web button converts visitors with chance $0.3$. Will the next visitor click? That is <Term id="bernoulli-distribution">Bernoulli</Term>. How many of the next $10$ visitors click? That is <Term id="binomial-distribution">binomial</Term>. Which visitor is the first to click? That is <Term id="geometric-distribution">geometric</Term>. How many clicks arrive in one minute when visitors arrive steadily at $3$ per minute? That is <Term id="poisson-distribution">Poisson</Term>.
+
+## The idea
+
+Instead of measuring every new situation from scratch, we match the story of the data to one of four building blocks. Each block is controlled by one or two numbers, such as the number of tries $n$, the single-try chance $p$, or the average rate $\lambda$.
+
+Before counting successes in $n$ tries, we need two counting tools: <Term id="permutation">arrangements</Term> (when order matters, such as first and second place in a race) and <Term id="combination">combinations</Term> (when order does not matter, such as picking $3$ winning tries out of $10$). Combinations tell the binomial distribution how many ways $k$ successes can land among $n$ slots.
+
+Notice that the four distributions connect tightly. A binomial count is the sum of $n$ independent Bernoulli tries. A geometric count asks when the first Bernoulli try succeeds. And when $n$ grows large while $p$ shrinks so that $n \times p = \lambda$ stays moderate, the binomial bars settle onto the Poisson bars.
+
+## Play with it
+
+Pick each distribution, drag its sliders to both ends, and move the $k$ slider to shade **at most $k$**. On the binomial, switch on the Poisson overlay to see how close the dots sit when $n$ is large and $p$ is small.
+
+<DiscretePlayground client:visible />
+
+**Try this.**
+
+1. Start on **Binomial** ($n = 10, p = 0.3, k = 3$). Read the mean ($3$), the variance ($2.1$) and the chance of at most $3$ ($0.6496$).
+2. Set $n = 100$ and $p = 0.03$, then tick **Show the Poisson with the same mean**. The Poisson dots ($\lambda = 3$) sit almost right on top of the binomial bars (`biggest gap` below `0.005`).
+3. Switch to **Geometric** ($p = 0.3$). Notice that the first bar sits at $k = 1$, because you need at least one try to get a first success.
+4. Push any slider to its ends (`p = 0`, `p = 1`, `n = 1`, `n = 100`, `λ = 30`). The bars stay valid and their total (plus any tail below `0.000001`) always equals `1`.
+
+## The math, one step at a time
+
+Before reading the formulas, keep the symbols clear: $n$ is a total count of items or tries, $k$ is the specific count we ask about, $p$ is the chance of success on one try, and $\lambda$ is the average number of events in one window.
+
+### 1. Orderings and arrangements
+
+**Where it comes from.** To order $n$ distinct items in a row, you have $n$ choices for the first spot, $n - 1$ for the second, and so on down to $1$ for the last spot. That product is the <Term id="factorial">factorial</Term> $n!$. If you only fill $k$ spots and leave the rest unpicked, the remaining $(n - k)!$ orderings drop out by division.
+
+$$
+A(n, k) = \frac{n!}{(n - k)!} = n \times (n - 1) \times \cdots \times (n - k + 1)
+$$
+
+<div class="in-words">
+
+**In words:** Multiply $k$ descending whole numbers starting from $n$. When $k = n$, you order all items and get $n!$ (with $0! = 1$ by rule).
+
+</div>
+
+| Symbol | Meaning |
+| --- | --- |
+| $n!$ | Factorial of $n$: $n \times (n - 1) \times \cdots \times 1$ ($0! = 1$) |
+| $A(n, k)$ | Number of ordered arrangements of $k$ items chosen from $n$ |
+
+**With numbers.** Four books on a shelf can be ordered in $4! = 4 \times 3 \times 2 \times 1 = 24$ ways. Picking gold and silver medals ($k = 2$) from $5$ runners gives $A(5, 2) = 5! / 3! = 5 \times 4 = 20$ ordered outcomes.
+
+### 2. Combinations: n choose k
+
+**Where it comes from.** Every group of $k$ items can be ordered in $k!$ different ways. When order does not matter, all $k!$ orderings count as the same group, so we divide the arrangement count $A(n, k)$ from Step 1 by $k!$.
+
+$$
+\binom{n}{k} = \frac{n!}{k!\,(n - k)!}
+$$
+
+<div class="in-words">
+
+**In words:** Read $\binom{n}{k}$ as "$n$ choose $k$". It counts how many subsets of size $k$ can be picked from $n$ items when order does not matter.
+
+</div>
+
+| Symbol | Meaning |
+| --- | --- |
+| $\binom{n}{k}$ | Binomial coefficient ("$n$ choose $k$"): unordered subsets of $k$ items from $n$ |
+
+**With numbers.** Picking $2$ players for a team from $5$ candidates gives $\binom{5}{2} = \frac{5 \times 4}{2 \times 1} = 10$ pairs (half of the $20$ ordered pairs). Picking $3$ slots out of $10$ gives $\binom{10}{3} = \frac{10 \times 9 \times 8}{3 \times 2 \times 1} = 120$ ways.
+
+### 3. Bernoulli: one yes-or-no try
+
+**Where it comes from.** A single try produces $1$ (success) with chance $p$ and $0$ (failure) with chance $1 - p$. Applying the formulas for $E[X]$ and $\text{Var}(X)$ from [Random variables and expected value](/topics/probability/random-variables/#3-expected-value-the-long-run-average) gives $E[X] = 0(1 - p) + 1(p) = p$ and $E[X^2] = 0^2(1 - p) + 1^2(p) = p$, so $\text{Var}(X) = p - p^2 = p(1 - p)$.
+
+$$
+p(1) = p, \quad p(0) = 1 - p, \qquad E[X] = p, \quad \text{Var}(X) = p(1 - p)
+$$
+
+<div class="in-words">
+
+**In words:** A Bernoulli variable is $1$ with chance $p$ and $0$ with chance $1 - p$. Its mean is $p$, and its variance $p(1 - p)$ is $0$ at $p = 0$ or $p = 1$ and reaches its peak at $p = 0.5$ where the outcome is least predictable.
+
+</div>
+
+| Symbol | Meaning |
+| --- | --- |
+| $p$ | Chance of success ($1$) on one try, from $0$ to $1$ |
+
+**With numbers.** With $p = 0.3$: $p(1) = 0.3$ and $p(0) = 0.7$. The mean is $E[X] = 0.3$, the variance is $0.3 \times 0.7 = 0.21$, and the spread is $\sigma = \sqrt{0.21} \approx 0.4583$. At $p = 0.5$, the variance peaks at $0.5 \times 0.5 = 0.25$.
+
+**Shape and when to use it.** Two bars at $0$ and $1$. Use it for any single binary event (click or no click, faulty or working) when the chance $p$ is fixed.
+
+### 4. Binomial: successes in n tries
+
+**Where it comes from.** Suppose we run $n$ independent Bernoulli tries, each with the same chance $p$:
+1. One specific sequence with $k$ successes and $n - k$ failures multiplies $k$ factors of $p$ and $n - k$ factors of $1 - p$, giving $p^k (1 - p)^{n - k}$ by the <Term id="independent">independence</Term> rule from [Probability basics](/topics/starter/probability-basics/#4-not-or-and).
+2. By Step 2, there are $\binom{n}{k}$ different places those $k$ successes can sit among the $n$ tries, all with the same chance and none overlapping.
+3. Adding across all $\binom{n}{k}$ ways gives the binomial PMF.
+
+$$
+p(k) = \binom{n}{k} p^k (1 - p)^{n - k} \qquad (k = 0, 1, \dots, n)
+$$
+
+<div class="in-words">
+
+**In words:** Multiply the number of ways to place $k$ successes in $n$ tries by the chance of one such sequence. At $p = 0$, all chance sits at $k = 0$; at $p = 1$, all chance sits at $k = n$.
+
+</div>
+
+| Symbol | Meaning |
+| --- | --- |
+| $n$ | Fixed number of independent tries ($n \ge 1$) |
+| $k$ | Number of successes ($0, 1, \dots, n$) |
+
+**With numbers.** For $n = 10$ and $p = 0.3$, the chance of $k = 3$ successes is $p(3) = \binom{10}{3} \times 0.3^3 \times 0.7^7$. Using $\binom{10}{3} = 120$, $0.3^3 = 0.027$, and $0.7^7 \approx 0.0824$, we get $p(3) \approx 0.2668$. Summing the first four bars gives the CDF $F(3) = p(0) + p(1) + p(2) + p(3) \approx 0.0282 + 0.1211 + 0.2335 + 0.2668 = 0.6496$.
+
+### 5. Mean and variance of the binomial
+
+**Where it comes from.** A binomial count $X$ is the sum of $n$ independent Bernoulli tries $B_1 + B_2 + \dots + B_n$:
+1. Expected values always add, so $E[X] = E[B_1] + \dots + E[B_n] = np$.
+2. Because the tries are independent, their covariances are $0$. Applying $\text{Var}(X + Y) = \text{Var}(X) + \text{Var}(Y)$ from [Random variables and expected value](/topics/probability/random-variables/#11-variance-of-a-sum-varx--y) $n$ times adds $n$ copies of $p(1 - p)$.
+
+$$
+E[X] = np, \qquad \text{Var}(X) = np(1 - p)
+$$
+
+<div class="in-words">
+
+**In words:** Multiply the number of tries $n$ by the single-try mean $p$ for the mean, and by the single-try variance $p(1 - p)$ for the variance.
+
+</div>
+
+**With numbers.** For $n = 10$ and $p = 0.3$: $E[X] = 10 \times 0.3 = 3.0$, $\text{Var}(X) = 10 \times 0.3 \times 0.7 = 2.1$, and the spread is $\sigma = \sqrt{2.1} \approx 1.4491$.
+
+**Shape and when to use it.** Unimodal bars peaking near $np$; symmetric when $p = 0.5$, skewed right when $p$ is small, skewed left when $p$ is large. Use it whenever you have a **fixed** $n$, **independent** tries, and a **constant** $p$. Do not use it when drawing without putting items back (where $p$ changes each draw).
+
+### 6. Geometric: tries until the first success
+
+**Where it comes from.** To get the first success on try $k$ (where $k = 1, 2, 3, \dots$ as in `scipy.stats.geom`), the first $k - 1$ independent tries must all fail (chance $1 - p$ each) and try $k$ must succeed (chance $p$). The <Term id="cdf">CDF</Term> $F(k)$ is $1$ minus the chance of failing all first $k$ tries: $1 - (1 - p)^k$.
+
+$$
+p(k) = (1 - p)^{k - 1} p \quad (k = 1, 2, \dots), \qquad E[X] = \frac{1}{p}, \qquad \text{Var}(X) = \frac{1 - p}{p^2}
+$$
+
+<div class="in-words">
+
+**In words:** Multiply $k - 1$ failures by $1$ success. The average wait $1 / p$ grows as $p$ gets smaller: a $1$-in-$10$ event takes $10$ tries on average.
+
+</div>
+
+**With numbers.** For $p = 0.3$, the chance that the first success comes on try $k = 3$ is $p(3) = 0.7^2 \times 0.3 = 0.49 \times 0.3 = 0.147$. The chance it comes by try $3$ is $F(3) = 1 - 0.7^3 = 1 - 0.343 = 0.657$. The mean wait is $E[X] = 1 / 0.3 \approx 3.3333$ tries, $\text{Var}(X) = 0.7 / 0.09 \approx 7.7778$, and $\sigma \approx 2.7889$.
+
+**Shape, convention and when to use it.** Bars start tallest at $k = 1$ and decay steadily to the right. Note the two common conventions: here (and in `scipy.stats.geom`) $X \ge 1$ counts **total tries** up to and including the first success; some books instead count **failures before** the first success, which starts at $0$ with mean $(1 - p)/p$ and the same variance. Use it when tries are independent with constant $p$ and you wait for the first hit.
+
+### 7. Poisson: counts in a fixed interval
+
+**Why it has this shape.** Imagine splitting a window (such as one minute) into $n$ tiny sub-windows, each with small chance $p = \lambda / n$ of one event. As $n$ grows huge and $p$ shrinks while keeping the average count $np = \lambda$ fixed, the binomial bars converge to the Poisson formula below (we see this directly with the overlay switch in the playground rather than taking the limit by hand). The $e^{-\lambda}$ factor scales the whole curve so the bars from $k = 0$ upward sum to $1$, and $\lambda^k / k!$ makes the bars climb towards $\lambda$ before decaying.
+
+$$
+p(k) = \frac{e^{-\lambda} \lambda^k}{k!} \quad (k = 0, 1, 2, \dots), \qquad E[X] = \lambda, \qquad \text{Var}(X) = \lambda
+$$
+
+<div class="in-words">
+
+**In words:** Raise the average rate $\lambda$ to power $k$, multiply by $e^{-\lambda}$, and divide by $k!$. Both the mean and the variance equal $\lambda$.
+
+</div>
+
+| Symbol | Meaning |
+| --- | --- |
+| $\lambda$ | Average number of events in one fixed window ($\lambda > 0$) |
+| $e$ | Euler's constant, about $2.71828$ |
+
+**With numbers.** At $\lambda = 3$, the chance of $k = 2$ events is $p(2) = e^{-3} \times 3^2 / 2!$. With $e^{-3} \approx 0.04979$, this gives $0.04979 \times 9 / 2 \approx 0.2240$. Summing $k = 0$ to $3$ gives $F(3) \approx 0.0498 + 0.1494 + 0.2240 + 0.2240 = 0.6472$. Mean and variance are both $3$, with $\sigma = \sqrt{3} \approx 1.7321$. Compare with binomial($n = 100, p = 0.03$) at $k = 3$: binomial gives $0.2275$ while Poisson($3$) gives $0.2240$ (an unrounded gap of about $0.0034$).
+
+**Shape and when to use it.** Skewed right for small $\lambda$, growing rounder and more bell-shaped as $\lambda$ increases. Use it for counts in a fixed time or space when events happen independently at a **steady** average rate. Do not use it if the rate shifts over time or if events cluster together so that sample variance far exceeds the mean.
+
+### 8. Which distribution for which question
+
+<div class="table-scroll">
+
+| Question you ask | Distribution | Numbers you set | Mean | Variance | Key rule |
+| --- | --- | --- | --- | --- | --- |
+| Did one try succeed ($0$ or $1$)? | Bernoulli | $p$ | $p$ | $p(1 - p)$ | One try, fixed $p$ |
+| How many successes in $n$ tries? | Binomial | $n, p$ | $np$ | $np(1 - p)$ | Fixed $n$, independent tries, constant $p$ |
+| Which try gives the first success? | Geometric | $p$ | $1/p$ | $(1 - p)/p^2$ | Starts at $k = 1$ here, constant $p$ |
+| How many events in a fixed window? | Poisson | $\lambda$ | $\lambda$ | $\lambda$ | Independent events, steady rate $\lambda$ |
+
+</div>
+
+## Code from scratch (NumPy and math)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the code**
+
+- `math.factorial` and `math.comb` compute exact integer counts for small $n$ and $k$ (`discreteState.ts` in the playground switches to `logGamma` internally so $n = 100$ never overflows in JavaScript).
+- `bin_pmf`, `geom_pmf`, and `pois_pmf` write out the three formulas directly, and `np.cumsum` turns any PMF array into its CDF.
+- `np.random.default_rng(42)` creates a seeded NumPy random generator so `rng.binomial(n_bin, p_bin, size=1000)` produces repeatable draws.
+
+**Reading the output**
+
+- Every printed PMF, CDF, mean and variance matches the hand calculations in Steps 1 to 7 (`0.2668`, `0.6496`, `0.1470`, `0.6570`, `0.2240`, `0.6472`).
+- `binomial(100, 0.03)` gives `p(3) = 0.2275`, sitting within `0.0034` (unrounded) of `poisson(3)` (`0.2240`).
+- The 1,000 seeded binomial draws average `2.9870`, close to the true mean `3.00`.
+
+## Code with a library (SciPy and math)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the code**
+
+- `math.perm(n, k)` counts ordered arrangements and `math.comb(n, k)` counts unordered combinations without computing full factorials twice.
+- `scipy.stats` builds frozen distribution objects (`bernoulli`, `binom`, `geom`, `poisson`) that all share `.pmf()`, `.cdf()`, `.ppf()` (the inverse CDF / percentile), `.mean()`, `.var()`, and `.rvs(random_state=...)`.
+- `stats.geom(0.3)` starts at $k = 1$ (tries up to and including the first success), matching our Step 6 convention.
+
+**Reading the output**
+
+- Every value from `scipy.stats` matches `scratch.py` to all four printed decimals.
+- `binom.ppf(0.5)` returns the median `3`, and `pois.ppf(0.95)` returns `6` (the smallest count whose CDF reaches `0.95`).
+
+## Common mistakes and when it fails
+
+- **Using binomial when you draw without putting items back.** If you pick $5$ cards from a deck without replacement, the chance of an ace changes after every card. Use the <Term id="hypergeometric-distribution">hypergeometric distribution</Term> instead (a topic to study later); binomial is only a close approximation when the batch is tiny compared to the population.
+- **Mixing up the two geometric conventions.** `scipy.stats.geom` starts at $k = 1$ (total tries until the first success, mean $1/p$). Some libraries and textbooks start at $k = 0$ (failures before the first success, mean $(1 - p)/p$). Always check whether $p(0)$ is $0$ or $p$.
+- **Forcing a Poisson model onto overdispersed counts.** Because a Poisson distribution locks variance equal to the mean ($\lambda$), it fails when real counts come in bursts or when the rate shifts over the day, leaving variance much larger than the mean.
+- **Confusing arrangements and combinations.** Asking "how many ways can 3 people finish 1st, 2nd and 3rd?" uses $A(n, k)$ (`math.perm`). Asking "how many committees of 3 can we form?" uses $\binom{n}{k}$ (`math.comb`), because order inside a committee does not matter.
+- **Evaluating `binom.pmf` or `gamma` with naive factorials at large `n`.** Computing `100!` directly overflows standard floating-point numbers around $n = 171$. Always use `math.comb`, `scipy.stats`, or log-space formulas for large $n$.

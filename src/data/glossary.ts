@@ -860,6 +860,38 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Integral',
     meaning: 'The area under a curve between two bounds, written with the sign ∫.',
   },
+  factorial: {
+    term: 'Factorial',
+    meaning: 'The product of all whole numbers from 1 up to n, written n!. By rule, 0! equals 1.',
+  },
+  permutation: {
+    term: 'Permutation (arrangement)',
+    meaning: 'A choice of k items from n where the order matters. Counted by n! / (n − k)!.',
+  },
+  combination: {
+    term: 'Combination',
+    meaning: 'A choice of k items from n where the order does not matter. Counted by n choose k = n! / (k! (n − k)!).',
+  },
+  'bernoulli-distribution': {
+    term: 'Bernoulli distribution',
+    meaning: 'The distribution of one yes-or-no trial with chance p of success (1) and 1 − p of failure (0).',
+  },
+  'binomial-distribution': {
+    term: 'Binomial distribution',
+    meaning: 'The distribution of the number of successes in n independent Bernoulli trials, each with the same chance p.',
+  },
+  'geometric-distribution': {
+    term: 'Geometric distribution',
+    meaning: 'The distribution of how many independent trials it takes to get the first success, when each trial has chance p.',
+  },
+  'poisson-distribution': {
+    term: 'Poisson distribution',
+    meaning: 'The distribution of how many independent events happen in a fixed window when they arrive at a steady average rate λ.',
+  },
+  'hypergeometric-distribution': {
+    term: 'Hypergeometric distribution',
+    meaning: 'The distribution of successes when drawing without putting items back, so the chance changes after each draw.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

@@ -169,3 +169,53 @@ test.describe('random variables lesson', () => {
     expect(await page.locator('main').innerText()).not.toMatch(/\bNaN\b|\bInfinity\b|\bundefined\b/);
   });
 });
+
+test.describe('discrete distributions lesson', () => {
+  const url = '/topics/probability/discrete-distributions/';
+
+  test('all four distributions, slider ends (Review Focus 4), and Poisson comparison overlay work with no NaN', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    await expect(tile(playground, 'Mean')).toHaveText('3');
+    await expect(tile(playground, 'Variance')).toHaveText('2.1');
+    await expect(tile(playground, 'Chance of at most k')).toHaveText('0.65');
+
+    // Binomial slider ends: n = 1..100, p = 0..1
+    await playground.locator('#n-slider-input').fill('100');
+    await playground.locator('#p-slider-input').fill('0.03');
+    await playground.getByLabel(/Show the Poisson/).check();
+    await expect(tile(playground, 'Mean')).toHaveText('3');
+    await expect(tile(playground, 'Biggest gap to the Poisson')).toBeVisible();
+
+    for (const p of ['0', '1']) {
+      await playground.locator('#p-slider-input').fill(p);
+      await expect(playground.locator('.playground-readout')).toContainText('adds up to 1');
+    }
+    await playground.locator('#n-slider-input').fill('1');
+    await playground.locator('#p-slider-input').fill('0.5');
+    await expect(tile(playground, 'Mean')).toHaveText('0.5');
+
+    // Bernoulli at ends
+    await playground.getByRole('button', { name: 'Bernoulli' }).click();
+    await playground.locator('#p-slider-input').fill('0');
+    await expect(tile(playground, 'Variance')).toHaveText('0');
+    await playground.locator('#p-slider-input').fill('1');
+    await expect(tile(playground, 'Mean')).toHaveText('1');
+
+    // Geometric at ends (p = 0.01..1)
+    await playground.getByRole('button', { name: 'Geometric' }).click();
+    await playground.locator('#p-slider-input').fill('0.01');
+    await expect(tile(playground, 'Mean')).toHaveText('100');
+    await playground.locator('#p-slider-input').fill('1');
+    await expect(tile(playground, 'Mean')).toHaveText('1');
+
+    // Poisson at ends (rate = 0.1..30)
+    await playground.getByRole('button', { name: 'Poisson' }).click();
+    await playground.locator('#rate-slider-input').fill('0.1');
+    await expect(tile(playground, 'Mean')).toHaveText('0.1');
+    await playground.locator('#rate-slider-input').fill('30');
+    await expect(tile(playground, 'Mean')).toHaveText('30');
+    await playground.locator('#k-slider-input').fill('30');
+    await expect(playground.locator('.playground-readout')).toContainText('adds up to 1');
+    expect(await page.locator('main').innerText()).not.toMatch(/\bNaN\b|\bInfinity\b|\bundefined\b/);
+  });
+});

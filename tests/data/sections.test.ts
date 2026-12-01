@@ -9,8 +9,8 @@ describe('site map', () => {
     ]);
   });
 
-  test('lists all 44 topics', () => {
-    expect(allTopics()).toHaveLength(44);
+  test('lists all 45 topics', () => {
+    expect(allTopics()).toHaveLength(45);
   });
 
   test('gives every topic a unique slug', () => {

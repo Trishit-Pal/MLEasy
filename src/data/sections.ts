@@ -78,6 +78,7 @@ export const SECTIONS: Section[] = [
   section('probability', 'Probability and distributions', [
     ['describing-data', 'Describing data'],
     ['random-variables', 'Random variables and expected value'],
+    ['discrete-distributions', 'Bernoulli, binomial, geometric and Poisson'],
   ], { compare: false }),
 ];
 

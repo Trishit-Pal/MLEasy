@@ -46,6 +46,7 @@ export const LESSONS = [
   '/topics/wrap-up/full-project/',
   '/topics/probability/describing-data/',
   '/topics/probability/random-variables/',
+  '/topics/probability/discrete-distributions/',
 ];
 
 /**

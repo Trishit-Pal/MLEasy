@@ -91,7 +91,7 @@ export const CHECKLIST: ChecklistSection[] = [
       { id: 'skewness', title: 'Skewness', depth: 'basic', essential: true, lessons: [DESCRIBING_DATA],
         canDo: 'say from a histogram whether data are skewed to the left or to the right, and on which side of the median the mean usually sits' },
       { id: 'kurtosis', title: 'Kurtosis', depth: 'basic', essential: false, lessons: [DESCRIBING_DATA], partly: true,
-        canDo: 'say in one sentence what kurtosis measures: how heavy the tails are, so how often extreme values turn up' },
+        canDo: 'say in one sentence what kurtosis measures: how heavy the tails are, so how often extreme values appear' },
     ],
   },
   {

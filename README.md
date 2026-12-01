@@ -1,7 +1,8 @@
 # MLEasy
 
-A website that teaches machine learning in simple English, with graphs you can play with.
-The design and all decisions are in `docs/superpowers/specs/2026-11-17-mleasy-design.md`.
+A website that teaches machine learning and statistics in simple English, with graphs you can play with.
+The course has 47 lessons across 10 sections (including 5 lessons in **Probability and distributions**) plus a [probability and statistics checklist](/checklist/) of 139 topics saved in the browser.
+The design and all decisions are in `docs/superpowers/specs/2026-11-17-mleasy-design.md` and `docs/superpowers/specs/2026-11-26-statistics-checklist-design.md`.
 
 ## See the site
 

@@ -1,0 +1,3 @@
+stratified counts by city: {'North': 2, 'South': 2, 'West': 2}
+cluster picked cities: ['North', 'West'], rows kept = 8
+CLT norm(1.0, 0.20): P(0.8 <= x_bar <= 1.2) = 0.6827, P(x_bar >= 1.4) = 0.0228

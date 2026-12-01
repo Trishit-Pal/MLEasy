@@ -73,8 +73,9 @@ describe('the playground "Two lists together"', () => {
     expect(reduce(after({ type: 'useShape', shape: 'cloud' }), { type: 'reset' })).toEqual(INITIAL);
   });
 
-  test('the two means are drawn as lines through the cloud', () => {
+  test('the drawing data come from view(): the points of the state, and the two means as lines through the cloud', () => {
     const v = view(INITIAL);
+    expect(v.points).toEqual(STUDENTS);
     expect(v.paths.map((p) => p.id)).toEqual(['mean-x', 'mean-y']);
     expect(v.paths[0].points.every((p) => p.x === 3)).toBe(true);
     expect(v.paths[1].points.every((p) => p.y === 70)).toBe(true);

@@ -19,7 +19,7 @@ export function CorrelationPlayground() {
         xLabel="hours studied"
         yLabel="exam score"
         ariaLabel="Students as points: hours studied and exam score, with a line at the mean of each list"
-        points={state.points}
+        points={v.points}
         paths={v.paths}
         hint="Drag a point to move it. With a keyboard: press N or P to pick a point, then the arrow keys to move it. A point above and to the right of both mean lines (or below and to the left) pushes the covariance up."
         onMovePoint={(index, p) => dispatch({ type: 'movePoint', index, p })}

@@ -49,6 +49,8 @@ export function reduce(state: State, action: Action): State {
 }
 
 export type View = {
+  /** the students as points (a later point style, a ring or a colour, belongs here) */
+  points: Point[];
   covariance: number | null;
   correlation: number | null;
   /** a vertical line at the mean of the hours and a level line at the mean of the scores */
@@ -65,6 +67,7 @@ export function view(state: State): View {
   const sameHours = xs.every((x) => x === xs[0]);
   const flat = sameHours ? 'All points have the same hours' : 'All points have the same score';
   return {
+    points: state.points,
     covariance: covariance(xs, ys),
     correlation: r,
     paths: [

@@ -1,12 +1,10 @@
 import { useMemo, useReducer } from 'react';
-import { plural, short } from '../components/plot/format';
+import { shortOrNotDefined as shown } from '../components/plot/format';
 import { MetricTile } from '../components/plot/MetricTile';
 import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { INITIAL, MAX_POINTS, MIN_POINTS, X_DOMAIN, Y_DOMAIN, reduce, view } from './describeState';
 
-const NOT_DEFINED = 'not defined';
-const shown = (value: number | null): string => (value === null ? NOT_DEFINED : short(value));
 
 /** One list of numbers on a line: drag, add and remove points and watch the middle, the spread and the box plot. */
 export function DescribePlayground() {
@@ -33,13 +31,7 @@ export function DescribePlayground() {
       </div>
 
       <p className="playground-readout" role="status">
-        {plural(count, 'point', 'points')} · {plural(v.outlierCount, 'point', 'points')} outside the fences (ringed)
-        {v.fences && (
-          <>
-            {' '}
-            · fences at {short(v.fences.low)} and {short(v.fences.high)}
-          </>
-        )}
+        {v.readout}
       </p>
 
       <div className="metric-tiles" role="status" aria-label="Numbers that describe the points">
@@ -48,7 +40,7 @@ export function DescribePlayground() {
         <MetricTile name="Range" value={shown(v.range)} meaning="the largest minus the smallest" />
         <MetricTile name="IQR" value={shown(v.iqr)} meaning="the width of the box: the middle half of the points" />
         <MetricTile name="Sample spread s" value={shown(v.sampleSpread)} meaning="the typical distance from the mean (divides by n − 1)" />
-        <MetricTile name="Skewness" value={shown(v.skewness)} meaning="0 is balanced; above 0, a long tail to the right" />
+        <MetricTile name="Skewness" value={shown(v.skewness)} meaning="above 0: a long tail to the right; below 0: a long tail to the left" />
       </div>
 
       <div className="playground-row">

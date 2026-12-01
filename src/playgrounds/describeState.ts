@@ -1,6 +1,7 @@
 // State and drawing data for the lesson "Describing data", part 1: one list of numbers on a line,
 // with a box plot, the fences of the 1.5 × IQR rule, the mean and the median.
 
+import { plural, short } from '../components/plot/format';
 import { clamp, type Domain } from '../components/plot/geometry';
 import type { PlaygroundMessage } from '../components/plot/PlaygroundFrame';
 import type { PlotPath, PlotPoint } from '../components/plot/Plot2D';
@@ -69,6 +70,8 @@ export type View = {
   skewness: number | null;
   fences: { low: number; high: number } | null;
   outlierCount: number;
+  /** the line under the graph: how many points, how many are flagged, and where the fences are */
+  readout: string;
   message: PlaygroundMessage | null;
 };
 
@@ -125,10 +128,20 @@ function messageFor(values: number[], iqr: number): PlaygroundMessage | null {
     return { tone: 'info', text: 'All points sit on one value. The spread is 0, so the skewness is not defined: it would divide by 0. The IQR is 0 too, so no point is flagged.' };
   }
   if (iqr === 0) {
-    return { tone: 'info', text: 'At least half of the points sit on one value, so the IQR is 0. The 1.5 × IQR rule would then call every other point an outlier, so this graph flags none.' };
+    return {
+      tone: 'info',
+      text: 'The middle half of the points sit on one value, so the IQR is 0. The 1.5 × IQR rule would then call every point that is not on that value an outlier, so this graph flags none.',
+    };
   }
   if (values.length >= MAX_POINTS) return { tone: 'info', text: `This graph takes at most ${MAX_POINTS} points.` };
   return null;
+}
+
+function readoutFor(count: number, outlierCount: number, iqr: number, f: { low: number; high: number }): string {
+  const fenceText = `fences at ${short(f.low)} and ${short(f.high)}`;
+  // with an IQR of 0 a count of 0 would look wrong next to a point that lies plainly beyond the fences
+  if (iqr === 0) return `${plural(count, 'point', 'points')} · ${fenceText} (no point is flagged, because the IQR is 0)`;
+  return `${plural(count, 'point', 'points')} · ${plural(outlierCount, 'point', 'points')} outside the fences (ringed) · ${fenceText}`;
 }
 
 export function view(state: State): View {
@@ -136,6 +149,7 @@ export function view(state: State): View {
   const q = quartiles(values)!; // there are always at least 2 values
   const f = fences(values)!;
   const flagged = new Set(outliers(values));
+  const outlierCount = values.filter((v) => flagged.has(v)).length;
 
   const points: PlotPoint[] = values.map((x, i) => {
     const below = values.slice(0, i).filter((v) => v === x).length;
@@ -161,7 +175,8 @@ export function view(state: State): View {
     sampleSpread: spread(values, 'n-1'),
     skewness: skewness(values),
     fences: f,
-    outlierCount: values.filter((v) => flagged.has(v)).length,
+    outlierCount,
+    readout: readoutFor(values.length, outlierCount, q.iqr, f),
     message: messageFor(values, q.iqr),
   };
 }

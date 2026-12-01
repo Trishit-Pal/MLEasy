@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { NO_VALUE, orDash, percent, percentRoundedTo1, percentTo1, plainNumber, plural, short, shortOrDash } from '../../src/components/plot/format';
+import { NOT_DEFINED, NO_VALUE, orDash, percent, percentRoundedTo1, percentTo1, plainNumber, plural, short, shortOrDash, shortOrNotDefined } from '../../src/components/plot/format';
 
 describe('short numbers for readouts', () => {
   test.each([
@@ -131,5 +131,14 @@ describe('a dash for a missing value', () => {
     expect(shortOrDash(0)).toBe('0');
     expect(shortOrDash(0.81234)).toBe('0.812');
     expect(shortOrDash(1234.5)).toBe('1230');
+  });
+
+  test('shortOrNotDefined says "not defined" in words when there is no value, and the short number otherwise', () => {
+    expect(NOT_DEFINED).toBe('not defined');
+    expect(shortOrNotDefined(null)).toBe('not defined');
+    expect(shortOrNotDefined(NaN)).toBe('not defined');
+    expect(shortOrNotDefined(Infinity)).toBe('not defined');
+    expect(shortOrNotDefined(0)).toBe('0');
+    expect(shortOrNotDefined(0.85653)).toBe('0.857');
   });
 });

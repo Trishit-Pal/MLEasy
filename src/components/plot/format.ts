@@ -41,6 +41,13 @@ export function orDash(value: number | null | undefined, format: (value: number)
 /** A number with three meaningful digits, or the dash when there is no value. */
 export const shortOrDash = (value: number | null | undefined): string => orDash(value, short);
 
+/** What a readout says, in words, where a value is not defined (it would divide by 0). */
+export const NOT_DEFINED = 'not defined';
+
+/** A number with three meaningful digits, or "not defined" in words when there is no value. */
+export const shortOrNotDefined = (value: number | null | undefined): string =>
+  value === null || value === undefined || !Number.isFinite(value) ? NOT_DEFINED : short(value);
+
 /** A share as a whole percent: 0.256 -> "26%". */
 export const percent = (share: number): string => `${Math.round(share * 100)}%`;
 

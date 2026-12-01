@@ -40,20 +40,25 @@ test.describe('describing data lesson', () => {
     await expect(tile(playground, 'Mean x̄')).toHaveText('19');
   });
 
-  test('one list with the keyboard: pick a point and move it with the arrow keys', async ({ page }) => {
+  test('one list with the keyboard: N picks the next point, and the arrow keys move it', async ({ page }) => {
     const playground = await openPlayground(page, url);
-    const first = playground.locator('.plot-point').first();
-    await first.focus();
-    await expect(first).toHaveAttribute('aria-label', 'Point 1 of 9: minutes to get to school 12.00');
+    const point = (index: number) => playground.locator(`.plot-point[data-index="${index}"]`);
+    await point(0).focus();
+    await expect(point(0)).toHaveAttribute('aria-label', 'Point 1 of 9: minutes to get to school 12.00');
+    await page.keyboard.press('n');
+    await expect(point(1)).toBeFocused();
+    await expect(point(1)).toHaveAttribute('aria-label', 'Point 2 of 9: minutes to get to school 14.00');
     await page.keyboard.press('ArrowRight'); // 1% of the axis: 0.7 minutes
-    await expect(first).toHaveAttribute('aria-label', 'Point 1 of 9: minutes to get to school 12.70');
+    await expect(point(1)).toHaveAttribute('aria-label', 'Point 2 of 9: minutes to get to school 14.70');
+    await expect(point(0)).toHaveAttribute('aria-label', 'Point 1 of 9: minutes to get to school 12.00');
     await expect(tile(playground, 'Mean x̄')).toHaveText('19.1');
   });
 
   test('all points dragged to one value: the page says "not defined" in words and shows no NaN (Review Focus 3)', async ({ page }) => {
     const playground = await openPlayground(page, url);
     const frame = (await playground.locator('.plot-frame').first().boundingBox())!;
-    const target = { x: frame.x + frame.width * 0.3, y: frame.y + frame.height * 0.4 };
+    // far to the right (about 55 minutes), away from every original point, so a drag never picks up a moved point
+    const target = { x: frame.x + frame.width * 0.8, y: frame.y + frame.height * 0.4 };
     const points = playground.locator('.plot-point');
     for (let i = 0; i < 9; i++) await drag(page, points.nth(i), target);
 
@@ -61,7 +66,7 @@ test.describe('describing data lesson', () => {
     await expect(tile(playground, 'Range')).toHaveText('0');
     await expect(tile(playground, 'Skewness')).toHaveText('not defined');
     await expect(playground.locator('.playground-message')).toContainText('the skewness is not defined');
-    await expect(playground.locator('.playground-readout')).toContainText('0 points outside the fences');
+    await expect(playground.locator('.playground-readout')).toContainText('no point is flagged, because the IQR is 0');
     await expect(playground.locator('.plot-ring')).toHaveCount(0);
     expect(await page.locator('main').innerText()).not.toMatch(/\bNaN\b|\bInfinity\b|\bundefined\b/);
   });

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import fixture from '../fixtures/statistics.json';
-import { FAR_AWAY, INITIAL, MAX_POINTS, MIN_POINTS, reduce, view, type Action, type State } from '../../src/playgrounds/describeState';
+import { FAR_AWAY, INITIAL, MAX_POINTS, MIN_POINTS, TRAVEL_TIMES, reduce, view, type Action, type State } from '../../src/playgrounds/describeState';
 
 const after = (...actions: Action[]): State => actions.reduce(reduce, INITIAL);
 const DIGITS = 9;
@@ -20,6 +20,7 @@ describe('the playground "One list of numbers"', () => {
     expect(v.fences!.high).toBeCloseTo(ref.fences.high, DIGITS);
     expect(v.outlierCount).toBe(0);
     expect(v.message).toBeNull();
+    expect(v.readout).toBe('9 points · 0 points outside the fences (ringed) · fences at 4.5 and 32.5');
   });
 
   test('"Add one far-away point" moves the mean and leaves the median where it was, and the new point is ringed', () => {
@@ -69,6 +70,23 @@ describe('the playground "One list of numbers"', () => {
     expect(view(full).message?.text).toContain(`${MAX_POINTS} points`);
     const few = after(...Array.from({ length: 20 }, (): Action => ({ type: 'removeLast' })));
     expect(few.values).toEqual([12, 14]);
+    expect(reduce(few, { type: 'removeLast' })).toBe(few);
+    expect(reduce(few, { type: 'movePoint', index: 1, x: 50 }).values).toEqual([12, 50]);
+  });
+
+  test('no action changes the first state or the list of the lesson (both are shared)', () => {
+    Object.freeze(INITIAL);
+    Object.freeze(INITIAL.values);
+    Object.freeze(TRAVEL_TIMES);
+    const actions: Action[] = [
+      { type: 'addPoint', x: 40 },
+      { type: 'addFarAway' },
+      { type: 'movePoint', index: 0, x: 3 },
+      { type: 'removeLast' },
+      { type: 'reset' },
+    ];
+    for (const action of actions) expect(() => view(reduce(INITIAL, action))).not.toThrow();
+    expect(INITIAL.values).toEqual([12, 14, 15, 16, 18, 18, 22, 25, 31]);
   });
 
   test('equal values are stacked upwards, so every point stays visible', () => {
@@ -106,7 +124,11 @@ describe('data at the edge (Review Focus 3)', () => {
     expect(v.skewness).not.toBeNull();
     expect(v.outlierCount).toBe(0);
     expect(v.points.some((p) => p.ring)).toBe(false);
-    expect(v.message?.text).toContain('IQR is 0');
+    expect(v.message?.text).toBe(
+      'The middle half of the points sit on one value, so the IQR is 0. The 1.5 × IQR rule would then call every point that is not on that value an outlier, so this graph flags none.',
+    );
+    // the readout does not say "0 points outside the fences" while the point at 31 lies beyond them
+    expect(v.readout).toBe('9 points · fences at 20 and 20 (no point is flagged, because the IQR is 0)');
   });
 
   test('two points: every tile has a value, the skewness is 0', () => {

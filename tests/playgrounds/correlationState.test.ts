@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import fixture from '../fixtures/statistics.json';
-import { INITIAL, SHAPES, reduce, view, type Action, type ShapeId, type State } from '../../src/playgrounds/correlationState';
+import { INITIAL, SHAPES, STUDENTS, reduce, view, type Action, type ShapeId, type State } from '../../src/playgrounds/correlationState';
 
 const after = (...actions: Action[]): State => actions.reduce(reduce, INITIAL);
 const DIGITS = 9;
@@ -39,6 +39,27 @@ describe('the playground "Two lists together"', () => {
     expect(state.points[0]).toEqual({ x: 3.5, y: 100 });
     expect(after({ type: 'movePoint', index: 0, p: { x: Number.NaN, y: 5 } })).toEqual(INITIAL);
     expect(after({ type: 'movePoint', index: 9, p: { x: 1, y: 5 } })).toEqual(INITIAL);
+    expect(after({ type: 'movePoint', index: 0, p: { x: 2, y: Number.POSITIVE_INFINITY } })).toEqual(INITIAL);
+  });
+
+  test('no action changes the first state, the students or a ready-made shape (all are shared)', () => {
+    const freezeAll = (points: { x: number; y: number }[]) => {
+      for (const p of points) Object.freeze(p);
+      Object.freeze(points);
+    };
+    Object.freeze(INITIAL);
+    freezeAll(STUDENTS);
+    for (const shape of Object.values(SHAPES)) freezeAll(shape.points);
+    const actions: Action[] = [
+      { type: 'movePoint', index: 0, p: { x: 3, y: 40 } },
+      ...(Object.keys(SHAPES) as ShapeId[]).map((shape): Action => ({ type: 'useShape', shape })),
+      { type: 'reset' },
+    ];
+    for (const action of actions) expect(() => view(reduce(INITIAL, action))).not.toThrow();
+    for (const shape of Object.keys(SHAPES) as ShapeId[]) {
+      expect(() => reduce(after({ type: 'useShape', shape }), { type: 'movePoint', index: 2, p: { x: 1, y: 1 } })).not.toThrow();
+    }
+    expect(STUDENTS.map((p) => p.y)).toEqual([50, 70, 80, 70, 80]);
   });
 
   test('the student with 5 hours dragged down to a score of 30 makes both tiles fall (step 2 of "Try this")', () => {

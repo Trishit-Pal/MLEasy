@@ -287,6 +287,64 @@ def discrete_distributions() -> dict:
     }
 
 
+def continuous_distributions() -> dict:
+    """Reference PDF, CDF, areas, means and variances for uniform, exponential, gamma and beta from scipy.stats."""
+    import numpy as np
+    from scipy import stats
+
+    settings = [
+        ("uniform", {"a": -5, "b": 5}, [-6, -5, 0, 5, 6], [(-5, 0), (-2, 3), (-6, 6)]),
+        ("uniform", {"a": 0, "b": 1}, [-0.5, 0, 0.25, 1, 1.5], [(0, 0.4), (0.2, 0.8)]),
+        ("uniform", {"a": 2, "b": 2.1}, [1.9, 2, 2.05, 2.1, 2.2], [(2, 2.05), (2.02, 2.08)]),
+        ("uniform", {"a": 1, "b": 5}, [0, 1, 2.5, 5, 6], [(1.5, 3.5), (2, 4)]),
+        ("exponential", {"rate": 0.2}, [-1, 0, 1, 5, 15], [(0, 5), (2, 10)]),
+        ("exponential", {"rate": 1}, [-0.5, 0, 0.5, 1, 3], [(0, 1), (1, 4)]),
+        ("exponential", {"rate": 3}, [-0.5, 0, 0.2, 1, 2.5], [(0, 0.5), (0.2, 1.2)]),
+        ("gamma", {"shape": 1, "rate": 0.2}, [-1, 0, 1, 5, 15], [(0, 5), (2, 10)]),
+        ("gamma", {"shape": 3, "rate": 1}, [-0.5, 0, 1, 2, 5, 8], [(0, 2), (1, 5)]),
+        ("gamma", {"shape": 10, "rate": 3}, [-0.5, 0, 2, 3.3, 6], [(1, 4), (2, 5)]),
+        ("beta", {"a": 1, "b": 1}, [-0.1, 0, 0.25, 0.5, 1, 1.1], [(0, 0.4), (0.2, 0.8)]),
+        ("beta", {"a": 2, "b": 5}, [-0.1, 0, 0.2, 0.5, 0.8, 1, 1.1], [(0, 0.3), (0.1, 0.6)]),
+        ("beta", {"a": 1, "b": 20}, [-0.1, 0, 0.05, 0.2, 1, 1.1], [(0, 0.1), (0.05, 0.25)]),
+        ("beta", {"a": 20, "b": 1}, [-0.1, 0, 0.8, 0.95, 1, 1.1], [(0.75, 0.95), (0.9, 1)]),
+        ("beta", {"a": 20, "b": 20}, [-0.1, 0, 0.3, 0.5, 0.7, 1, 1.1], [(0.3, 0.7), (0.4, 0.6)]),
+    ]
+
+    out = []
+    for kind, numbers, xs, intervals in settings:
+        if kind == "uniform":
+            a, b = numbers["a"], numbers["b"]
+            dist = stats.uniform(loc=a, scale=b - a)
+            f_mean, f_var = (a + b) / 2, (b - a) ** 2 / 12
+        elif kind == "exponential":
+            rate = numbers["rate"]
+            dist = stats.expon(scale=1 / rate)
+            f_mean, f_var = 1 / rate, 1 / (rate**2)
+        elif kind == "gamma":
+            shape, rate = numbers["shape"], numbers["rate"]
+            dist = stats.gamma(a=shape, scale=1 / rate)
+            f_mean, f_var = shape / rate, shape / (rate**2)
+        else:
+            a, b = numbers["a"], numbers["b"]
+            dist = stats.beta(a, b)
+            f_mean, f_var = a / (a + b), (a * b) / (((a + b) ** 2) * (a + b + 1))
+
+        mean, variance = float(dist.mean()), float(dist.var())
+        assert math.isclose(mean, f_mean, rel_tol=1e-12, abs_tol=1e-12), (kind, numbers)
+        assert math.isclose(variance, f_var, rel_tol=1e-12, abs_tol=1e-12), (kind, numbers)
+        out.append({
+            "kind": kind,
+            **numbers,
+            "xs": [float(x) for x in xs],
+            "pdf": [float(dist.pdf(x)) for x in xs],
+            "cdf": [float(dist.cdf(x)) for x in xs],
+            "mean": mean,
+            "variance": variance,
+            "intervals": [{"low": float(lo), "high": float(hi), "area": float(dist.cdf(hi) - dist.cdf(lo))} for lo, hi in intervals],
+        })
+    return {"settings": out}
+
+
 def statistics():
     return {
         "commute": _one_list(COMMUTE),
@@ -297,4 +355,5 @@ def statistics():
         "edgePairs": [_pair([2, 2, 2], [10, 20, 30]), _pair([1, 2, 3], [5, 5, 5]), _pair([1, 4], [9, 3])],
         "randomVariables": random_variables(),
         "discrete": discrete_distributions(),
+        "continuous": continuous_distributions(),
     }

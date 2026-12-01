@@ -1,3 +1,7 @@
+import { linspace, type Domain } from '../components/plot/geometry';
+import type { Point } from './linearRegression';
+import { gaussian, mulberry32 } from './rng';
+
 // Chances for the common distributions. This file holds the discrete ones (Bernoulli, binomial, geometric, Poisson)
 // and the counting rules they need. Tested against math.perm, math.comb, math.lgamma and scipy.stats
 // (tests/ml/distributions.test.ts).
@@ -211,4 +215,225 @@ export function chanceAtMost(d: Discrete, k: number): number {
   let total = 0;
   for (let i = 0; i <= whole - first; i++) total += bars[i].chance;
   return Math.min(1, total);
+}
+
+// ---------- Continuous distributions: uniform, exponential, gamma and beta ----------
+
+function checkUniform(a: number, b: number): void {
+  if (!Number.isFinite(a) || !Number.isFinite(b) || b <= a) {
+    throw new RangeError('uniform needs finite bounds a < b');
+  }
+}
+
+function checkPositiveRate(rate: number): void {
+  if (!Number.isFinite(rate) || rate <= 0) throw new RangeError('rate must be above 0');
+}
+
+function checkShape(value: number, name: string): void {
+  if (!Number.isFinite(value) || value < 1) throw new RangeError(`${name} must be at least 1`);
+}
+
+/** Height of the flat uniform density on [a, b]. */
+export function uniformPdf(x: number, a: number, b: number): number {
+  checkUniform(a, b);
+  return x >= a && x <= b ? 1 / (b - a) : 0;
+}
+
+/** Cumulative chance P(X <= x) for a uniform distribution on [a, b]. */
+export function uniformCdf(x: number, a: number, b: number): number {
+  checkUniform(a, b);
+  if (x <= a) return 0;
+  if (x >= b) return 1;
+  return (x - a) / (b - a);
+}
+
+/** Density height of the exponential waiting-time curve at x with rate lambda > 0. */
+export function exponentialPdf(x: number, rate: number): number {
+  checkPositiveRate(rate);
+  return x < 0 ? 0 : rate * Math.exp(-rate * x);
+}
+
+/** Cumulative chance P(X <= x) for an exponential distribution with rate lambda > 0. */
+export function exponentialCdf(x: number, rate: number): number {
+  checkPositiveRate(rate);
+  return x <= 0 ? 0 : 1 - Math.exp(-rate * x);
+}
+
+/** Density height of a gamma curve (shape >= 1, rate > 0) computed in log space. */
+export function gammaPdf(x: number, shape: number, rate: number): number {
+  checkShape(shape, 'shape');
+  checkPositiveRate(rate);
+  if (x < 0) return 0;
+  if (x === 0) return shape === 1 ? rate : 0;
+  return Math.exp(shape * Math.log(rate) + (shape - 1) * Math.log(x) - rate * x - logGamma(shape));
+}
+
+/** Density height of a beta curve on [0, 1] (a >= 1, b >= 1) computed in log space. */
+export function betaPdf(x: number, a: number, b: number): number {
+  checkShape(a, 'a');
+  checkShape(b, 'b');
+  if (x < 0 || x > 1) return 0;
+  if (x === 0) return a === 1 ? b : 0;
+  if (x === 1) return b === 1 ? a : 0;
+  return Math.exp((a - 1) * Math.log(x) + (b - 1) * Math.log1p(-x) + logGamma(a + b) - logGamma(a) - logGamma(b));
+}
+
+/** Composite Simpson's rule for the area under pdf(x) from low to high. */
+export function areaUnder(pdf: (x: number) => number, low: number, high: number, panels = 2000): number {
+  if (!Number.isFinite(low) || !Number.isFinite(high) || high <= low) return 0;
+  const n = Math.max(2, panels % 2 === 0 ? panels : panels + 1);
+  const h = (high - low) / n;
+  let total = pdf(low) + pdf(high);
+  for (let i = 1; i < n; i++) {
+    total += (i % 2 === 1 ? 4 : 2) * pdf(low + i * h);
+  }
+  return (total * h) / 3;
+}
+
+export type Continuous =
+  | { kind: 'uniform'; a: number; b: number }
+  | { kind: 'exponential'; rate: number }
+  | { kind: 'gamma'; shape: number; rate: number }
+  | { kind: 'beta'; a: number; b: number };
+
+function checkContinuous(c: Continuous): void {
+  switch (c.kind) {
+    case 'uniform':
+      return checkUniform(c.a, c.b);
+    case 'exponential':
+      return checkPositiveRate(c.rate);
+    case 'gamma':
+      checkShape(c.shape, 'shape');
+      return checkPositiveRate(c.rate);
+    case 'beta':
+      checkShape(c.a, 'a');
+      return checkShape(c.b, 'b');
+  }
+}
+
+export function continuousPdf(c: Continuous, x: number): number {
+  switch (c.kind) {
+    case 'uniform':
+      return uniformPdf(x, c.a, c.b);
+    case 'exponential':
+      return exponentialPdf(x, c.rate);
+    case 'gamma':
+      return gammaPdf(x, c.shape, c.rate);
+    case 'beta':
+      return betaPdf(x, c.a, c.b);
+  }
+}
+
+/** Default x-axis range for plotting each continuous distribution. */
+export function continuousDomain(c: Continuous): Domain {
+  checkContinuous(c);
+  switch (c.kind) {
+    case 'uniform':
+      return [-5.5, 5.5];
+    case 'exponential':
+      return [0, Math.max(4, Math.ceil((1 / c.rate) * 5))];
+    case 'gamma': {
+      const mean = c.shape / c.rate;
+      const spread = Math.sqrt(c.shape) / c.rate;
+      return [0, Math.max(4, Math.ceil(mean + 4.5 * spread))];
+    }
+    case 'beta':
+      return [0, 1];
+  }
+}
+
+/** Sample points along the density curve over its default display domain. */
+export function curveOf(c: Continuous, points = 241): Point[] {
+  const [xMin, xMax] = continuousDomain(c);
+  return linspace(xMin, xMax, points).map((x) => ({ x, y: continuousPdf(c, x) }));
+}
+
+/** Chance P(low <= X <= high), computed exactly for uniform/exponential and by Simpson's rule for gamma/beta. */
+export function chanceBetween(c: Continuous, low: number, high: number): number {
+  checkContinuous(c);
+  const a = Math.min(low, high);
+  const b = Math.max(low, high);
+  if (b <= a) return 0;
+  let area = 0;
+  switch (c.kind) {
+    case 'uniform':
+      area = uniformCdf(b, c.a, c.b) - uniformCdf(a, c.a, c.b);
+      break;
+    case 'exponential':
+      area = exponentialCdf(b, c.rate) - exponentialCdf(a, c.rate);
+      break;
+    case 'gamma':
+      area = areaUnder((x) => gammaPdf(x, c.shape, c.rate), Math.max(0, a), Math.max(0, b));
+      break;
+    case 'beta':
+      area = areaUnder((x) => betaPdf(x, c.a, c.b), Math.max(0, a), Math.min(1, b));
+      break;
+  }
+  return Math.min(1, Math.max(0, area));
+}
+
+export function meanOfContinuous(c: Continuous): number {
+  checkContinuous(c);
+  switch (c.kind) {
+    case 'uniform':
+      return (c.a + c.b) / 2;
+    case 'exponential':
+      return 1 / c.rate;
+    case 'gamma':
+      return c.shape / c.rate;
+    case 'beta':
+      return c.a / (c.a + c.b);
+  }
+}
+
+export function varianceOfContinuous(c: Continuous): number {
+  checkContinuous(c);
+  switch (c.kind) {
+    case 'uniform':
+      return (c.b - c.a) ** 2 / 12;
+    case 'exponential':
+      return 1 / (c.rate * c.rate);
+    case 'gamma':
+      return c.shape / (c.rate * c.rate);
+    case 'beta': {
+      const total = c.a + c.b;
+      return (c.a * c.b) / (total * total * (total + 1));
+    }
+  }
+}
+
+/** Marsaglia-Tsang sampler for Gamma(shape >= 1, rate = 1). */
+function drawUnitGamma(shape: number, rand: () => number): number {
+  if (shape === 1) return -Math.log(1 - rand());
+  const d = shape - 1 / 3;
+  const c = 1 / Math.sqrt(9 * d);
+  while (true) {
+    const z = gaussian(rand);
+    const v = (1 + c * z) ** 3;
+    if (v <= 0) continue;
+    const u = 1 - rand();
+    if (u < 1 - 0.0331 * z ** 4) return d * v;
+    if (Math.log(u) < 0.5 * z * z + d * (1 - v + Math.log(v))) return d * v;
+  }
+}
+
+/** Draws count seeded samples from a continuous distribution. */
+export function sampleContinuous(c: Continuous, count: number, seed: number): number[] {
+  checkContinuous(c);
+  const rand = mulberry32(seed);
+  return Array.from({ length: count }, () => {
+    switch (c.kind) {
+      case 'uniform':
+        return c.a + (c.b - c.a) * rand();
+      case 'exponential':
+        return -Math.log(1 - rand()) / c.rate;
+      case 'gamma':
+        return drawUnitGamma(c.shape, rand) / c.rate;
+      case 'beta': {
+        const x = drawUnitGamma(c.a, rand);
+        const y = drawUnitGamma(c.b, rand);
+        return x / (x + y);
+      }
+    }
+  });
 }

@@ -1,16 +1,29 @@
 import { describe, expect, test } from 'vitest';
 import fixture from '../fixtures/statistics.json';
 import {
+  areaUnder,
   arrangements,
+  betaPdf,
   binomialPmf,
   chanceAtMost,
+  chanceBetween,
   choose,
+  curveOf,
+  exponentialCdf,
+  exponentialPdf,
+  gammaPdf,
   geometricPmf,
   logGamma,
   meanOf,
+  meanOfContinuous,
   pmfBars,
   poissonPmf,
+  sampleContinuous,
+  uniformCdf,
+  uniformPdf,
+  varianceOfContinuous,
   varianceOfDistribution,
+  type Continuous,
   type Discrete,
 } from '../../src/ml/distributions';
 
@@ -287,5 +300,110 @@ describe('chanceAtMost', () => {
 
   test('a value that is not a number is refused', () => {
     expect(() => chanceAtMost({ kind: 'poisson', rate: 3 }, Number.NaN)).toThrow(RangeError);
+  });
+});
+
+type ContinuousSetting = {
+  kind: Continuous['kind'];
+  a?: number;
+  b?: number;
+  rate?: number;
+  shape?: number;
+  xs: number[];
+  pdf: number[];
+  cdf: number[];
+  mean: number;
+  variance: number;
+  intervals: { low: number; high: number; area: number }[];
+};
+
+const continuousSettings = fixture.continuous.settings as unknown as ContinuousSetting[];
+
+function continuousOf(s: ContinuousSetting): Continuous {
+  switch (s.kind) {
+    case 'uniform':
+      return { kind: 'uniform', a: s.a!, b: s.b! };
+    case 'exponential':
+      return { kind: 'exponential', rate: s.rate! };
+    case 'gamma':
+      return { kind: 'gamma', shape: s.shape!, rate: s.rate! };
+    case 'beta':
+      return { kind: 'beta', a: s.a!, b: s.b! };
+  }
+}
+
+function continuousPdfOf(c: Continuous, x: number): number {
+  switch (c.kind) {
+    case 'uniform':
+      return uniformPdf(x, c.a, c.b);
+    case 'exponential':
+      return exponentialPdf(x, c.rate);
+    case 'gamma':
+      return gammaPdf(x, c.shape, c.rate);
+    case 'beta':
+      return betaPdf(x, c.a, c.b);
+  }
+}
+
+describe('continuous distributions, compared with SciPy', () => {
+  test.each(continuousSettings)('$kind agrees on pdf, mean, variance and interval areas', (s) => {
+    const c = continuousOf(s);
+    s.xs.forEach((x, i) => {
+      const got = continuousPdfOf(c, x);
+      expect(Number.isFinite(got)).toBe(true);
+      expect(Math.abs(got - s.pdf[i])).toBeLessThan(1e-9);
+    });
+    if (c.kind === 'uniform') {
+      s.xs.forEach((x, i) => expect(Math.abs(uniformCdf(x, c.a, c.b) - s.cdf[i])).toBeLessThan(1e-9));
+    } else if (c.kind === 'exponential') {
+      s.xs.forEach((x, i) => expect(Math.abs(exponentialCdf(x, c.rate) - s.cdf[i])).toBeLessThan(1e-9));
+    }
+    expect(Math.abs(meanOfContinuous(c) - s.mean)).toBeLessThan(1e-9);
+    expect(Math.abs(varianceOfContinuous(c) - s.variance)).toBeLessThan(1e-9);
+
+    const tol = c.kind === 'uniform' || c.kind === 'exponential' ? 1e-9 : 1e-6;
+    for (const { low, high, area } of s.intervals) {
+      expect(Math.abs(chanceBetween(c, low, high) - area)).toBeLessThan(tol);
+    }
+  });
+
+  test('areaUnder integrates smooth curves accurately with Simpson rule', () => {
+    expect(areaUnder((x) => x * x, 0, 1)).toBeCloseTo(1 / 3, 9);
+    expect(areaUnder((x) => gammaPdf(x, 3, 1), 0, 5)).toBeCloseTo(chanceBetween({ kind: 'gamma', shape: 3, rate: 1 }, 0, 5), 6);
+    expect(areaUnder((x) => x, 2, 2)).toBe(0);
+    expect(areaUnder((x) => x, 3, 1)).toBe(0);
+  });
+
+  test('curveOf returns finite points for slider extremes and refuses invalid settings', () => {
+    const extremes: Continuous[] = [
+      { kind: 'uniform', a: -5, b: 5 },
+      { kind: 'uniform', a: 4.9, b: 5 },
+      { kind: 'exponential', rate: 0.2 },
+      { kind: 'exponential', rate: 3 },
+      { kind: 'gamma', shape: 1, rate: 0.2 },
+      { kind: 'gamma', shape: 10, rate: 3 },
+      { kind: 'beta', a: 1, b: 1 },
+      { kind: 'beta', a: 1, b: 20 },
+      { kind: 'beta', a: 20, b: 1 },
+      { kind: 'beta', a: 20, b: 20 },
+    ];
+    for (const c of extremes) {
+      const pts = curveOf(c);
+      expect(pts).toHaveLength(241);
+      expect(pts.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y) && p.y >= 0)).toBe(true);
+    }
+    expect(() => uniformPdf(0, 2, 2)).toThrow(RangeError);
+    expect(() => exponentialPdf(0, 0)).toThrow(RangeError);
+    expect(() => gammaPdf(1, 0.5, 1)).toThrow(RangeError);
+    expect(() => betaPdf(0.5, 0.5, 2)).toThrow(RangeError);
+  });
+
+  test('sampleContinuous produces seeded values inside each distribution support', () => {
+    const unif = sampleContinuous({ kind: 'uniform', a: -2, b: 3 }, 200, 1);
+    expect(unif).toHaveLength(200);
+    expect(unif.every((v) => v >= -2 && v <= 3)).toBe(true);
+    expect(sampleContinuous({ kind: 'beta', a: 2, b: 5 }, 100, 7)).toEqual(sampleContinuous({ kind: 'beta', a: 2, b: 5 }, 100, 7));
+    expect(sampleContinuous({ kind: 'beta', a: 2, b: 5 }, 200, 7).every((v) => v >= 0 && v <= 1)).toBe(true);
+    expect(sampleContinuous({ kind: 'gamma', shape: 2.5, rate: 1.5 }, 200, 3).every((v) => Number.isFinite(v) && v >= 0)).toBe(true);
   });
 });

@@ -128,10 +128,32 @@ describe('values at the edge (Review Focus 3)', () => {
     expect(quantile([1, 2, 3], 1)).toBe(3);
   });
 
-  test('correlation stays between -1 and 1 and the order of the values does not matter for the middle numbers', () => {
-    expect(correlation([1, 2, 3, 4], [2.2, 4.4, 6.6, 8.8])).toBeLessThanOrEqual(1);
+  test('correlation stays between -1 and 1, even where rounding would give a little more than 1', () => {
+    const xs = [0.1, 0.2, 0.3, 0.4, 0.5].map((x) => x / 7);
+    const ys = xs.map((x) => 3 * x + 0.7); // without the clamp: 1.0000000000000002
+    expect(correlation(xs, ys)).toBe(1);
+  });
+
+  test('the order of the values does not matter for the median and the modes', () => {
     expect(median([30, 12, 25, 14, 15, 22, 18, 20, 15])).toBe(18);
     expect(modes([3, 1, 3, 1, 2])).toEqual([1, 3]);
+  });
+
+  test('a value that is not a number, or numbers too large or too small to square, give null and never NaN or Infinity', () => {
+    expect(median([1, Number.NaN, 3])).toBeNull();
+    expect(quartiles([1, Number.POSITIVE_INFINITY, 3])).toBeNull();
+    expect(modes([Number.NaN, Number.NaN, 1])).toEqual([]);
+    expect(outliers([1, 2, Number.NaN, 4])).toEqual([]);
+    expect(variance([1e200, 2e200, 3e200], 'n')).toBeNull();
+    expect(spread([1e200, 2e200, 3e200], 'n-1')).toBeNull();
+    expect(covariance([1, 2, Number.NaN], [1, 2, 3])).toBeNull();
+    expect(correlation([1e-200, 2e-200, 3e-200], [1e-200, 5e-200, 2e-200])).toBeNull();
+    const huge = [1e308, 1e308, -1e308];
+    expect(quartiles(huge)).toBeNull();
+    expect(fences(huge)).toBeNull();
+    expect(skewness(huge)).toBeNull();
+    expect(variance(huge, 'n')).toBeNull();
+    expect(correlation(huge, [1, 2, 3])).toBeNull();
   });
 
   test('the input list is never changed', () => {

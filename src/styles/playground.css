@@ -804,9 +804,12 @@
 /* ---------- Random variables: split PMF/CDF and 2x3 joint table ---------- */
 .playground-split {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(17.5rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr));
   gap: 0.75rem;
   margin-bottom: 0.5rem;
+}
+.playground-panel {
+  min-width: 0;
 }
 .playground-panel h4 {
   margin: 0 0 0.35rem;

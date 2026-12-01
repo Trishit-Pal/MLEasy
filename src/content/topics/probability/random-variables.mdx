@@ -1,0 +1,454 @@
+---
+title: Random variables and expected value
+oneLine: A random variable turns an uncertain outcome into a number, so we can talk about its average, its spread and how two outcomes move together.
+readFirst:
+  - starter/probability-basics
+  - probability/describing-data
+summary:
+  useWhen:
+    - You want to describe the outcomes of a random event with numbers, such as a score, a count or a waiting time.
+    - You need the long-run average and the spread of a random outcome, or of the sum of two outcomes.
+    - You want to see how one random outcome depends on another in a table.
+  strengths:
+    - Expected value and variance work for any list of outcomes and chances, before you collect any data.
+    - Linear rules for aX + b and X + Y give exact answers for scaled or added quantities without running a simulation.
+    - Joint, marginal and conditional tables show every link between two variables, even when correlation misses a curved link.
+  weaknesses:
+    - A single number E[X] hides the spread; two variables with the same expected value can have very different risk.
+    - Covariance and correlation only measure straight-line links; two variables can have covariance 0 and still depend on each other.
+    - Variances only add when the variables are independent, or when their covariance is 0.
+  keySettings:
+    - name: Load on the die
+      note: Moves chance from face 1 to face 6. E[X] shifts towards 6 while all six chances still add up to 1.
+    - name: Counts in the 2 x 3 table
+      note: Changing one cell changes the margins, conditionals, covariance, correlation and whether X and Y are independent.
+    - name: Picked row X
+      note: Holds X fixed and reads the conditional chances and conditional mean of Y for that row alone.
+quiz:
+  - q: A fair six-sided die is thrown once. What is E[X], and can one throw give E[X]?
+    options:
+      - "3.5, and yes, every throw is close to 3.5"
+      - "3.5, and no, a die only shows whole numbers 1 to 6"
+      - "3, because 3 is a whole number near the middle"
+      - "21, because 1 + 2 + 3 + 4 + 5 + 6 = 21"
+    answer: 1
+    why: E[X] = (1 + 2 + 3 + 4 + 5 + 6) / 6 = 3.5 is the long-run average over many throws, so it does not have to be a value X can take.
+  - q: A continuous random variable U has a flat density on [0, 0.5] with height f(x) = 2. Why can f(x) be greater than 1?
+    options:
+      - It cannot; a density above 1 is always an error.
+      - Because f(x) is height per unit width; the total area 0.5 × 2 is still 1.
+      - Because U is discrete, not continuous.
+      - Because the chance of landing on x = 0.25 is 2.
+    answer: 1
+    why: A density is height, not chance. Chance is area (width × height), so a narrow range of width 0.5 needs height 2 to keep total area 1.
+  - q: For the half-loaded die, Var(X) = 2.7431. We define Y = 2X + 3. What is Var(Y)?
+    options:
+      - "5.4862"
+      - "8.4862"
+      - "10.9722"
+      - "13.9722"
+    answer: 2
+    why: "Adding 3 shifts every value without changing its spread, and multiplying by 2 scales the variance by 2² = 4: 4 × 2.7431 = 10.9722."
+  - q: Two random variables X and Y have Cov(X, Y) = 0. What follows?
+    options:
+      - X and Y must be independent.
+      - X and Y have no straight-line link, though another kind of link can still exist.
+      - Both Var(X) and Var(Y) must be 0.
+      - Conditional expectation E[Y | X] is the same as Cov(X, Y).
+    answer: 1
+    why: The second table preset in the playground has Cov(X, Y) = 0, yet the chances of Y still change when X changes from 1 to 2.
+  - q: In the 20-family table, row X = 1 has 10 families with E[Y | X = 1] = 0.8 and row X = 2 has 10 families with E[Y | X = 2] = 1.4. What happens if row X = 1 had 0 families?
+    options:
+      - E[Y | X = 1] would be 0.
+      - E[Y | X = 1] would not be defined, because we would divide by 0.
+      - E[Y | X = 1] would equal E[Y].
+      - The correlation would equal 1.
+    answer: 1
+    why: Conditional chances divide the row counts by the row total p_X(1). When no family lies in that row, the total is 0 and division by 0 is not defined.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - SciPy 1.17.1
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { DiePlayground } from '../../../playgrounds/DiePlayground';
+import { JointTablePlayground } from '../../../playgrounds/JointTablePlayground';
+import scratchCode from '../../../../python/random-variables/scratch.py?raw';
+import scratchOutput from '../../../../python/random-variables/scratch.out.txt?raw';
+import libraryCode from '../../../../python/random-variables/library.py?raw';
+import libraryOutput from '../../../../python/random-variables/library.out.txt?raw';
+
+## In one line
+
+A <Term id="random-variable">random variable</Term> assigns a number to each outcome of a random event, so we can calculate its long-run average, its spread and how two outcomes move together.
+
+**An everyday example.** Before you throw a six-sided die, you do not know which face will show on top. Let $X$ stand for the score on the top face. $X$ is a random variable: it can take any whole number from $1$ to $6$, each with a known <Term id="probability">chance</Term>.
+
+## The idea
+
+**Two kinds of random variable.** A <Term id="discrete-random-variable">discrete random variable</Term> takes values you can list one by one, such as the score on a die or the number of children in a family. A <Term id="continuous-random-variable">continuous random variable</Term> takes any number in a range, such as how many minutes you wait for a bus.
+
+**PMF, PDF and CDF.** For a discrete variable, the <Term id="pmf">probability mass function (PMF)</Term> gives the chance of each separate value as a bar, and all bars add up to $1$. For a continuous variable, a single exact value has chance $0$ because a single point has width $0$; instead, the <Term id="pdf">probability density function (PDF)</Term> draws a smooth curve, and the chance of landing in an interval is the **area** under the curve over that interval. For both kinds, the <Term id="cdf">cumulative distribution function (CDF)</Term> adds up the chance up to $x$: it starts at $0$ on the left and climbs to $1$ on the right.
+
+**Expected value and variance.** The <Term id="expected-value">expected value</Term> $E[X]$ is the balance point of the distribution: the average you get if you repeat the random event many times. The <Term id="variance">variance</Term> $\text{Var}(X)$ and the <Term id="standard-deviation">spread</Term> $\sigma$ say how far outcomes typically sit from $E[X]$.
+
+**Two random variables together.** When two things happen together, such as cars ($X$) and children ($Y$) in a family, we write their chances in a <Term id="joint-distribution">joint table</Term>. Adding across a row or down a column gives a <Term id="marginal-distribution">marginal distribution</Term> for one variable alone. Focusing on one row gives a <Term id="conditional-distribution">conditional distribution</Term> and its average, the <Term id="conditional-expectation">conditional expectation</Term>.
+
+## Play with it
+
+### Part 1: a die that can be loaded
+
+Choose between a fair die, a loaded die and the sum of two fair dice. Watch the PMF bars and the CDF steps update side by side, then throw the die many times to watch the sample average settle near $E[X]$.
+
+<DiePlayground client:visible />
+
+**Try this.**
+
+1. Switch to **Loaded die** and slide **Load towards 6** from `0` to `1`. Watch the bar at $1$ shrink to `0` while the bar at $6$ grows, and notice that the bars always add up to `1`.
+2. Switch back to **Fair die** and press **Throw 1,000 times** several times. Every batch gives an average close to `3.5`, even though no single throw can ever give `3.5`.
+
+### Part 2: two things at once
+
+Edit the counts of 20 families by cars ($X$) and children ($Y$). Pick a row to read its conditional chances and conditional mean, then test the preset where covariance is $0$ even though $X$ and $Y$ still depend on each other.
+
+<JointTablePlayground client:visible />
+
+**Try this.**
+
+1. Click **Zero covariance, not independent**. Check that $\text{Cov}(X, Y)$ is `0`, then switch between **X = 1 car** and **X = 2 cars**: the conditional chances of $Y$ change sharply, so $X$ and $Y$ are still not <Term id="independent">independent</Term>.
+2. Click **Fill independent table with same margins**. The row and column totals stay unchanged, every cell equals its row share times its column share times the total, and the status reads `independent`.
+3. Reduce every count in **X = 1 car** to `0`. The conditional chances and $E[Y \mid X = 1]$ read `not defined` because there are no families in that row.
+
+## The math, one step at a time
+
+We write capital letters ($X, Y$) for random variables and lowercase letters ($x, y$) for specific values they can take. For the half-loaded die, the load moves half of the chance of rolling $1$ onto $6$, giving chances $1/12$, $2/12$, $2/12$, $2/12$, $2/12$ and $3/12$ for faces $1$ through $6$.
+
+### 1. The PMF: chance of each value
+
+**Where it comes from.** A discrete random variable lists every outcome $x$ that can occur, and each outcome has a share of the total chance $1$.
+
+$$
+p(x) = P(X = x), \qquad p(x) \ge 0, \qquad \sum_{x} p(x) = 1
+$$
+
+<div class="in-words">
+
+**In words:** $p(x)$ is the chance that $X$ takes the value $x$. Every chance is at least $0$, and adding the chances across all possible values gives $1$.
+
+</div>
+
+| Symbol | Meaning |
+| --- | --- |
+| $X$ | The random variable (for example, the score on a die) |
+| $x$ | One possible value of $X$ |
+| $p(x)$ | The probability mass function (PMF): the chance that $X = x$ |
+| $\sum_x$ | Add across every possible value $x$ |
+
+**With numbers.** For the half-loaded die (load $0.5$), $p(1) = 1/12 \approx 0.0833$, each of $2, 3, 4, 5$ has $p(x) = 2/12 \approx 0.1667$, and $p(6) = 3/12 = 0.25$. Adding them gives $(1 + 2 + 2 + 2 + 2 + 3) / 12 = 12 / 12 = 1$.
+
+### 2. The CDF: chance up to x
+
+**Where it comes from.** To ask "what is the chance of rolling at most $x$?", we add the PMF bars for all values from the left up to and including $x$.
+
+$$
+F(x) = P(X \le x) = \sum_{t \le x} p(t)
+$$
+
+<div class="in-words">
+
+**In words:** The cumulative distribution function $F(x)$ adds up all chances for outcomes at or below $x$. It never falls as $x$ grows, starts at $0$ before the smallest value, and reaches $1$ at the largest value.
+
+</div>
+
+| Symbol | Meaning |
+| --- | --- |
+| $F(x)$ | The cumulative distribution function (CDF) at $x$ |
+| $t$ | Each value of $X$ that is less than or equal to $x$ |
+
+**With numbers.** For the fair die, $F(3) = 1/6 + 1/6 + 1/6 = 0.5$ and $F(6) = 1$. For the half-loaded die, $F(1) = 1/12 \approx 0.0833$, $F(2) = 3/12 = 0.25$, $F(3) = 5/12 \approx 0.4167$, $F(4) = 7/12 \approx 0.5833$, $F(5) = 9/12 = 0.75$ and $F(6) = 1$.
+
+### 3. Expected value: the long-run average
+
+**Where it comes from.** In [Describing data](/topics/probability/describing-data/#1-the-middle-mean-median-and-mode), the sample mean adds the data values and divides by $n$. When we know the true chances $p(x)$, each value appears a share $p(x)$ of the time in the long run, so we weight each value by $p(x)$.
+
+$$
+E[X] = \mu = \sum_{x} x \, p(x)
+$$
+
+<div class="in-words">
+
+**In words:** Multiply each possible value $x$ by its chance $p(x)$ and add the products together.
+
+</div>
+
+| Symbol | Meaning |
+| --- | --- |
+| $E[X]$, $\mu$ | The expected value (mean) of $X$ |
+
+**With numbers.** For the fair die, $E[X] = (1 + 2 + 3 + 4 + 5 + 6)/6 = 21/6 = 3.5$. For the half-loaded die, $E[X] = (1 \times 1 + 2 \times 2 + 3 \times 2 + 4 \times 2 + 5 \times 2 + 6 \times 3) / 12 = 47 / 12 \approx 3.9167$.
+
+### 4. Variance and spread
+
+**Where it comes from.** Just as the population variance in [Describing data](/topics/probability/describing-data/#2-range-variance-and-spread-for-a-population-and-for-a-sample) averages squared distances from the mean, we weight each squared distance $(x - \mu)^2$ by its chance $p(x)$.
+
+$$
+\text{Var}(X) = \sigma^2 = \sum_{x} (x - \mu)^2 \, p(x), \qquad \sigma = \sqrt{\text{Var}(X)}
+$$
+
+<div class="in-words">
+
+**In words:** Variance is the chance-weighted average of the squared distance from the mean $\mu$. Taking the square root brings the unit back to the original scale as the spread $\sigma$.
+
+</div>
+
+| Symbol | Meaning |
+| --- | --- |
+| $\text{Var}(X)$, $\sigma^2$ | The variance of $X$ |
+| $\sigma$ | The standard deviation (spread) of $X$ |
+
+**With numbers.** For the fair die ($\mu = 3.5$), the squared distances from $3.5$ are $(-2.5)^2 = 6.25$, $(-1.5)^2 = 2.25$, $(-0.5)^2 = 0.25$, $0.5^2 = 0.25$, $1.5^2 = 2.25$ and $2.5^2 = 6.25$. Averaging with weight $1/6$ gives $(6.25 + 2.25 + 0.25 + 0.25 + 2.25 + 6.25) / 6 = 17.5 / 6 = 35/12 \approx 2.9167$, and $\sigma = \sqrt{35/12} \approx 1.7078$.
+
+### 5. The variance shortcut
+
+**Where it comes from.** Expanding the square $(x - \mu)^2 = x^2 - 2\mu x + \mu^2$ inside Step 4's sum splits it into three parts:
+1. $\sum_x x^2 p(x) = E[X^2]$.
+2. $-2\mu \sum_x x p(x) = -2\mu \cdot \mu = -2\mu^2$.
+3. $+\mu^2 \sum_x p(x) = \mu^2 \cdot 1 = \mu^2$.
+4. Adding $-2\mu^2 + \mu^2$ leaves $-\mu^2 = -(E[X])^2$.
+
+$$
+\text{Var}(X) = E[X^2] - (E[X])^2
+$$
+
+<div class="in-words">
+
+**In words:** Take the expected value of $X^2$, then subtract the square of the expected value of $X$.
+
+</div>
+
+| Symbol | Meaning |
+| --- | --- |
+| $E[X^2]$ | $\sum_x x^2 \, p(x)$, the chance-weighted average of the squared values |
+
+**With numbers.** For the half-loaded die, $E[X^2] = (1 \times 1 + 4 \times 2 + 9 \times 2 + 16 \times 2 + 25 \times 2 + 36 \times 3) / 12 = 217 / 12 \approx 18.0833$. Subtracting $(47/12)^2 = 2209 / 144 \approx 15.3403$ gives $\text{Var}(X) = 395 / 144 \approx 2.7431$ and $\sigma = \sqrt{395/144} \approx 1.6562$.
+
+### 6. Shifting and scaling: aX + b
+
+**Where it comes from.** Suppose we multiply $X$ by a constant $a$ and shift it by $b$ to form $Y = aX + b$:
+1. Every value shifts by $b$ and scales by $a$, so the balance point shifts and scales in the same way: $\sum (ax + b) p(x) = a \sum x p(x) + b \sum p(x)$.
+2. In the variance, adding $b$ shifts both $aX + b$ and its mean $a\mu + b$ together, so $b$ cancels in the distance: $(ax + b) - (a\mu + b) = a(x - \mu)$.
+3. Squaring $a(x - \mu)$ gives $a^2(x - \mu)^2$.
+
+$$
+E[aX + b] = a E[X] + b, \qquad \text{Var}(aX + b) = a^2 \, \text{Var}(X)
+$$
+
+<div class="in-words">
+
+**In words:** Shifting by $b$ moves the mean by $b$ and leaves the variance unchanged. Scaling by $a$ scales the mean by $a$ and scales the variance by $a^2$ (so the spread $\sigma$ scales by $|a|$).
+
+</div>
+
+| Symbol | Meaning |
+| --- | --- |
+| $a, b$ | Fixed numbers that scale and shift $X$ |
+
+**With numbers.** Taking $Y = 2X + 3$ on the half-loaded die ($E[X] \approx 3.9167$, $\text{Var}(X) \approx 2.7431$): $E[Y] = 2 \times 3.9167 + 3 \approx 10.8333$ and $\text{Var}(Y) = 2^2 \times 2.7431 \approx 10.9722$, with spread $\sigma_Y = 2 \times 1.6562 \approx 3.3124$.
+
+### 7. Continuous variables: chance is area
+
+**Where it comes from.** When $X$ can take any value in a range, we replace the sum of bars with the area under a density curve $f(x)$. An <Term id="integral">integral</Term> $\int_a^b f(x)\,dx$ simply means the area under the curve $f(x)$ between $a$ and $b$.
+
+$$
+P(a \le X \le b) = \int_a^b f(x)\,dx, \qquad \int_{-\infty}^{\infty} f(x)\,dx = 1
+$$
+
+<div class="in-words">
+
+**In words:** The chance that a continuous variable lands between $a$ and $b$ is the area under the density curve $f(x)$ from $a$ to $b$. Because a single point has width $0$, $P(X = a) = 0$. The total area under the whole curve is $1$.
+
+</div>
+
+| Symbol | Meaning |
+| --- | --- |
+| $f(x)$ | Probability density function (PDF): height of the curve at $x$ (always $\ge 0$) |
+| $a, b$ | Lower and upper bounds of the interval |
+| $-\infty, \infty$ | All values from left to right without limit |
+| $\int_a^b f(x)\,dx$ | Area under the curve $f(x)$ from $a$ to $b$ |
+
+**With numbers.** Suppose a bus arrives at any moment in $[0, 10]$ minutes with equal density. The flat curve is a rectangle of width $10$, so its height is $f(x) = 1 / 10 = 0.1$ ($10 \times 0.1 = 1$). The chance of waiting between $2$ and $5$ minutes is the rectangle area $(5 - 2) \times 0.1 = 0.3$. On a narrow range $[0, 0.5]$, the flat height is $f(x) = 1 / 0.5 = 2.0$: the height is above $1$, and the chance of landing in $[0.1, 0.4]$ is $(0.4 - 0.1) \times 2.0 = 0.6$.
+
+### 8. Joint, marginal and conditional distributions
+
+**Where it comes from.** In a table of two discrete variables $X$ and $Y$, dividing each count by the grand total gives the joint chance $p(x, y)$. Summing across row $x$ gives $X$'s marginal chance $p_X(x)$, and dividing a row by its own row total repeats the rule of <Term id="conditional-probability">conditional probability</Term> from [Probability basics](/topics/starter/probability-basics/#3-conditional-probability).
+
+$$
+p_X(x) = \sum_y p(x, y), \qquad p(y \mid x) = \frac{p(x, y)}{p_X(x)} \quad (\text{when } p_X(x) > 0)
+$$
+
+<div class="in-words">
+
+**In words:** To get the marginal chance of $X = x$, add all cells in row $x$. To get the conditional chance of $Y = y$ given $X = x$, divide cell $(x, y)$ by the total of row $x$. If row $x$ has total $0$, the conditional chance is not defined.
+
+</div>
+
+| Symbol | Meaning |
+| --- | --- |
+| $p(x, y)$ | Joint chance $P(X = x \text{ and } Y = y)$ |
+| $p_X(x)$, $p_Y(y)$ | Marginal chances of $X$ alone and $Y$ alone |
+| $p(y \mid x)$ | Conditional chance $P(Y = y \mid X = x)$ inside row $x$ |
+
+**With numbers.** In the $20$-family table (counts `[[3, 6, 1], [1, 4, 5]]`), dividing by $20$ gives joint chances `[[0.15, 0.30, 0.05], [0.05, 0.20, 0.25]]`. Row $X = 1$ sums to $p_X(1) = 0.15 + 0.30 + 0.05 = 0.50$, and row $X = 2$ sums to $p_X(2) = 0.50$; column totals give $p_Y = [0.20, 0.50, 0.30]$. Dividing row $X = 1$ by $0.50$ gives $0.15 / 0.50 = 0.30$, $0.30 / 0.50 = 0.60$, and $0.05 / 0.50 = 0.10$; for $X = 2$, dividing by $0.50$ gives $[0.10, 0.40, 0.50]$.
+
+### 9. Independence of random variables
+
+**Where it comes from.** Knowing $X = x$ tells you nothing new about $Y$ precisely when the conditional chances $p(y \mid x)$ equal the overall marginal chances $p_Y(y)$ in every cell: $p(x, y) / p_X(x) = p_Y(y)$. Multiplying both sides by $p_X(x)$ gives the product rule.
+
+$$
+p(x, y) = p_X(x) \, p_Y(y) \quad \text{for every } (x, y)
+$$
+
+<div class="in-words">
+
+**In words:** Two random variables $X$ and $Y$ are independent when every cell of the joint table equals its row margin multiplied by its column margin.
+
+</div>
+
+**With numbers.** In the $20$-family table, $p_X(1) \, p_Y(0) = 0.50 \times 0.20 = 0.10$, while the real cell is $p(1, 0) = 0.15$. Because $0.15 \ne 0.10$, $X$ and $Y$ are not independent. In the zero-covariance preset `[[1, 8, 1], [4, 2, 4]]`, $p_X(1) \, p_Y(0) = 0.50 \times 0.25 = 0.125$ while $p(1, 0) = 0.05$, so they are still not independent.
+
+### 10. Covariance and correlation of two random variables
+
+**Where it comes from.** Just as sample covariance and correlation measure how two columns move together in [Describing data](/topics/probability/describing-data/#7-covariance), we weight each product $(x - \mu_X)(y - \mu_Y)$ by its joint chance $p(x, y)$, and divide by both spreads $\sigma_X \sigma_Y$ to put it on the scale $[-1, 1]$. Expanding $(x - \mu_X)(y - \mu_Y)$ just like Step 5 gives the shortcut $E[XY] - E[X]E[Y]$.
+
+$$
+\text{Cov}(X, Y) = E[XY] - E[X]E[Y], \qquad \rho = \frac{\text{Cov}(X, Y)}{\sigma_X \, \sigma_Y}
+$$
+
+<div class="in-words">
+
+**In words:** Covariance averages the product of each variable's distance from its mean across all cells. Dividing by $\sigma_X \sigma_Y$ removes the units and gives correlation $\rho$ between $-1$ and $1$. If $\sigma_X = 0$ or $\sigma_Y = 0$, $\rho$ is not defined.
+
+</div>
+
+| Symbol | Meaning |
+| --- | --- |
+| $\text{Cov}(X, Y)$ | Covariance between $X$ and $Y$ |
+| $\rho$ (rho) | Correlation between random variables $X$ and $Y$ (we use $r$ for a sample) |
+
+**With numbers.** For the $20$ families: $E[X] = 1(0.50) + 2(0.50) = 1.5$ with $\text{Var}(X) = 0.25$ ($\sigma_X = 0.5$), and $E[Y] = 0(0.20) + 1(0.50) + 2(0.30) = 1.1$ with $\text{Var}(Y) = 1.7 - 1.1^2 = 0.49$ ($\sigma_Y = 0.7$). Summing $x y \, p(x, y)$ gives $E[XY] = 1(0)(0.15) + 1(1)(0.30) + 1(2)(0.05) + 2(0)(0.05) + 2(1)(0.20) + 2(2)(0.25) = 1.80$. Therefore $\text{Cov}(X, Y) = 1.80 - 1.5 \times 1.1 = 0.15$ and $\rho = 0.15 / (0.5 \times 0.7) = 0.15 / 0.35 \approx 0.4286$.
+
+### 11. Variance of a sum: Var(X + Y)
+
+**Where it comes from.** Letting $d_X = X - \mu_X$ and $d_Y = Y - \mu_Y$, the variance of $X + Y$ is $E[(d_X + d_Y)^2]$:
+1. Expand the square: $(d_X + d_Y)^2 = d_X^2 + d_Y^2 + 2 d_X d_Y$.
+2. Take expected values across the three parts: $E[d_X^2] = \text{Var}(X)$, $E[d_Y^2] = \text{Var}(Y)$, and $E[d_X d_Y] = \text{Cov}(X, Y)$.
+3. When $X$ and $Y$ are independent, $\text{Cov}(X, Y) = 0$, so the cross term vanishes.
+
+$$
+\text{Var}(X + Y) = \text{Var}(X) + \text{Var}(Y) + 2\,\text{Cov}(X, Y)
+$$
+
+<div class="in-words">
+
+**In words:** The variance of a sum equals the two individual variances plus twice their covariance. Only when $\text{Cov}(X, Y) = 0$ (which always holds when $X$ and $Y$ are independent) does $\text{Var}(X + Y)$ simplify to $\text{Var}(X) + \text{Var}(Y)$.
+
+</div>
+
+**With numbers.** For the $20$ families, $\text{Var}(X + Y) = 0.25 + 0.49 + 2(0.15) = 1.04$. Treating them as independent would give $0.25 + 0.49 = 0.74$, missing the covariance term $0.30$.
+
+### 12. Conditional expectation
+
+**Where it comes from.** Once we know $X = x$, the distribution of $Y$ is the row's conditional PMF $p(y \mid x)$ from Step 8. Taking its expected value just as in Step 3 gives the conditional mean of $Y$ for that row.
+
+$$
+E[Y \mid X = x] = \sum_y y \, p(y \mid x)
+$$
+
+<div class="in-words">
+
+**In words:** Multiply each value $y$ by its conditional chance $p(y \mid x)$ inside row $x$ and add them up. If row $x$ is empty, $E[Y \mid X = x]$ is not defined.
+
+</div>
+
+| Symbol | Meaning |
+| --- | --- |
+| $E[Y \mid X = x]$ | Conditional expectation (mean) of $Y$ given $X = x$ |
+
+**With numbers.** For $X = 1$ car (conditional chances $[0.30, 0.60, 0.10]$), $E[Y \mid X = 1] = 0(0.30) + 1(0.60) + 2(0.10) = 0.8$. For $X = 2$ cars ($[0.10, 0.40, 0.50]$), $E[Y \mid X = 2] = 0(0.10) + 1(0.40) + 2(0.50) = 1.4$. Weighting both rows by $p_X = [0.50, 0.50]$ returns the overall mean: $0.50 \times 0.8 + 0.50 \times 1.4 = 1.1 = E[Y]$.
+
+### 13. Notation table for probability and statistics
+
+This reference collects the symbols used here and in the statistics lessons that follow.
+
+<div class="table-scroll">
+
+| Symbol | Meaning |
+| --- | --- |
+| $x_i$ | One value in a list or dataset |
+| $n$ | Number of values in a sample or list |
+| $\bar{x}$ | Mean of a sample |
+| $\mu$ | Mean of a population or of a random variable |
+| $\sigma$ | Spread (standard deviation) of a population or random variable (divides by $n$) |
+| $s$ | Spread (standard deviation) of a sample (divides by $n - 1$) |
+| $X, Y$ | Random variables (capital letters) |
+| $x, y$ | Specific values a random variable can take |
+| $p(x)$ | Probability mass function (PMF): $P(X = x)$ for a discrete variable |
+| $f(x)$ | Probability density function (PDF): curve height for a continuous variable |
+| $F(x)$ | Cumulative distribution function (CDF): $P(X \le x)$ |
+| $E[X]$ | Expected value (long-run mean) of $X$ |
+| $\text{Var}(X)$ | Variance of $X$, equal to $\sigma^2$ |
+| $\text{Cov}(X, Y)$ | Covariance between $X$ and $Y$ |
+| $r$ | Correlation of a sample of pairs |
+| $\rho$ (rho) | Correlation of two random variables |
+| $p$ | Chance of success in one trial (in later distribution lessons) |
+| $\lambda$ (lambda) | Average rate of events (in Poisson and exponential lessons) |
+| $\text{SE}$ | Standard error of an estimate (in the Central Limit Theorem lesson) |
+| $\int_a^b f(x)\,dx$ | Integral: area under the curve $f(x)$ from $a$ to $b$ |
+
+</div>
+
+## Code from scratch (NumPy)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the code**
+
+- `np.dot(faces, loaded_p)` multiplies each face value by its chance and adds them up, giving $E[X]$.
+- `loaded_ex2 - loaded_mean ** 2` uses Step 5's shortcut to calculate $\text{Var}(X)$.
+- `joint.sum(axis=1)` adds across each row for $p_X$, and `joint.sum(axis=0)` adds down each column for $p_Y$.
+- `np.outer(px, py)` multiplies every $p_X(x)$ with every $p_Y(y)$ to build the independent table with the same margins.
+- `cars[:, None] * children[None, :] * joint` creates the $2 \times 3$ table of $x y \, p(x, y)$ products whose sum is $E[XY]$.
+
+**Reading the output**
+
+- The fair die gives $E[X] = 3.5$, $\text{Var}(X) = 2.9167$ and $F(3) = 0.5$, matching Steps 2 to 4.
+- The half-loaded die gives $E[X] = 3.9167$ and $\text{Var}(X) = 2.7431$; scaling by $2X + 3$ gives $E[Y] = 10.8333$ and $\text{Var}(Y) = 10.9722$, four times as large.
+- On `[0, 0.5]`, the flat density has height `2.00` (above 1) and area `0.60` between `0.1` and `0.4`.
+- On the 20 families, $\text{Cov}(X, Y) = 0.15$, $\rho = 0.4286$ and $\text{Var}(X + Y) = 1.04$. On the zero-covariance preset, `Cov = 0.00` while `independent` is still `False`.
+
+## Code with a library (SciPy and NumPy)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the code**
+
+- `stats.rv_discrete(values=(faces, loaded_p))` builds any finite discrete random variable from its values and chances.
+- `.pmf()`, `.cdf()`, `.mean()`, `.var()` and `.std()` return the exact values without hand loops, and `.rvs(size=1000, random_state=7)` draws 1,000 seeded throws.
+- `stats.uniform(loc=0, scale=10)` builds a flat density starting at `loc` with width `scale` (not end point). `wait.cdf(5) - wait.cdf(2)` finds the area between `2` and `5`.
+
+**Reading the output**
+
+- Every PMF, CDF, mean, variance and spread from `scipy.stats.rv_discrete` matches our NumPy code to all four printed decimals.
+- The 1,000 seeded throws average `3.8950`, close to the true `3.9167`.
+- `narrow.pdf(0.25)` prints `2.00` and `narrow.cdf(0.4) - narrow.cdf(0.1)` prints `0.60`, matching Step 7.
+
+## Common mistakes and when it fails
+
+- **Reading a density height above 1 as impossible or as a chance.** A PDF height $f(x)$ is chance per unit width, not a chance itself. On `[0, 0.5]`, the height is $2$ while the total area is still $0.5 \times 2 = 1$.
+- **Expecting $E[X]$ to be a value $X$ can take.** A fair die never rolls $3.5$. Expected value is the long-run balance point, not the most likely outcome.
+- **Assuming zero covariance means independence.** Two variables can have $\text{Cov}(X, Y) = 0$ and still depend strongly on each other whenever the link is not a straight line (click the **Zero covariance, not independent** preset in Playground 2 to see it).
+- **Adding spreads instead of variances.** Even when $X$ and $Y$ are independent, you add variances ($\sigma_{X+Y}^2 = \sigma_X^2 + \sigma_Y^2$), never standard deviations ($\sigma_X + \sigma_Y$). And when $X$ and $Y$ are correlated, you must also include $+ 2\,\text{Cov}(X, Y)$.
+- **Asking for conditional chances on an empty row.** If $p_X(x) = 0$, $p(y \mid x)$ and $E[Y \mid X = x]$ divide by $0$ and are not defined. Check row counts before dividing.
+- **Confusing $P(X = x)$ for discrete vs continuous variables.** For a discrete variable, $P(X = x)$ is a bar height. For a continuous variable, $P(X = x) = 0$ for any single exact point; only an interval $[a, b]$ has positive area.

@@ -812,6 +812,54 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Histogram',
     meaning: 'A bar chart of a list of numbers. The number line is cut into bins of the same width, and each bar shows how many values fall into its bin.',
   },
+  'random-variable': {
+    term: 'Random variable',
+    meaning: 'A number whose value is decided by chance, such as the score on a thrown die or tomorrow’s wait for a bus.',
+  },
+  'discrete-random-variable': {
+    term: 'Discrete random variable',
+    meaning: 'A random variable whose possible values can be listed one by one, usually whole numbers you count.',
+  },
+  'continuous-random-variable': {
+    term: 'Continuous random variable',
+    meaning: 'A random variable that can take any number inside a range, such as a waiting time or a height.',
+  },
+  pmf: {
+    term: 'Probability mass function (PMF)',
+    meaning: 'A rule p(x) that gives the chance of each separate value x of a discrete random variable. Its bars add up to 1.',
+  },
+  pdf: {
+    term: 'Probability density function (PDF)',
+    meaning: 'A curve f(x) for a continuous random variable. The chance of landing between two bounds is the area under the curve between them.',
+  },
+  cdf: {
+    term: 'Cumulative distribution function (CDF)',
+    meaning: 'A rule F(x) that gives the chance that a random variable X is at most x: P(X ≤ x).',
+  },
+  'expected-value': {
+    term: 'Expected value',
+    meaning: 'The long-run average of a random variable, written E[X]: each value multiplied by its chance, added together.',
+  },
+  'joint-distribution': {
+    term: 'Joint distribution',
+    meaning: 'The chances of every pair of values of two random variables together, written p(x, y).',
+  },
+  'marginal-distribution': {
+    term: 'Marginal distribution',
+    meaning: 'The distribution of one random variable alone, found by adding across the rows or down the columns of a joint table.',
+  },
+  'conditional-distribution': {
+    term: 'Conditional distribution',
+    meaning: 'The chances for one random variable when the value of another variable is already known: one row or column divided by its total.',
+  },
+  'conditional-expectation': {
+    term: 'Conditional expectation',
+    meaning: 'The expected value of one variable when the value of another variable is already known, written E[Y | X = x].',
+  },
+  integral: {
+    term: 'Integral',
+    meaning: 'The area under a curve between two bounds, written with the sign ∫.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

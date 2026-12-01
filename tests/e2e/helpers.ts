@@ -45,6 +45,7 @@ export const LESSONS = [
   '/topics/wrap-up/which-algorithm-when/',
   '/topics/wrap-up/full-project/',
   '/topics/probability/describing-data/',
+  '/topics/probability/random-variables/',
 ];
 
 /**

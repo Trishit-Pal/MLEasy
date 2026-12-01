@@ -100,3 +100,72 @@ test.describe('describing data lesson', () => {
     expect(await page.locator('main').innerText()).not.toMatch(/\bNaN\b|\bInfinity\b|\bundefined\b/);
   });
 });
+
+test.describe('random variables lesson', () => {
+  const url = '/topics/probability/random-variables/';
+
+  test('die playground: fair die, loaded die at both ends, two dice, and throwing 1,000 times', async ({ page }) => {
+    const playground = await openPlayground(page, url, 0);
+    await expect(tile(playground, 'Expected value E\\[X\\]')).toHaveText('3.5');
+    await expect(tile(playground, 'Variance Var\\(X\\)')).toHaveText('2.92');
+
+    await playground.getByRole('button', { name: 'Loaded die' }).click();
+    await expect(tile(playground, 'Expected value E\\[X\\]')).toHaveText('3.92');
+    await expect(tile(playground, 'Variance Var\\(X\\)')).toHaveText('2.74');
+
+    const slider = playground.locator('#load-slider-input');
+    await slider.fill('0');
+    await expect(tile(playground, 'Expected value E\\[X\\]')).toHaveText('3.5');
+    await expect(playground.locator('.playground-readout')).toContainText('bars add up to 1');
+
+    await slider.fill('1');
+    await expect(tile(playground, 'Expected value E\\[X\\]')).toHaveText('4.33');
+    await expect(playground.locator('.playground-readout')).toContainText('bars add up to 1');
+
+    await playground.getByRole('button', { name: 'Sum of two fair dice' }).click();
+    await expect(tile(playground, 'Expected value E\\[X\\]')).toHaveText('7');
+    await expect(tile(playground, 'Variance Var\\(X\\)')).toHaveText('5.83');
+
+    await playground.getByRole('button', { name: 'Throw 1,000 times' }).click();
+    const avgText = await tile(playground, 'Average of throws').innerText();
+    const avg = Number(avgText);
+    expect(Number.isFinite(avg)).toBe(true);
+    expect(Math.abs(avg - 7)).toBeLessThan(0.5);
+    expect(await page.locator('main').innerText()).not.toMatch(/\bNaN\b|\bInfinity\b|\bundefined\b/);
+  });
+
+  test('joint table playground: zero covariance, independent table, empty row and all-zero table show "not defined" with no NaN', async ({ page }) => {
+    const playground = await openPlayground(page, url, 1);
+    await expect(tile(playground, 'Independence')).toHaveText('not independent');
+    await expect(tile(playground, 'Covariance Cov\\(X, Y\\)')).toHaveText('0.15');
+    await expect(tile(playground, 'Correlation ρ')).toHaveText('0.429');
+    await expect(tile(playground, 'Conditional mean E\\[Y \\| X = 1\\]')).toHaveText('0.8');
+
+    await playground.getByRole('button', { name: 'Zero covariance, not independent' }).click();
+    await expect(tile(playground, 'Covariance Cov\\(X, Y\\)')).toHaveText('0');
+    await expect(tile(playground, 'Independence')).toHaveText('not independent');
+
+    await playground.getByRole('button', { name: 'Fill independent table with same margins' }).click();
+    await expect(tile(playground, 'Independence')).toHaveText('independent');
+
+    // Reset and zero out row X = 1 car (counts 3, 6, 1)
+    await playground.getByRole('button', { name: '20 families (start)' }).click();
+    for (let i = 0; i < 3; i++) await playground.getByRole('button', { name: 'One fewer family with 1 car and 0 children' }).click();
+    for (let i = 0; i < 6; i++) await playground.getByRole('button', { name: 'One fewer family with 1 car and 1 child' }).click();
+    await playground.getByRole('button', { name: 'One fewer family with 1 car and 2 children' }).click();
+
+    await expect(tile(playground, 'Conditional mean E\\[Y \\| X = 1\\]')).toHaveText('not defined');
+    await expect(tile(playground, 'Correlation ρ')).toHaveText('not defined');
+    await expect(playground.locator('.playground-message')).toContainText('not defined');
+
+    // Zero out row X = 2 cars (counts 1, 4, 5)
+    await playground.getByRole('button', { name: 'One fewer family with 2 cars and 0 children' }).click();
+    for (let i = 0; i < 4; i++) await playground.getByRole('button', { name: 'One fewer family with 2 cars and 1 child' }).click();
+    for (let i = 0; i < 5; i++) await playground.getByRole('button', { name: 'One fewer family with 2 cars and 2 children' }).click();
+
+    await expect(tile(playground, 'Independence')).toHaveText('not defined');
+    await expect(tile(playground, 'Covariance Cov\\(X, Y\\)')).toHaveText('not defined');
+    await expect(playground.locator('.playground-message')).toContainText('All cells are 0');
+    expect(await page.locator('main').innerText()).not.toMatch(/\bNaN\b|\bInfinity\b|\bundefined\b/);
+  });
+});

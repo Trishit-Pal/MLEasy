@@ -61,6 +61,8 @@ def math_section_numbers(results: dict) -> None:
     assert close(ours["loaded_var"], 395 / 144) and round(ours["loaded_var"], 4) == 2.7431 and round(die.var(), 4) == 2.7431
     assert round(ours["loaded_sigma"], 4) == 1.6562 and round(die.std(), 4) == 1.6562
     assert close(ours["fair_var"], 35 / 12) and round(ours["fair_var"], 2) == 2.92
+    assert (6.25 + 2.25 + 0.25 + 0.25 + 2.25 + 6.25) == 17.5 and close(17.5 / 6, ours["fair_var"])
+    assert round(ours["fair_var"], 4) == 2.9167 and round(math.sqrt(ours["fair_var"]), 4) == 1.7078
     # 5. Shifting and scaling Y = 2X + 3
     assert close(ours["y_mean"], 2 * ours["loaded_mean"] + 3) and round(ours["y_mean"], 4) == 10.8333
     assert close(ours["y_var"], 4 * ours["loaded_var"]) and round(ours["y_var"], 4) == 10.9722

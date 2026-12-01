@@ -345,6 +345,26 @@ def continuous_distributions() -> dict:
     return {"settings": out}
 
 
+def sampling_populations() -> dict:
+    """Reference estimates from 1,000,000 NumPy draws for the four populations in the CLT lesson."""
+    import numpy as np
+
+    rng = np.random.default_rng(12345)
+    n = 1_000_000
+    bump_pick = rng.random(n) < 0.5
+    two_bumps = np.where(bump_pick, 2.0, 8.0) + rng.normal(0.0, 0.8, size=n)
+    draws = {
+        "skewed": rng.exponential(scale=1.0, size=n),
+        "two-bumps": two_bumps,
+        "die": rng.integers(1, 7, size=n).astype(float),
+        "rare-yes": (rng.random(n) < 0.1).astype(float),
+    }
+    return {
+        name: {"mean": float(arr.mean()), "spread": float(arr.std(ddof=0))}
+        for name, arr in draws.items()
+    }
+
+
 def statistics():
     return {
         "commute": _one_list(COMMUTE),
@@ -356,4 +376,5 @@ def statistics():
         "randomVariables": random_variables(),
         "discrete": discrete_distributions(),
         "continuous": continuous_distributions(),
+        "sampling": sampling_populations(),
     }

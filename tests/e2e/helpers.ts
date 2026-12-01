@@ -48,6 +48,7 @@ export const LESSONS = [
   '/topics/probability/random-variables/',
   '/topics/probability/discrete-distributions/',
   '/topics/probability/continuous-distributions/',
+  '/topics/probability/central-limit-theorem/',
 ];
 
 /**

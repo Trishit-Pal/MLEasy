@@ -26,7 +26,11 @@ export function CltPlayground() {
   const cltPaths: PlotPath[] = [{ id: 'clt-bell', points: shown.bellCurve, series: 2, label: 'CLT bell N(μ, σ/√n)' }];
 
   return (
-    <PlaygroundFrame title="Averages turn bell-shaped as samples grow" onReset={() => dispatch({ type: 'reset' })}>
+    <PlaygroundFrame
+      title="Averages turn bell-shaped as samples grow"
+      onReset={() => dispatch({ type: 'reset' })}
+      message={shown.notice ? { tone: 'info', text: shown.notice } : null}
+    >
       <div className="playground-row" role="group" aria-label="Choose a population">
         <span>Population:</span>
         {CHOICES.map((choice) => (
@@ -90,12 +94,6 @@ export function CltPlayground() {
           Start again
         </button>
       </div>
-
-      {shown.notice && (
-        <p className="playground-message" role="status">
-          {shown.notice}
-        </p>
-      )}
 
       <p className="playground-readout" role="status">
         {shown.readout}

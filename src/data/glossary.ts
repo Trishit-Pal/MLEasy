@@ -912,6 +912,38 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Beta distribution',
     meaning: 'A continuous distribution defined on [0, 1], used to model an unknown chance or rate such as a click-through rate.',
   },
+  'population-parameter': {
+    term: 'Population parameter',
+    meaning: 'A fixed number that describes the whole population, such as the true mean μ or spread σ.',
+  },
+  'sample-statistic': {
+    term: 'Sample statistic',
+    meaning: 'A number calculated from one sample, such as the sample mean x̄ or sample spread s. It changes from sample to sample.',
+  },
+  'sampling-distribution': {
+    term: 'Sampling distribution',
+    meaning: 'The distribution of a sample statistic (such as x̄) across many repeated samples of the same size n.',
+  },
+  'standard-error': {
+    term: 'Standard error (SE)',
+    meaning: 'The standard deviation of a sample statistic across repeated samples. For a sample mean, SE = σ / √n.',
+  },
+  'law-of-large-numbers': {
+    term: 'Law of large numbers',
+    meaning: 'As the sample size n grows, the sample mean x̄ gets closer and closer to the true population mean μ.',
+  },
+  'central-limit-theorem': {
+    term: 'Central Limit Theorem (CLT)',
+    meaning: 'For independent draws with finite spread σ, the distribution of sample averages looks more and more like a bell curve N(μ, σ / √n) as n grows, whatever shape the population has.',
+  },
+  'stratified-sample': {
+    term: 'Stratified sample',
+    meaning: 'A sample drawn separately inside each group (stratum) so every group keeps its share in the sample.',
+  },
+  'cluster-sample': {
+    term: 'Cluster sample',
+    meaning: 'A sample that picks whole groups (clusters) at random and measures every item inside the chosen groups.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

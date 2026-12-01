@@ -80,6 +80,7 @@ export const SECTIONS: Section[] = [
     ['random-variables', 'Random variables and expected value'],
     ['discrete-distributions', 'Bernoulli, binomial, geometric and Poisson'],
     ['continuous-distributions', 'Uniform, exponential, gamma and beta'],
+    ['central-limit-theorem', 'Law of large numbers and the Central Limit Theorem'],
   ], { compare: false }),
 ];
 

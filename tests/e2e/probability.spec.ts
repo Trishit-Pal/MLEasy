@@ -264,3 +264,29 @@ test.describe('continuous distributions lesson', () => {
     expect(await page.locator('main').innerText()).not.toMatch(/\bNaN\b|\bInfinity\b|\bundefined\b/);
   });
 });
+
+test.describe('central limit theorem lesson', () => {
+  const url = '/topics/probability/central-limit-theorem/';
+
+  test('pressing Draw 1,000 eight times caps at 5,000 with notice, and Rare yes at n = 1 explains two bars (Review Focus 5)', async ({ page }) => {
+    const playground = await openPlayground(page, url);
+    await expect(tile(playground, 'Averages kept')).toHaveText('200 / 5000');
+
+    const draw1000 = playground.getByRole('button', { name: 'Draw 1,000' });
+    for (let i = 0; i < 8; i++) await draw1000.click();
+    await expect(tile(playground, 'Averages kept')).toHaveText('5000 / 5000');
+    await expect(playground.locator('.playground-message')).toContainText('5,000 averages kept (the cap)');
+
+    // Rare yes (10%) at sample size 1 -> two bars and explanation notice
+    await playground.getByRole('button', { name: 'Rare yes (10%)' }).click();
+    await playground.locator('#sample-size-slider-input').fill('1');
+    await playground.getByRole('button', { name: 'Draw 100' }).click();
+    await expect(playground.locator('.playground-message')).toContainText('0 or 1');
+    await expect(tile(playground, 'Averages kept')).toHaveText('100 / 5000');
+
+    // Sample size 100 stays finite
+    await playground.locator('#sample-size-slider-input').fill('100');
+    await playground.getByRole('button', { name: 'Draw 100' }).click();
+    expect(await page.locator('main').innerText()).not.toMatch(/\bNaN\b|\bInfinity\b|\bundefined\b/);
+  });
+});

@@ -42,7 +42,7 @@ const ROC_CALIBRATION = 'experiments/roc-auc-calibration';
 
 /** Slugs of the planned statistics lessons that are not in the site map yet. */
 export const PLANNED: string[] = [
-  CLT, MARKOV_MONTE_CARLO,
+  MARKOV_MONTE_CARLO,
   MLE, CONFIDENCE, TESTS, CHOOSING_TEST, BOOTSTRAP, REGRESSION_TABLE, BAYESIAN,
   AB, AB_PITFALLS, ROC_CALIBRATION,
 ];

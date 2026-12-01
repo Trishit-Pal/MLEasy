@@ -1,0 +1,215 @@
+---
+title: Law of large numbers and the Central Limit Theorem
+oneLine: Sample averages settle near the true mean as n grows (Law of Large Numbers), and their histogram forms a bell curve of width σ / √n even when the data are skewed (Central Limit Theorem).
+readFirst:
+  - starter/probability-basics
+  - probability/random-variables
+  - probability/continuous-distributions
+summary:
+  useWhen:
+    - You estimate a population mean μ from a sample and want to know how much the sample mean x̄ jumps from sample to sample.
+    - You want to compute chances for a sample average even though individual values are skewed, discrete, or two-bumped.
+    - You need to pick a sampling plan (simple random, stratified, cluster, systematic) before collecting data.
+  strengths:
+    - Standard error σ / √n tells you exactly how much more precision a larger sample buys (four times the data halves the error).
+    - The Central Limit Theorem works regardless of the population shape, as long as draws are independent and spread σ is finite.
+    - Stratified sampling keeps small subgroups represented instead of leaving them to luck.
+  weaknesses:
+    - The theorem describes averages x̄, never individual data points (skewed data stay skewed no matter how large n is).
+    - The common habit "n = 30 is enough" fails for very skewed or rare-event data (such as Rare yes with p = 0.1).
+    - A huge sample cannot repair a biased sampling method such as a convenience sample.
+  keySettings:
+    - name: Population shape
+      note: Choose between skewed wait times, two bumps, a fair die, or a rare 10% event to see that averages still form a bell.
+    - name: Sample size n
+      note: How many draws go into each average (1 to 100). Raising n shrinks the standard error σ / √n and smooths away skew.
+    - name: Draw buttons
+      note: Draw 1, 100, or 1,000 new samples to build the histogram of sample averages (capped at 5,000 averages).
+quiz:
+  - q: A population has mean μ = 10 and spread σ = 6. You switch from samples of size n = 25 to n = 100. What happens to the standard error of the sample mean?
+    options:
+      - It drops by a factor of 4, from 1.2 to 0.3.
+      - It drops by half, from 1.2 to 0.6, because √100 = 10 is twice √25 = 5.
+      - It stays 6, because σ belongs to the population.
+      - It doubles, because there are more values to average.
+    answer: 1
+    why: Standard error is σ / √n. At n = 25, SE = 6 / 5 = 1.2; at n = 100, SE = 6 / 10 = 0.6. Four times the sample size halves the standard error.
+  - q: Waiting times in a shop are strongly skewed to the right. If you take one huge sample of n = 5,000 customers, what shape does a histogram of those 5,000 individual waiting times have?
+    options:
+      - A symmetric bell curve, because the Central Limit Theorem applies whenever n is large.
+      - Still skewed to the right, because the Central Limit Theorem applies to sample averages across many samples, not to individual values inside one sample.
+      - Flat, like a uniform distribution.
+      - Two separate bumps.
+    answer: 1
+    why: Individual data values always follow the population shape. Only the sampling distribution of the average x̄ across samples turns bell-shaped.
+  - q: For the Rare yes (10% chance of 1, 90% chance of 0) population, why do the histogram bars at sample size n = 1 show two spikes instead of a bell?
+    options:
+      - Because 5,000 samples were not enough.
+      - Because with n = 1, each "average" is a single draw (either 0 or 1), so averaging has not happened yet.
+      - Because the Central Limit Theorem only works for continuous populations.
+      - Because the true mean is 0.5.
+    answer: 1
+    why: At n = 1, the sample mean equals the single observation itself (0 or 1). You need larger n before sums of draws spread smoothly into a bell.
+  - q: A survey team polls only the first 500 visitors who click an optional pop-up banner on a website. Which issue makes the estimate unreliable even if they collect 50,000 clicks?
+    options:
+      - Standard error is too large because n is 50,000.
+      - Convenience sampling bias; people who click pop-ups differ from everyone else, and a larger biased sample only locks in the bias.
+      - The population has finite variance.
+      - Stratified sampling was used without grouping.
+    answer: 1
+    why: Bigger n shrinks random noise (standard error) but cannot remove selection bias from a convenience sample.
+  - q: You want to survey employees across 3 small departments (10 people) and 1 huge department (970 people) without missing the small teams. Which sampling method guarantees each department is represented in the right share?
+    options:
+      - Convenience sampling at the front door.
+      - Stratified sampling by department.
+      - Taking n = 1 from the whole company.
+      - Cluster sampling of only 1 department.
+    answer: 1
+    why: Stratified sampling draws inside every department (stratum), guaranteeing even small groups appear in exact proportion.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - pandas 3.0.6
+  - SciPy 1.17.1
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { CltPlayground } from '../../../playgrounds/CltPlayground';
+import scratchCode from '../../../../python/central-limit-theorem/scratch.py?raw';
+import scratchOutput from '../../../../python/central-limit-theorem/scratch.out.txt?raw';
+import libraryCode from '../../../../python/central-limit-theorem/library.py?raw';
+import libraryOutput from '../../../../python/central-limit-theorem/library.out.txt?raw';
+
+## In one line
+
+The **Law of Large Numbers** says a single sample mean $\bar{x}$ settles near the true population mean $\mu$ as $n$ grows; the **Central Limit Theorem** says that across repeated samples, $\bar{x}$ follows a bell curve with spread $\sigma / \sqrt{n}$, even when the population itself is skewed or bimodal.
+
+**An everyday example.** Individual customer wait times are heavily skewed, with many short waits and a few very long ones. Yet if you average $25$ waits every morning, those daily averages cluster tightly in a symmetric bell around the true mean, and their typical swing shrinks by $\sqrt{25} = 5$.
+
+## The idea
+
+Before averaging anything, separate two kinds of numbers and pick a fair way to collect data.
+
+**Parameters vs statistics.** A <Term id="population-parameter">population parameter</Term> ($\mu$, $\sigma$) is a fixed truth about the whole population. A <Term id="sample-statistic">sample statistic</Term> ($\bar{x}$, $s$) comes from one sample of size $n$, so it jumps slightly every time you draw a fresh sample.
+
+<div class="table-scroll">
+
+| Property | Population parameter ($\mu, \sigma$) | Sample statistic ($\bar{x}, s$) |
+| --- | --- | --- |
+| Computed from | Every member of the whole population | The $n$ members in one sample |
+| Changes across samples? | No: fixed unknown number | Yes: varies randomly each sample |
+| Role in inference | What we want to learn about | Our data-based estimate of it |
+
+</div>
+
+**Sampling methods.** How you pick those $n$ rows decides whether $\bar{x}$ aims at the right target $\mu$:
+
+- **Simple random sample:** every item has the same chance of being picked (like `rng.choice(..., replace=False)`).
+- **Stratified sample:** split the population into groups (<Term id="stratified-sample">strata</Term>, such as cities) and draw inside every group so small groups are never missed.
+- **Cluster sample:** pick whole groups (<Term id="cluster-sample">clusters</Term>, such as schools) at random and measure everyone inside them — cheaper when travelling, though values inside one cluster often look alike.
+- **Systematic sample:** pick a random starting point and take every $k$-th item (easy on a factory line, risky if the line has a repeating cycle).
+- **Convenience sample (source of bias):** take whoever is easiest to reach (such as volunteers clicking a banner). Bias here does **not** vanish when $n$ grows huge.
+
+**Law of large numbers and the CLT.** In the coin-toss playground of [Probability basics](/topics/starter/probability-basics/#1-the-idea), raising the toss count pulls the share of heads towards $0.5$ — that is the <Term id="law-of-large-numbers">Law of Large Numbers</Term>. Looking across many repeated samples of size $n$ creates the <Term id="sampling-distribution">sampling distribution</Term> of $\bar{x}$ (never confuse it with the distribution of the raw data!). The <Term id="central-limit-theorem">Central Limit Theorem (CLT)</Term> says this sampling distribution approaches a bell curve $\mathcal{N}(\mu, \sigma / \sqrt{n})$.
+
+## Play with it
+
+The top graph shows **one draw** from the chosen population (its true shape). The bottom graph collects **sample averages** $\bar{x}$ of size $n$ and overlays the theoretical CLT bell curve $\mathcal{N}(\mu, \sigma / \sqrt{n})$.
+
+<CltPlayground client:visible />
+
+**Try this.**
+
+1. Keep **Skewed (wait times)** and slide **Sample size n** from `25` down to `1`, then press **Draw 1,000**. At $n = 1$, the histogram matches the skewed exponential curve; slide $n$ up to `25` or `100` and draw again to watch the bell emerge and tighten.
+2. Switch to **Two bumps** ($n = 30$) and press **Draw 1,000**. Even though the population itself has almost nothing at the middle $\mu = 5$, sample averages pile up right at $5$ in a single bell.
+3. Switch to **Rare yes (10%)** at **Sample size n** `1` and press **Draw 100**. Only two bars (`0` and `1`) appear because one draw cannot smooth out; then raise $n$ to `10` and `30` to see how slowly a skewed $10\%$ event turns bell-shaped.
+4. On any setting, press **Draw 1,000** eight times. The chart keeps at most `5,000` averages and stops cleanly with a notice.
+
+## The math, one step at a time
+
+Here $X_1, X_2, \dots, X_n$ are $n$ independent draws from a population with mean $\mu$ and finite spread $\sigma$, and $\bar{X} = \frac{1}{n}(X_1 + \dots + X_n)$ is their sample average.
+
+### 1. Standard error of the sample mean
+
+**Where it comes from.** Using the rules for $aX + b$ and independent sums from [Random variables and expected value](/topics/probability/random-variables/#11-variance-of-a-sum-varx--y):
+1. Each draw $X_i$ has mean $\mu$ and variance $\sigma^2$. Because draws are independent, variances add: $\text{Var}(X_1 + \dots + X_n) = n\sigma^2$.
+2. Dividing the sum by $n$ multiplies the variance by $(1/n)^2$: $\text{Var}(\bar{X}) = \frac{1}{n^2}(n\sigma^2) = \frac{\sigma^2}{n}$.
+3. Taking the square root gives the <Term id="standard-error">standard error</Term> ($\text{SE}$), the typical distance between one sample mean $\bar{x}$ and $\mu$.
+
+$$
+\text{SE}(\bar{X}) = \frac{\sigma}{\sqrt{n}}
+$$
+
+<div class="in-words">
+
+**In words:** Divide the population spread $\sigma$ by the square root of the sample size $n$. Because of $\sqrt{n}$, you need $4$ times as many observations to cut the standard error in half.
+
+</div>
+
+| Symbol | Meaning |
+| --- | --- |
+| $\bar{X}$ | Sample mean treated as a random variable across repeated samples |
+| $\text{SE}$ | Standard error: spread (standard deviation) of the sample mean $\bar{X}$ |
+| $\sigma$ | Spread (standard deviation) of individual values in the population |
+| $n$ | Number of independent observations inside each sample |
+
+**With numbers.** For the skewed wait times ($\mu = 1$, $\sigma = 1$) at $n = 25$, $\text{SE} = 1 / \sqrt{25} = 1 / 5 = 0.20$. Quadrupling the sample to $n = 100$ halves the error to $\text{SE} = 1 / \sqrt{100} = 0.10$. For a fair die ($\sigma = \sqrt{35/12} \approx 1.7078$), $n = 25$ gives $\text{SE} \approx 1.7078 / 5 \approx 0.3416$.
+
+### 2. Standardizing a sample mean with the CLT
+
+**Why it has this shape.** When $n$ is large enough for the Central Limit Theorem to hold, the sampling distribution of $\bar{X}$ is close to a normal distribution with mean $\mu$ and spread $\text{SE} = \sigma / \sqrt{n}$. Subtracting $\mu$ centres the bell at $0$, and dividing by $\text{SE}$ rescales it to width $1$ (a <Term id="z-score">z-score</Term>) so we can apply the 68-95-99.7 bell rule from [Probability basics](/topics/starter/probability-basics/#5-the-bell-curve).
+
+$$
+z = \frac{\bar{x} - \mu}{\sigma / \sqrt{n}}
+$$
+
+<div class="in-words">
+
+**In words:** Measure how many standard errors $\bar{x}$ sits away from the true mean $\mu$. About $68\%$ of sample means fall within $\pm 1$ standard error of $\mu$, and about $95\%$ fall within $\pm 2$ standard errors.
+
+</div>
+
+| Symbol | Meaning |
+| --- | --- |
+| $\bar{x}$ | Observed mean of one sample |
+| $z$ | Standardized score: standard errors away from $\mu$ |
+
+**With numbers.** With $n = 25$ exponential wait times ($\mu = 1, \sigma = 1, \text{SE} = 0.20$), what is the chance a sample mean lands between $0.8$ and $1.2$? The z-scores are $z_1 = (0.8 - 1.0) / 0.20 = -1$ and $z_2 = (1.2 - 1.0) / 0.20 = +1$. By the 68-95-99.7 rule, about $68\%$ (`0.6827` exact) of sample means fall inside $[0.8, 1.2]$. For $\bar{x} \ge 1.4$, $z = (1.4 - 1.0) / 0.20 = +2$, so only half of the outer $5\%$ — about $2.5\%$ (`0.0228` exact) — lands at or above $1.4$.
+
+## Code from scratch (NumPy)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the code**
+
+- `flips_10`, `flips_100`, `flips_10000` show the Law of Large Numbers directly: as $n$ increases, the coin average settles near `0.5`.
+- `rng.exponential(scale=1.0, size=(5000, n)).mean(axis=1)` simulates `5,000` independent samples of size `n = 25` at once using vectorized NumPy operations.
+- `rng.choice(ids, size=4, replace=False)` draws a simple random sample without repeats; `ids[1::5]` takes a systematic every-5th sample.
+
+**Reading the output**
+
+- At $n = 25$, the 5,000 simulated sample means average `1.0028` (theory `1.00`) with spread `0.1992` (theory `SE = 0.20`), and `0.6826` of the averages fall in `[0.8, 1.2]` (matching Step 2's `68%`).
+
+## Code with a library (pandas and SciPy)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the code**
+
+- `survey.sample(n=4, random_state=42)` draws a simple random sample of rows in pandas.
+- `survey.groupby("city", group_keys=False).sample(n=2, random_state=42)` draws a stratified sample of `2` rows inside every city group.
+- `stats.norm(loc=1.0, scale=0.20)` represents the CLT bell curve directly so `.cdf()` and `.sf()` compute exact tail chances.
+
+**Reading the output**
+
+- Stratified sampling keeps `2` rows from every city (`North`, `South`, `West`), while cluster sampling picks `2` whole cities (`8` rows).
+- `clt_dist.cdf(1.2) - clt_dist.cdf(0.8)` prints `0.6827` and `clt_dist.sf(1.4)` prints `0.0228`, matching Step 2.
+
+## Common mistakes and when it fails
+
+- **Thinking the CLT turns raw data into a bell curve.** A huge sample of salaries or wait times stays just as skewed as the population. Only the **averages across samples** turn bell-shaped.
+- **Treating "n = 30 is always enough" as a universal rule.** For heavily skewed populations or rare binary events (`Rare yes`, $p = 0.1$), the sampling distribution at $n = 30$ is still visibly skewed and needs larger $n$.
+- **Confusing standard error ($\sigma / \sqrt{n}$) with standard deviation ($\sigma$ or $s$).** Standard deviation measures how spread out individual values are; standard error measures how much sample averages wobble from sample to sample.
+- **Believing a huge sample fixes a biased sample.** Polling $50{,}000$ people through an opt-in banner still measures only people who click banners; larger $n$ only narrows the error around the wrong number.
+- **Applying the CLT when draws are correlated or variance is infinite.** Repeated readings from the same sensor over time depend on each other, and heavy-tailed power laws without finite variance do not settle into a standard bell curve.

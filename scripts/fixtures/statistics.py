@@ -1,5 +1,5 @@
-"""Reference numbers for the lessons "Describing data" and "Random variables and expected value" from NumPy,
-SciPy and pandas.
+"""Reference numbers for the lessons "Describing data", "Random variables and expected value" and
+"Bernoulli, binomial, geometric and Poisson" from NumPy, SciPy, pandas and the math module.
 
 The three libraries are first checked against each other here; the fixture keeps one value of each.
 A value that is not defined (NumPy and SciPy give nan) is written as null.
@@ -179,6 +179,114 @@ def random_variables() -> dict:
     }
 
 
+# "Discrete distributions": the settings of the playground, with both ends of every range.
+# p runs 0 to 1 (geometric 0.01 to 1), n 1 to 100, the rate 0.1 to 30.
+COUNTING = [(0, 0), (4, 4), (5, 0), (5, 2), (5, 3), (7, 3), (10, 3), (52, 5), (100, 50), (100, 100)]
+LOG_GAMMA_AT = [0.1, 0.5, 1, 1.5, 2, 3.7, 5, 10.25, 31, 101, 171]
+BARS_CUT_OFF = 1e-6  # the bars stop where the chance left over is below this
+SETTINGS = [
+    ("bernoulli", {"p": 0}),
+    ("bernoulli", {"p": 0.3}),
+    ("bernoulli", {"p": 1}),
+    ("binomial", {"n": 1, "p": 0.5}),
+    ("binomial", {"n": 10, "p": 0.3}),
+    ("binomial", {"n": 100, "p": 0.03}),
+    ("binomial", {"n": 100, "p": 0.5}),
+    ("binomial", {"n": 100, "p": 0}),
+    ("binomial", {"n": 100, "p": 1}),
+    ("geometric", {"p": 0.01}),
+    ("geometric", {"p": 0.3}),
+    ("geometric", {"p": 1}),
+    ("poisson", {"rate": 0.1}),
+    ("poisson", {"rate": 3}),
+    ("poisson", {"rate": 10}),
+    ("poisson", {"rate": 30}),
+]
+SHOWN_BARS = 60  # the fixture keeps the first bars of a long distribution, and the last one
+
+
+def _frozen(kind: str, numbers: dict):
+    """The scipy.stats distribution of a setting. scipy.stats.geom counts the tries up to and including the first success."""
+    from scipy import stats
+
+    if kind == "bernoulli":
+        return stats.bernoulli(numbers["p"]), 0
+    if kind == "binomial":
+        return stats.binom(numbers["n"], numbers["p"]), 0
+    if kind == "geometric":
+        return stats.geom(numbers["p"]), 1
+    return stats.poisson(numbers["rate"]), 0
+
+
+def _by_hand(kind: str, numbers: dict, k: int) -> float:
+    """The same chance from the plain formulas with math.comb and math.exp: SciPy must agree with them."""
+    if kind == "bernoulli":
+        return {0: 1 - numbers["p"], 1: numbers["p"]}.get(k, 0)
+    if kind == "binomial":
+        n, p = numbers["n"], numbers["p"]
+        return math.comb(n, k) * p**k * (1 - p) ** (n - k) if 0 <= k <= n else 0
+    if kind == "geometric":
+        return (1 - numbers["p"]) ** (k - 1) * numbers["p"] if k >= 1 else 0
+    rate = numbers["rate"]
+    return math.exp(-rate) * rate**k / math.factorial(k)
+
+
+def _discrete_setting(kind: str, numbers: dict) -> dict:
+    """pmf, cdf, mean and variance from scipy.stats at some k, and where the bars of the page stop (with the chance left over)."""
+    dist, start = _frozen(kind, numbers)
+    # the last bar: the first k whose upper tail P(X > k) is below BARS_CUT_OFF
+    last = start
+    while dist.sf(last) >= BARS_CUT_OFF:
+        last += 1
+    ks = sorted(set(range(start, min(last, start + SHOWN_BARS) + 1)) | {last})
+    pmf = [float(dist.pmf(k)) for k in ks]
+    for k, chance in zip(ks, pmf):
+        assert math.isclose(chance, _by_hand(kind, numbers, k), rel_tol=1e-10, abs_tol=1e-13), (kind, numbers, k)
+    mean, variance = float(dist.mean()), float(dist.var())
+    formula_mean, formula_variance = {
+        "bernoulli": lambda: (numbers["p"], numbers["p"] * (1 - numbers["p"])),
+        "binomial": lambda: (numbers["n"] * numbers["p"], numbers["n"] * numbers["p"] * (1 - numbers["p"])),
+        "geometric": lambda: (1 / numbers["p"], (1 - numbers["p"]) / numbers["p"] ** 2),
+        "poisson": lambda: (numbers["rate"], numbers["rate"]),
+    }[kind]()
+    assert math.isclose(mean, formula_mean, rel_tol=1e-12, abs_tol=1e-12), (kind, numbers)
+    assert math.isclose(variance, formula_variance, rel_tol=1e-12, abs_tol=1e-12), (kind, numbers)
+    return {
+        "kind": kind,
+        **numbers,
+        "ks": ks,
+        "pmf": pmf,
+        "cdf": [float(dist.cdf(k)) for k in ks],
+        "mean": mean,
+        "variance": variance,
+        "lastK": last,
+        "cutOff": float(dist.sf(last)),
+    }
+
+
+def discrete_distributions() -> dict:
+    import numpy as np
+    from scipy import special
+
+    log_gamma = []
+    for x in LOG_GAMMA_AT:
+        # three sources: the math module, SciPy, and the logarithm of the factorial for whole numbers
+        values = [math.lgamma(x), float(special.gammaln(x))]
+        if float(x).is_integer():
+            values.append(math.log(math.factorial(int(x) - 1)))
+        log_gamma.append({"x": x, "value": _same(*values)})
+    counting = [
+        {"n": n, "k": k, "arrangements": float(math.perm(n, k)), "combinations": float(math.comb(n, k))}
+        for n, k in COUNTING
+    ]
+    assert all(np.isclose(c["arrangements"], c["combinations"] * math.factorial(c["k"]), rtol=1e-12) for c in counting)
+    return {
+        "logGamma": log_gamma,
+        "counting": counting,
+        "settings": [_quiet(lambda: _discrete_setting(kind, numbers)) for kind, numbers in SETTINGS],  # SciPy warns about p = 1
+    }
+
+
 def statistics():
     return {
         "commute": _one_list(COMMUTE),
@@ -188,4 +296,5 @@ def statistics():
         "shapes": {name: _pair(SHAPE_HOURS, ys) for name, ys in SHAPES.items()},
         "edgePairs": [_pair([2, 2, 2], [10, 20, 30]), _pair([1, 2, 3], [5, 5, 5]), _pair([1, 4], [9, 3])],
         "randomVariables": random_variables(),
+        "discrete": discrete_distributions(),
     }

@@ -1,0 +1,253 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T21:06:00+01:00",
+  "title": "Design System: MLEasy",
+  "extensions": {
+    "colorMeta": {
+      "paper-white": {
+        "role": "neutral",
+        "displayName": "Paper White",
+        "canonical": "#ffffff",
+        "dark": "#12151a",
+        "tonalRamp": ["#12151a", "#2b303a", "#484f5c", "#687180", "#8b94a3", "#b2bac6", "#d9dee6", "#ffffff"]
+      },
+      "paper-tint": {
+        "role": "neutral",
+        "displayName": "Paper Tint",
+        "canonical": "#f5f6f8",
+        "dark": "#1b2028",
+        "tonalRamp": ["#1b2028", "#343b47", "#525a69", "#727b8c", "#959eae", "#b9c0cc", "#dce0e8", "#f5f6f8"]
+      },
+      "paper-well": {
+        "role": "neutral",
+        "displayName": "Paper Well",
+        "canonical": "#e9ecf1",
+        "dark": "#262c37",
+        "tonalRamp": ["#262c37", "#3f4756", "#5c6678", "#7b8699", "#9ca6b8", "#bec6d4", "#d6dce6", "#e9ecf1"]
+      },
+      "ink-primary": {
+        "role": "neutral",
+        "displayName": "Ink Primary",
+        "canonical": "#14181f",
+        "dark": "#eceef2",
+        "tonalRamp": ["#14181f", "#2c3340", "#464f61", "#646f82", "#8690a3", "#aab2c2", "#cfd5e0", "#eceef2"]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Ink Muted",
+        "canonical": "#47505e",
+        "dark": "#b3bac6",
+        "tonalRamp": ["#1d2229", "#323944", "#47505e", "#616b7a", "#7e8898", "#9ca5b3", "#b3bac6", "#dde2ea"]
+      },
+      "rule-border": {
+        "role": "neutral",
+        "displayName": "Rule Border",
+        "canonical": "#cfd5de",
+        "dark": "#3a4250",
+        "tonalRamp": ["#252b34", "#3a4250", "#535d6e", "#6e798c", "#8c96a8", "#adb5c4", "#cfd5de", "#eceff4"]
+      },
+      "cobalt-accent": {
+        "role": "primary",
+        "displayName": "Cobalt Accent",
+        "canonical": "#0b5cad",
+        "dark": "#8cc2ff",
+        "tonalRamp": ["#062445", "#093c73", "#0b5cad", "#1a75cc", "#3e90de", "#64abf0", "#8cc2ff", "#e3effb"]
+      },
+      "cobalt-wash": {
+        "role": "primary",
+        "displayName": "Cobalt Wash",
+        "canonical": "#e3effb",
+        "dark": "#1d3247",
+        "tonalRamp": ["#132130", "#1d3247", "#2b4969", "#3c638c", "#5982ad", "#85aad1", "#b8d2ed", "#e3effb"]
+      },
+      "emerald-good": {
+        "role": "secondary",
+        "displayName": "Emerald Good",
+        "canonical": "#0a6b4f",
+        "dark": "#6fd6b3",
+        "tonalRamp": ["#052e22", "#074a37", "#0a6b4f", "#148765", "#29a37e", "#48bf9a", "#6fd6b3", "#dff3ec"]
+      },
+      "emerald-wash": {
+        "role": "secondary",
+        "displayName": "Emerald Wash",
+        "canonical": "#dff3ec",
+        "dark": "#17352c",
+        "tonalRamp": ["#0e211b", "#17352c", "#245244", "#35705d", "#51917d", "#7bb5a2", "#add6c8", "#dff3ec"]
+      },
+      "rust-warn": {
+        "role": "secondary",
+        "displayName": "Rust Warn",
+        "canonical": "#a33a00",
+        "dark": "#ffa56b",
+        "tonalRamp": ["#3d1500", "#6e2700", "#a33a00", "#c44e0e", "#de6928", "#f08648", "#ffa56b", "#fbe9df"]
+      },
+      "rust-wash": {
+        "role": "secondary",
+        "displayName": "Rust Wash",
+        "canonical": "#fbe9df",
+        "dark": "#3d2415",
+        "tonalRamp": ["#29180e", "#3d2415", "#5c3721", "#7d4d30", "#a16a49", "#c49070", "#e3beaa", "#fbe9df"]
+      },
+      "series-blue": {
+        "role": "tertiary",
+        "displayName": "Okabe-Ito Blue",
+        "canonical": "#0072b2",
+        "dark": "#56b4e9",
+        "tonalRamp": ["#002b45", "#004c78", "#0072b2", "#1789c7", "#329fd9", "#56b4e9", "#94d2f5", "#d9f0fc"]
+      },
+      "series-vermilion": {
+        "role": "tertiary",
+        "displayName": "Okabe-Ito Vermilion",
+        "canonical": "#d55e00",
+        "dark": "#ff9a4d",
+        "tonalRamp": ["#4a2000", "#8f3f00", "#d55e00", "#e66f12", "#f2832c", "#ff9a4d", "#ffbe8c", "#ffe6d1"]
+      },
+      "series-green": {
+        "role": "tertiary",
+        "displayName": "Okabe-Ito Bluish Green",
+        "canonical": "#009e73",
+        "dark": "#3ed6a8",
+        "tonalRamp": ["#003828", "#00694c", "#009e73", "#12b386", "#26c498", "#3ed6a8", "#84e8c9", "#d4f7ec"]
+      },
+      "series-mauve": {
+        "role": "tertiary",
+        "displayName": "Okabe-Ito Reddish Purple",
+        "canonical": "#cc79a7",
+        "dark": "#eba6cd",
+        "tonalRamp": ["#471e35", "#7a3b5e", "#a85684", "#cc79a7", "#db8fb9", "#eba6cd", "#f2c2dd", "#fae6f1"]
+      },
+      "series-ochre": {
+        "role": "tertiary",
+        "displayName": "Okabe-Ito Ochre",
+        "canonical": "#b07c00",
+        "dark": "#f0c24b",
+        "tonalRamp": ["#3d2b00", "#735100", "#b07c00", "#c79110", "#dca728", "#f0c24b", "#f7da88", "#fcf0cc"]
+      },
+      "series-slate": {
+        "role": "tertiary",
+        "displayName": "Okabe-Ito Slate",
+        "canonical": "#555e6b",
+        "dark": "#c8ced8",
+        "tonalRamp": ["#1d2126", "#373d47", "#555e6b", "#717b8a", "#8e97a6", "#aab2bf", "#c8ced8", "#e8ebf0"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Page Title (h1)", "purpose": "Main topic or page heading." },
+      "headline": { "displayName": "Section Heading (h2)", "purpose": "Major page divisions separated by a hairline top rule." },
+      "title": { "displayName": "Subheading (h3)", "purpose": "Math walk-through steps and playground headers." },
+      "body": { "displayName": "Lesson Prose", "purpose": "Short-sentence explanations and lists inside a 54rem column." },
+      "label": { "displayName": "Control & Badge Label", "purpose": "Buttons, slider names, metric tile headings, and depth chips." },
+      "mono": { "displayName": "Numeric Readout & Code", "purpose": "Slider values, metric numbers, readout bars, and Python blocks." }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "reduced-motion-override",
+        "value": "transition: none; animation: none; scroll-behavior: auto",
+        "purpose": "Respects prefers-reduced-motion: reduce across all interactive controls."
+      }
+    ],
+    "breakpoints": [
+      { "name": "compact-playback", "value": "34rem" },
+      { "name": "phone-popover", "value": "40rem" },
+      { "name": "single-column-shell", "value": "56rem" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Default Button",
+      "kind": "button",
+      "refersTo": "button-default",
+      "description": "Primary action control inside playgrounds, code blocks, and forms.",
+      "html": "<button class=\"ds-btn\" type=\"button\">Throw 1,000 times</button>",
+      "css": ".ds-btn { font-family: system-ui, sans-serif; font-size: 0.95rem; background: var(--surface, #f5f6f8); color: var(--text, #14181f); border: 1px solid var(--border, #cfd5de); border-radius: 0.375rem; padding: 0.35rem 0.75rem; cursor: pointer; } .ds-btn:hover { background: var(--surface-strong, #e9ecf1); } .ds-btn:focus-visible { outline: 3px solid var(--accent, #0b5cad); outline-offset: 2px; }"
+    },
+    {
+      "name": "Active Toggle Button",
+      "kind": "button",
+      "refersTo": "button-toggle-active",
+      "description": "Pressed mode toggle (e.g. Classroom mode or active preset button).",
+      "html": "<button class=\"ds-btn-toggle\" type=\"button\" aria-pressed=\"true\">Classroom mode</button>",
+      "css": ".ds-btn-toggle { font-family: system-ui, sans-serif; font-size: 0.875rem; background: var(--accent-soft, #e3effb); color: var(--text, #14181f); border: 1px solid var(--accent, #0b5cad); border-radius: 0.375rem; padding: 0.35rem 0.75rem; cursor: pointer; } .ds-btn-toggle:focus-visible { outline: 3px solid var(--accent, #0b5cad); outline-offset: 2px; }"
+    },
+    {
+      "name": "Metric Tile",
+      "kind": "card",
+      "refersTo": "metric-tile",
+      "description": "Displays one named live number, its monospace value, and a one-line meaning.",
+      "html": "<div class=\"ds-metric-tile\"><span class=\"ds-metric-name\">Expected value E[X]</span><span class=\"ds-metric-value\">3.5</span><span class=\"ds-metric-meaning\">the long-run average of the outcomes</span></div>",
+      "css": ".ds-metric-tile { display: flex; flex-direction: column; gap: 0.15rem; background: var(--surface, #f5f6f8); color: var(--text, #14181f); border: 1px solid var(--border, #cfd5de); border-radius: 0.375rem; padding: 0.5rem 0.7rem; font-family: system-ui, sans-serif; } .ds-metric-name { font-weight: 700; font-size: 0.9rem; } .ds-metric-value { font-family: ui-monospace, monospace; font-size: 1.35rem; font-weight: 600; } .ds-metric-meaning { font-size: 0.8rem; color: var(--muted, #47505e); line-height: 1.35; }"
+    },
+    {
+      "name": "Playground Frame",
+      "kind": "card",
+      "refersTo": "playground-frame",
+      "description": "Outer container around every interactive widget with title, Reset, and Full screen actions.",
+      "html": "<section class=\"ds-playground\"><header class=\"ds-playground-head\"><h3>A die that can be loaded</h3><div class=\"ds-playground-actions\"><button type=\"button\">Reset</button><button type=\"button\">Full screen</button></div></header><p class=\"ds-readout\">Average of 1,000 throws = 3.49 · True E[X] = 3.5</p></section>",
+      "css": ".ds-playground { border: 2px solid var(--border, #cfd5de); border-radius: 0.5rem; background: var(--bg, #ffffff); color: var(--text, #14181f); padding: 0.9rem 1rem 1rem; font-family: system-ui, sans-serif; } .ds-playground-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 0.6rem; } .ds-playground-head h3 { margin: 0; font-size: 1.05rem; } .ds-playground-actions { display: flex; gap: 0.4rem; } .ds-playground-actions button { font-size: 0.85rem; background: var(--surface, #f5f6f8); border: 1px solid var(--border, #cfd5de); border-radius: 0.375rem; padding: 0.3rem 0.7rem; cursor: pointer; } .ds-readout { margin: 0; font-family: ui-monospace, monospace; font-size: 0.9rem; background: var(--surface, #f5f6f8); border-radius: 0.375rem; padding: 0.45rem 0.7rem; }"
+    },
+    {
+      "name": "Parameter Slider",
+      "kind": "input",
+      "refersTo": "card-surface",
+      "description": "Labeled range control showing current monospace readout and default value.",
+      "html": "<div class=\"ds-slider\"><label><span>Load towards 6</span> <output class=\"ds-slider-val\">0.50</output> <span class=\"ds-slider-def\">(default 0.50)</span></label><input type=\"range\" min=\"0\" max=\"1\" step=\"0.05\" value=\"0.5\" /></div>",
+      "css": ".ds-slider { font-family: system-ui, sans-serif; color: var(--text, #14181f); } .ds-slider label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.5rem; font-size: 0.95rem; font-weight: 600; } .ds-slider-val { font-family: ui-monospace, monospace; font-weight: 400; background: var(--surface-strong, #e9ecf1); border-radius: 0.25rem; padding: 0 0.35rem; } .ds-slider-def { font-weight: 400; font-size: 0.8rem; color: var(--muted, #47505e); } .ds-slider input { width: 100%; margin: 0.25rem 0 0; accent-color: var(--accent, #0b5cad); height: 1.5rem; }"
+    },
+    {
+      "name": "Checklist Depth Chip",
+      "kind": "chip",
+      "refersTo": "chip-depth",
+      "description": "Pill badge denoting Basic, Working, or Strong depth on /checklist/.",
+      "html": "<span class=\"ds-depth-chip\">Working knowledge</span>",
+      "css": ".ds-depth-chip { display: inline-block; font-family: system-ui, sans-serif; padding: 0 0.55rem; border: 1px solid var(--border, #cfd5de); border-radius: 1rem; background: var(--surface-strong, #e9ecf1); color: var(--text, #14181f); font-size: 0.85rem; white-space: nowrap; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Classroom Lab Notebook",
+    "overview": "MLEasy treats every lesson page as a clean, glare-free lab notebook designed to be equally legible from the back row of a lecture room at `1024x768` and on a phone held offline on a commute. Surfaces rely on disciplined tonal paper steps and crisp hairline borders rather than decorative shadows or gradients, keeping mathematical formulas, plotted data, and live numeric readouts as the visual centerpiece.\n\nColor carries strict semantic work: one cobalt accent identifies interactive affordances, green and rust-orange signal correctness and warnings, and the Okabe-Ito six-color ink set distinguishes plotted curves and categories—always reinforced by dash patterns or marker shapes so meaning survives monochrome projection and color-vision differences.",
+    "keyCharacteristics": [
+      "Completely flat elevation model using tonal paper fills and 1px-2px borders (box-shadow is absent across the system).",
+      "System UI sans-serif and system monospace typography for zero-latency, zero-network offline rendering.",
+      "Built-in light mode, dark mode ([data-theme=\"dark\"]), and 137.5% Classroom Mode ([data-classroom=\"on\"]) with 1.6x graph stroke scaling.",
+      "Reserved plot heights and aspect-ratio containers so interactive widgets hydrate without shifting surrounding prose."
+    ],
+    "rules": [
+      {
+        "name": "The Redundant Signal Rule",
+        "body": "Never encode meaning in graph color alone; every series-* line uses a distinct stroke-dasharray (9 5, 2 5, 12 4 2 4, 16 6, 5 3), and every class uses a distinct marker shape (circle, diamond, square, triangle, triangle-down, star, cross).",
+        "section": "colors"
+      },
+      {
+        "name": "The Semantic Restraint Rule",
+        "body": "Keep cobalt-accent strictly for navigation, controls, and focus indicators; reserve emerald-* and rust-* for validation feedback so learners read status at a glance.",
+        "section": "colors"
+      },
+      {
+        "name": "The Zero-Network Font Rule",
+        "body": "Never import remote fonts (@font-face or CDN links); rely solely on system UI and local npm-bundled KaTeX fonts so offline rendering is instant and identical.",
+        "section": "typography"
+      },
+      {
+        "name": "The Reserved-Frame Rule",
+        "body": "Every .plot2d-box locks an explicit aspect-ratio (8 / 5 default, 16 / 6 medium, 16 / 5 small, 1 / 1 square) with min-height (9rem-15rem) and max-height (60vh) so lazy-hydrated React islands never cause layout shift.",
+        "section": "layout"
+      },
+      {
+        "name": "The Flat-By-Default Rule",
+        "body": "Never add box-shadow, blur backdrops, or gradients to cards, buttons, or plots; separate layers using surface contrast and 1px-2px borders alone.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do use CSS custom properties (--bg, --surface, --surface-strong, --text, --muted, --border, --accent, --s0..--s5) so light, dark, and classroom modes work automatically.",
+      "Do wrap wide tables in .table-scroll and use .metric-tiles / .playground-controls auto-fit grids so 390px phones and 1024x768 classroom views never scroll horizontally.",
+      "Do pair every plotted series with a distinct dash pattern or marker shape, and show \"not defined\" via shortOrNotDefined whenever a calculation is undefined."
+    ],
+    "donts": [
+      "Don't introduce drop shadows, glass blur, decorative gradients, or external webfont imports.",
+      "Don't print NaN, Infinity, undefined, or e-notation in any readout, SVG label, or table cell.",
+      "Don't omit reserved heights/aspect ratios on graph containers or shrink touch targets (checkbox, stepper buttons, sliders) below comfortable tap sizes."
+    ]
+  }
+}

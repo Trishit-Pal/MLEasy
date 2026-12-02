@@ -279,7 +279,8 @@ test.describe('unknown address (404 page)', () => {
     await expect(page.locator('meta[http-equiv="content-security-policy"]')).toHaveCount(1);
     const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(sideways).toBeLessThanOrEqual(0);
-    // Chromium logs the 404 resource status itself; nothing else may fail.
-    expect(errors).toEqual(['Failed to load resource: the server responded with a status of 404 ()']);
+    // Chromium logs the 404 resource status itself ("404 (Not Found)" on HTTP/1.1 or "404 ()" on HTTP/2); nothing else may fail.
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toMatch(/^Failed to load resource: the server responded with a status of 404\b/);
   });
 });

@@ -49,8 +49,8 @@ function ContinuousPlaygroundView() {
     () => shapeView({ kind, a, b, rate, shape: gammaShape, betaA, betaB, samples, seed }),
     [kind, a, b, rate, gammaShape, betaA, betaB, samples, seed],
   );
-  const bounds = useMemo(() => boundsView(state, shape), [state, shape]);
-  const shown = useMemo(() => ({ ...shape, ...bounds }), [shape, bounds]);
+  const rangeView = useMemo(() => boundsView(state, shape), [state, shape]);
+  const shown = useMemo(() => ({ ...shape, ...rangeView }), [shape, rangeView]);
 
   const curve: PlotPath[] = [{ id: 'curve', points: shown.curve, series: 0, label: 'Density curve f(x)' }];
   const bounds: PlotPoint[] = [

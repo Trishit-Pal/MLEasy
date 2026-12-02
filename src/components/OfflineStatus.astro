@@ -9,6 +9,8 @@
 <p class="offline-status" role="status"></p>
 
 <script>
+  import { watchForUpdate } from '../offline/updateWatcher';
+
   const SAVED = 'Saved for offline. This site now works without internet on this device.';
   const status = document.querySelector<HTMLElement>('.offline-status');
   // the page was saved before it opened: its "Saved" is not news
@@ -51,13 +53,7 @@
 
   /** Shows "New version available" when a new worker is installed while an old one controls the page. */
   function watchForNewVersion(registration: ServiceWorkerRegistration) {
-    if (registration.waiting && navigator.serviceWorker.controller) showNewVersion(registration.waiting);
-    registration.addEventListener('updatefound', () => {
-      const installing = registration.installing;
-      installing?.addEventListener('statechange', () => {
-        if (installing.state === 'installed' && navigator.serviceWorker.controller) showNewVersion(installing);
-      });
-    });
+    watchForUpdate(registration, () => navigator.serviceWorker.controller !== null, showNewVersion);
   }
 
   async function start() {

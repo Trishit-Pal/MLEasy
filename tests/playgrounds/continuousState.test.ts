@@ -119,4 +119,20 @@ describe('the playground "Continuous distributions"', () => {
     expect({ ...publicShape, ...boundsView(dragged, shape) }).toEqual(view(dragged));
     expect(shape.values).toHaveLength(1000);
   });
+
+  test('narrow uniform shaded area stays exact inside [a, b] even when bounds span wider', () => {
+    const narrow = after(
+      { type: 'setKind', kind: 'uniform' },
+      { type: 'setA', a: 0.1 },
+      { type: 'setB', b: 0.2 },
+      { type: 'setLow', value: -0.95 },
+      { type: 'setHigh', value: 1 },
+    );
+    const v = view(narrow);
+    expect(v.probability).toBeCloseTo(1, 9);
+    expect(v.area).toHaveLength(1);
+    expect(v.area[0].x).toBeCloseTo(0.15, 9);
+    expect(v.area[0].width).toBeCloseTo(0.1, 9);
+    expect(v.area[0].height).toBeCloseTo(10, 9);
+  });
 });

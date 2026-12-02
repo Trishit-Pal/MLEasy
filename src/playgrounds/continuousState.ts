@@ -92,7 +92,7 @@ export function distributionOf(state: ShapeState): Continuous {
 const round1 = (x: number) => Math.round(x * 10) / 10;
 const round2 = (x: number) => Math.round(x * 100) / 100;
 
-function defaultBounds(c: Continuous): [number, number] {
+export function defaultBounds(c: Continuous): [number, number] {
   switch (c.kind) {
     case 'uniform':
       return [round2(c.a + (c.b - c.a) * 0.25), round2(c.a + (c.b - c.a) * 0.75)];
@@ -225,12 +225,20 @@ export function boundsView(state: Pick<State, 'low' | 'high' | 'samples'>, shape
   const low = Math.min(state.low, state.high);
   const high = Math.max(state.low, state.high);
 
-  const step = (xDomain[1] - xDomain[0]) / 80;
   const area: PlotBar[] = [];
-  for (let left = low; left < high - 1e-9; left += step) {
-    const width = Math.min(step, high - left);
-    const middle = left + width / 2;
-    area.push({ x: middle, width, height: pdf(middle), series: 1 });
+  if (distribution.kind === 'uniform') {
+    const left = Math.max(low, distribution.a);
+    const right = Math.min(high, distribution.b);
+    if (right > left) {
+      area.push({ x: (left + right) / 2, width: right - left, height: pdf((left + right) / 2), series: 1 });
+    }
+  } else {
+    const step = (xDomain[1] - xDomain[0]) / 80;
+    for (let left = low; left < high - 1e-9; left += step) {
+      const width = Math.min(step, high - left);
+      const middle = left + width / 2;
+      area.push({ x: middle, width, height: pdf(middle), series: 1 });
+    }
   }
 
   const probability = chanceBetween(distribution, low, high);

@@ -389,9 +389,16 @@ describe('continuous distributions, compared with SciPy', () => {
     ];
     for (const c of extremes) {
       const pts = curveOf(c);
-      expect(pts).toHaveLength(241);
+      expect(pts).toHaveLength(c.kind === 'uniform' ? 6 : 241);
       expect(pts.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y) && p.y >= 0)).toBe(true);
     }
+    const narrowBox = curveOf({ kind: 'uniform', a: 4.9, b: 5 });
+    expect(narrowBox.slice(1, 5)).toEqual([
+      { x: 4.9, y: 0 },
+      { x: 4.9, y: 1 / (5 - 4.9) },
+      { x: 5, y: 1 / (5 - 4.9) },
+      { x: 5, y: 0 },
+    ]);
     expect(() => uniformPdf(0, 2, 2)).toThrow(RangeError);
     expect(() => exponentialPdf(0, 0)).toThrow(RangeError);
     expect(() => gammaPdf(1, 0.5, 1)).toThrow(RangeError);

@@ -4,6 +4,7 @@ import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { short } from '../components/plot/format';
+import { clamp } from '../components/plot/geometry';
 import {
   GEOMETRIC_P_RANGE,
   INITIAL,
@@ -106,7 +107,7 @@ function DiscretePlaygroundView() {
           min={shown.kRange[0]}
           max={shown.kRange[1]}
           step={1}
-          defaultValue={INITIAL.k}
+          defaultValue={clamp(INITIAL.k, shown.kRange)}
           hint={VALUE_NAME[state.kind]}
           onChange={(k) => dispatch({ type: 'setK', k })}
         />

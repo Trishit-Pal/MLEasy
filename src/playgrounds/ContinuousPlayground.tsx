@@ -13,6 +13,7 @@ import {
   UNIFORM_MIN_GAP,
   UNIFORM_RANGE,
   boundsView,
+  defaultBounds,
   reduce,
   shapeView,
   type ContinuousKind,
@@ -56,6 +57,7 @@ function ContinuousPlaygroundView() {
     { x: state.low, y: 0, series: 3, shape: 'diamond' },
     { x: state.high, y: 0, series: 3, shape: 'diamond' },
   ];
+  const [defaultLow, defaultHigh] = defaultBounds(shown.distribution);
   const stepBound = state.kind === 'beta' ? 0.02 : 0.1;
 
   return (
@@ -179,7 +181,7 @@ function ContinuousPlaygroundView() {
           min={shown.xDomain[0]}
           max={shown.xDomain[1]}
           step={stepBound}
-          defaultValue={INITIAL.low}
+          defaultValue={defaultLow}
           format={(v) => v.toFixed(2)}
           onChange={(value) => dispatch({ type: 'setLow', value })}
         />
@@ -190,7 +192,7 @@ function ContinuousPlaygroundView() {
           min={shown.xDomain[0]}
           max={shown.xDomain[1]}
           step={stepBound}
-          defaultValue={INITIAL.high}
+          defaultValue={defaultHigh}
           format={(v) => v.toFixed(2)}
           onChange={(value) => dispatch({ type: 'setHigh', value })}
         />

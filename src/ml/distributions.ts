@@ -379,9 +379,20 @@ export function continuousDomain(c: Continuous): Domain {
   }
 }
 
-/** Sample points along the density curve over its default display domain. */
+/** Sample points along the density curve over its default display domain, with exact vertical edges for a uniform box. */
 export function curveOf(c: Continuous, points = 241): Point[] {
   const [xMin, xMax] = continuousDomain(c);
+  if (c.kind === 'uniform') {
+    const height = 1 / (c.b - c.a);
+    return [
+      { x: xMin, y: 0 },
+      { x: c.a, y: 0 },
+      { x: c.a, y: height },
+      { x: c.b, y: height },
+      { x: c.b, y: 0 },
+      { x: xMax, y: 0 },
+    ];
+  }
   const pdf = densityOf(c);
   return linspace(xMin, xMax, points).map((x) => ({ x, y: pdf(x) }));
 }

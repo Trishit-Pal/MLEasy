@@ -7,7 +7,9 @@ import {
   RATE_RANGE,
   UNIFORM_MIN_GAP,
   UNIFORM_RANGE,
+  boundsView,
   reduce,
+  shapeView,
   view,
   type Action,
   type ContinuousKind,
@@ -99,5 +101,22 @@ describe('the playground "Continuous distributions"', () => {
     expect(reduce(INITIAL, { type: 'setLow', value: Number.POSITIVE_INFINITY })).toBe(INITIAL);
     const changed = after({ type: 'setKind', kind: 'beta' }, { type: 'setBetaA', a: 10 }, { type: 'setSamples', samples: 400 });
     expect(reduce(changed, { type: 'reset' })).toEqual(INITIAL);
+  });
+
+  test('shapeView and boundsView compose to view(state) without resampling on bound drags', () => {
+    const base = after({ type: 'setKind', kind: 'beta' }, { type: 'setBetaA', a: 3 }, { type: 'setBetaB', b: 7 }, { type: 'setSamples', samples: 1000 });
+    const shape = shapeView(base);
+    const dragged = after(
+      { type: 'setKind', kind: 'beta' },
+      { type: 'setBetaA', a: 3 },
+      { type: 'setBetaB', b: 7 },
+      { type: 'setSamples', samples: 1000 },
+      { type: 'setLow', value: 0.2 },
+      { type: 'setHigh', value: 0.6 },
+    );
+
+    const { values: _v, pdf: _p, ...publicShape } = shape;
+    expect({ ...publicShape, ...boundsView(dragged, shape) }).toEqual(view(dragged));
+    expect(shape.values).toHaveLength(1000);
   });
 });

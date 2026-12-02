@@ -324,6 +324,43 @@ export function continuousPdf(c: Continuous, x: number): number {
   }
 }
 
+/** Precomputes validation and log normalising constants once for repeated density evaluations (curves, areas, Simpson's rule). */
+export function densityOf(c: Continuous): (x: number) => number {
+  checkContinuous(c);
+  switch (c.kind) {
+    case 'uniform': {
+      const height = 1 / (c.b - c.a);
+      return (x) => (x >= c.a && x <= c.b ? height : 0);
+    }
+    case 'exponential': {
+      const { rate } = c;
+      return (x) => (x < 0 ? 0 : rate * Math.exp(-rate * x));
+    }
+    case 'gamma': {
+      const { shape, rate } = c;
+      const logNorm = shape * Math.log(rate) - logGamma(shape);
+      const sm1 = shape - 1;
+      return (x) => {
+        if (x < 0) return 0;
+        if (x === 0) return shape === 1 ? rate : 0;
+        return Math.exp(logNorm + sm1 * Math.log(x) - rate * x);
+      };
+    }
+    case 'beta': {
+      const { a, b } = c;
+      const logNorm = logGamma(a + b) - logGamma(a) - logGamma(b);
+      const am1 = a - 1;
+      const bm1 = b - 1;
+      return (x) => {
+        if (x < 0 || x > 1) return 0;
+        if (x === 0) return a === 1 ? b : 0;
+        if (x === 1) return b === 1 ? a : 0;
+        return Math.exp(am1 * Math.log(x) + bm1 * Math.log1p(-x) + logNorm);
+      };
+    }
+  }
+}
+
 /** Default x-axis range for plotting each continuous distribution. */
 export function continuousDomain(c: Continuous): Domain {
   checkContinuous(c);
@@ -345,7 +382,8 @@ export function continuousDomain(c: Continuous): Domain {
 /** Sample points along the density curve over its default display domain. */
 export function curveOf(c: Continuous, points = 241): Point[] {
   const [xMin, xMax] = continuousDomain(c);
-  return linspace(xMin, xMax, points).map((x) => ({ x, y: continuousPdf(c, x) }));
+  const pdf = densityOf(c);
+  return linspace(xMin, xMax, points).map((x) => ({ x, y: pdf(x) }));
 }
 
 /** Chance P(low <= X <= high), computed exactly for uniform/exponential and by Simpson's rule for gamma/beta. */
@@ -363,10 +401,10 @@ export function chanceBetween(c: Continuous, low: number, high: number): number 
       area = exponentialCdf(b, c.rate) - exponentialCdf(a, c.rate);
       break;
     case 'gamma':
-      area = areaUnder((x) => gammaPdf(x, c.shape, c.rate), Math.max(0, a), Math.max(0, b));
+      area = areaUnder(densityOf(c), Math.max(0, a), Math.max(0, b));
       break;
     case 'beta':
-      area = areaUnder((x) => betaPdf(x, c.a, c.b), Math.max(0, a), Math.min(1, b));
+      area = areaUnder(densityOf(c), Math.max(0, a), Math.min(1, b));
       break;
   }
   return Math.min(1, Math.max(0, area));

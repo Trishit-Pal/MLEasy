@@ -7,8 +7,8 @@ import type { PlotBar } from '../components/plot/Plot2D';
 import {
   chanceBetween,
   continuousDomain,
-  continuousPdf,
   curveOf,
+  densityOf,
   meanOfContinuous,
   sampleContinuous,
   varianceOfContinuous,
@@ -74,7 +74,9 @@ export const INITIAL: State = {
   seed: 1,
 };
 
-export function distributionOf(state: State): Continuous {
+export type ShapeState = Omit<State, 'low' | 'high'>;
+
+export function distributionOf(state: ShapeState): Continuous {
   switch (state.kind) {
     case 'uniform':
       return { kind: 'uniform', a: state.a, b: state.b };
@@ -172,37 +174,35 @@ export function reduce(state: State, action: Action): State {
   }
 }
 
-export type View = {
+export type ShapeView = {
   distribution: Continuous;
   xDomain: Domain;
   yDomain: Domain;
   curve: Point[];
-  low: number;
-  high: number;
-  area: PlotBar[];
+  values: number[];
   histogram: PlotBar[];
-  probability: number;
   mean: number;
   variance: number;
   spread: number;
+  pdf: (x: number) => number;
+};
+
+export type BoundsView = {
+  low: number;
+  high: number;
+  area: PlotBar[];
+  probability: number;
   sampleShare: number | null;
   readout: string;
 };
 
-export function view(state: State): View {
+export type View = Omit<ShapeView, 'values' | 'pdf'> & BoundsView;
+
+export function shapeView(state: ShapeState): ShapeView {
   const distribution = distributionOf(state);
   const xDomain = continuousDomain(distribution);
-  const low = Math.min(state.low, state.high);
-  const high = Math.max(state.low, state.high);
-
+  const pdf = densityOf(distribution);
   const curve = curveOf(distribution, 241);
-  const step = (xDomain[1] - xDomain[0]) / 80;
-  const area: PlotBar[] = [];
-  for (let left = low; left < high - 1e-9; left += step) {
-    const width = Math.min(step, high - left);
-    const middle = left + width / 2;
-    area.push({ x: middle, width, height: continuousPdf(distribution, middle), series: 1 });
-  }
 
   const values = state.samples > 0 ? sampleContinuous(distribution, state.samples, state.seed) : [];
   const binWidth = (xDomain[1] - xDomain[0]) / 25;
@@ -213,10 +213,27 @@ export function view(state: State): View {
   const peak = Math.max(...curve.map((p) => p.y), ...hist.map((bar) => bar.height));
   const yDomain: Domain = [0, Math.max(0.5, peak * 1.12)];
 
-  const probability = chanceBetween(distribution, low, high);
   const mean = meanOfContinuous(distribution);
   const variance = varianceOfContinuous(distribution);
   const spread = Math.sqrt(variance);
+
+  return { distribution, xDomain, yDomain, curve, values, histogram: hist, mean, variance, spread, pdf };
+}
+
+export function boundsView(state: Pick<State, 'low' | 'high' | 'samples'>, shape: ShapeView): BoundsView {
+  const { distribution, xDomain, values, pdf } = shape;
+  const low = Math.min(state.low, state.high);
+  const high = Math.max(state.low, state.high);
+
+  const step = (xDomain[1] - xDomain[0]) / 80;
+  const area: PlotBar[] = [];
+  for (let left = low; left < high - 1e-9; left += step) {
+    const width = Math.min(step, high - left);
+    const middle = left + width / 2;
+    area.push({ x: middle, width, height: pdf(middle), series: 1 });
+  }
+
+  const probability = chanceBetween(distribution, low, high);
   const sampleShare = values.length > 0 ? values.filter((v) => v >= low && v <= high).length / values.length : null;
   const inRange = sampleShare === null ? null : Math.round(sampleShare * state.samples);
 
@@ -224,5 +241,10 @@ export function view(state: State): View {
     `Chance between ${short(low)} and ${short(high)} = ${percentTo1(probability)}` +
     (inRange !== null ? ` · ${inRange} of ${state.samples} random values (${percentTo1(sampleShare ?? 0)}) landed inside` : '');
 
-  return { distribution, xDomain, yDomain, curve, low, high, area, histogram: hist, probability, mean, variance, spread, sampleShare, readout };
+  return { low, high, area, probability, sampleShare, readout };
+}
+
+export function view(state: State): View {
+  const { values: _values, pdf: _pdf, ...shape } = shapeView(state);
+  return { ...shape, ...boundsView(state, { ...shape, values: _values, pdf: _pdf }) };
 }

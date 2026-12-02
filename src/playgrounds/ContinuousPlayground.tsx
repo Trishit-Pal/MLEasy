@@ -12,8 +12,9 @@ import {
   SAMPLES_MAX,
   UNIFORM_MIN_GAP,
   UNIFORM_RANGE,
+  boundsView,
   reduce,
-  view,
+  shapeView,
   type ContinuousKind,
 } from './continuousState';
 import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
@@ -42,7 +43,13 @@ const VARIANCE_FORMULA: Record<ContinuousKind, string> = {
 /** Pick a continuous density, drag its bounds or sliders, and compare the shaded area against random draws. */
 function ContinuousPlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
-  const shown = useMemo(() => view(state), [state]);
+  const { kind, a, b, rate, shape: gammaShape, betaA, betaB, samples, seed } = state;
+  const shape = useMemo(
+    () => shapeView({ kind, a, b, rate, shape: gammaShape, betaA, betaB, samples, seed }),
+    [kind, a, b, rate, gammaShape, betaA, betaB, samples, seed],
+  );
+  const bounds = useMemo(() => boundsView(state, shape), [state, shape]);
+  const shown = useMemo(() => ({ ...shape, ...bounds }), [shape, bounds]);
 
   const curve: PlotPath[] = [{ id: 'curve', points: shown.curve, series: 0, label: 'Density curve f(x)' }];
   const bounds: PlotPoint[] = [

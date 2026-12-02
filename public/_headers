@@ -2,11 +2,17 @@
 # The content security policy itself is a <meta> tag in every page (see astro.config.mjs), so it also holds on hosts
 # that cannot set headers (GitHub Pages) and when the site is saved for offline use.
 /*
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
   Strict-Transport-Security: max-age=31536000
 
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
 # The service worker must always be fresh, so learners never stay on an old copy of the site.
 /sw.js
   Cache-Control: no-cache
+  Content-Type: application/javascript; charset=utf-8

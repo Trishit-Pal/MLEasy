@@ -7,6 +7,7 @@ import rehypeKatex from 'rehype-katex';
 import { offline } from './src/offline/integration.ts';
 
 export default defineConfig({
+  trailingSlash: 'always',
   integrations: [mdx(), react(), offline()],
   security: {
     // Every built page carries this policy in a <meta> tag, so it holds on any host and when the site is saved offline.

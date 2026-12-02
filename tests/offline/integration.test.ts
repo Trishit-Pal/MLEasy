@@ -8,10 +8,10 @@ import { offline } from '../../src/offline/integration';
 let root = '';
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
-test('after a build, sw.js lists every file of the build folder except its own sw.js and _headers', () => {
+test('after a build, sw.js lists every file of the build folder except its own sw.js, _headers and 404.html', () => {
   root = mkdtempSync(join(tmpdir(), 'mleasy-build-'));
   mkdirSync(join(root, 'a'));
-  for (const file of ['index.html', '_headers', 'sw.js', 'a/index.html', 'a/sw.js']) writeFileSync(join(root, file), file);
+  for (const file of ['index.html', '_headers', '404.html', 'sw.js', 'a/index.html', 'a/sw.js']) writeFileSync(join(root, file), file);
 
   const hook = offline().hooks['astro:build:done'] as unknown as (options: { dir: URL; logger: { info: () => void } }) => void;
   hook({ dir: pathToFileURL(root + '/'), logger: { info: vi.fn() } });

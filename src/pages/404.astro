@@ -1,0 +1,17 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base title="Page not found" description="The requested page could not be found on MLEasy.">
+  <div class="page not-found">
+    <h1>Page not found</h1>
+    <p class="one-line">This address does not match a page on MLEasy.</p>
+    <p>Check the address for a typo, pick a lesson from the sidebar, or open one of the main pages below.</p>
+    <nav class="not-found-actions" aria-label="Where to go next">
+      <a class="not-found-home" href="/">Go to the home page</a>
+      <a href="/checklist/">Probability and statistics checklist</a>
+      <a href="/glossary/">Glossary</a>
+      <a href="/compare/">Compare the algorithms</a>
+    </nav>
+  </div>
+</Base>

@@ -773,6 +773,32 @@ figcaption {
   border-color: var(--accent);
   font-weight: 600;
 }
+
+.not-found-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1.5rem;
+}
+.not-found-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.9rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  text-decoration: none;
+  font-weight: 500;
+}
+.not-found-actions a:hover {
+  background: var(--surface-strong);
+}
+.not-found-actions a.not-found-home {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  font-weight: 600;
+}
 /* on a phone the table keeps a readable width and scrolls inside its .table-scroll box */
 .compare-table {
   min-width: 46rem;

@@ -264,3 +264,22 @@ test.describe('without service workers', () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe('unknown address (404 page)', () => {
+  test('an unknown route serves the custom 404 page with status 404, CSP, home link and no sideways scroll on a phone', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    const response = await page.goto('/topics/no-such-page/');
+    expect(response?.status()).toBe(404);
+    await expect(page.locator('h1')).toHaveText('Page not found');
+    await expect(page.getByRole('link', { name: 'Go to the home page' })).toHaveAttribute('href', '/');
+    await expect(page.locator('meta[http-equiv="content-security-policy"]')).toHaveCount(1);
+    const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(sideways).toBeLessThanOrEqual(0);
+    // Chromium logs the 404 resource status itself; nothing else may fail.
+    expect(errors).toEqual(['Failed to load resource: the server responded with a status of 404 ()']);
+  });
+});

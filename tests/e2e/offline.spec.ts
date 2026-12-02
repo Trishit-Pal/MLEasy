@@ -232,6 +232,7 @@ test.describe('when a file cannot be saved, the page does not claim it', () => {
   for (const [how, answer] of [
     ['is cut off', 'abort'],
     ['is missing (404)', '404'],
+    ['is redirected (302)', 'redirect'],
   ] as const) {
     test(`one file that ${how}: no "Saved" message, and the next visit saves the site`, async ({ page, context }) => {
       const problems = watchConsole(context);
@@ -240,7 +241,9 @@ test.describe('when a file cannot be saved, the page does not claim it', () => {
       const wasRequested = new Promise<void>((resolve) => (failed = resolve));
       await context.route('**/fallback/surface-bowl.png', async (route) => {
         failed();
-        return answer === 'abort' ? route.abort() : route.fulfill({ status: 404, body: 'not found' });
+        if (answer === 'abort') return route.abort();
+        if (answer === 'redirect') return route.fulfill({ status: 302, headers: { location: '/' } });
+        return route.fulfill({ status: 404, body: 'not found' });
       });
 
       await page.goto('/');

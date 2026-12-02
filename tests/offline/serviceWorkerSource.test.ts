@@ -23,7 +23,7 @@ describe('the text of the service worker', () => {
 class FakeRequest {
   constructor(
     readonly url: string,
-    readonly init: { cache?: string; priority?: string } = {},
+    readonly init: { cache?: string; priority?: string; redirect?: string } = {},
   ) {}
 }
 
@@ -32,6 +32,7 @@ type Listener = (event: Record<string, unknown>) => void;
 function startWorker({
   cacheNames = [] as string[],
   addAllFails = false,
+  redirectedUrl = '',
   storageFails = '' as '' | 'open' | 'match' | 'has' | 'keys',
   network = vi.fn(async () => new Response('from the network')),
 } = {}) {
@@ -53,6 +54,9 @@ function startWorker({
       addAll: async (requests: FakeRequest[]) => {
         added.push(requests);
         if (addAllFails) throw new TypeError('one file failed to download');
+        if (redirectedUrl && requests.some((r) => r.url === redirectedUrl && r.init.redirect === 'error')) {
+          throw new TypeError(`redirected response for ${redirectedUrl}`);
+        }
         for (const r of requests) store.set(r.url, new Response(`saved ${r.url}`));
       },
       match: async (url: string) => {
@@ -114,6 +118,8 @@ describe('the service worker at work', () => {
     expect(worker.added[0].every((r) => r.init.cache === 'no-cache')).toBe(true);
     // low: saving the site does not slow down the page the learner is reading
     expect(worker.added[0].every((r) => r.init.priority === 'low')).toBe(true);
+    // redirect: error stops a captive portal or proxy redirect from poisoning the offline cache
+    expect(worker.added[0].every((r) => r.init.redirect === 'error')).toBe(true);
     expect([...worker.stores.keys()]).toEqual(['mleasy-v2']);
     expect(worker.self.skipWaiting).not.toHaveBeenCalled();
   });
@@ -121,6 +127,12 @@ describe('the service worker at work', () => {
   test('install fails when one file fails to download, so the site is not called saved', async () => {
     const worker = startWorker({ addAllFails: true });
     await expect(worker.install()).rejects.toThrow('one file failed to download');
+  });
+
+  test('install rejects when a precached URL redirects (e.g. a captive portal), leaving no saved cache', async () => {
+    const worker = startWorker({ redirectedUrl: '/x.js' });
+    await expect(worker.install()).rejects.toThrow('redirected response for /x.js');
+    expect(worker.stores.get('mleasy-v2')?.size ?? 0).toBe(0);
   });
 
   test('activate deletes the older mleasy caches, keeps the current one and other caches, and claims the pages', async () => {

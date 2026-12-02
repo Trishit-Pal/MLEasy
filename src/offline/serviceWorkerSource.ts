@@ -18,7 +18,8 @@ const OFFLINE_PAGE = ${JSON.stringify(OFFLINE_PAGE)};
 // The new copy waits until the page asks it to take over (the message below).
 // "no-cache": the server is asked about every file, so no old copy is saved; a file that did not change costs only a
 // short "not modified" answer. "low": saving does not slow down the page the learner is reading.
-const SAVE = { cache: 'no-cache', priority: 'low' };
+// "redirect: 'error'": a captive portal or redirecting host fails saving instead of caching the wrong page.
+const SAVE = { cache: 'no-cache', priority: 'low', redirect: 'error' };
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(URLS.map((url) => new Request(url, SAVE)))));
 });

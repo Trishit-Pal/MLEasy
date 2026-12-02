@@ -2,6 +2,7 @@ import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { PlaygroundErrorBoundary } from '../../src/components/PlaygroundErrorBoundary';
+import { withPlaygroundBoundary } from '../../src/components/withPlaygroundBoundary';
 
 function attachTestSetState(boundary: PlaygroundErrorBoundary) {
   const spy = vi.fn();
@@ -65,25 +66,13 @@ describe('PlaygroundErrorBoundary', () => {
     expect(boundary.state.recoveryKey).toBe(1);
   });
 
-  it('clears hasError via clearError only when an error occurred', () => {
-    const healthy = new PlaygroundErrorBoundary({
-      children: createElement('p', null, 'Healthy graph'),
-    });
-    const healthySpy = attachTestSetState(healthy);
+  it('wraps a playground component with PlaygroundErrorBoundary and preserves props', () => {
+    function SampleView({ label }: { label: string }) {
+      return createElement('span', null, label);
+    }
 
-    healthy.clearError();
-    expect(healthySpy).not.toHaveBeenCalled();
-    expect(healthy.state.recoveryKey).toBe(0);
-
-    const broken = new PlaygroundErrorBoundary({
-      children: createElement('p', null, 'Healthy graph'),
-    });
-    broken.state = { hasError: true, recoveryKey: 0 };
-    const brokenSpy = attachTestSetState(broken);
-
-    broken.clearError();
-    expect(brokenSpy).toHaveBeenCalledTimes(1);
-    expect(broken.state.hasError).toBe(false);
-    expect(broken.state.recoveryKey).toBe(1);
+    const Bounded = withPlaygroundBoundary(SampleView);
+    expect(Bounded.displayName).toBe('withPlaygroundBoundary(SampleView)');
+    expect(renderToStaticMarkup(createElement(Bounded, { label: 'Ready' }))).toBe('<span>Ready</span>');
   });
 });

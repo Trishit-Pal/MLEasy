@@ -5,6 +5,7 @@ import { Plot2D, type PlotPath } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { INITIAL, LOAD_RANGE, reduce, view, type DieKind, type ThrowCount } from './dieState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const CHOICES: { kind: DieKind; label: string }[] = [
   { kind: 'fair', label: 'Fair die' },
@@ -15,7 +16,7 @@ const CHOICES: { kind: DieKind; label: string }[] = [
 const THROW_COUNTS: ThrowCount[] = [10, 100, 1000];
 
 /** Pick a die, see its PMF bars beside its CDF steps, and throw it to compare the sample average with E[X]. */
-export function DiePlayground() {
+function DiePlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const shown = useMemo(() => view(state), [state]);
 
@@ -107,3 +108,5 @@ export function DiePlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const DiePlayground = withPlaygroundBoundary(DiePlaygroundView);

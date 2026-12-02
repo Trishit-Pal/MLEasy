@@ -10,6 +10,7 @@ import { useResetKey } from '../components/plot/useResetKey';
 import type { ClusterDatasetId } from '../ml/clusterData';
 import { clusterPointsOf } from './clusterDataState';
 import { INITIAL, K_RANGE, POINT_CAP, computeHills, computeKMeans, computeRun, reduce, view, type RegionChoice } from './gmmState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const DATASETS: ClusterDatasetId[] = ['stripes', 'stretched', 'blobs', 'uneven', 'moons', 'rings'];
 const COLOUR_NAMES = ['blue', 'orange', 'green', 'pink', 'yellow'];
@@ -17,7 +18,7 @@ const COLOUR_NAMES = ['blue', 'orange', 'green', 'pink', 'yellow'];
 const HILLS_VIEW = { x: -1.3, y: -1.3, z: 1.5 };
 
 /** A Gaussian mixture fitted with EM: the E and M steps played back, the bells as ellipses, and the mixture as hills. */
-export function GmmPlayground() {
+function GmmPlaygroundView() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
   // Reset must also clear the file form of the data row, which keeps its own state: a new key builds that row again.
@@ -119,3 +120,5 @@ export function GmmPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const GmmPlayground = withPlaygroundBoundary(GmmPlaygroundView);

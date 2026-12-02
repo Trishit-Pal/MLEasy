@@ -7,6 +7,7 @@ import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { useResetKey } from '../components/plot/useResetKey';
 import { INITIAL, INPUT_RANGE, LEARNING_RATE_RANGE, NUDGE, PARAM_NAMES, PARAM_RANGE, STAGES, reduce, view, type Hidden } from './backpropState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const ACTIVATION_LABELS: Record<Hidden, string> = { relu: 'ReLU', sigmoid: 'Sigmoid', tanh: 'Tanh' };
 const STAGE_TEXT = [
@@ -18,7 +19,7 @@ const STAGE_TEXT = [
 const six = (value: number) => orDash(value, (v) => v.toFixed(6));
 
 /** One training step of a small network in four stages, with every number on the screen. */
-export function BackpropPlayground() {
+function BackpropPlaygroundView() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const { resets, reset } = useResetKey(dispatch, { type: 'reset' });
@@ -199,3 +200,5 @@ export function BackpropPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const BackpropPlayground = withPlaygroundBoundary(BackpropPlaygroundView);

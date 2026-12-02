@@ -3,6 +3,7 @@ import { paddedDomain } from '../components/plot/geometry';
 import { Plot2D, type PlotBar } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { ARRAY_LENGTH, INITIAL, OPERATIONS, reduce, view, type OperationId } from './arrayState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const BAR_WIDTH = 0.24;
 const SERIES = { a: 0, b: 1, result: 2 };
@@ -44,7 +45,7 @@ function NumberRow(props: { name: 'a' | 'b'; values: number[]; isUsed: boolean; 
 }
 
 /** Two small arrays, one operation, and the NumPy code that does it. */
-export function ArrayPlayground() {
+function ArrayPlaygroundView() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const shown = useMemo(() => view(state), [state]);
@@ -123,3 +124,5 @@ export function ArrayPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const ArrayPlayground = withPlaygroundBoundary(ArrayPlaygroundView);

@@ -8,12 +8,13 @@ import { Slider } from '../components/plot/Slider';
 import { useResetKey } from '../components/plot/useResetKey';
 import type { ClusterDatasetId } from '../ml/clusterData';
 import { EPS_RANGE, INITIAL, MIN_POINTS_RANGE, POINT_CAP, computeRun, reduce, view } from './dbscanState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const DATASETS: ClusterDatasetId[] = ['moons', 'rings', 'blobs', 'withOutliers', 'uneven', 'stretched'];
 const ordinal = (n: number) => `${n}${n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'}`;
 
 /** DBSCAN: clusters grow from core point to core point; points in thin regions stay noise. */
-export function DbscanPlayground() {
+function DbscanPlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   // Reset must also clear the file form of the data row, which keeps its own state: a new key builds that row again.
   const { resets, reset } = useResetKey(dispatch, { type: 'reset' });
@@ -105,3 +106,5 @@ export function DbscanPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const DbscanPlayground = withPlaygroundBoundary(DbscanPlaygroundView);

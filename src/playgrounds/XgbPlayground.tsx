@@ -5,9 +5,10 @@ import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { DEPTH_RANGE, GAMMA_RANGE, INITIAL, LAMBDA_RANGE, LEARNING_RATE, TREES, computePlain, computeRun, reduce, view } from './xgbState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 /** Gradient boosting with the two extra settings of XGBoost and LightGBM, next to plain gradient boosting. */
-export function XgbPlayground() {
+function XgbPlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   // The trees are only grown again when a setting changes, not on every playback frame.
   const run = useMemo(() => computeRun(state), [state.lambda, state.gamma, state.maxDepth]);
@@ -98,3 +99,5 @@ export function XgbPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const XgbPlayground = withPlaygroundBoundary(XgbPlaygroundView);

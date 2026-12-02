@@ -1,9 +1,10 @@
 import { useId, useReducer } from 'react';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { INITIAL, reduce, view } from './chooserState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 /** A few questions about your data, and two or three lessons to read next. */
-export function ChooserPlayground() {
+function ChooserPlaygroundView() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const { questions, suggestions } = view(state);
@@ -39,3 +40,5 @@ export function ChooserPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const ChooserPlayground = withPlaygroundBoundary(ChooserPlaygroundView);

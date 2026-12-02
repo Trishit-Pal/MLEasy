@@ -5,6 +5,7 @@ import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import type { Vec2 } from '../ml/surfaces';
 import { AXIS, INITIAL, PRESETS, SHAPE, reduce, view, type Mode, type PresetId } from './vectorState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const ORIGIN: Vec2 = { x: 0, y: 0 };
 const pair = (v: Vec2) => `(${short(v.x)}, ${short(v.y)})`;
@@ -19,7 +20,7 @@ const CELL_NAMES = [
 ];
 
 /** Drag two vectors, or move a shape with a 2 by 2 matrix. */
-export function VectorPlayground() {
+function VectorPlaygroundView() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const shown = useMemo(() => view(state), [state]);
@@ -141,3 +142,5 @@ export function VectorPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const VectorPlayground = withPlaygroundBoundary(VectorPlaygroundView);

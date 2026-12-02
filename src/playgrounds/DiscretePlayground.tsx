@@ -14,6 +14,7 @@ import {
   view,
   type Kind,
 } from './discreteState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const CHOICES: { kind: Kind; label: string }[] = [
   { kind: 'bernoulli', label: 'Bernoulli' },
@@ -38,7 +39,7 @@ const VALUE_NAME: Record<Kind, string> = {
 };
 
 /** Pick a distribution, move its numbers, and read its bars, mean, variance and the chance of at most k. */
-export function DiscretePlayground() {
+function DiscretePlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const shown = useMemo(() => view(state), [state]);
   const pRange = state.kind === 'geometric' ? GEOMETRIC_P_RANGE : P_RANGE;
@@ -150,3 +151,5 @@ export function DiscretePlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const DiscretePlayground = withPlaygroundBoundary(DiscretePlaygroundView);

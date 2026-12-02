@@ -3,13 +3,14 @@ import { NOT_DEFINED, short, shortOrNotDefined } from '../components/plot/format
 import { MetricTile } from '../components/plot/MetricTile';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { CARS, CHILDREN, INITIAL, MAX_COUNT, reduce, view } from './jointTableState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const formatCount = (n: number): string => (Number.isInteger(n) ? String(n) : short(n));
 const rowLabel = (cars: number): string => (cars === 1 ? '1 car' : `${cars} cars`);
 const colLabel = (children: number): string => (children === 1 ? '1 child' : `${children} children`);
 
 /** Edit a 2 x 3 table of family counts to inspect marginals, conditionals, independence, covariance and correlation. */
-export function JointTablePlayground() {
+function JointTablePlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const shown = useMemo(() => view(state), [state]);
 
@@ -135,3 +136,5 @@ export function JointTablePlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const JointTablePlayground = withPlaygroundBoundary(JointTablePlaygroundView);

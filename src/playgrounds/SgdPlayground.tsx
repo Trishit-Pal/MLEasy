@@ -6,11 +6,12 @@ import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { Surface3D } from '../components/plot/Surface3D';
 import { B_DOMAIN, INITIAL, POINT_COUNT, W_DOMAIN, computeRuns, lossMap, reduce, view } from './sgdState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const START_MARKER = [{ x: 0, y: 0, shape: 'square' as const }];
 
 /** Three walkers fit the same line: with all the points, with a mini-batch, and with one point per step. */
-export function SgdPlayground() {
+function SgdPlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
 
   const runs = useMemo(() => computeRuns(state), [state.learningRate, state.updates, state.batchSize, state.seed]);
@@ -140,3 +141,5 @@ export function SgdPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const SgdPlayground = withPlaygroundBoundary(SgdPlaygroundView);

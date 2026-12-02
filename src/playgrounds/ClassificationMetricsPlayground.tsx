@@ -7,6 +7,7 @@ import { MetricTile } from '../components/plot/MetricTile';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { EXAMPLES, view } from './classificationMetricsState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const SCORE_DOMAIN: Domain = [0, 1];
 const CLASS_DOMAIN: Domain = [-0.7, 1.7];
@@ -22,7 +23,7 @@ const EXAMPLE_POINTS: PlotPoint[] = EXAMPLES.map((example, i) => ({
 }));
 
 /** Slide the threshold and watch the four outcomes, the metrics and the place on the ROC curve. */
-export function ClassificationMetricsPlayground() {
+function ClassificationMetricsPlaygroundView() {
   const [threshold, setThreshold] = useState(DEFAULT_THRESHOLD);
   const shown = useMemo(() => view(threshold), [threshold]);
   const { table } = shown;
@@ -113,3 +114,5 @@ export function ClassificationMetricsPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const ClassificationMetricsPlayground = withPlaygroundBoundary(ClassificationMetricsPlaygroundView);

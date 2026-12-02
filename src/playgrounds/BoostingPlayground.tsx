@@ -5,9 +5,10 @@ import { Plot2D, type PlotPath } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { DEPTH_RANGE, INITIAL, RATE_RANGE, TREES_RANGE, computeRun, reduce, view } from './boostingState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 /** Gradient boosting for a number, one tree at a time: the model so far, the errors that are left, and the loss curves. */
-export function BoostingPlayground() {
+function BoostingPlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   // The trees are only grown again when the data or a setting changes, not on every playback frame.
   const run = useMemo(() => computeRun(state), [state.train, state.learningRate, state.maxDepth, state.trees]);
@@ -114,3 +115,5 @@ export function BoostingPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const BoostingPlayground = withPlaygroundBoundary(BoostingPlaygroundView);

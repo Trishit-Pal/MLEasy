@@ -2,12 +2,13 @@ import { useId, useMemo, useState } from 'react';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Surface3D } from '../components/plot/Surface3D';
 import { view } from './featureSpaceState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 /** The data runs along the diagonal of the 3D box. The usual corner view looks straight down that diagonal, so we stand to the side. */
 const SIDE_VIEW = { x: 1.7, y: -1.5, z: 0.7 };
 
 /** The stopping-distance data in 3D: speed and speed² on the floor, the distance as the height. */
-export function FeatureSpacePlayground() {
+function FeatureSpacePlaygroundView() {
   const id = useId();
   const [degree, setDegree] = useState<1 | 2>(2);
   const space = useMemo(() => view(degree), [degree]);
@@ -44,3 +45,5 @@ export function FeatureSpacePlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const FeatureSpacePlayground = withPlaygroundBoundary(FeatureSpacePlaygroundView);

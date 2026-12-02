@@ -7,6 +7,7 @@ import { MetricTile } from '../components/plot/MetricTile';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { BASELINE, CURVE_PATHS, INITIAL, LEAK, LEAK_PLOT, MODELS, MODEL_PLOT, TEST, reduce, view, type Show, type State } from './projectState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const three = (value: number | null) => orDash(value, (v) => v.toFixed(3));
 
@@ -143,7 +144,7 @@ function LeakView() {
 }
 
 /** The saved results of the whole project, as graphs to switch between. Nothing is trained in the browser. */
-export function ProjectPlayground() {
+function ProjectPlaygroundView() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
 
@@ -172,3 +173,5 @@ export function ProjectPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const ProjectPlayground = withPlaygroundBoundary(ProjectPlaygroundView);

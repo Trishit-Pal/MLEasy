@@ -7,6 +7,7 @@ import { Slider } from '../components/plot/Slider';
 import { useIsBrowser } from '../components/plot/useIsBrowser';
 import { useResetKey } from '../components/plot/useResetKey';
 import { BATCH_SIZES, DROPOUT_RANGE, GRAPH_DOMAIN, INITIAL, LEARNING_RATE_RANGE, PATIENCE_RANGE, SCALE_RANGE, SIZES, STEPS, TRAIN_POINTS, VALIDATION_POINTS, WEIGHT_DECAY_RANGE, computeRun, reduce, view } from './trainingState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const TITLE = 'Learn the pattern, not the noise';
 
@@ -15,7 +16,7 @@ const TITLE = 'Learn the pattern, not the noise';
  * It trains only in the browser: 1,500 steps of a network that learns noise magnify the tiny differences between
  * the engine that builds the page and the one in the browser, so the built page shows a placeholder instead.
  */
-export function TrainingPlayground() {
+function TrainingPlaygroundView() {
   const isBrowser = useIsBrowser();
   if (!isBrowser) {
     return (
@@ -172,3 +173,5 @@ function TrainingPlaygroundInBrowser() {
     </PlaygroundFrame>
   );
 }
+
+export const TrainingPlayground = withPlaygroundBoundary(TrainingPlaygroundView);

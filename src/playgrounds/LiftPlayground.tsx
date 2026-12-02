@@ -5,12 +5,13 @@ import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { Surface3D } from '../components/plot/Surface3D';
 import { INITIAL, LIFT_RANGE, reduce, view } from './liftState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 /** Stand to the side, so that the low group, the plane and the high group are seen one above the other. */
 const SIDE_VIEW = { x: 1.8, y: -1.4, z: 0.5 };
 
 /** A ring around a centre: with a third number (the squared distance from the centre) a flat plane separates the two groups. */
-export function LiftPlayground() {
+function LiftPlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const shown = useMemo(() => view(state), [state]);
   const points3d = useMemo(() => shown.points.map((p, i) => ({ ...p, series: shown.flatPoints[i].series })), [shown.points, shown.flatPoints]);
@@ -70,3 +71,5 @@ export function LiftPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const LiftPlayground = withPlaygroundBoundary(LiftPlaygroundView);

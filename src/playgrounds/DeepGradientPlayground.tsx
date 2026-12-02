@@ -4,12 +4,13 @@ import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { DEEP_LAYERS, DEEP_SCALE_RANGE, DEEP_SIZES, view, type DeepActivation } from './deepGradientState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const DEEP_LABELS: Record<DeepActivation, string> = { relu: 'ReLU', tanh: 'Tanh', sigmoid: 'Sigmoid' };
 const DEEP_START = { activation: 'relu' as DeepActivation, scale: 1.4 };
 
 /** How big the gradient is in each layer of a deep network, before any training, for a chosen size of the starting weights. */
-export function DeepGradientPlayground() {
+function DeepGradientPlaygroundView() {
   const id = useId();
   const [activation, setActivation] = useState<DeepActivation>(DEEP_START.activation);
   const [scale, setScale] = useState(DEEP_START.scale);
@@ -69,3 +70,5 @@ export function DeepGradientPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const DeepGradientPlayground = withPlaygroundBoundary(DeepGradientPlaygroundView);

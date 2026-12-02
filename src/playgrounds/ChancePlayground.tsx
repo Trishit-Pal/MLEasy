@@ -4,9 +4,10 @@ import { Plot2D, type PlotLine, type PlotPath } from '../components/plot/Plot2D'
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { INITIAL, MAX_THROWS, reduce, view, type ChanceKind } from './chanceState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 /** Throw a coin or a die many times and watch the share settle near the true chance. */
-export function ChancePlayground() {
+function ChancePlaygroundView() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const shown = useMemo(() => view(state), [state]);
@@ -83,3 +84,5 @@ export function ChancePlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const ChancePlayground = withPlaygroundBoundary(ChancePlaygroundView);

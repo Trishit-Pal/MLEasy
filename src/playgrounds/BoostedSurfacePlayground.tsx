@@ -5,9 +5,10 @@ import { Slider } from '../components/plot/Slider';
 import { Surface3D } from '../components/plot/Surface3D';
 import { INITIAL, SURFACE_ROUNDS_RANGE, computeModel, reduce, view } from './boostedSurfaceState';
 import { STAIRS_VIEW } from './stairsState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 /** Two inputs: the sum of small trees as a surface that gets finer with every tree. */
-export function BoostedSurfacePlayground() {
+function BoostedSurfacePlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const model = useMemo(() => computeModel(), []);
   const shown = useMemo(() => view(state, model), [state, model]);
@@ -49,3 +50,5 @@ export function BoostedSurfacePlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const BoostedSurfacePlayground = withPlaygroundBoundary(BoostedSurfacePlaygroundView);

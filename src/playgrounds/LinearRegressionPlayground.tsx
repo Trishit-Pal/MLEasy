@@ -8,6 +8,7 @@ import { Slider } from '../components/plot/Slider';
 import { Surface3D } from '../components/plot/Surface3D';
 import type { GeneratorId } from '../ml/datasets';
 import { DEFAULTS, INITIAL, computeFit, reduce, view, type Source } from './linearRegressionState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const SOURCE_OPTIONS = [
   { value: 'hours-score', label: 'Study hours and exam score (same data as the code)' },
@@ -19,7 +20,7 @@ const SOURCE_OPTIONS = [
 ];
 const ONLY_MADE_UP_HINT = 'Pick a made-up dataset to use this.';
 
-export function LinearRegressionPlayground() {
+function LinearRegressionPlaygroundView() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const [isCsvOpen, setIsCsvOpen] = useState(false);
@@ -197,3 +198,5 @@ export function LinearRegressionPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const LinearRegressionPlayground = withPlaygroundBoundary(LinearRegressionPlaygroundView);

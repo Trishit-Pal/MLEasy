@@ -1,7 +1,8 @@
-import { Component, Fragment, type ErrorInfo, type ReactNode } from 'react';
+import { Component, Fragment, type ReactNode } from 'react';
 
 type Props = {
   children: ReactNode;
+  /** Called before the content is shown again, for a parent that keeps its own state. */
   onReset?: () => void;
   resetLabel?: string;
 };
@@ -11,25 +12,16 @@ type State = {
   recoveryKey: number;
 };
 
-/** Isolates runtime render errors inside an interactive graph or quiz so the lesson stays readable. */
+/**
+ * Keeps an error in an interactive graph or quiz inside its own box, so the rest of the lesson stays readable.
+ * React 19 already logs the caught error to the console, so this component does not log it again.
+ */
 export class PlaygroundErrorBoundary extends Component<Props, State> {
   state: State = { hasError: false, recoveryKey: 0 };
 
   static getDerivedStateFromError(_error?: unknown): Pick<State, 'hasError'> {
     return { hasError: true };
   }
-
-  componentDidCatch(error: Error, info: ErrorInfo) {
-    if (import.meta.env?.DEV) {
-      console.error('Interactive component failed:', error, info);
-    }
-  }
-
-  clearError = () => {
-    if (this.state.hasError) {
-      this.setState((prev) => ({ hasError: false, recoveryKey: prev.recoveryKey + 1 }));
-    }
-  };
 
   handleRecover = () => {
     this.props.onReset?.();
@@ -52,6 +44,7 @@ export class PlaygroundErrorBoundary extends Component<Props, State> {
       );
     }
 
+    // A new key remounts the content, so it starts again from its first state.
     return <Fragment key={this.state.recoveryKey}>{this.props.children}</Fragment>;
   }
 }

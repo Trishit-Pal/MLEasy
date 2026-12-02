@@ -5,6 +5,7 @@ import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import type { Penalty } from '../ml/regularized';
 import { DEGREE, INITIAL, LOG_ALPHA_RANGE, TEST, X_DOMAIN, Y_DOMAIN, reduce, view } from './regularizedState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const PENALTY_LABELS: Record<Penalty, string> = {
   none: 'No penalty',
@@ -17,7 +18,7 @@ const PENALTY_LABELS: Record<Penalty, string> = {
 const strengthText = (alpha: number) => (alpha < 0.01 ? plainNumber(alpha) : short(alpha));
 
 /** A degree 9 curve through 15 points, with a penalty on its nine weights. */
-export function RegularizedPlayground() {
+function RegularizedPlaygroundView() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const shown = useMemo(() => view(state), [state]);
@@ -119,3 +120,5 @@ export function RegularizedPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const RegularizedPlayground = withPlaygroundBoundary(RegularizedPlaygroundView);

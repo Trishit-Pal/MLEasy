@@ -4,6 +4,7 @@ import { Plot2D, type PlotPoint } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { INITIAL, MAP_X_DOMAIN, MAP_Y_DOMAIN, lossMap, reduce, view, type Search, type Try } from './tuningState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const GRID_SERIES = 0;
 const RANDOM_SERIES = 1;
@@ -30,7 +31,7 @@ function ResultTile({ name, search }: { name: string; search: Search }) {
 }
 
 /** Two ways to look for good settings, on a map of the validation loss. */
-export function TuningPlayground() {
+function TuningPlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const shown = useMemo(() => view(state), [state]);
   const map = useMemo(() => lossMap(), []);
@@ -101,3 +102,5 @@ export function TuningPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const TuningPlayground = withPlaygroundBoundary(TuningPlaygroundView);

@@ -5,6 +5,7 @@ import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { TrainTestLegend } from '../components/plot/TrainTestLegend';
 import { INITIAL, LOSS_CHART_MAX, MAX_DEGREE, X_DOMAIN, Y_DOMAIN, reduce, view, type Verdict } from './overfittingState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const VERDICT_TEXT: Record<Verdict, string> = {
   'too-simple': 'Too simple (underfitting). The curve cannot follow the pattern. A higher degree does clearly better on the test points.',
@@ -14,7 +15,7 @@ const VERDICT_TEXT: Record<Verdict, string> = {
 };
 
 /** Fit a curve of a chosen degree to the training points and see how it does on the test points. */
-export function OverfittingPlayground() {
+function OverfittingPlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const shown = useMemo(() => view(state), [state]);
 
@@ -108,3 +109,5 @@ export function OverfittingPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const OverfittingPlayground = withPlaygroundBoundary(OverfittingPlaygroundView);

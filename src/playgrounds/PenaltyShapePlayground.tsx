@@ -4,11 +4,12 @@ import { Plot2D, type PlotPath, type PlotPoint } from '../components/plot/Plot2D
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { INITIAL, SHAPE_ALPHA_RANGE, SHAPE_BEST, SHAPE_MAP, SHAPE_X_DOMAIN, SHAPE_Y_DOMAIN, reduce, view, type ShapePenalty } from './penaltyShapeState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const SHAPE_LABELS: Record<ShapePenalty, string> = { lasso: 'Lasso: the diamond', ridge: 'Ridge: the circle' };
 
 /** Two weights only: the loss seen from above, and the shape that the penalty allows. */
-export function PenaltyShapePlayground() {
+function PenaltyShapePlaygroundView() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const shown = useMemo(() => view(state), [state]);
@@ -75,3 +76,5 @@ export function PenaltyShapePlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const PenaltyShapePlayground = withPlaygroundBoundary(PenaltyShapePlaygroundView);

@@ -4,9 +4,10 @@ import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { Surface3D } from '../components/plot/Surface3D';
 import { INITIAL, STAIRS_DEPTH_RANGE, STAIRS_VIEW, reduce, view } from './stairsState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 /** A tree that predicts a number from two inputs: the floor is cut into boxes, and every box gets one height. */
-export function StairsPlayground() {
+function StairsPlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const shown = useMemo(() => view(state), [state]);
 
@@ -47,3 +48,5 @@ export function StairsPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const StairsPlayground = withPlaygroundBoundary(StairsPlaygroundView);

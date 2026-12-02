@@ -9,11 +9,12 @@ import { useResetKey } from '../components/plot/useResetKey';
 import type { ClassDatasetId } from '../ml/classData';
 import { className } from './classDataState';
 import { DEPTH_RANGE, INITIAL, OOB_AXIS, POINT_CAP, TREES_RANGE, computeForest, computeModel, reduce, view } from './forestState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const DATASETS: ClassDatasetId[] = ['moons', 'xor', 'circles', 'overlap', 'three'];
 
 /** Many trees that vote: the regions of the whole forest, small pictures of single trees, and the votes for a new point. */
-export function ForestPlayground() {
+function ForestPlaygroundView() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
   // Reset must also clear the file form of the data row, which keeps its own state: a new key builds that row again.
@@ -132,3 +133,5 @@ export function ForestPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const ForestPlayground = withPlaygroundBoundary(ForestPlaygroundView);

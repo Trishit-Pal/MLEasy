@@ -4,6 +4,7 @@ import { Plot2D, type PlotLine, type PlotPath, type PlotPoint } from '../compone
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { CURVES, GAP_RANGE, INITIAL, X_RANGE, reduce, view, type CurveId } from './slopeState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const DIRECTION_TEXT = {
   up: 'The slope is positive: the curve goes up here.',
@@ -12,7 +13,7 @@ const DIRECTION_TEXT = {
 };
 
 /** Slide a point along a curve and see its slope, as a line through two points that move together. */
-export function SlopePlayground() {
+function SlopePlaygroundView() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const shown = useMemo(() => view(state), [state]);
@@ -91,3 +92,5 @@ export function SlopePlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const SlopePlayground = withPlaygroundBoundary(SlopePlaygroundView);

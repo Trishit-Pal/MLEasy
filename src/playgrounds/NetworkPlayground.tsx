@@ -10,6 +10,7 @@ import { Surface3D } from '../components/plot/Surface3D';
 import { useResetKey } from '../components/plot/useResetKey';
 import type { ClassDatasetId } from '../ml/classData';
 import { INITIAL, LAYER_RANGE, LEARNING_RATE_RANGE, NEURON_RANGE, POINT_CAP, STEP_RANGE, computeRun, reduce, view, type HiddenChoice } from './networkState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const DATASETS: ClassDatasetId[] = ['moons', 'circles', 'xor', 'blobs', 'overlap'];
 const ACTIVATION_LABELS: Record<HiddenChoice, string> = {
@@ -22,7 +23,7 @@ const ACTIVATION_LABELS: Record<HiddenChoice, string> = {
 const SURFACE_VIEW = { x: -1.2, y: -1.5, z: 1.9 };
 
 /** A small network is trained on two groups. The learner chooses its size and its activation function. */
-export function NetworkPlayground() {
+function NetworkPlaygroundView() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
   // Reset must also clear the file form of the data row, which keeps its own state: a new key builds that row again.
@@ -178,3 +179,5 @@ export function NetworkPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const NetworkPlayground = withPlaygroundBoundary(NetworkPlaygroundView);

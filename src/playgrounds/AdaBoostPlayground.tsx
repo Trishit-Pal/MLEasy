@@ -8,12 +8,13 @@ import { Slider } from '../components/plot/Slider';
 import { useResetKey } from '../components/plot/useResetKey';
 import type { ClassDatasetId } from '../ml/classData';
 import { INITIAL, POINT_CAP, ROUNDS_RANGE, computeRun, reduce, view } from './adaboostState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const DATASETS: ClassDatasetId[] = ['moons', 'overlap', 'circles', 'xor', 'blobs'];
 const ROWS_SHOWN = 10;
 
 /** AdaBoost, one round at a time: the newest stump, the weight of every point, and the vote of all the stumps so far. */
-export function AdaBoostPlayground() {
+function AdaBoostPlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   // Reset must also clear the file form of the data row, which keeps its own state: a new key builds that row again.
   const { resets, reset } = useResetKey(dispatch, { type: 'reset' });
@@ -128,3 +129,5 @@ export function AdaBoostPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const AdaBoostPlayground = withPlaygroundBoundary(AdaBoostPlaygroundView);

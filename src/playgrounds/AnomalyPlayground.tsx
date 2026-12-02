@@ -7,11 +7,12 @@ import { Slider } from '../components/plot/Slider';
 import { useResetKey } from '../components/plot/useResetKey';
 import type { ClusterDatasetId } from '../ml/clusterData';
 import { INITIAL, POINT_CAP, SHARE_RANGE, TREES, computeModel, reduce, view, type Method } from './anomalyState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const DATASETS: ClusterDatasetId[] = ['withOutliers', 'blobs', 'moons', 'stripes', 'rings'];
 
 /** A strangeness score for every point and every place, with two methods: distance from the mean in spreads, and random cuts. */
-export function AnomalyPlayground() {
+function AnomalyPlaygroundView() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
   // Reset must also clear the file form of the data row, which keeps its own state: a new key builds that row again.
@@ -98,3 +99,5 @@ export function AnomalyPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const AnomalyPlayground = withPlaygroundBoundary(AnomalyPlaygroundView);

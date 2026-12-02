@@ -4,9 +4,10 @@ import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { BINS_RANGE, INITIAL, reduce, view } from './binsState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 /** The search for the best first question: every gap between two points (exact), or only the borders of a few bins. */
-export function BinsPlayground() {
+function BinsPlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const shown = useMemo(() => view(state), [state]);
 
@@ -49,3 +50,5 @@ export function BinsPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const BinsPlayground = withPlaygroundBoundary(BinsPlaygroundView);

@@ -5,12 +5,13 @@ import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { Surface3D } from '../components/plot/Surface3D';
 import { INITIAL, KEPT_RANGE, reduce, view } from './cloudState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 /** From the side that faces the sheet, so that it is seen as a surface with the cloud on it, not edge-on as a line. */
 const SHEET_VIEW = { x: -0.6, y: -1.8, z: 1.4 };
 
 /** Three inputs that lie close to a flat sheet: kept as one, two or three numbers, and built up again. */
-export function CloudPlayground() {
+function CloudPlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const shown = useMemo(() => view(state), [state]);
   const points = useMemo(
@@ -82,3 +83,5 @@ export function CloudPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const CloudPlayground = withPlaygroundBoundary(CloudPlaygroundView);

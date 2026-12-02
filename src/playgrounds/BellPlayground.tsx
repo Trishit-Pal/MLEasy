@@ -4,9 +4,10 @@ import { Plot2D, type PlotPath, type PlotPoint } from '../components/plot/Plot2D
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { BELL_X, INITIAL, MEAN_RANGE, SD_RANGE, reduce, view } from './bellState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 /** Change the mean and the spread of a bell curve, and measure the chance of landing between two bounds. */
-export function BellPlayground() {
+function BellPlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const shown = useMemo(() => view(state), [state]);
 
@@ -127,3 +128,5 @@ export function BellPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const BellPlayground = withPlaygroundBoundary(BellPlaygroundView);

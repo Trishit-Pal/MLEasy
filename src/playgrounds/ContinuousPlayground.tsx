@@ -16,6 +16,7 @@ import {
   view,
   type ContinuousKind,
 } from './continuousState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const CHOICES: { kind: ContinuousKind; label: string }[] = [
   { kind: 'uniform', label: 'Uniform' },
@@ -39,7 +40,7 @@ const VARIANCE_FORMULA: Record<ContinuousKind, string> = {
 };
 
 /** Pick a continuous density, drag its bounds or sliders, and compare the shaded area against random draws. */
-export function ContinuousPlayground() {
+function ContinuousPlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const shown = useMemo(() => view(state), [state]);
 
@@ -216,3 +217,5 @@ export function ContinuousPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const ContinuousPlayground = withPlaygroundBoundary(ContinuousPlaygroundView);

@@ -4,9 +4,10 @@ import { MetricTile } from '../components/plot/MetricTile';
 import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { HOURS_DOMAIN, INITIAL, SCORE_DOMAIN, SHAPES, reduce, view, type ShapeId } from './correlationState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 /** Two lists together: move the points and watch the covariance and the correlation. */
-export function CorrelationPlayground() {
+function CorrelationPlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const v = useMemo(() => view(state), [state]);
 
@@ -40,3 +41,5 @@ export function CorrelationPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const CorrelationPlayground = withPlaygroundBoundary(CorrelationPlaygroundView);

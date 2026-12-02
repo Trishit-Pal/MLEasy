@@ -9,11 +9,12 @@ import { useResetKey } from '../components/plot/useResetKey';
 import type { ClassDatasetId } from '../ml/classData';
 import { className } from './classDataState';
 import { INITIAL, POINT_CAP, computeRun, reduce, view } from './perceptronState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const DATASETS: ClassDatasetId[] = ['blobs', 'overlap', 'moons', 'xor', 'circles'];
 
 /** The perceptron rule, one point at a time: a point on the wrong side moves the line. */
-export function PerceptronPlayground() {
+function PerceptronPlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   // Reset must also clear the file form of the data row, which keeps its own state: a new key builds that row again.
   const { resets, reset } = useResetKey(dispatch, { type: 'reset' });
@@ -98,3 +99,5 @@ export function PerceptronPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const PerceptronPlayground = withPlaygroundBoundary(PerceptronPlaygroundView);

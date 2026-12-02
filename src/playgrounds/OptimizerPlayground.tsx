@@ -8,6 +8,7 @@ import { Surface3D } from '../components/plot/Surface3D';
 import { OPTIMIZER_LABELS, SCHEDULE_LABELS, type Hyper, type ScheduleId } from '../ml/optimizers';
 import { SURFACES, type SurfaceId } from '../ml/surfaces';
 import { computePictures, computeRuns, initialState, reachedLabel, reduce, view, type Control, type OptimizerConfig } from './optimizerState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 type HyperControl = Exclude<Control, 'steps' | 'schedule'>;
 const SLIDERS: Record<HyperControl, { id: string; label: string; min: number; max: number; step: number; digits: number }> = {
@@ -19,7 +20,7 @@ const SLIDERS: Record<HyperControl, { id: string; label: string; min: number; ma
 };
 
 /** The playground of the optimization lessons: optimizers walking down a surface, side by side. */
-export function OptimizerPlayground(config: OptimizerConfig) {
+function OptimizerPlaygroundView(config: OptimizerConfig) {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, config, initialState);
   const first = useMemo(() => initialState(config), [config]);
@@ -204,3 +205,5 @@ export function OptimizerPlayground(config: OptimizerConfig) {
     </PlaygroundFrame>
   );
 }
+
+export const OptimizerPlayground = withPlaygroundBoundary(OptimizerPlaygroundView);

@@ -8,11 +8,12 @@ import { Slider } from '../components/plot/Slider';
 import { useResetKey } from '../components/plot/useResetKey';
 import type { ClusterDatasetId } from '../ml/clusterData';
 import { INITIAL, K_RANGE, POINT_CAP, computeElbow, computeRun, reduce, view } from './kmeansState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const DATASETS: ClusterDatasetId[] = ['blobs', 'uneven', 'stretched', 'moons', 'rings'];
 
 /** K-means played back step by step: points take the colour of their closest centre, then the centres move. */
-export function KMeansPlayground() {
+function KMeansPlaygroundView() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
   // Reset must also clear the file form of the data row, which keeps its own state: a new key builds that row again.
@@ -104,3 +105,5 @@ export function KMeansPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const KMeansPlayground = withPlaygroundBoundary(KMeansPlaygroundView);

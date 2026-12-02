@@ -4,11 +4,12 @@ import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { INITIAL, SCORE_RANGE, reduce, view } from './scoresState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const SCORE_NAMES = ['group A', 'group B', 'group C'];
 
 /** Three scores, and the three chances that softmax makes from them. */
-export function ScoresPlayground() {
+function ScoresPlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const shown = useMemo(() => view(state), [state]);
   const total = shown.powers.reduce((sum, value) => sum + value, 0);
@@ -74,3 +75,5 @@ export function ScoresPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const ScoresPlayground = withPlaygroundBoundary(ScoresPlaygroundView);

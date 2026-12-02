@@ -6,9 +6,10 @@ import { Slider } from '../components/plot/Slider';
 import { Surface3D } from '../components/plot/Surface3D';
 import { SURFACES, type SurfaceId } from '../ml/surfaces';
 import { GRADIENT_SURFACES, INITIAL, STEP_SIZE_RANGE, computePictures, reduce, view } from './gradientState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 /** Move a point on a surface and see its gradient as an arrow; step downhill one step at a time. */
-export function GradientPlayground() {
+function GradientPlaygroundView() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const shown = useMemo(() => view(state), [state]);
@@ -92,3 +93,5 @@ export function GradientPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const GradientPlayground = withPlaygroundBoundary(GradientPlaygroundView);

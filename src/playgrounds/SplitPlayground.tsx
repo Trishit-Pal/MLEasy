@@ -6,12 +6,13 @@ import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { TrainTestLegend } from '../components/plot/TrainTestLegend';
 import { INITIAL, POINTS, reduce, view, type Mode } from './splitState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const X_DOMAIN = paddedDomain(POINTS.map((p) => p.x));
 const Y_DOMAIN = paddedDomain(POINTS.map((p) => p.y));
 
 /** Keep some points aside for testing: once (hold-out), or in turns (k-fold cross-validation). */
-export function SplitPlayground() {
+function SplitPlaygroundView() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const shown = useMemo(() => view(state), [state]);
@@ -103,3 +104,5 @@ export function SplitPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const SplitPlayground = withPlaygroundBoundary(SplitPlaygroundView);

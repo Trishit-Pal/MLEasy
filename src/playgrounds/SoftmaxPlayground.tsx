@@ -9,11 +9,12 @@ import { useResetKey } from '../components/plot/useResetKey';
 import type { ClassDatasetId } from '../ml/classData';
 import { className } from './classDataState';
 import { INITIAL, LEARNING_RATE_RANGE, MAX_STEPS, POINT_CAP, computeRun, reduce, view } from './softmaxState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const DATASETS: ClassDatasetId[] = ['three', 'overlap', 'blobs', 'moons'];
 
 /** Several groups: a model trained by gradient descent, shown as one coloured region for each group. */
-export function SoftmaxPlayground() {
+function SoftmaxPlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   // Reset must also clear the file form of the data row, which keeps its own state: a new key builds that row again.
   const { resets, reset } = useResetKey(dispatch, { type: 'reset' });
@@ -114,3 +115,5 @@ export function SoftmaxPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const SoftmaxPlayground = withPlaygroundBoundary(SoftmaxPlaygroundView);

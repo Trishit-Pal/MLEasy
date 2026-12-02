@@ -4,11 +4,12 @@ import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { ACTIVATION_DOMAIN, view } from './activationState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const VALUE_DOMAIN: [number, number] = [-1.25, 3.25];
 
 /** The four activation functions and their slopes, with a movable input. */
-export function ActivationPlayground() {
+function ActivationPlaygroundView() {
   const [z, setZ] = useState(1);
   const shown = useMemo(() => view(z), [z]);
   const inGraph = (y: number) => y >= VALUE_DOMAIN[0] && y <= VALUE_DOMAIN[1];
@@ -81,3 +82,5 @@ export function ActivationPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const ActivationPlayground = withPlaygroundBoundary(ActivationPlaygroundView);

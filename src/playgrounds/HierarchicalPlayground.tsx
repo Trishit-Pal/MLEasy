@@ -9,6 +9,7 @@ import { useResetKey } from '../components/plot/useResetKey';
 import type { ClusterDatasetId } from '../ml/clusterData';
 import type { Linkage } from '../ml/hierarchical';
 import { INITIAL, K_SLIDER_RANGE, POINT_CAP, computeMerges, reduce, view } from './hierarchicalState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const DATASETS: ClusterDatasetId[] = ['blobs', 'uneven', 'stretched', 'moons', 'rings'];
 const LINKAGE_NAMES: Record<Linkage, string> = {
@@ -19,7 +20,7 @@ const LINKAGE_NAMES: Record<Linkage, string> = {
 };
 
 /** Hierarchical clustering: the joins played back, and the tree of joins with the line where it is cut. */
-export function HierarchicalPlayground() {
+function HierarchicalPlaygroundView() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
   // Reset must also clear the file form of the data row, which keeps its own state: a new key builds that row again.
@@ -107,3 +108,5 @@ export function HierarchicalPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const HierarchicalPlayground = withPlaygroundBoundary(HierarchicalPlaygroundView);

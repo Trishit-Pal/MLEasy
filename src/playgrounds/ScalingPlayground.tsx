@@ -5,11 +5,12 @@ import { Plot2D, type PlotPath, type PlotPoint } from '../components/plot/Plot2D
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { INITIAL, MODE_LABELS, reduce, view, type ScalingMode } from './scalingState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const whole = (value: number) => Math.round(value).toLocaleString('en-US');
 
 /** The same data and the same model, with and without scaling of the inputs. */
-export function ScalingPlayground() {
+function ScalingPlaygroundView() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const shown = useMemo(() => view(state), [state]);
@@ -124,3 +125,5 @@ export function ScalingPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const ScalingPlayground = withPlaygroundBoundary(ScalingPlaygroundView);

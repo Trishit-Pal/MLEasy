@@ -6,6 +6,7 @@ import { Slider } from '../components/plot/Slider';
 import { short } from '../components/plot/format';
 import type { Population } from '../ml/sampling';
 import { INITIAL, MAX_AVERAGES, SAMPLE_SIZE_RANGE, reduce, view } from './cltState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const CHOICES: { id: Population; label: string }[] = [
   { id: 'skewed', label: 'Skewed (wait times)' },
@@ -15,7 +16,7 @@ const CHOICES: { id: Population; label: string }[] = [
 ];
 
 /** Top graph: chosen population. Bottom graph: distribution of sample means with the CLT bell curve. */
-export function CltPlayground() {
+function CltPlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const shown = useMemo(() => view(state), [state]);
 
@@ -115,3 +116,5 @@ export function CltPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const CltPlayground = withPlaygroundBoundary(CltPlaygroundView);

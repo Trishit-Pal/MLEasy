@@ -5,9 +5,10 @@ import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { TreeDiagram } from '../components/plot/TreeDiagram';
 import { INITIAL, NUMBER_DEPTH_RANGE, WAVY, reduce, view } from './numberTreeState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 /** A tree that predicts a number from one input: a staircase. */
-export function NumberTreePlayground() {
+function NumberTreePlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const shown = useMemo(() => view(state), [state]);
 
@@ -44,3 +45,5 @@ export function NumberTreePlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const NumberTreePlayground = withPlaygroundBoundary(NumberTreePlaygroundView);

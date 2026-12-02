@@ -10,12 +10,13 @@ import type { ClassDatasetId } from '../ml/classData';
 import type { Criterion } from '../ml/tree';
 import { className, classesOf } from './classDataState';
 import { ACCURACY_AXIS, DEPTH_RANGE, INITIAL, MIN_LEAF_RANGE, POINT_CAP, computeModel, reduce, view } from './treeState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const DATASETS: ClassDatasetId[] = ['moons', 'overlap', 'three', 'circles', 'xor'];
 const GROUP_LETTERS = ['group A', 'group B', 'group C', 'group D'];
 
 /** A tree that sorts points into groups: the regions on the graph, the tree itself, and the way of one new point through it. */
-export function TreePlayground() {
+function TreePlaygroundView() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
   // Reset must also clear the file form of the data row, which keeps its own state: a new key builds that row again.
@@ -127,3 +128,5 @@ export function TreePlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const TreePlayground = withPlaygroundBoundary(TreePlaygroundView);

@@ -5,11 +5,12 @@ import { Plot2D, type PlotLine, type PlotPoint } from '../components/plot/Plot2D
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { DATA, INITIAL, MAX_DEGREE, reduce, view, type DataId } from './polynomialState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const PROBE_STEPS = 140;
 
 /** Points, a curve of a chosen degree, and the curve's answer for a new input. */
-export function PolynomialPlayground() {
+function PolynomialPlaygroundView() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const [isCsvOpen, setIsCsvOpen] = useState(false);
@@ -118,3 +119,5 @@ export function PolynomialPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const PolynomialPlayground = withPlaygroundBoundary(PolynomialPlaygroundView);

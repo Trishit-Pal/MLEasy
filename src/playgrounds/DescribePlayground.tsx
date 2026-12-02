@@ -4,9 +4,10 @@ import { MetricTile } from '../components/plot/MetricTile';
 import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { INITIAL, MAX_POINTS, MIN_POINTS, X_DOMAIN, Y_DOMAIN, reduce, view } from './describeState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 /** One list of numbers on a line: drag, add and remove points and watch the middle, the spread and the box plot. */
-export function DescribePlayground() {
+function DescribePlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const v = useMemo(() => view(state), [state]);
   const count = state.values.length;
@@ -53,3 +54,5 @@ export function DescribePlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const DescribePlayground = withPlaygroundBoundary(DescribePlaygroundView);

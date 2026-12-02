@@ -9,6 +9,7 @@ import type { ClassDatasetId } from '../ml/classData';
 import type { Point } from '../ml/linearRegression';
 import { className } from './classDataState';
 import { INITIAL, POINT_CAP, computeModel, reduce, view } from './naiveBayesState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const DATASETS: ClassDatasetId[] = ['overlap', 'blobs', 'three', 'circles', 'moons', 'xor'];
 /** The groups of the built-in data lie along the diagonal of the graph. Seen from the side, their hills stand next to each other. */
@@ -35,7 +36,7 @@ function BellGraph(props: { curves: Point[][]; top: number; at: number; domain: 
 }
 
 /** What naive Bayes learns for each group, and its calculation for one new point, number by number. */
-export function NaiveBayesPlayground() {
+function NaiveBayesPlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   // Reset must also clear the file form of the data row, which keeps its own state: a new key builds that row again.
   const { resets, reset } = useResetKey(dispatch, { type: 'reset' });
@@ -170,3 +171,5 @@ export function NaiveBayesPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const NaiveBayesPlayground = withPlaygroundBoundary(NaiveBayesPlaygroundView);

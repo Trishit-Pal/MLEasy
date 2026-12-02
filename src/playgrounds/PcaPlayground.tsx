@@ -7,11 +7,12 @@ import { Slider } from '../components/plot/Slider';
 import { useResetKey } from '../components/plot/useResetKey';
 import type { ClusterDatasetId } from '../ml/clusterData';
 import { ANGLE_RANGE, INITIAL, POINT_CAP, reduce, view } from './pcaState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const DATASETS: ClusterDatasetId[] = ['stretched', 'stripes', 'blobs', 'moons', 'rings', 'uneven'];
 
 /** Two inputs: a line through the mean that the learner turns, to find the direction that keeps the most spread. */
-export function PcaPlayground() {
+function PcaPlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   // Reset must also clear the file form of the data row, which keeps its own state: a new key builds that row again.
   const { resets, reset } = useResetKey(dispatch, { type: 'reset' });
@@ -78,3 +79,5 @@ export function PcaPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const PcaPlayground = withPlaygroundBoundary(PcaPlaygroundView);

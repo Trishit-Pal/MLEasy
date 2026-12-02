@@ -10,13 +10,14 @@ import { useResetKey } from '../components/plot/useResetKey';
 import type { ClassDatasetId } from '../ml/classData';
 import { className } from './classDataState';
 import { INITIAL, LEARNING_RATE_RANGE, MAX_STEPS, POINT_CAP, computeRun, reduce, view } from './logisticState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const TWO_GROUP_DATASETS: ClassDatasetId[] = ['overlap', 'blobs', 'moons', 'circles', 'xor'];
 /** Stand to the side of the border, so that the S shape of the surface is seen in profile. */
 const SIDE_VIEW = { x: 1.9, y: -1.2, z: 0.7 };
 
 /** Two inputs: a model trained by gradient descent, shown as two coloured regions with a straight border. */
-export function LogisticPlayground() {
+function LogisticPlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   // Reset must also clear the file form of the data row, which keeps its own state: a new key builds that row again.
   const { resets, reset } = useResetKey(dispatch, { type: 'reset' });
@@ -129,3 +130,5 @@ export function LogisticPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const LogisticPlayground = withPlaygroundBoundary(LogisticPlaygroundView);

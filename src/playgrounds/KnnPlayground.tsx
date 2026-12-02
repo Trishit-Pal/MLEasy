@@ -9,11 +9,12 @@ import type { ClassDatasetId } from '../ml/classData';
 import type { Metric } from '../ml/knn';
 import { className } from './classDataState';
 import { INITIAL, K_RANGE, POINT_CAP, computeModel, reduce, view } from './knnState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const DATASETS: ClassDatasetId[] = ['moons', 'circles', 'xor', 'overlap', 'three'];
 
 /** A new point, its k nearest neighbours, their votes, and the regions that follow from them. */
-export function KnnPlayground() {
+function KnnPlaygroundView() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
   // Reset must also clear the file form of the data row, which keeps its own state: a new key builds that row again.
@@ -109,3 +110,5 @@ export function KnnPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const KnnPlayground = withPlaygroundBoundary(KnnPlaygroundView);

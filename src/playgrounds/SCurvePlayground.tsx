@@ -4,11 +4,12 @@ import { Plot2D, type PlotPath } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { HOURS, HOURS_DOMAIN, INITIAL, STEEPNESS_RANGE, THRESHOLD_RANGE, reduce, view } from './sCurveState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const CHANCE_DOMAIN: [number, number] = [-0.1, 1.1];
 
 /** One input (hours studied) and an S-curve whose steepness and middle the learner sets by hand. */
-export function SCurvePlayground() {
+function SCurvePlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const shown = useMemo(() => view(state), [state]);
   const { counts } = shown;
@@ -92,3 +93,5 @@ export function SCurvePlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const SCurvePlayground = withPlaygroundBoundary(SCurvePlaygroundView);

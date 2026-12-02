@@ -5,6 +5,7 @@ import { Plot2D, type PlotLine, type PlotPoint } from '../components/plot/Plot2D
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { INITIAL, X_DOMAIN, Y_DOMAIN, reduce, view, type Mode } from './introState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const GROUP_NAMES = ['group A (blue circles)', 'group B (orange squares)'];
 const MODE_TEXT: Record<Mode, { label: string; note: string }> = {
@@ -23,7 +24,7 @@ const MODE_TEXT: Record<Mode, { label: string; note: string }> = {
 };
 
 /** One graph, three kinds of machine learning. */
-export function IntroPlayground() {
+function IntroPlaygroundView() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const shown = useMemo(() => view(state), [state]);
@@ -148,3 +149,5 @@ export function IntroPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const IntroPlayground = withPlaygroundBoundary(IntroPlaygroundView);

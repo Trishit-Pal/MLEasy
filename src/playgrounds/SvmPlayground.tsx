@@ -8,13 +8,14 @@ import { useResetKey } from '../components/plot/useResetKey';
 import type { ClassDatasetId } from '../ml/classData';
 import type { Kernel } from '../ml/svm';
 import { INITIAL, LOG_C_RANGE, LOG_GAMMA_RANGE, POINT_CAP, computeModel, reduce, view } from './svmState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const DATASETS: ClassDatasetId[] = ['overlap', 'blobs', 'moons', 'circles', 'xor'];
 /** A setting such as 0.01 or 100, written out in full. */
 const settingText = (value: number) => (value < 0.01 ? plainNumber(value) : short(value));
 
 /** A border between two groups, the "street" around it, and the points that hold it in place. */
-export function SvmPlayground() {
+function SvmPlaygroundView() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
   // Reset must also clear the file form of the data row, which keeps its own state: a new key builds that row again.
@@ -104,3 +105,5 @@ export function SvmPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const SvmPlayground = withPlaygroundBoundary(SvmPlaygroundView);

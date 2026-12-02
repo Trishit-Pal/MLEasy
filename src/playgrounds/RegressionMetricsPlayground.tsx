@@ -7,12 +7,13 @@ import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { HOURS_SCORE } from '../ml/datasets';
 import { INITIAL, reduce, view } from './regressionMetricsState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const X_DOMAIN = paddedDomain(HOURS_SCORE.map((p) => p.x));
 const Y_DOMAIN: Domain = [0, 115]; // room above the data, so a point can be dragged far away
 
 /** Move a line and the points, and watch four ways of measuring the errors. */
-export function RegressionMetricsPlayground() {
+function RegressionMetricsPlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const shown = useMemo(() => view(state), [state]);
   const lines: PlotLine[] = [{ id: 'model', w: state.w, b: state.b, style: 'model', label: 'The line being measured' }];
@@ -71,3 +72,5 @@ export function RegressionMetricsPlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const RegressionMetricsPlayground = withPlaygroundBoundary(RegressionMetricsPlaygroundView);

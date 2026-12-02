@@ -5,11 +5,12 @@ import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { INITIAL, MANY_DATASETS, PERPLEXITY_RANGE, computePca, computeRun, reduce, view, type ManyDatasetId } from './tsneState';
+import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const LOOK_NAMES = ['blue circles', 'orange squares', 'green triangles', 'pink diamonds', 'yellow triangles that point down', 'grey stars'];
 
 /** t-SNE forming a flat picture of data with many inputs, with the flat picture of PCA beside it. */
-export function TsnePlayground() {
+function TsnePlaygroundView() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
   // The run is only calculated again when the data, the perplexity or the start changes, not on every playback frame.
@@ -93,3 +94,5 @@ export function TsnePlayground() {
     </PlaygroundFrame>
   );
 }
+
+export const TsnePlayground = withPlaygroundBoundary(TsnePlaygroundView);

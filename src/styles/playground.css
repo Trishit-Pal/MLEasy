@@ -46,6 +46,35 @@
 .playground-message[hidden] {
   display: none;
 }
+.playground-error {
+  margin: 0.75rem 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--bad);
+  border-radius: var(--radius);
+  background: var(--bad-soft);
+  color: var(--text);
+}
+.playground-error-title {
+  margin: 0 0 0.35rem;
+  font-weight: 700;
+  color: var(--bad);
+}
+.playground-error-note {
+  margin: 0 0 0.75rem;
+}
+.playground-error button {
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--bad);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.playground-error button:hover {
+  background: var(--surface-strong);
+}
 
 .playground-controls {
   display: grid;

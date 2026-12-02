@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { PlaygroundErrorBoundary } from '../PlaygroundErrorBoundary';
 
 export type PlaygroundMessage = { tone: 'info' | 'warning'; text: string };
 
@@ -12,6 +13,7 @@ type Props = {
 /** The box around every interactive graph: title, reset, full screen and one message line. */
 export function PlaygroundFrame({ title, onReset, message, children }: Props) {
   const boxRef = useRef<HTMLElement>(null);
+  const boundaryRef = useRef<PlaygroundErrorBoundary>(null);
   const [canFullscreen, setCanFullscreen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
@@ -28,12 +30,17 @@ export function PlaygroundFrame({ title, onReset, message, children }: Props) {
     request?.catch(() => setCanFullscreen(false));
   }
 
+  function handleReset() {
+    onReset();
+    boundaryRef.current?.clearError();
+  }
+
   return (
     <section className="playground" ref={boxRef} aria-label={title}>
       <header className="playground-head">
         <h3>{title}</h3>
         <div className="playground-actions">
-          <button type="button" onClick={onReset}>
+          <button type="button" onClick={handleReset}>
             Reset
           </button>
           {canFullscreen && (
@@ -51,7 +58,9 @@ export function PlaygroundFrame({ title, onReset, message, children }: Props) {
       <p className="playground-message" role="status" data-tone={message?.tone} hidden={!message}>
         {message?.text}
       </p>
-      {children}
+      <PlaygroundErrorBoundary ref={boundaryRef} onReset={onReset} resetLabel="Reset graph">
+        {children}
+      </PlaygroundErrorBoundary>
     </section>
   );
 }

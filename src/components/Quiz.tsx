@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { PlaygroundErrorBoundary } from './PlaygroundErrorBoundary';
 import { displayOrder } from './quizOrder';
 
 export type QuizQuestion = { q: string; options: string[]; answer: number; why: string };
@@ -41,12 +42,20 @@ function Question({ question }: { question: QuizQuestion }) {
   );
 }
 
-export function Quiz({ questions }: { questions: QuizQuestion[] }) {
+function QuizList({ questions }: { questions: QuizQuestion[] }) {
   return (
     <ol className="quiz">
       {questions.map((question, index) => (
         <Question key={index} question={question} />
       ))}
     </ol>
+  );
+}
+
+export function Quiz({ questions }: { questions: QuizQuestion[] }) {
+  return (
+    <PlaygroundErrorBoundary resetLabel="Reset quiz">
+      <QuizList questions={questions} />
+    </PlaygroundErrorBoundary>
   );
 }

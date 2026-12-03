@@ -15,8 +15,8 @@ type Props = {
 /** The data row of every unsupervised playground: which data, or "my own file" with two columns of numbers. */
 export function ClusterControls({ data, dispatch, datasets, cap }: Props) {
   const id = useId();
-  const { isCsvOpen, notice, pickSource, noteFile, clearFile } = useDataSource(dispatch, cap);
   const offered = datasets ?? (Object.keys(CLUSTER_DATASETS) as ClusterDatasetId[]);
+  const { isCsvOpen, notice, pickSource, noteFile, clearFile } = useDataSource(dispatch, cap, offered);
   const isFull = clusterPointsOf(data).length >= cap;
 
   return (

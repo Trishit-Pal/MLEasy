@@ -5,6 +5,7 @@ import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import type { Penalty } from '../ml/regularized';
 import { DEGREE, INITIAL, LOG_ALPHA_RANGE, TEST, X_DOMAIN, Y_DOMAIN, reduce, view } from './regularizedState';
+import { parseOptionKey } from '../components/plot/select';
 import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const PENALTY_LABELS: Record<Penalty, string> = {
@@ -33,7 +34,7 @@ function RegularizedPlaygroundView() {
       <div className="playground-row">
         <span className="field">
           <label htmlFor={`${id}-penalty`}>Penalty</label>
-          <select id={`${id}-penalty`} value={state.penalty} onChange={(event) => dispatch({ type: 'setPenalty', penalty: event.target.value as Penalty })}>
+          <select id={`${id}-penalty`} value={state.penalty} onChange={(event) => { const penalty = parseOptionKey(event.target.value, PENALTY_LABELS); if (penalty) dispatch({ type: 'setPenalty', penalty }); }}>
             {Object.entries(PENALTY_LABELS).map(([key, label]) => (
               <option key={key} value={key}>
                 {label}

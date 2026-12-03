@@ -4,7 +4,8 @@ import { Plot2D, type PlotArrow, type PlotPath, type PlotPoint } from '../compon
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import type { Vec2 } from '../ml/surfaces';
-import { AXIS, INITIAL, PRESETS, SHAPE, reduce, view, type Mode, type PresetId } from './vectorState';
+import { AXIS, INITIAL, PRESETS, SHAPE, reduce, view, type PresetId } from './vectorState';
+import { parseOption, parseOptionKey } from '../components/plot/select';
 import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const ORIGIN: Vec2 = { x: 0, y: 0 };
@@ -61,7 +62,7 @@ function VectorPlaygroundView() {
       <div className="playground-row">
         <span className="field">
           <label htmlFor={`${id}-mode`}>Show</label>
-          <select id={`${id}-mode`} value={state.mode} onChange={(event) => dispatch({ type: 'setMode', mode: event.target.value as Mode })}>
+          <select id={`${id}-mode`} value={state.mode} onChange={(event) => { const mode = parseOption(event.target.value, ['vectors', 'matrix'] as const); if (mode) dispatch({ type: 'setMode', mode }); }}>
             <option value="vectors">Two vectors</option>
             <option value="matrix">A matrix that moves a shape</option>
           </select>
@@ -69,7 +70,7 @@ function VectorPlaygroundView() {
         {isMatrix && (
           <span className="field">
             <label htmlFor={`${id}-preset`}>Matrix</label>
-            <select id={`${id}-preset`} value={presetNow ?? 'custom'} onChange={(event) => dispatch({ type: 'setPreset', preset: event.target.value as PresetId })}>
+            <select id={`${id}-preset`} value={presetNow ?? 'custom'} onChange={(event) => { const preset = parseOptionKey(event.target.value, PRESETS); if (preset) dispatch({ type: 'setPreset', preset }); }}>
               {Object.entries(PRESETS).map(([key, preset]) => (
                 <option key={key} value={key}>
                   {preset.label}

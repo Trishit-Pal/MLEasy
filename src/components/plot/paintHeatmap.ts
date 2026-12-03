@@ -6,9 +6,10 @@ const CLASS_TINT_ALPHA = 70; // out of 255
 
 /** Draws the colour map. Each cell of the grid becomes one pixel; the browser stretches it smoothly. */
 export function paintHeatmap(canvas: HTMLCanvasElement, heatmap: PlotHeatmap): void {
-  if (heatmap.values.length === 0) return;
+  const firstRow = heatmap.values[0];
+  if (!firstRow || firstRow.length === 0) return;
   const rows = heatmap.values.length;
-  const cols = heatmap.values[0].length;
+  const cols = firstRow.length;
   canvas.width = cols;
   canvas.height = rows;
   const context = canvas.getContext('2d');

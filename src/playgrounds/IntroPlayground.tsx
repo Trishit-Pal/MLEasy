@@ -5,6 +5,7 @@ import { Plot2D, type PlotLine, type PlotPoint } from '../components/plot/Plot2D
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { INITIAL, X_DOMAIN, Y_DOMAIN, reduce, view, type Mode } from './introState';
+import { parseOptionKey } from '../components/plot/select';
 import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const GROUP_NAMES = ['group A (blue circles)', 'group B (orange squares)'];
@@ -56,7 +57,7 @@ function IntroPlaygroundView() {
       <div className="playground-row">
         <span className="field">
           <label htmlFor={`${id}-mode`}>Task</label>
-          <select id={`${id}-mode`} value={mode} onChange={(event) => dispatch({ type: 'setMode', mode: event.target.value as Mode })}>
+          <select id={`${id}-mode`} value={mode} onChange={(event) => { const next = parseOptionKey(event.target.value, MODE_TEXT); if (next) dispatch({ type: 'setMode', mode: next }); }}>
             {Object.entries(MODE_TEXT).map(([key, text]) => (
               <option key={key} value={key}>
                 {text.label}

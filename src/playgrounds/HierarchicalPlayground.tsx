@@ -9,6 +9,7 @@ import { useResetKey } from '../components/plot/useResetKey';
 import type { ClusterDatasetId } from '../ml/clusterData';
 import type { Linkage } from '../ml/hierarchical';
 import { INITIAL, K_SLIDER_RANGE, POINT_CAP, computeMerges, reduce, view } from './hierarchicalState';
+import { parseOptionKey } from '../components/plot/select';
 import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const DATASETS: ClusterDatasetId[] = ['blobs', 'uneven', 'stretched', 'moons', 'rings'];
@@ -78,7 +79,7 @@ function HierarchicalPlaygroundView() {
       <div className="playground-row">
         <span className="field">
           <label htmlFor={`${id}-linkage`}>Distance between two clusters (linkage)</label>
-          <select id={`${id}-linkage`} value={state.linkage} onChange={(event) => dispatch({ type: 'setLinkage', linkage: event.target.value as Linkage })}>
+          <select id={`${id}-linkage`} value={state.linkage} onChange={(event) => { const linkage = parseOptionKey(event.target.value, LINKAGE_NAMES); if (linkage) dispatch({ type: 'setLinkage', linkage }); }}>
             {(Object.keys(LINKAGE_NAMES) as Linkage[]).map((linkage) => (
               <option key={linkage} value={linkage}>
                 {LINKAGE_NAMES[linkage]}

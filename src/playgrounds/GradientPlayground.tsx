@@ -4,8 +4,9 @@ import { Plot2D, type PlotPoint } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { Surface3D } from '../components/plot/Surface3D';
-import { SURFACES, type SurfaceId } from '../ml/surfaces';
+import { SURFACES } from '../ml/surfaces';
 import { GRADIENT_SURFACES, INITIAL, STEP_SIZE_RANGE, computePictures, reduce, view } from './gradientState';
+import { parseOption } from '../components/plot/select';
 import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 /** Move a point on a surface and see its gradient as an arrow; step downhill one step at a time. */
@@ -24,7 +25,7 @@ function GradientPlaygroundView() {
       <div className="playground-row">
         <span className="field">
           <label htmlFor={`${id}-surface`}>Surface</label>
-          <select id={`${id}-surface`} value={state.surface} onChange={(event) => dispatch({ type: 'setSurface', surface: event.target.value as SurfaceId })}>
+          <select id={`${id}-surface`} value={state.surface} onChange={(event) => { const surface = parseOption(event.target.value, GRADIENT_SURFACES); if (surface) dispatch({ type: 'setSurface', surface }); }}>
             {GRADIENT_SURFACES.map((surfaceId) => (
               <option key={surfaceId} value={surfaceId}>
                 {SURFACES[surfaceId].label}

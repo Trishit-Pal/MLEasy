@@ -4,7 +4,8 @@ import { short } from '../components/plot/format';
 import { Plot2D, type PlotLine, type PlotPoint } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
-import { DATA, INITIAL, MAX_DEGREE, reduce, view, type DataId } from './polynomialState';
+import { DATA, INITIAL, MAX_DEGREE, reduce, view } from './polynomialState';
+import { parseOptionKey } from '../components/plot/select';
 import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const PROBE_STEPS = 140;
@@ -21,7 +22,10 @@ function PolynomialPlaygroundView() {
   function pickData(value: string) {
     setCsvNotice('');
     setIsCsvOpen(value === 'csv');
-    if (value !== 'csv') dispatch({ type: 'setData', dataId: value as DataId });
+    if (value !== 'csv') {
+      const dataId = parseOptionKey(value, DATA);
+      if (dataId) dispatch({ type: 'setData', dataId });
+    }
   }
 
   function onCsvData(data: CsvData) {

@@ -6,8 +6,8 @@ import { Plot2D, type PlotLine } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { Surface3D } from '../components/plot/Surface3D';
-import type { GeneratorId } from '../ml/datasets';
-import { DEFAULTS, INITIAL, computeFit, reduce, view, type Source } from './linearRegressionState';
+import { DEFAULTS, INITIAL, computeFit, reduce, view } from './linearRegressionState';
+import { parseOption } from '../components/plot/select';
 import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const SOURCE_OPTIONS = [
@@ -38,8 +38,12 @@ function LinearRegressionPlaygroundView() {
   function pickSource(value: string) {
     setIsCsvOpen(value === 'csv');
     if (value === 'csv') return; // the graph keeps its data until a file is chosen
-    const source: Source = value === 'hours-score' ? { kind: 'hours-score' } : { kind: 'generated', id: value as GeneratorId };
-    dispatch({ type: 'pickSource', source });
+    if (value === 'hours-score') {
+      dispatch({ type: 'pickSource', source: { kind: 'hours-score' } });
+      return;
+    }
+    const id = parseOption(value, ['line', 'outlier', 'curve', 'no-pattern'] as const);
+    if (id) dispatch({ type: 'pickSource', source: { kind: 'generated', id } });
   }
 
   function onCsvData(data: CsvData) {

@@ -15,8 +15,8 @@ type Props = {
 /** The data row of every classification playground: which data, which group a click adds to, and "my own file". */
 export function ClassControls({ data, dispatch, datasets, cap }: Props) {
   const id = useId();
-  const { isCsvOpen, notice, pickSource, noteFile, clearFile } = useDataSource(dispatch, cap);
   const offered = datasets ?? (Object.keys(CLASS_DATASETS) as ClassDatasetId[]);
+  const { isCsvOpen, notice, pickSource, noteFile, clearFile } = useDataSource(dispatch, cap, offered);
   const isFull = pointsOf(data).length >= cap;
 
   return (

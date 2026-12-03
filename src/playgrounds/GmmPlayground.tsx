@@ -9,7 +9,8 @@ import { Surface3D } from '../components/plot/Surface3D';
 import { useResetKey } from '../components/plot/useResetKey';
 import type { ClusterDatasetId } from '../ml/clusterData';
 import { clusterPointsOf } from './clusterDataState';
-import { INITIAL, K_RANGE, POINT_CAP, computeHills, computeKMeans, computeRun, reduce, view, type RegionChoice } from './gmmState';
+import { INITIAL, K_RANGE, POINT_CAP, computeHills, computeKMeans, computeRun, reduce, view } from './gmmState';
+import { parseOption } from '../components/plot/select';
 import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const DATASETS: ClusterDatasetId[] = ['stripes', 'stretched', 'blobs', 'uneven', 'moons', 'rings'];
@@ -72,7 +73,7 @@ function GmmPlaygroundView() {
       <div className="playground-row">
         <span className="field">
           <label htmlFor={`${id}-regions`}>Pale colours show</label>
-          <select id={`${id}-regions`} value={state.regions} onChange={(event) => dispatch({ type: 'setRegions', regions: event.target.value as RegionChoice })}>
+          <select id={`${id}-regions`} value={state.regions} onChange={(event) => { const regions = parseOption(event.target.value, ['mixture', 'kmeans', 'none'] as const); if (regions) dispatch({ type: 'setRegions', regions }); }}>
             <option value="mixture">The bell with the biggest share (mixture)</option>
             <option value="kmeans">The closest centre (k-means)</option>
             <option value="none">Nothing</option>

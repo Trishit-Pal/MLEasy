@@ -10,6 +10,7 @@ import { Surface3D } from '../components/plot/Surface3D';
 import { useResetKey } from '../components/plot/useResetKey';
 import type { ClassDatasetId } from '../ml/classData';
 import { INITIAL, LAYER_RANGE, LEARNING_RATE_RANGE, NEURON_RANGE, POINT_CAP, STEP_RANGE, computeRun, reduce, view, type HiddenChoice } from './networkState';
+import { parseOptionKey } from '../components/plot/select';
 import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const DATASETS: ClassDatasetId[] = ['moons', 'circles', 'xor', 'blobs', 'overlap'];
@@ -117,7 +118,7 @@ function NetworkPlaygroundView() {
       <div className="playground-row">
         <span className="field">
           <label htmlFor={`${id}-activation`}>Activation function of the hidden neurons</label>
-          <select id={`${id}-activation`} value={state.activation} onChange={(event) => dispatch({ type: 'setActivation', activation: event.target.value as HiddenChoice })}>
+          <select id={`${id}-activation`} value={state.activation} onChange={(event) => { const activation = parseOptionKey(event.target.value, ACTIVATION_LABELS); if (activation) dispatch({ type: 'setActivation', activation }); }}>
             {(Object.keys(ACTIVATION_LABELS) as HiddenChoice[]).map((choice) => (
               <option key={choice} value={choice}>
                 {ACTIVATION_LABELS[choice]}

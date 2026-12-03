@@ -9,8 +9,12 @@ export function useBoxSize(ref: RefObject<HTMLDivElement | null>) {
     const box = ref.current;
     if (!box || typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(([entry]) => {
-      const { width, height } = entry.contentRect;
-      if (width > 0 && height > 0) setSize({ width, height });
+      if (!entry) return;
+      const width = Math.round(entry.contentRect.width);
+      const height = Math.round(entry.contentRect.height);
+      if (width > 0 && height > 0) {
+        setSize((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
+      }
     });
     observer.observe(box);
     return () => observer.disconnect();

@@ -3,7 +3,8 @@ import { short } from '../components/plot/format';
 import { Plot2D, type PlotLine, type PlotPath } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
-import { INITIAL, MAX_THROWS, reduce, view, type ChanceKind } from './chanceState';
+import { INITIAL, MAX_THROWS, reduce, view } from './chanceState';
+import { parseOption } from '../components/plot/select';
 import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 /** Throw a coin or a die many times and watch the share settle near the true chance. */
@@ -20,7 +21,7 @@ function ChancePlaygroundView() {
       <div className="playground-row">
         <span className="field">
           <label htmlFor={`${id}-kind`}>Throw</label>
-          <select id={`${id}-kind`} value={state.kind} onChange={(event) => dispatch({ type: 'setKind', kind: event.target.value as ChanceKind })}>
+          <select id={`${id}-kind`} value={state.kind} onChange={(event) => { const kind = parseOption(event.target.value, ['coin', 'die'] as const); if (kind) dispatch({ type: 'setKind', kind }); }}>
             <option value="coin">a coin (watch for heads)</option>
             <option value="die">a die (watch for a six)</option>
           </select>

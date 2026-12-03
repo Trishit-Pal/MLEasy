@@ -6,7 +6,8 @@ import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { useResetKey } from '../components/plot/useResetKey';
 import type { ClusterDatasetId } from '../ml/clusterData';
-import { INITIAL, POINT_CAP, SHARE_RANGE, TREES, computeModel, reduce, view, type Method } from './anomalyState';
+import { INITIAL, POINT_CAP, SHARE_RANGE, TREES, computeModel, reduce, view } from './anomalyState';
+import { parseOption } from '../components/plot/select';
 import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const DATASETS: ClusterDatasetId[] = ['withOutliers', 'blobs', 'moons', 'stripes', 'rings'];
@@ -80,7 +81,7 @@ function AnomalyPlaygroundView() {
       <div className="playground-row">
         <span className="field">
           <label htmlFor={`${id}-method`}>Method</label>
-          <select id={`${id}-method`} value={state.method} onChange={(event) => dispatch({ type: 'setMethod', method: event.target.value as Method })}>
+          <select id={`${id}-method`} value={state.method} onChange={(event) => { const method = parseOption(event.target.value, ['spreads', 'isolation'] as const); if (method) dispatch({ type: 'setMethod', method }); }}>
             <option value="spreads">Distance from the mean in spreads (one bell)</option>
             <option value="isolation">Random cuts (isolation forest)</option>
           </select>

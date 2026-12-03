@@ -5,9 +5,10 @@ import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { Surface3D } from '../components/plot/Surface3D';
-import { OPTIMIZER_LABELS, SCHEDULE_LABELS, type Hyper, type ScheduleId } from '../ml/optimizers';
-import { SURFACES, type SurfaceId } from '../ml/surfaces';
+import { OPTIMIZER_LABELS, SCHEDULE_LABELS, type Hyper } from '../ml/optimizers';
+import { SURFACES } from '../ml/surfaces';
 import { computePictures, computeRuns, initialState, reachedLabel, reduce, view, type Control, type OptimizerConfig } from './optimizerState';
+import { parseOption, parseOptionKey } from '../components/plot/select';
 import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 type HyperControl = Exclude<Control, 'steps' | 'schedule'>;
@@ -48,7 +49,7 @@ function OptimizerPlaygroundView(config: OptimizerConfig) {
           <select
             id={`${id}-surface`}
             value={state.surface}
-            onChange={(event) => dispatch({ type: 'setSurface', surface: event.target.value as SurfaceId })}
+            onChange={(event) => { const surface = parseOption(event.target.value, config.surfaces); if (surface) dispatch({ type: 'setSurface', surface }); }}
           >
             {config.surfaces.map((surfaceId) => (
               <option key={surfaceId} value={surfaceId}>
@@ -63,7 +64,7 @@ function OptimizerPlaygroundView(config: OptimizerConfig) {
             <select
               id={`${id}-schedule`}
               value={state.schedule}
-              onChange={(event) => dispatch({ type: 'setSchedule', schedule: event.target.value as ScheduleId })}
+              onChange={(event) => { const schedule = parseOptionKey(event.target.value, SCHEDULE_LABELS); if (schedule) dispatch({ type: 'setSchedule', schedule }); }}
             >
               {Object.entries(SCHEDULE_LABELS).map(([scheduleId, label]) => (
                 <option key={scheduleId} value={scheduleId}>

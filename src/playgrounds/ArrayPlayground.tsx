@@ -2,7 +2,8 @@ import { useId, useMemo, useReducer, useState } from 'react';
 import { paddedDomain } from '../components/plot/geometry';
 import { Plot2D, type PlotBar } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
-import { ARRAY_LENGTH, INITIAL, OPERATIONS, reduce, view, type OperationId } from './arrayState';
+import { ARRAY_LENGTH, INITIAL, OPERATIONS, reduce, view } from './arrayState';
+import { parseOptionKey } from '../components/plot/select';
 import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const BAR_WIDTH = 0.24;
@@ -63,7 +64,7 @@ function ArrayPlaygroundView() {
       <div className="playground-row">
         <span className="field">
           <label htmlFor={`${id}-op`}>Operation</label>
-          <select id={`${id}-op`} value={state.op} onChange={(event) => dispatch({ type: 'setOperation', op: event.target.value as OperationId })}>
+          <select id={`${id}-op`} value={state.op} onChange={(event) => { const op = parseOptionKey(event.target.value, OPERATIONS); if (op) dispatch({ type: 'setOperation', op }); }}>
             {Object.entries(OPERATIONS).map(([key, operation]) => (
               <option key={key} value={key}>
                 {operation.label}

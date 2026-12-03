@@ -54,6 +54,7 @@ export function usePlotInteraction({ svgRef, points, xDomain, yDomain, xScale, y
     if (!svg) return;
     const onTouchStart = (event: TouchEvent) => {
       const touch = event.changedTouches[0];
+      if (!touch) return;
       const rect = svg.getBoundingClientRect();
       if (event.cancelable && pointAtRef.current({ x: touch.clientX - rect.left, y: touch.clientY - rect.top }) !== null) event.preventDefault();
     };
@@ -79,9 +80,10 @@ export function usePlotInteraction({ svgRef, points, xDomain, yDomain, xScale, y
 
   /** The movable point within reach of a press at `at` (pixels from the top left corner of the graph), or null. */
   function pointAt(at: { x: number; y: number }): number | null {
-    const onScreen = movableIndexes.map((i) => ({ x: xScale(points[i].x), y: yScale(points[i].y) }));
+    const validIndexes = movableIndexes.filter((i) => i >= 0 && i < points.length);
+    const onScreen = validIndexes.map((i) => ({ x: xScale(points[i].x), y: yScale(points[i].y) }));
     const nearest = nearestPointIndex(onScreen, at, HIT_RADIUS);
-    return nearest === null ? null : movableIndexes[nearest];
+    return nearest === null ? null : (validIndexes[nearest] ?? null);
   }
 
   function onPointerDown(event: PointerEvent<SVGSVGElement>) {
@@ -121,6 +123,7 @@ export function usePlotInteraction({ svgRef, points, xDomain, yDomain, xScale, y
   function onPointKeyDown(event: KeyboardEvent, index: number) {
     if (event.ctrlKey || event.metaKey || event.altKey) return; // leave browser shortcuts such as Ctrl+P alone
     const point = points[index];
+    if (!point) return;
     const dx = (xDomain[1] - xDomain[0]) * KEY_STEP;
     const dy = (yDomain[1] - yDomain[0]) * KEY_STEP;
     const moves: Record<string, [number, number]> = {

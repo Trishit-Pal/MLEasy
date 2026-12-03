@@ -4,7 +4,8 @@ import { Playback } from '../components/plot/Playback';
 import { Plot2D, type PlotPath, type PlotPoint } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
-import { INITIAL, MODE_LABELS, reduce, view, type ScalingMode } from './scalingState';
+import { INITIAL, MODE_LABELS, reduce, view } from './scalingState';
+import { parseOptionKey } from '../components/plot/select';
 import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const whole = (value: number) => Math.round(value).toLocaleString('en-US');
@@ -26,7 +27,7 @@ function ScalingPlaygroundView() {
       <div className="playground-row">
         <span className="field">
           <label htmlFor={`${id}-mode`}>Scaling</label>
-          <select id={`${id}-mode`} value={state.mode} onChange={(event) => dispatch({ type: 'setMode', mode: event.target.value as ScalingMode })}>
+          <select id={`${id}-mode`} value={state.mode} onChange={(event) => { const mode = parseOptionKey(event.target.value, MODE_LABELS); if (mode) dispatch({ type: 'setMode', mode }); }}>
             {Object.entries(MODE_LABELS).map(([mode, label]) => (
               <option key={mode} value={mode}>
                 {label}

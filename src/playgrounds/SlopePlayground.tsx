@@ -3,7 +3,8 @@ import { plainNumber, short } from '../components/plot/format';
 import { Plot2D, type PlotLine, type PlotPath, type PlotPoint } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
-import { CURVES, GAP_RANGE, INITIAL, X_RANGE, reduce, view, type CurveId } from './slopeState';
+import { CURVES, GAP_RANGE, INITIAL, X_RANGE, reduce, view } from './slopeState';
+import { parseOptionKey } from '../components/plot/select';
 import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const DIRECTION_TEXT = {
@@ -32,7 +33,7 @@ function SlopePlaygroundView() {
       <div className="playground-row">
         <span className="field">
           <label htmlFor={`${id}-curve`}>Curve</label>
-          <select id={`${id}-curve`} value={state.curve} onChange={(event) => dispatch({ type: 'setCurve', curve: event.target.value as CurveId })}>
+          <select id={`${id}-curve`} value={state.curve} onChange={(event) => { const curve = parseOptionKey(event.target.value, CURVES); if (curve) dispatch({ type: 'setCurve', curve }); }}>
             {Object.entries(CURVES).map(([curveId, item]) => (
               <option key={curveId} value={curveId}>
                 {item.label}

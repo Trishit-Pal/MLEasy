@@ -4,6 +4,7 @@ import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { DEEP_LAYERS, DEEP_SCALE_RANGE, DEEP_SIZES, view, type DeepActivation } from './deepGradientState';
+import { parseOptionKey } from '../components/plot/select';
 import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const DEEP_LABELS: Record<DeepActivation, string> = { relu: 'ReLU', tanh: 'Tanh', sigmoid: 'Sigmoid' };
@@ -58,7 +59,7 @@ function DeepGradientPlaygroundView() {
       <div className="playground-row">
         <span className="field">
           <label htmlFor={`${id}-deep-activation`}>Activation function</label>
-          <select id={`${id}-deep-activation`} value={activation} onChange={(event) => setActivation(event.target.value as DeepActivation)}>
+          <select id={`${id}-deep-activation`} value={activation} onChange={(event) => { const next = parseOptionKey(event.target.value, DEEP_LABELS); if (next) setActivation(next); }}>
             {(Object.keys(DEEP_LABELS) as DeepActivation[]).map((choice) => (
               <option key={choice} value={choice}>
                 {DEEP_LABELS[choice]}

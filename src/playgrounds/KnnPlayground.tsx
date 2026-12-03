@@ -6,9 +6,9 @@ import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { useResetKey } from '../components/plot/useResetKey';
 import type { ClassDatasetId } from '../ml/classData';
-import type { Metric } from '../ml/knn';
 import { className } from './classDataState';
 import { INITIAL, K_RANGE, POINT_CAP, computeModel, reduce, view } from './knnState';
+import { parseOption } from '../components/plot/select';
 import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const DATASETS: ClassDatasetId[] = ['moons', 'circles', 'xor', 'overlap', 'three'];
@@ -75,7 +75,7 @@ function KnnPlaygroundView() {
       <div className="playground-row">
         <span className="field">
           <label htmlFor={`${id}-metric`}>Distance</label>
-          <select id={`${id}-metric`} value={state.metric} onChange={(event) => dispatch({ type: 'setMetric', metric: event.target.value as Metric })}>
+          <select id={`${id}-metric`} value={state.metric} onChange={(event) => { const metric = parseOption(event.target.value, ['euclidean', 'manhattan'] as const); if (metric) dispatch({ type: 'setMetric', metric }); }}>
             <option value="euclidean">Straight line</option>
             <option value="manhattan">City block (left-right plus up-down)</option>
           </select>

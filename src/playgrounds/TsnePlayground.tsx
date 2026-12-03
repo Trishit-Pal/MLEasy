@@ -5,6 +5,7 @@ import { Plot2D } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { INITIAL, MANY_DATASETS, PERPLEXITY_RANGE, computePca, computeRun, reduce, view, type ManyDatasetId } from './tsneState';
+import { parseOptionKey } from '../components/plot/select';
 import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const LOOK_NAMES = ['blue circles', 'orange squares', 'green triangles', 'pink diamonds', 'yellow triangles that point down', 'grey stars'];
@@ -23,7 +24,7 @@ function TsnePlaygroundView() {
       <div className="playground-row">
         <span className="field">
           <label htmlFor={`${id}-data`}>Data</label>
-          <select id={`${id}-data`} value={state.dataset} onChange={(event) => dispatch({ type: 'setDataset', dataset: event.target.value as ManyDatasetId })}>
+          <select id={`${id}-data`} value={state.dataset} onChange={(event) => { const dataset = parseOptionKey(event.target.value, MANY_DATASETS); if (dataset) dispatch({ type: 'setDataset', dataset }); }}>
             {(Object.keys(MANY_DATASETS) as ManyDatasetId[]).map((key) => (
               <option key={key} value={key}>
                 {MANY_DATASETS[key].label}

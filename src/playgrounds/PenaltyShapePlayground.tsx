@@ -4,6 +4,7 @@ import { Plot2D, type PlotPath, type PlotPoint } from '../components/plot/Plot2D
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { INITIAL, SHAPE_ALPHA_RANGE, SHAPE_BEST, SHAPE_MAP, SHAPE_X_DOMAIN, SHAPE_Y_DOMAIN, reduce, view, type ShapePenalty } from './penaltyShapeState';
+import { parseOptionKey } from '../components/plot/select';
 import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const SHAPE_LABELS: Record<ShapePenalty, string> = { lasso: 'Lasso: the diamond', ridge: 'Ridge: the circle' };
@@ -29,7 +30,7 @@ function PenaltyShapePlaygroundView() {
       <div className="playground-row">
         <span className="field">
           <label htmlFor={`${id}-shape`}>Penalty</label>
-          <select id={`${id}-shape`} value={state.penalty} onChange={(event) => dispatch({ type: 'setPenalty', penalty: event.target.value as ShapePenalty })}>
+          <select id={`${id}-shape`} value={state.penalty} onChange={(event) => { const penalty = parseOptionKey(event.target.value, SHAPE_LABELS); if (penalty) dispatch({ type: 'setPenalty', penalty }); }}>
             {Object.entries(SHAPE_LABELS).map(([key, label]) => (
               <option key={key} value={key}>
                 {label}

@@ -6,8 +6,8 @@ import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { useResetKey } from '../components/plot/useResetKey';
 import type { ClassDatasetId } from '../ml/classData';
-import type { Kernel } from '../ml/svm';
 import { INITIAL, LOG_C_RANGE, LOG_GAMMA_RANGE, POINT_CAP, computeModel, reduce, view } from './svmState';
+import { parseOption } from '../components/plot/select';
 import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const DATASETS: ClassDatasetId[] = ['overlap', 'blobs', 'moons', 'circles', 'xor'];
@@ -37,7 +37,7 @@ function SvmPlaygroundView() {
       <div className="playground-row">
         <span className="field">
           <label htmlFor={`${id}-kernel`}>Kind of border</label>
-          <select id={`${id}-kernel`} value={state.kernel} onChange={(event) => dispatch({ type: 'setKernel', kernel: event.target.value as Kernel })}>
+          <select id={`${id}-kernel`} value={state.kernel} onChange={(event) => { const kernel = parseOption(event.target.value, ['linear', 'rbf'] as const); if (kernel) dispatch({ type: 'setKernel', kernel }); }}>
             <option value="linear">Straight (linear kernel)</option>
             <option value="rbf">Curved (RBF kernel)</option>
           </select>

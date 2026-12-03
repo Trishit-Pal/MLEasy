@@ -20,7 +20,9 @@ export function useNearScreen(boxRef: RefObject<HTMLDivElement | null>) {
     themeWatcher.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
     const box = boxRef.current;
-    const viewWatcher = new IntersectionObserver(([entry]) => setIsNear(entry.isIntersecting), { rootMargin: LOAD_AHEAD });
+    const viewWatcher = new IntersectionObserver(([entry]) => {
+      if (entry) setIsNear(entry.isIntersecting);
+    }, { rootMargin: LOAD_AHEAD });
     if (box) viewWatcher.observe(box);
     return () => {
       themeWatcher.disconnect();

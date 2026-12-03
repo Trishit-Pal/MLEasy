@@ -7,9 +7,9 @@ import { Slider } from '../components/plot/Slider';
 import { TreeDiagram } from '../components/plot/TreeDiagram';
 import { useResetKey } from '../components/plot/useResetKey';
 import type { ClassDatasetId } from '../ml/classData';
-import type { Criterion } from '../ml/tree';
 import { className, classesOf } from './classDataState';
 import { ACCURACY_AXIS, DEPTH_RANGE, INITIAL, MIN_LEAF_RANGE, POINT_CAP, computeModel, reduce, view } from './treeState';
+import { parseOption } from '../components/plot/select';
 import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const DATASETS: ClassDatasetId[] = ['moons', 'overlap', 'three', 'circles', 'xor'];
@@ -82,7 +82,7 @@ function TreePlaygroundView() {
       <div className="playground-row">
         <span className="field">
           <label htmlFor={`${id}-criterion`}>Measure of "mixed"</label>
-          <select id={`${id}-criterion`} value={state.criterion} onChange={(event) => dispatch({ type: 'setCriterion', criterion: event.target.value as Criterion })}>
+          <select id={`${id}-criterion`} value={state.criterion} onChange={(event) => { const criterion = parseOption(event.target.value, ['gini', 'entropy'] as const); if (criterion) dispatch({ type: 'setCriterion', criterion }); }}>
             <option value="gini">Gini</option>
             <option value="entropy">Entropy</option>
           </select>

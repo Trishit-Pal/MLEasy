@@ -128,7 +128,8 @@ export function CsvUpload({ onData, onClear, labels = XY_LABELS, note = XY_NOTE 
 
   const file = useCsvFile((table) => {
     const numbers = table.columns.filter((c) => c.kind === 'number').map((c) => c.name);
-    applyColumns(table, numbers[0], numbers[1]);
+    const [first, second] = numbers;
+    if (first && second) applyColumns(table, first, second);
   }, onClear);
   const numberColumns = file.table?.columns.filter((c) => c.kind === 'number').map((c) => c.name) ?? [];
 

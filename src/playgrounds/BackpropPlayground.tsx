@@ -7,6 +7,7 @@ import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { useResetKey } from '../components/plot/useResetKey';
 import { INITIAL, INPUT_RANGE, LEARNING_RATE_RANGE, NUDGE, PARAM_NAMES, PARAM_RANGE, STAGES, reduce, view, type Hidden } from './backpropState';
+import { parseOptionKey } from '../components/plot/select';
 import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const ACTIVATION_LABELS: Record<Hidden, string> = { relu: 'ReLU', sigmoid: 'Sigmoid', tanh: 'Tanh' };
@@ -147,7 +148,7 @@ function BackpropPlaygroundView() {
         </span>
         <span className="field">
           <label htmlFor={`${id}-activation`}>Activation function of the hidden neurons</label>
-          <select id={`${id}-activation`} value={state.activation} onChange={(event) => dispatch({ type: 'setActivation', activation: event.target.value as Hidden })}>
+          <select id={`${id}-activation`} value={state.activation} onChange={(event) => { const activation = parseOptionKey(event.target.value, ACTIVATION_LABELS); if (activation) dispatch({ type: 'setActivation', activation }); }}>
             {(Object.keys(ACTIVATION_LABELS) as Hidden[]).map((choice) => (
               <option key={choice} value={choice}>
                 {ACTIVATION_LABELS[choice]}

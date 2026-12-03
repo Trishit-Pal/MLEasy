@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { parseOption } from './select';
 
 type SourceAction<D extends string> = { type: 'clearCsv' } | { type: 'setDataset'; dataset: D };
 
@@ -6,15 +7,25 @@ type SourceAction<D extends string> = { type: 'clearCsv' } | { type: 'setDataset
  * The part of the data row that the classification and the unsupervised playgrounds share: built-in data or
  * "my own file", and the note about the file.
  */
-export function useDataSource<D extends string>(dispatch: (action: SourceAction<D>) => void, cap: number) {
+export function useDataSource<D extends string>(
+  dispatch: (action: SourceAction<D>) => void,
+  cap: number,
+  allowed: readonly D[],
+) {
   const [isCsvOpen, setIsCsvOpen] = useState(false);
   const [notice, setNotice] = useState('');
 
   function pickSource(value: string) {
     setNotice('');
-    setIsCsvOpen(value === 'csv');
-    if (value === 'csv') dispatch({ type: 'clearCsv' });
-    else dispatch({ type: 'setDataset', dataset: value as D });
+    if (value === 'csv') {
+      setIsCsvOpen(true);
+      dispatch({ type: 'clearCsv' });
+      return;
+    }
+    const dataset = parseOption(value, allowed);
+    if (!dataset) return;
+    setIsCsvOpen(false);
+    dispatch({ type: 'setDataset', dataset });
   }
 
   /** A file was read: keep its note, and say so when the graph uses only some of its rows. */

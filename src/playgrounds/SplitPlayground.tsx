@@ -5,7 +5,8 @@ import { Plot2D, type PlotLine, type PlotPoint } from '../components/plot/Plot2D
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { TrainTestLegend } from '../components/plot/TrainTestLegend';
-import { INITIAL, POINTS, reduce, view, type Mode } from './splitState';
+import { INITIAL, POINTS, reduce, view } from './splitState';
+import { parseOption } from '../components/plot/select';
 import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const X_DOMAIN = paddedDomain(POINTS.map((p) => p.x));
@@ -29,7 +30,7 @@ function SplitPlaygroundView() {
       <div className="playground-row">
         <span className="field">
           <label htmlFor={`${id}-mode`}>Method</label>
-          <select id={`${id}-mode`} value={state.mode} onChange={(event) => dispatch({ type: 'setMode', mode: event.target.value as Mode })}>
+          <select id={`${id}-mode`} value={state.mode} onChange={(event) => { const mode = parseOption(event.target.value, ['holdout', 'kfold'] as const); if (mode) dispatch({ type: 'setMode', mode }); }}>
             <option value="holdout">One split (train and test)</option>
             <option value="kfold">K folds (cross-validation)</option>
           </select>

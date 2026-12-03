@@ -799,6 +799,29 @@ figcaption {
   border-color: var(--accent);
   font-weight: 600;
 }
+
+/* ---------- Sources & provenance ---------- */
+.sources-list {
+  padding-left: 1.25rem;
+}
+.sources-list li {
+  margin-bottom: 0.65rem;
+}
+.sources-retrieval {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--muted);
+}
+.sources-more {
+  color: var(--muted);
+}
+.sources-table {
+  min-width: 40rem;
+}
+.sources-table th,
+.sources-table td {
+  overflow-wrap: anywhere;
+}
 /* on a phone the table keeps a readable width and scrolls inside its .table-scroll box */
 .compare-table {
   min-width: 46rem;

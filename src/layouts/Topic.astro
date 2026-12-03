@@ -5,6 +5,7 @@ import Base from './Base.astro';
 import SummaryCard from '../components/SummaryCard.astro';
 import { Quiz } from '../components/Quiz';
 import { allTopics } from '../data/sections';
+import { sourcesForTopic } from '../data/sources';
 
 interface Props {
   entry: CollectionEntry<'topics'>;
@@ -27,11 +28,14 @@ const readFirstTopics = readFirst.map((slug) => {
   return { ...topic, isBuilt: built.has(slug) };
 });
 
-// The frame adds two sections after the lesson body; list them in "On this page" too.
+const topicSources = sourcesForTopic(entry.id);
+
+// The frame adds sections after the lesson body; list them in "On this page" too.
 const allHeadings = [
   ...headings,
   { depth: 2, slug: 'summary', text: 'Summary' },
   { depth: 2, slug: 'quiz', text: 'Quiz' },
+  ...(topicSources.length > 0 ? [{ depth: 2, slug: 'sources', text: 'Sources' }] : []),
 ];
 const pageHeadings = allHeadings.filter((h) => h.depth === 2);
 ---
@@ -86,6 +90,27 @@ const pageHeadings = allHeadings.filter((h) => h.depth === 2);
     <Quiz questions={quiz} client:visible />
 
     {libraries.length > 0 && <p class="versions">The code on this page was run with: {libraries.join(', ')}.</p>}
+
+    {
+      topicSources.length > 0 && (
+        <section class="lesson-sources" aria-labelledby="sources">
+          <h2 id="sources">Sources and further reading</h2>
+          <ul class="sources-list">
+            {topicSources.map((ref) => (
+              <li>
+                <a href={ref.url} rel="noopener noreferrer">
+                  {ref.title}
+                </a>{' '}
+                — {ref.authors} ({ref.year}). <span class="sources-retrieval">{ref.retrieval}</span>
+              </li>
+            ))}
+          </ul>
+          <p class="sources-more">
+            See <a href="/sources/">Sources and data</a> for dataset origins, reproduction scripts and pinned library versions.
+          </p>
+        </section>
+      )
+    }
 
     <nav class="pager" aria-label="Previous and next topic">
       {previous ? <a href={`/topics/${previous.slug}/`}>← {previous.title}</a> : <span />}

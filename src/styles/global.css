@@ -161,6 +161,13 @@ input {
 }
 
 button,
+select,
+input,
+summary {
+  touch-action: manipulation;
+}
+
+button,
 select {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -171,6 +178,10 @@ select {
 button:hover:not(:disabled),
 select:hover:not(:disabled) {
   background: var(--surface-strong);
+}
+button:active:not(:disabled) {
+  background: var(--surface-strong);
+  border-color: var(--accent);
 }
 button:disabled,
 select:disabled,
@@ -246,8 +257,13 @@ th {
 }
 .header-links {
   display: flex;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
   font-size: 0.95rem;
+}
+.header-links a[aria-current='page'] {
+  font-weight: 700;
+  text-decoration-thickness: 2px;
 }
 .nav-jump {
   display: none;
@@ -684,6 +700,7 @@ figcaption {
 .checklist-total {
   font-size: 1.15rem;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 .checklist-note {
   padding: 0.5rem 0.8rem;
@@ -701,6 +718,7 @@ figcaption {
   margin: 0 0 0.5rem;
   color: var(--muted);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .checklist-section h3 {
   margin: 1.25rem 0 0.4rem;
@@ -794,6 +812,10 @@ figcaption {
 .not-found-actions a:hover {
   background: var(--surface-strong);
 }
+.not-found-actions a:active {
+  background: var(--surface-strong);
+  border-color: var(--accent);
+}
 .not-found-actions a.not-found-home {
   background: var(--accent-soft);
   border-color: var(--accent);
@@ -806,6 +828,7 @@ figcaption {
 }
 .sources-list li {
   margin-bottom: 0.65rem;
+  overflow-wrap: anywhere;
 }
 .sources-retrieval {
   display: block;

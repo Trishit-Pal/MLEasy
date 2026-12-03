@@ -287,16 +287,19 @@ test.describe('unknown address (404 page)', () => {
 });
 
 test.describe('sources and provenance page', () => {
-  test('/sources/ renders dataset origins, pinned libraries and references cleanly with zero sideways scroll on a phone', async ({ page }) => {
+  test('/sources/ is linked in the site header and renders dataset origins, pinned libraries and references with zero sideways scroll on a phone', async ({ page }) => {
     const errors: string[] = [];
     page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
     page.on('pageerror', (error) => errors.push(error.message));
     await page.setViewportSize({ width: 390, height: 844 });
 
-    const response = await page.goto('/sources/');
-    expect(response?.status()).toBe(200);
+    await page.goto('/');
+    const sourcesLink = page.getByRole('navigation', { name: 'Site' }).getByRole('link', { name: 'Sources' });
+    await sourcesLink.click();
+    await expect(page).toHaveURL(/\/sources\/$/);
+    await expect(sourcesLink).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('h1')).toHaveText('Sources, datasets and verification');
-    await expect(page.getByText('scikit-learn==1.8.0')).toBeVisible();
+    await expect(page.getByText('scikit-learn==1.8.0', { exact: true })).toBeVisible();
     await expect(page.getByText('Handwritten digits 0 to 5')).toBeVisible();
     const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(sideways).toBeLessThanOrEqual(0);

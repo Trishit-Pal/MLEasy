@@ -23,7 +23,8 @@ const {
 } = Astro.props;
 const built = new Set((await getCollection('topics')).map((entry) => entry.id));
 const pageHeadings = headings.filter((h) => h.depth === 2);
-const canonicalUrl = Astro.site && !noindex ? new URL(Astro.url.pathname, Astro.site).toString() : undefined;
+const pathname = Astro.url.pathname;
+const canonicalUrl = Astro.site && !noindex ? new URL(pathname, Astro.site).toString() : undefined;
 ---
 
 <!doctype html>
@@ -70,9 +71,10 @@ const canonicalUrl = Astro.site && !noindex ? new URL(Astro.url.pathname, Astro.
     <header class="site-header">
       <a class="brand" href="/">ML<span>Easy</span></a>
       <nav class="header-links" aria-label="Site">
-        <a href="/glossary/">Glossary</a>
-        <a href="/compare/">Compare</a>
-        <a href="/checklist/">Checklist</a>
+        <a href="/glossary/" aria-current={pathname === '/glossary/' ? 'page' : undefined}>Glossary</a>
+        <a href="/compare/" aria-current={pathname.startsWith('/compare/') ? 'page' : undefined}>Compare</a>
+        <a href="/checklist/" aria-current={pathname === '/checklist/' ? 'page' : undefined}>Checklist</a>
+        <a href="/sources/" aria-current={pathname === '/sources/' ? 'page' : undefined}>Sources</a>
         <a class="nav-jump" href="#site-nav">All topics</a>
       </nav>
       <div class="toggles">
@@ -130,7 +132,7 @@ const canonicalUrl = Astro.site && !noindex ? new URL(Astro.url.pathname, Astro.
 
     <OfflineStatus />
     <footer class="site-footer">
-      This project is developed by Trishit Pal for learning purposes only. · <a href="/sources/">Sources and data</a>
+      This project is developed by Trishit Pal for learning purposes only.
     </footer>
 
     <script>

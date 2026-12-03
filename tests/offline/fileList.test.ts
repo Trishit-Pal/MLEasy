@@ -2,8 +2,8 @@ import { describe, expect, test } from 'vitest';
 import { urlsOf, versionOf } from '../../src/offline/fileList';
 
 describe('urlsOf turns the files of the build into the addresses of the site', () => {
-  test('pages become folder addresses, other files keep their name, the list is sorted, sw.js, _headers and 404.html are left out', () => {
-    const files = ['index.html', 'topics/a/b/index.html', '_astro/x.js', 'downloads/customers.csv', 'sw.js', '_headers', '404.html'];
+  test('pages become folder addresses, other files keep their name, the list is sorted, and sw.js, _headers, 404.html, robots.txt and sitemap.xml are left out', () => {
+    const files = ['index.html', 'topics/a/b/index.html', '_astro/x.js', 'downloads/customers.csv', 'sw.js', '_headers', '404.html', 'robots.txt', 'sitemap.xml'];
     expect(urlsOf(files)).toEqual(['/', '/_astro/x.js', '/downloads/customers.csv', '/topics/a/b/']);
   });
 

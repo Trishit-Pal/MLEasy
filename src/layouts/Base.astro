@@ -11,11 +11,19 @@ interface Props {
   description?: string;
   currentSlug?: string;
   headings?: { depth: number; slug: string; text: string }[];
+  noindex?: boolean;
 }
 
-const { title, description = 'Machine learning explained in simple English, with graphs you can play with.', currentSlug, headings = [] } = Astro.props;
+const {
+  title,
+  description = 'Machine learning explained in simple English, with graphs you can play with.',
+  currentSlug,
+  headings = [],
+  noindex = false,
+} = Astro.props;
 const built = new Set((await getCollection('topics')).map((entry) => entry.id));
 const pageHeadings = headings.filter((h) => h.depth === 2);
+const canonicalUrl = Astro.site && !noindex ? new URL(Astro.url.pathname, Astro.site).toString() : undefined;
 ---
 
 <!doctype html>
@@ -26,6 +34,16 @@ const pageHeadings = headings.filter((h) => h.depth === 2);
     <title>{title} | MLEasy</title>
     <meta name="description" content={description} />
     <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#15171a" media="(prefers-color-scheme: dark)" />
+    {noindex && <meta name="robots" content="noindex" />}
+    {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
+    <meta property="og:type" content={currentSlug ? 'article' : 'website'} />
+    <meta property="og:site_name" content="MLEasy" />
+    <meta property="og:title" content={`${title} | MLEasy`} />
+    <meta property="og:description" content={description} />
+    {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
+    <meta name="twitter:card" content="summary" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <script is:inline>
       // Runs before the page paints, so there is no flash of the wrong theme.

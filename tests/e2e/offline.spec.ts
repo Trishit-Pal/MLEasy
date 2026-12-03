@@ -214,18 +214,19 @@ test('on a phone, the first "Saved" is a bar at the bottom of the window that do
   }
 });
 
-test('the list inside dist/sw.js is exactly the files of dist/, without sw.js, _headers and 404.html', () => {
+test('the list inside dist/sw.js is exactly the files of dist/, without sw.js, _headers, 404.html, robots.txt or sitemap.xml', () => {
   const dist = fileURLToPath(new URL('../../dist/', import.meta.url));
   const files = readdirSync(dist, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
     .map((entry) => relative(dist, join(entry.parentPath, entry.name)).replaceAll('\\', '/'));
-  expect(files).toEqual(expect.arrayContaining(['sw.js', '_headers', '404.html', 'index.html']));
+  expect(files).toEqual(expect.arrayContaining(['sw.js', '_headers', '404.html', 'robots.txt', 'index.html']));
   const { urls } = listIn(readFileSync(join(dist, 'sw.js'), 'utf8'));
-  // urlsOf leaves out sw.js, _headers and 404.html, and makes "a/index.html" the address "/a/"
   expect(urls).toEqual(urlsOf(files));
-  expect(urls).toHaveLength(files.length - 3);
   expect(urls).toContain('/');
+  expect(urls).toContain('/sources/');
   expect(urls).not.toContain('/404.html');
+  expect(urls).not.toContain('/robots.txt');
+  expect(urls).not.toContain('/sitemap.xml');
 });
 
 test.describe('when a file cannot be saved, the page does not claim it', () => {

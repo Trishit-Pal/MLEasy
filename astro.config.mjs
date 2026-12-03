@@ -6,7 +6,13 @@ import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import { offline } from './src/offline/integration.ts';
 
+const rawSite =
+  process.env.SITE_URL ??
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : undefined);
+const site = rawSite ? rawSite.replace(/\/+$/, '') : undefined;
+
 export default defineConfig({
+  ...(site ? { site } : {}),
   trailingSlash: 'always',
   integrations: [mdx(), react(), offline()],
   security: {

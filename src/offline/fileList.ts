@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 
-// Files of the build that should not be precached: the worker itself, host header rules, and the 404 page
+// Files of the build that should not be precached: the worker itself, host header rules, crawler files, and the 404 page
 // (hosts may answer /404.html with status 404, which would reject cache.addAll; offline misses use OFFLINE_PAGE).
-const NOT_SAVED = new Set(['sw.js', '_headers', '404.html']);
+const NOT_SAVED = new Set(['sw.js', '_headers', '404.html', 'robots.txt', 'sitemap.xml']);
 
 /** Build-relative file paths → the site addresses to save, sorted. `a/index.html` becomes `/a/`. */
 export function urlsOf(files: string[]): string[] {

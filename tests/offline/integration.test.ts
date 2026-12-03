@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { afterEach, expect, test, vi } from 'vitest';
-import { offline, pruneLegacyKatexFonts } from '../../src/offline/integration';
+import { offline, pruneLegacyKatexFonts, writeCrawlerFiles } from '../../src/offline/integration';
 
 let root = '';
 afterEach(() => {
@@ -69,4 +69,18 @@ test('on Vercel builds (VERCEL=1), dist/_headers is removed so it is not served 
   hook({ dir: pathToFileURL(root + '/'), logger: { info: vi.fn() } });
 
   expect(existsSync(join(root, '_headers'))).toBe(false);
+});
+
+test('writeCrawlerFiles emits robots.txt always and sitemap.xml when a site URL is configured', () => {
+  root = mkdtempSync(join(tmpdir(), 'mleasy-seo-'));
+  writeCrawlerFiles(root, ['/', '/sources/', '/_astro/app.js']);
+  expect(readFileSync(join(root, 'robots.txt'), 'utf8')).toBe('User-agent: *\nAllow: /\n');
+  expect(existsSync(join(root, 'sitemap.xml'))).toBe(false);
+
+  writeCrawlerFiles(root, ['/', '/sources/', '/_astro/app.js'], 'https://mleasy.example.com/');
+  expect(readFileSync(join(root, 'robots.txt'), 'utf8')).toContain('Sitemap: https://mleasy.example.com/sitemap.xml');
+  const sitemap = readFileSync(join(root, 'sitemap.xml'), 'utf8');
+  expect(sitemap).toContain('<loc>https://mleasy.example.com/</loc>');
+  expect(sitemap).toContain('<loc>https://mleasy.example.com/sources/</loc>');
+  expect(sitemap).not.toContain('/_astro/app.js');
 });

@@ -60,15 +60,37 @@ export function pruneLegacyKatexFonts(root: string): number {
   return removedFiles.size;
 }
 
+/** Writes robots.txt and (when a canonical site URL is configured) sitemap.xml into the build folder. */
+export function writeCrawlerFiles(root: string, urls: string[], site?: string): void {
+  const cleanSite = site?.replace(/\/+$/, '');
+  const robotsLines = ['User-agent: *', 'Allow: /'];
+  if (cleanSite) {
+    robotsLines.push(`Sitemap: ${cleanSite}/sitemap.xml`);
+    const pageUrls = urls.filter((url) => url.endsWith('/'));
+    const items = pageUrls
+      .map((path) => `  <url><loc>${cleanSite}${path}</loc></url>`)
+      .join('\n');
+    writeFileSync(
+      join(root, 'sitemap.xml'),
+      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${items}\n</urlset>\n`,
+    );
+  }
+  writeFileSync(join(root, 'robots.txt'), robotsLines.join('\n') + '\n');
+}
+
 /**
  * After each build, trims redundant legacy KaTeX fonts, hides dist/_headers on Vercel builds,
- * and writes `sw.js` into the build folder with the list of every file of the site.
+ * writes crawler metadata (robots.txt / sitemap.xml) and writes `sw.js` with the list of every offline file.
  * On the developer server, `/sw.js` is a worker that removes the one a preview of a build may have left behind.
  */
 export function offline(): AstroIntegration {
+  let configuredSite: string | undefined;
   return {
     name: 'mleasy-offline',
     hooks: {
+      'astro:config:done': ({ config }) => {
+        configuredSite = config.site;
+      },
       'astro:server:setup': ({ server }) => {
         server.middlewares.use((request, response, next) => {
           if (request.method !== 'GET' || request.url?.split('?')[0] !== '/sw.js') return next();
@@ -96,6 +118,7 @@ export function offline(): AstroIntegration {
           .filter((file) => file.path !== 'sw.js'); // the worker of an earlier build, not a file of the site
         const version = versionOf(files);
         const urls = urlsOf(files.map((file) => file.path));
+        writeCrawlerFiles(root, urls, configuredSite);
         writeFileSync(join(root, 'sw.js'), serviceWorkerSource(version, urls));
         logger.info(`sw.js: ${urls.length} addresses saved for offline use, version ${version}`);
       },

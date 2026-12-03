@@ -277,10 +277,29 @@ test.describe('unknown address (404 page)', () => {
     await expect(page.locator('h1')).toHaveText('Page not found');
     await expect(page.getByRole('link', { name: 'Go to the home page' })).toHaveAttribute('href', '/');
     await expect(page.locator('meta[http-equiv="content-security-policy"]')).toHaveCount(1);
+    await expect(page.locator('meta[name="robots"][content="noindex"]')).toHaveCount(1);
     const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(sideways).toBeLessThanOrEqual(0);
     // Chromium logs the 404 resource status itself ("404 (Not Found)" on HTTP/1.1 or "404 ()" on HTTP/2); nothing else may fail.
     expect(errors).toHaveLength(1);
     expect(errors[0]).toMatch(/^Failed to load resource: the server responded with a status of 404\b/);
+  });
+});
+
+test.describe('sources and provenance page', () => {
+  test('/sources/ renders dataset origins, pinned libraries and references cleanly with zero sideways scroll on a phone', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.setViewportSize({ width: 390, height: 844 });
+
+    const response = await page.goto('/sources/');
+    expect(response?.status()).toBe(200);
+    await expect(page.locator('h1')).toHaveText('Sources, datasets and verification');
+    await expect(page.getByText('scikit-learn==1.8.0')).toBeVisible();
+    await expect(page.getByText('Handwritten digits 0 to 5')).toBeVisible();
+    const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(sideways).toBeLessThanOrEqual(0);
+    expect(errors).toEqual([]);
   });
 });

@@ -5,7 +5,7 @@ import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
 import { short } from '../components/plot/format';
 import type { Population } from '../ml/sampling';
-import { INITIAL, MAX_AVERAGES, SAMPLE_SIZE_RANGE, reduce, view } from './cltState';
+import { INITIAL, MAX_AVERAGES, SAMPLE_SIZE_RANGE, baseView, drawsView, reduce } from './cltState';
 import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const CHOICES: { id: Population; label: string }[] = [
@@ -18,13 +18,22 @@ const CHOICES: { id: Population; label: string }[] = [
 /** Top graph: chosen population. Bottom graph: distribution of sample means with the CLT bell curve. */
 function CltPlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
-  const shown = useMemo(() => view(state), [state]);
+  const { population, sampleSize, means } = state;
+  const base = useMemo(() => baseView(population, sampleSize), [population, sampleSize]);
+  const draws = useMemo(() => drawsView({ population, sampleSize, means }, base), [population, sampleSize, means, base]);
+  const shown = useMemo(() => ({ ...base, ...draws }), [base, draws]);
 
-  const popPaths: PlotPath[] = [
-    ...(shown.populationCurve.length > 0 ? [{ id: 'pop-curve', points: shown.populationCurve, series: 0, label: 'Population density' }] : []),
-    ...shown.populationMeanLine,
-  ];
-  const cltPaths: PlotPath[] = [{ id: 'clt-bell', points: shown.bellCurve, series: 2, label: 'CLT bell N(μ, σ/√n)' }];
+  const popPaths: PlotPath[] = useMemo(
+    () => [
+      ...(base.populationCurve.length > 0 ? [{ id: 'pop-curve', points: base.populationCurve, series: 0, label: 'Population density' }] : []),
+      ...base.populationMeanLine,
+    ],
+    [base],
+  );
+  const cltPaths: PlotPath[] = useMemo(
+    () => [{ id: 'clt-bell', points: base.bellCurve, series: 2, label: 'CLT bell N(μ, σ/√n)' }],
+    [base],
+  );
 
   return (
     <PlaygroundFrame

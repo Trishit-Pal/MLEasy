@@ -3,6 +3,8 @@ import {
   INITIAL,
   MAX_AVERAGES,
   SAMPLE_SIZE_RANGE,
+  baseView,
+  drawsView,
   reduce,
   view,
   type Action,
@@ -71,5 +73,12 @@ describe('the playground "Central Limit Theorem"', () => {
     expect(reduce(INITIAL, { type: 'setSampleSize', sampleSize: Number.NaN })).toBe(INITIAL);
     Object.freeze(INITIAL);
     expect(reduce(changed, { type: 'reset' })).toEqual(INITIAL);
+  });
+
+  test('baseView and drawsView split matches view(state) across draws without changing population curves', () => {
+    const base = baseView(INITIAL.population, INITIAL.sampleSize);
+    const drawn = reduce(INITIAL, { type: 'draw', howMany: 100 });
+    const { bellPeak: _bp, binWidth: _bw, ...publicBase } = base;
+    expect({ ...publicBase, ...drawsView(drawn, base) }).toEqual(view(drawn));
   });
 });

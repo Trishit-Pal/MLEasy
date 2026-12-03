@@ -59,7 +59,7 @@ export function reduce(state: State, action: Action): State {
   }
 }
 
-export type View = {
+export type ShapeView = {
   pmf: Pmf;
   pmfBars: PlotBar[];
   cdfSteps: Point[];
@@ -71,20 +71,25 @@ export type View = {
   variance: number;
   spread: number;
   pmfSum: number;
+};
+
+export type ThrowsView = {
   throwCount: number;
   throwAverage: number | null;
   readout: string;
 };
 
-export function view(state: State): View {
-  const pmf = pmfFor(state.kind, state.load);
+export type View = ShapeView & ThrowsView;
+
+export function shapeView(kind: DieKind, load: number): ShapeView {
+  const pmf = pmfFor(kind, load);
   const cdf = cdfOf(pmf)!;
   const mean = expectedValue(pmf)!;
   const variance = varianceOf(pmf)!;
   const spread = Math.sqrt(variance);
   const pmfSum = pmf.reduce((total, item) => total + item.chance, 0);
 
-  const isTwo = state.kind === 'two-dice';
+  const isTwo = kind === 'two-dice';
   const xDomain: Domain = isTwo ? [1.3, 12.7] : [0.3, 6.7];
   const yMaxPmf = isTwo ? 0.22 : 0.4;
   const yDomainPmf: Domain = [0, yMaxPmf];
@@ -110,13 +115,6 @@ export function view(state: State): View {
 
   const cdfDots: PlotPoint[] = cdf.map((step) => ({ x: step.value, y: step.chance, series: 0, shape: 'circle' }));
 
-  const throwCount = state.throws.length;
-  const throwAverage = throwCount > 0 ? average(state.throws) : null;
-  const readout =
-    throwAverage === null
-      ? `The ${pmf.length} bars add up to ${short(pmfSum)} · True E[X] = ${short(mean)} · Press a throw button to compare an average of throws.`
-      : `Average of ${throwCount.toLocaleString('en-US')} throws = ${short(throwAverage)} · True E[X] = ${short(mean)} (gap ${short(Math.abs(throwAverage - mean))})`;
-
   return {
     pmf,
     pmfBars,
@@ -129,8 +127,25 @@ export function view(state: State): View {
     variance,
     spread,
     pmfSum,
+  };
+}
+
+export function throwsView(throws: number[], shape: Pick<ShapeView, 'pmf' | 'pmfSum' | 'mean'>): ThrowsView {
+  const throwCount = throws.length;
+  const throwAverage = throwCount > 0 ? average(throws) : null;
+  const readout =
+    throwAverage === null
+      ? `The ${shape.pmf.length} bars add up to ${short(shape.pmfSum)} · True E[X] = ${short(shape.mean)} · Press a throw button to compare an average of throws.`
+      : `Average of ${throwCount.toLocaleString('en-US')} throws = ${short(throwAverage)} · True E[X] = ${short(shape.mean)} (gap ${short(Math.abs(throwAverage - shape.mean))})`;
+
+  return {
     throwCount,
     throwAverage,
     readout,
   };
+}
+
+export function view(state: State): View {
+  const shape = shapeView(state.kind, state.load);
+  return { ...shape, ...throwsView(state.throws, shape) };
 }

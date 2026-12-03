@@ -4,7 +4,7 @@ import { MetricTile } from '../components/plot/MetricTile';
 import { Plot2D, type PlotPath } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
-import { INITIAL, LOAD_RANGE, reduce, view, type DieKind, type ThrowCount } from './dieState';
+import { INITIAL, LOAD_RANGE, reduce, shapeView, throwsView, type DieKind, type ThrowCount } from './dieState';
 import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
 const CHOICES: { kind: DieKind; label: string }[] = [
@@ -14,13 +14,21 @@ const CHOICES: { kind: DieKind; label: string }[] = [
 ];
 
 const THROW_COUNTS: ThrowCount[] = [10, 100, 1000];
+const CDF_Y_DOMAIN: [number, number] = [0, 1.05];
 
 /** Pick a die, see its PMF bars beside its CDF steps, and throw it to compare the sample average with E[X]. */
 function DiePlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
-  const shown = useMemo(() => view(state), [state]);
+  const { kind, load, throws } = state;
+  const shape = useMemo(() => shapeView(kind, load), [kind, load]);
+  const outcomes = useMemo(() => throwsView(throws, shape), [throws, shape]);
+  const shown = useMemo(() => ({ ...shape, ...outcomes }), [shape, outcomes]);
 
-  const cdfPath: PlotPath[] = [{ id: 'cdf', points: shown.cdfSteps, series: 0, label: 'CDF: chance up to x, F(x)' }];
+  const pmfPaths: PlotPath[] = useMemo(() => [shape.meanLine], [shape]);
+  const cdfPath: PlotPath[] = useMemo(
+    () => [{ id: 'cdf', points: shape.cdfSteps, series: 0, label: 'CDF: chance up to x, F(x)' }],
+    [shape],
+  );
   const averageText = shown.throwAverage === null ? NO_VALUE : short(shown.throwAverage);
   const averageMeaning =
     shown.throwCount === 0 ? 'press a throw button below' : `average of the last ${shown.throwCount.toLocaleString('en-US')} throws`;
@@ -67,7 +75,7 @@ function DiePlaygroundView() {
             yLabel="chance p(x)"
             ariaLabel="Bar chart of the probability mass function and a dashed line at the expected value"
             bars={shown.pmfBars}
-            paths={[shown.meanLine]}
+            paths={pmfPaths}
             hint="Each bar height is the chance of that outcome. The green line marks E[X], the balance point."
           />
         </div>
@@ -75,7 +83,7 @@ function DiePlaygroundView() {
           <h4>CDF: chance up to x, F(x)</h4>
           <Plot2D
             xDomain={shown.xDomain}
-            yDomain={[0, 1.05]}
+            yDomain={CDF_Y_DOMAIN}
             xLabel="outcome x"
             yLabel="F(x) = P(X ≤ x)"
             ariaLabel="Step chart of the cumulative distribution function climbing from 0 to 1"

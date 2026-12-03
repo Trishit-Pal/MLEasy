@@ -20,13 +20,16 @@ const CELL_NAMES = [
   ['bottom left', 'bottom right'],
 ];
 
+const sameMatrix = (a: readonly (readonly number[])[], b: readonly (readonly number[])[]) =>
+  a[0][0] === b[0][0] && a[0][1] === b[0][1] && a[1][0] === b[1][0] && a[1][1] === b[1][1];
+
 /** Drag two vectors, or move a shape with a 2 by 2 matrix. */
 function VectorPlaygroundView() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const shown = useMemo(() => view(state), [state]);
   const isMatrix = state.mode === 'matrix';
-  const presetNow = (Object.keys(PRESETS) as PresetId[]).find((key) => JSON.stringify(PRESETS[key].matrix) === JSON.stringify(state.matrix));
+  const presetNow = (Object.keys(PRESETS) as PresetId[]).find((key) => sameMatrix(PRESETS[key].matrix, state.matrix));
 
   let arrows: PlotArrow[];
   let paths: PlotPath[];

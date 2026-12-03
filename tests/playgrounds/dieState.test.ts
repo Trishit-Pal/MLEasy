@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import fixture from '../fixtures/statistics.json';
-import { INITIAL, reduce, view, type Action, type State } from '../../src/playgrounds/dieState';
+import { INITIAL, reduce, shapeView, throwsView, view, type Action, type State } from '../../src/playgrounds/dieState';
 
 const after = (...actions: Action[]): State => actions.reduce(reduce, INITIAL);
 const DIGITS = 12;
@@ -75,5 +75,7 @@ describe('the playground "A die that can be loaded"', () => {
     Object.freeze(INITIAL.throws);
     const changed = after({ type: 'setKind', kind: 'loaded' }, { type: 'setLoad', load: 1 }, { type: 'throw', count: 100 });
     expect(reduce(changed, { type: 'reset' })).toEqual(INITIAL);
+    const shape = shapeView(changed.kind, changed.load);
+    expect({ ...shape, ...throwsView(changed.throws, shape) }).toEqual(view(changed));
   });
 });

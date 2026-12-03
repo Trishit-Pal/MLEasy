@@ -57,25 +57,29 @@ export function LinesLayer({ lines, xDomain, yDomain, xScale, yScale }: Scales &
   });
 }
 
-/** The part of a path before the first point that is not a real number. */
-function drawable(path: PlotPath): Point[] {
-  const stop = path.points.findIndex((p) => !Number.isFinite(p.x) || !Number.isFinite(p.y));
-  return stop === -1 ? path.points : path.points.slice(0, stop);
-}
+const px = (value: number) => Math.round(value * 100) / 100;
 
 /** Paths: a pale outline first (on a colour map), so the path can be read on top of the colours. */
 export function PathsLayer({ paths, withHalo, xScale, yScale }: Scales & { paths: PlotPath[]; withHalo: boolean }) {
-  const toPixels = (p: Point) => `${xScale(p.x)},${yScale(p.y)}`;
   return paths.map((path) => {
-    const shown = drawable(path);
+    const shown: Point[] = [];
+    const pairs: string[] = [];
+    for (const p of path.points) {
+      if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) break;
+      const sx = xScale(p.x);
+      const sy = yScale(p.y);
+      if (!Number.isFinite(sx) || !Number.isFinite(sy)) break;
+      shown.push(p);
+      pairs.push(`${px(sx)},${px(sy)}`);
+    }
     if (shown.length === 0) return null;
-    const pixels = shown.map(toPixels).join(' ');
+    const pixels = pairs.join(' ');
     const head = path.headIndex !== undefined ? shown[Math.min(path.headIndex, shown.length - 1)] : undefined;
     return (
       <g key={path.id} className={`plot-path series-${path.series}${path.thin ? ' is-thin' : ''}`}>
         {withHalo && <polyline className="plot-path-halo" points={pixels} />}
         <polyline className="plot-path-line" points={pixels} />
-        {head && <circle className="plot-path-head" cx={xScale(head.x)} cy={yScale(head.y)} r={POINT_RADIUS + 1} />}
+        {head && <circle className="plot-path-head" cx={px(xScale(head.x))} cy={px(yScale(head.y))} r={POINT_RADIUS + 1} />}
       </g>
     );
   });

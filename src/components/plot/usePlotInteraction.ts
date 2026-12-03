@@ -1,5 +1,5 @@
 import type { ScaleLinear } from 'd3-scale';
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react';
 import type { Point } from '../../ml/linearRegression';
 import { clamp, nearestPointIndex, type Domain } from './geometry';
 import type { PlotPoint } from './plotTypes';
@@ -29,9 +29,14 @@ export function usePlotInteraction({ svgRef, points, xDomain, yDomain, xScale, y
   const press = useRef<{ x: number; y: number } | null>(null);
   const focusAfterRender = useRef(false);
 
-  const movableIndexes = onMovePoint ? (movable ?? points.map((_, i) => i)) : [];
-  const canMove = (index: number) => movableIndexes.includes(index);
-  const focusIndex = movableIndexes.includes(selected) ? selected : movableIndexes[0];
+  const hasMoveHandler = Boolean(onMovePoint);
+  const movableIndexes = useMemo(
+    () => (hasMoveHandler ? (movable ?? points.map((_, i) => i)) : []),
+    [hasMoveHandler, movable, points.length],
+  );
+  const movableSet = useMemo(() => new Set(movableIndexes), [movableIndexes]);
+  const canMove = (index: number) => movableSet.has(index);
+  const focusIndex = movableSet.has(selected) ? selected : movableIndexes[0];
 
   useEffect(() => {
     if (!focusAfterRender.current) return;

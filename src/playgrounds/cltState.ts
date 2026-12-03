@@ -98,29 +98,36 @@ function populationShape(population: Population): { xDomain: Domain; curve: Poin
   return { xDomain, curve: [], bars };
 }
 
-export type View = {
+export type BaseView = {
   xDomain: Domain;
   populationYDomain: Domain;
   populationCurve: Point[];
   populationBars: PlotBar[];
   populationMeanLine: PlotPath[];
-  sampleYDomain: Domain;
-  sampleBars: PlotBar[];
   bellCurve: Point[];
-  count: number;
-  atCap: boolean;
+  bellPeak: number;
+  binWidth: number;
   trueMean: number;
   trueSe: number;
+};
+
+export type DrawsView = {
+  sampleYDomain: Domain;
+  sampleBars: PlotBar[];
+  count: number;
+  atCap: boolean;
   meanOfMeans: number | null;
   spreadOfMeans: number | null;
   notice: string | null;
   readout: string;
 };
 
-export function view(state: State): View {
-  const { mean: trueMean, spread: trueSpread } = populationFacts(state.population);
-  const trueSe = standardError(trueSpread, state.sampleSize);
-  const { xDomain, curve: populationCurve, bars: populationBars } = populationShape(state.population);
+export type View = Omit<BaseView, 'bellPeak' | 'binWidth'> & DrawsView;
+
+export function baseView(population: Population, sampleSize: number): BaseView {
+  const { mean: trueMean, spread: trueSpread } = populationFacts(population);
+  const trueSe = standardError(trueSpread, sampleSize);
+  const { xDomain, curve: populationCurve, bars: populationBars } = populationShape(population);
 
   const popPeak = Math.max(0.4, ...populationCurve.map((p) => p.y), ...populationBars.map((b) => b.height));
   const populationYDomain: Domain = [0, popPeak * 1.15];
@@ -137,8 +144,27 @@ export function view(state: State): View {
   ];
 
   const bellCurve = linspace(xDomain[0], xDomain[1], 241).map((x) => ({ x, y: normalPdf(x, trueMean, trueSe) }));
+  let bellPeak = 0.5;
+  for (const p of bellCurve) if (p.y > bellPeak) bellPeak = p.y;
   const span = xDomain[1] - xDomain[0];
   const binWidth = Math.min(span / 28, Math.max(span / 120, trueSe * 0.4));
+
+  return {
+    xDomain,
+    populationYDomain,
+    populationCurve,
+    populationBars,
+    populationMeanLine,
+    bellCurve,
+    bellPeak,
+    binWidth,
+    trueMean,
+    trueSe,
+  };
+}
+
+export function drawsView(state: Pick<State, 'population' | 'sampleSize' | 'means'>, base: BaseView): DrawsView {
+  const { xDomain, bellPeak, binWidth, trueMean, trueSe } = base;
   const sampleBars: PlotBar[] =
     state.means.length > 0
       ? histogram(state.means, binWidth, xDomain)
@@ -146,7 +172,8 @@ export function view(state: State): View {
           .map((bin) => ({ x: bin.x, width: binWidth, height: bin.density, series: 1, faint: true }))
       : [];
 
-  const samplePeak = Math.max(0.5, ...bellCurve.map((p) => p.y), ...sampleBars.map((b) => b.height));
+  let samplePeak = bellPeak;
+  for (const b of sampleBars) if (b.height > samplePeak) samplePeak = b.height;
   const sampleYDomain: Domain = [0, samplePeak * 1.12];
 
   const count = state.means.length;
@@ -170,21 +197,18 @@ export function view(state: State): View {
       : `${count} of ${MAX_AVERAGES} averages drawn (n = ${state.sampleSize}) · average = ${short(meanOfMeans!)} (true μ = ${short(trueMean)}) · spread = ${short(spreadOfMeans!)} (theory σ/√n = ${short(trueSe)})`;
 
   return {
-    xDomain,
-    populationYDomain,
-    populationCurve,
-    populationBars,
-    populationMeanLine,
     sampleYDomain,
     sampleBars,
-    bellCurve,
     count,
     atCap,
-    trueMean,
-    trueSe,
     meanOfMeans,
     spreadOfMeans,
     notice,
     readout,
   };
+}
+
+export function view(state: State): View {
+  const { bellPeak: _bellPeak, binWidth: _binWidth, ...base } = baseView(state.population, state.sampleSize);
+  return { ...base, ...drawsView(state, { ...base, bellPeak: _bellPeak, binWidth: _binWidth }) };
 }

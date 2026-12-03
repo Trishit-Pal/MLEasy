@@ -83,7 +83,7 @@ import libraryOutput from '../../../../python/central-limit-theorem/library.out.
 
 ## In one line
 
-The **Law of Large Numbers** says a single sample mean $\bar{x}$ settles near the true population mean $\mu$ as $n$ grows; the **Central Limit Theorem** says that across repeated samples, $\bar{x}$ follows a bell curve with spread $\sigma / \sqrt{n}$, even when the population itself is skewed or bimodal.
+The **Law of Large Numbers** says a single sample mean $\bar{x}$ settles near the true population mean $\mu$ as $n$ grows; the **Central Limit Theorem** says that across repeated samples, $\bar{x}$ follows a bell curve with spread $\sigma / \sqrt{n}$, even when the population itself is skewed or two-bumped.
 
 **An everyday example.** Individual customer wait times are heavily skewed, with many short waits and a few very long ones. Yet if you average $25$ waits every morning, those daily averages cluster tightly in a symmetric bell around the true mean, and their typical swing shrinks by $\sqrt{25} = 5$.
 
@@ -111,7 +111,7 @@ Before averaging anything, separate two kinds of numbers and pick a fair way to 
 - **Systematic sample:** pick a random starting point and take every $k$-th item (easy on a factory line, risky if the line has a repeating cycle).
 - **Convenience sample (source of bias):** take whoever is easiest to reach (such as volunteers clicking a banner). Bias here does **not** vanish when $n$ grows huge.
 
-**Law of large numbers and the CLT.** In the coin-toss playground of [Probability basics](/topics/starter/probability-basics/#1-the-idea), raising the toss count pulls the share of heads towards $0.5$ — that is the <Term id="law-of-large-numbers">Law of Large Numbers</Term>. Looking across many repeated samples of size $n$ creates the <Term id="sampling-distribution">sampling distribution</Term> of $\bar{x}$ (never confuse it with the distribution of the raw data!). The <Term id="central-limit-theorem">Central Limit Theorem (CLT)</Term> says this sampling distribution approaches a bell curve $\mathcal{N}(\mu, \sigma / \sqrt{n})$.
+**Law of large numbers and the CLT.** In the coin-toss playground of [Probability basics](/topics/starter/probability-basics/#part-1-throw-it-many-times), raising the toss count pulls the share of heads towards $0.5$ — that is the <Term id="law-of-large-numbers">Law of Large Numbers</Term>. Looking across many repeated samples of size $n$ creates the <Term id="sampling-distribution">sampling distribution</Term> of $\bar{x}$ (never confuse it with the distribution of the raw data!). The <Term id="central-limit-theorem">Central Limit Theorem (CLT)</Term> says this sampling distribution approaches a bell curve $\mathcal{N}(\mu, \sigma / \sqrt{n})$ (mean $\mu$ and spread $\sigma / \sqrt{n}$).
 
 ## Play with it
 
@@ -158,7 +158,7 @@ $$
 
 ### 2. Standardizing a sample mean with the CLT
 
-**Why it has this shape.** When $n$ is large enough for the Central Limit Theorem to hold, the sampling distribution of $\bar{X}$ is close to a normal distribution with mean $\mu$ and spread $\text{SE} = \sigma / \sqrt{n}$. Subtracting $\mu$ centres the bell at $0$, and dividing by $\text{SE}$ rescales it to width $1$ (a <Term id="z-score">z-score</Term>) so we can apply the 68-95-99.7 bell rule from [Probability basics](/topics/starter/probability-basics/#5-the-bell-curve).
+**Why it has this shape.** When $n$ is large enough for the Central Limit Theorem to hold, the sampling distribution of $\bar{X}$ is close to a normal distribution with mean $\mu$ and spread $\text{SE} = \sigma / \sqrt{n}$. Subtracting $\mu$ centres the bell at $0$, and dividing by $\text{SE}$ rescales it to width $1$ (a <Term id="z-score">z-score</Term>) so we can apply the 68-95-99.7 bell rule from [Probability basics](/topics/starter/probability-basics/#6-the-bell-curve).
 
 $$
 z = \frac{\bar{x} - \mu}{\sigma / \sqrt{n}}

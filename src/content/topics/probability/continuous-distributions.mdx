@@ -90,7 +90,7 @@ Four continuous <Term id="pdf">density curves</Term> model everyday quantities o
 
 ## The idea
 
-For a continuous variable, chance is **area under the curve** $f(x)$, never the height $f(x)$ itself (as shown in [Random variables and expected value](/topics/probability/random-variables/#7-continuous-variables-chance-is-area)). The bell-shaped <Term id="normal-distribution">normal distribution</Term> is already covered in [Probability basics](/topics/starter/probability-basics/#5-the-bell-curve). Here we meet the four other continuous curves you use most often in data science:
+For a continuous variable, chance is **area under the curve** $f(x)$, never the height $f(x)$ itself (as shown in [Random variables and expected value](/topics/probability/random-variables/#7-continuous-variables-chance-is-area)). The bell-shaped <Term id="normal-distribution">normal distribution</Term> is already covered in [Probability basics](/topics/starter/probability-basics/#6-the-bell-curve). Here we meet the four other continuous curves you use most often in data science:
 
 - **Uniform** on $[a, b]$: every slice of the same width has the same area, so $f(x)$ is flat.
 - **Exponential** with rate $\lambda$: starts high at $0$ and decays smoothly; it is the continuous partner of the Poisson process.
@@ -112,7 +112,7 @@ Pick each distribution, drag the two diamond bounds on the axis (or move the bou
 
 ## The math, one step at a time
 
-In these formulas, $x$ is the value along the curve, $a$ and $b$ are range ends (or beta counts), $\lambda$ is an event rate, and $\alpha$ is the gamma shape. In the playground, gamma $\alpha \ge 1$ and beta $a, b \ge 1$: values below $1$ are left out on purpose because the curve shoots up without a finite top at the boundary, which would break numerical area rules.
+In these formulas, $x$ is the value along the curve, $a$ and $b$ are range ends (or beta counts), $\lambda$ is an event rate, and $\alpha$ is the gamma shape. In the playground, gamma $\alpha \ge 1$ and beta $a, b \ge 1$: values below $1$ are left out on purpose because the curve grows without limit at the boundary, which would break numerical area rules.
 
 ### 1. Uniform: flat density on [a, b]
 
@@ -188,7 +188,7 @@ $$
 
 ### 4. Beta: a distribution for a chance between 0 and 1
 
-**Why it has this shape.** To model an unknown probability $x \in [0, 1]$, we want a curve built out of $x$ and $1 - x$ that vanishes outside $[0, 1]$. Raising $x$ to $a - 1$ pulls the mass right when $a$ grows, raising $1 - x$ to $b - 1$ pulls it left when $b$ grows, and dividing by the Beta normalizer $B(a, b) = \frac{\Gamma(a)\Gamma(b)}{\Gamma(a + b)}$ makes the total area equal $1$. You can picture $a$ and $b$ as pseudo-counts of successes and failures seen so far: the mean $a / (a + b)$ matches that picture directly.
+**Why it has this shape.** To model an unknown probability $x \in [0, 1]$, we want a curve built out of $x$ and $1 - x$ that vanishes outside $[0, 1]$. Raising $x$ to $a - 1$ pulls the mass right when $a$ grows, raising $1 - x$ to $b - 1$ pulls it left when $b$ grows, and dividing by the Beta normalizer $B(a, b) = \frac{\Gamma(a)\Gamma(b)}{\Gamma(a + b)}$ makes the total area equal $1$. You can picture $a$ and $b$ as starting counts of successes and failures seen so far: the mean $a / (a + b)$ matches that picture directly.
 
 $$
 f(x) = \frac{\Gamma(a + b)}{\Gamma(a)\,\Gamma(b)} x^{a - 1} (1 - x)^{b - 1} \quad (0 \le x \le 1), \qquad E[X] = \frac{a}{a + b}, \qquad \text{Var}(X) = \frac{a b}{(a + b)^2 (a + b + 1)}
@@ -244,4 +244,4 @@ $$
 - **Passing `b` instead of `b - a` to `scipy.stats.uniform`.** `stats.uniform(loc=1, scale=5)` puts the curve on $[1, 6]$, not $[1, 5]$. Always set `scale = b - a`.
 - **Treating density height $f(x)$ as a probability.** For Uniform on $[2, 2.1]$, $f(2.05) = 10$; for $\text{Beta}(2, 5)$, $f(0.2) = 2.4576$. Both heights are above $1$ and completely valid because only area equals chance.
 - **Using exponential when the arrival rate changes over time.** Customer arrivals differ between morning rush hour and midnight; mixing rates violates the steady-rate and memoryless rules.
-- **Picking a uniform prior just because you feel unsure.** A uniform curve puts hard cliffs at $a$ and $b$ and assigns $0$ chance outside them; if values can tail smoothly, a bell or gamma curve is far safer.
+- **Picking a uniform distribution just because you feel unsure.** A uniform curve puts hard cliffs at $a$ and $b$ and assigns $0$ chance outside them; if values can tail smoothly, a bell or gamma curve is far safer.

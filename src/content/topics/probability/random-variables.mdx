@@ -48,7 +48,7 @@ quiz:
       - "10.9722"
       - "13.9722"
     answer: 2
-    why: "Adding 3 shifts every value without changing its spread, and multiplying by 2 scales the variance by 2² = 4: 4 × 2.7431 = 10.9722."
+    why: "Adding 3 shifts every value without changing its spread, and multiplying by 2 scales the variance by 2² = 4: 4 × (395/144) ≈ 10.9722 (using the unrounded variance 2.74305…)."
   - q: Two random variables X and Y have Cov(X, Y) = 0. What follows?
     options:
       - X and Y must be independent.
@@ -255,7 +255,7 @@ $$
 | --- | --- |
 | $a, b$ | Fixed numbers that scale and shift $X$ |
 
-**With numbers.** Taking $Y = 2X + 3$ on the half-loaded die ($E[X] \approx 3.9167$, $\text{Var}(X) \approx 2.7431$): $E[Y] = 2 \times 3.9167 + 3 \approx 10.8333$ and $\text{Var}(Y) = 2^2 \times 2.7431 \approx 10.9722$, with spread $\sigma_Y = 2 \times 1.6562 \approx 3.3124$.
+**With numbers.** Taking $Y = 2X + 3$ on the half-loaded die ($E[X] = 47/12 \approx 3.9167$, $\text{Var}(X) = 395/144 \approx 2.7431$): $E[Y] = 2 \times (47/12) + 3 \approx 10.8333$ and $\text{Var}(Y) = 2^2 \times (395/144) \approx 10.9722$, with spread $\sigma_Y = 2 \times \sqrt{395/144} \approx 3.3124$.
 
 ### 7. Continuous variables: chance is area
 

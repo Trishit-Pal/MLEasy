@@ -114,7 +114,7 @@ Before reading the formulas, keep the symbols clear: $n$ is a total count of ite
 
 ### 1. Orderings and arrangements
 
-**Where it comes from.** To order $n$ distinct items in a row, you have $n$ choices for the first spot, $n - 1$ for the second, and so on down to $1$ for the last spot. That product is the <Term id="factorial">factorial</Term> $n!$. If you only fill $k$ spots and leave the rest unpicked, the remaining $(n - k)!$ orderings drop out by division.
+**Where it comes from.** To order $n$ distinct items in a row, you have $n$ choices for the first spot, $n - 1$ for the second, and so on down to $1$ for the last spot. That product is the <Term id="factorial">factorial</Term> $n!$. If you only fill $k$ spots and leave the rest unpicked, the remaining $(n - k)!$ orderings cancel by division.
 
 $$
 A(n, k) = \frac{n!}{(n - k)!} = n \times (n - 1) \times \cdots \times (n - k + 1)
@@ -178,7 +178,7 @@ $$
 ### 4. Binomial: successes in n tries
 
 **Where it comes from.** Suppose we run $n$ independent Bernoulli tries, each with the same chance $p$:
-1. One specific sequence with $k$ successes and $n - k$ failures multiplies $k$ factors of $p$ and $n - k$ factors of $1 - p$, giving $p^k (1 - p)^{n - k}$ by the <Term id="independent">independence</Term> rule from [Probability basics](/topics/starter/probability-basics/#4-not-or-and).
+1. One specific sequence with $k$ successes and $n - k$ failures multiplies $k$ factors of $p$ and $n - k$ factors of $1 - p$, giving $p^k (1 - p)^{n - k}$ by the <Term id="independent">independence</Term> rule from [Probability basics](/topics/starter/probability-basics/#2-three-rules).
 2. By Step 2, there are $\binom{n}{k}$ different places those $k$ successes can sit among the $n$ tries, all with the same chance and none overlapping.
 3. Adding across all $\binom{n}{k}$ ways gives the binomial PMF.
 
@@ -217,7 +217,7 @@ $$
 
 **With numbers.** For $n = 10$ and $p = 0.3$: $E[X] = 10 \times 0.3 = 3.0$, $\text{Var}(X) = 10 \times 0.3 \times 0.7 = 2.1$, and the spread is $\sigma = \sqrt{2.1} \approx 1.4491$.
 
-**Shape and when to use it.** Unimodal bars peaking near $np$; symmetric when $p = 0.5$, skewed right when $p$ is small, skewed left when $p$ is large. Use it whenever you have a **fixed** $n$, **independent** tries, and a **constant** $p$. Do not use it when drawing without putting items back (where $p$ changes each draw).
+**Shape and when to use it.** Single-peaked bars centred near $np$; symmetric when $p = 0.5$, skewed right when $p$ is small, skewed left when $p$ is large. Use it whenever you have a **fixed** $n$, **independent** tries, and a **constant** $p$. Do not use it when drawing without putting items back (where $p$ changes each draw).
 
 ### 6. Geometric: tries until the first success
 

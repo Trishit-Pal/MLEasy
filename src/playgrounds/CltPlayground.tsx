@@ -100,7 +100,7 @@ function CltPlaygroundView() {
         {shown.readout}
       </p>
 
-      <div className="metric-tiles" role="status" aria-label="Sample average and spread compared with theory">
+      <div className="metric-tiles" role="group" aria-label="Sample average and spread compared with theory">
         <MetricTile
           name="Mean of averages"
           value={shown.meanOfMeans === null ? 'none yet' : short(shown.meanOfMeans)}

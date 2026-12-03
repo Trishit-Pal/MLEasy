@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 
 export type PlaygroundMessage = { tone: 'info' | 'warning'; text: string };
 
@@ -17,6 +17,7 @@ export function PlaygroundFrame({ title, onReset, message, children }: Props) {
   const boxRef = useRef<HTMLElement>(null);
   const [canFullscreen, setCanFullscreen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
 
   useEffect(() => {
     setCanFullscreen(Boolean(document.fullscreenEnabled));
@@ -25,6 +26,23 @@ export function PlaygroundFrame({ title, onReset, message, children }: Props) {
     return () => document.removeEventListener('fullscreenchange', onChange);
   }, []);
 
+  useEffect(() => {
+    if (!isDragging) return;
+    const stop = () => setIsDragging(false);
+    window.addEventListener('pointerup', stop, { passive: true });
+    window.addEventListener('pointercancel', stop, { passive: true });
+    return () => {
+      window.removeEventListener('pointerup', stop);
+      window.removeEventListener('pointercancel', stop);
+    };
+  }, [isDragging]);
+
+  function onPointerDownCapture(event: PointerEvent<HTMLElement>) {
+    if (event.target instanceof Element && event.target.closest('svg, input[type="range"]')) {
+      setIsDragging(true);
+    }
+  }
+
   function toggleFullscreen() {
     const request = isFullscreen ? document.exitFullscreen() : boxRef.current?.requestFullscreen();
     // The browser can refuse (for example inside some embedded views). The graph still works at normal size.
@@ -32,7 +50,13 @@ export function PlaygroundFrame({ title, onReset, message, children }: Props) {
   }
 
   return (
-    <section className="playground" ref={boxRef} aria-label={title}>
+    <section
+      className="playground"
+      ref={boxRef}
+      aria-label={title}
+      aria-busy={isDragging || undefined}
+      onPointerDownCapture={onPointerDownCapture}
+    >
       <header className="playground-head">
         <h3>{title}</h3>
         <div className="playground-actions">
@@ -51,7 +75,7 @@ export function PlaygroundFrame({ title, onReset, message, children }: Props) {
           The interactive graph needs JavaScript. The text, math and code below still work.
         </p>
       </noscript>
-      <p className="playground-message" role="status" data-tone={message?.tone} hidden={!message}>
+      <p className="playground-message" role="status" aria-atomic="true" data-tone={message?.tone} hidden={!message}>
         {message?.text}
       </p>
       {children}

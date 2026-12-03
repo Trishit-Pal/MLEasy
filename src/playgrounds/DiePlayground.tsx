@@ -90,7 +90,7 @@ function DiePlaygroundView() {
         {shown.readout}
       </p>
 
-      <div className="metric-tiles" role="status" aria-label="Expected value, variance and throw average">
+      <div className="metric-tiles" role="group" aria-label="Expected value, variance and throw average">
         <MetricTile name="Expected value E[X]" value={short(shown.mean)} meaning="long-run average (balance point)" />
         <MetricTile name="Average of throws" value={averageText} meaning={averageMeaning} />
         <MetricTile name="Variance Var(X)" value={short(shown.variance)} meaning="average squared distance from E[X]" />

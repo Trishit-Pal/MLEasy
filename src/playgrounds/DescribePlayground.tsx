@@ -34,7 +34,7 @@ function DescribePlaygroundView() {
         {v.readout}
       </p>
 
-      <div className="metric-tiles" role="status" aria-label="Numbers that describe the points">
+      <div className="metric-tiles" role="group" aria-label="Numbers that describe the points">
         <MetricTile name="Mean x̄" value={shown(v.mean)} meaning="the balance point: the sum divided by how many" />
         <MetricTile name="Median" value={shown(v.median)} meaning="the middle point of the sorted list" />
         <MetricTile name="Range" value={shown(v.range)} meaning="the largest minus the smallest" />

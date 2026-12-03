@@ -217,7 +217,7 @@ function ContinuousPlaygroundView() {
         </div>
       )}
 
-      <div className="metric-tiles" role="status" aria-label="Mean, variance, spread and shaded chance">
+      <div className="metric-tiles" role="group" aria-label="Mean, variance, spread and shaded chance">
         <MetricTile name="Chance in range" value={percentTo1(shown.probability)} meaning={`area from ${short(shown.low)} to ${short(shown.high)}`} />
         <MetricTile name="Mean" value={short(shown.mean)} meaning={MEAN_FORMULA[state.kind]} />
         <MetricTile name="Variance" value={short(shown.variance)} meaning={VARIANCE_FORMULA[state.kind]} />

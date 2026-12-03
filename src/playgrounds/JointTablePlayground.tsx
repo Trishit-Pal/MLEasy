@@ -123,7 +123,7 @@ function JointTablePlaygroundView() {
         Row X = {rowLabel(selectedCars)}: {conditionalParts.join(' · ')}
       </p>
 
-      <div className="metric-tiles" role="status" aria-label="Summary numbers of the joint table">
+      <div className="metric-tiles" role="group" aria-label="Summary numbers of the joint table">
         <MetricTile name="Independence" value={independenceText} meaning="whether every p(x, y) = p_X(x) × p_Y(y)" />
         <MetricTile
           name={`Conditional mean E[Y | X = ${selectedCars}]`}

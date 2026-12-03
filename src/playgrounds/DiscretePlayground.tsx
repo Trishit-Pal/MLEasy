@@ -140,7 +140,7 @@ function DiscretePlaygroundView() {
         {shown.readout}
       </p>
 
-      <div className="metric-tiles" role="status" aria-label="Mean, variance, spread and the chance of at most k">
+      <div className="metric-tiles" role="group" aria-label="Mean, variance, spread and the chance of at most k">
         <MetricTile name="Mean" value={short(shown.mean)} meaning={MEAN_FORMULA[state.kind]} />
         <MetricTile name="Variance" value={short(shown.variance)} meaning={VARIANCE_FORMULA[state.kind]} />
         <MetricTile name="Spread σ" value={short(shown.spread)} meaning="square root of the variance" />

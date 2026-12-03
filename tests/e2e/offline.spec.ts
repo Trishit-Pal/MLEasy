@@ -15,7 +15,7 @@ test.describe.configure({ timeout: 120_000 });
 
 const SAVED = 'Saved for offline. This site now works without internet on this device.';
 const NEW_VERSION = 'New version available.';
-const SAVE_TIME = { timeout: 60_000 }; // the whole site is about 12 MB in 238 files
+const SAVE_TIME = { timeout: 60_000 }; // the whole site is about 15 MB raw (~3.1 MB Brotli) across ~215 files
 const LOAD_3D = { timeout: 20_000 };
 
 /** Collects console errors and every message about the content security policy, from every page of a context. */

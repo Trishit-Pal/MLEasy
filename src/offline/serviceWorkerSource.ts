@@ -34,22 +34,31 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Answer from the saved copy when we can. Leave other servers and other kinds of request alone.
+// Answer from the saved copy when we can. Leave other servers, non-HTTP(S) schemes (such as blob:) and other methods alone.
 self.addEventListener('fetch', (event) => {
-  const url = new URL(event.request.url);
-  if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (event.request.method !== 'GET') return;
+  let url;
+  try {
+    url = new URL(event.request.url);
+  } catch {
+    return;
+  }
+  if (url.origin !== self.location.origin) return;
+  if (self.location.protocol && url.protocol !== self.location.protocol) return;
   event.respondWith(answer(event.request, url));
 });
 
 async function answer(request, url) {
   const path = url.pathname; // the query string is ignored
   try {
-    const cache = await caches.open(CACHE);
-    const saved = await cache.match(path);
-    if (saved) return saved;
-    // "/topics/a/b" is the page "/topics/a/b/": send the browser there, so the links inside the page work
-    if (request.mode === 'navigate' && !path.endsWith('/') && (await cache.match(path + '/'))) {
-      return Response.redirect(url.origin + path + '/' + url.search, 302);
+    if (await caches.has(CACHE)) {
+      const cache = await caches.open(CACHE);
+      const saved = await cache.match(path);
+      if (saved) return saved;
+      // "/topics/a/b" is the page "/topics/a/b/": send the browser there, so the links inside the page work
+      if (request.mode === 'navigate' && !path.endsWith('/') && (await cache.match(path + '/'))) {
+        return Response.redirect(url.origin + path + '/' + url.search, 302);
+      }
     }
   } catch {
     // the saved copy cannot be read (storage blocked or damaged): the network still works
@@ -65,8 +74,12 @@ async function answer(request, url) {
 // "skip-waiting": the learner clicked "Reload" on "New version available".
 // "saved?": the page asks whether every file is saved; the answer (true or false) goes back on the port it sent.
 self.addEventListener('message', (event) => {
+  if (event.origin && event.origin !== self.location.origin) return;
   const type = event.data && event.data.type;
-  if (type === 'skip-waiting') self.skipWaiting();
+  if (type === 'skip-waiting') {
+    if (typeof event.waitUntil === 'function') event.waitUntil(self.skipWaiting());
+    else self.skipWaiting();
+  }
   const port = event.ports && event.ports[0];
   if (type === 'saved?' && port) event.waitUntil(isSaved().then((saved) => port.postMessage(saved)));
 });
@@ -91,7 +104,7 @@ async function isSaved() {
  */
 export function removalWorkerSource(): string {
   return `// MLEasy developer server: removes the service worker of a build, so the pages being edited are shown.
-self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('install', (event) => event.waitUntil(self.skipWaiting()));
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(

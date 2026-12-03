@@ -37,11 +37,13 @@
         settled = true;
         clearTimeout(timer);
         channel.port1.onmessage = null;
+        channel.port1.onmessageerror = null;
         channel.port1.close();
         resolve(value);
       };
       const timer = setTimeout(() => finish(false), SAVED_TIMEOUT_MS);
       channel.port1.onmessage = (event) => finish(event.data === true);
+      channel.port1.onmessageerror = () => finish(false);
       try {
         worker.postMessage({ type: 'saved?' }, [channel.port2]);
       } catch {

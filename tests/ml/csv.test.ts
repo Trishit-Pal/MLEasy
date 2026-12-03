@@ -203,4 +203,21 @@ describe('files made to cause trouble', () => {
     if (!third.ok) throw new Error(third.message);
     expect(third.value.points.map((p) => p.y)).toEqual([30, 50, 70]);
   });
+
+  test('streams past MAX_ROWS while reporting the full row count and rejects files with more than 200 columns', () => {
+    const manyRows = ['x,y', ...Array.from({ length: 2500 }, (_, i) => `${i},${i * 2}`)].join('\n');
+    const parsed = table(manyRows);
+    expect(parsed.rows).toHaveLength(2000);
+    expect(parsed.totalRows).toBe(2500);
+    expect(parsed.truncated).toBe(true);
+
+    const headerlessMany = Array.from({ length: 2100 }, (_, i) => `${i + 1},${i + 2}`).join('\n');
+    const parsedNoHeader = table(headerlessMany);
+    expect(parsedNoHeader.rows).toHaveLength(2000);
+    expect(parsedNoHeader.totalRows).toBe(2100);
+    expect(parsedNoHeader.truncated).toBe(true);
+
+    const tooWide = [Array.from({ length: 205 }, (_, i) => `c${i}`).join(','), Array(205).fill('1').join(','), Array(205).fill('2').join(',')].join('\n');
+    expect(messageOf(parseCsv(tooWide))).toBe('This file has 205 columns. Keep it to at most 200 columns.');
+  });
 });

@@ -41,9 +41,9 @@ function startWorker({
   const added: FakeRequest[][] = [];
   const cachesWhenClaimed: string[][] = [];
   const self = {
-    location: { origin: ORIGIN },
+    location: { origin: ORIGIN, protocol: 'https:' },
     addEventListener: (type: string, listener: Listener) => listeners.set(type, listener),
-    skipWaiting: vi.fn(),
+    skipWaiting: vi.fn(() => Promise.resolve()),
     clients: { claim: vi.fn(async () => void cachesWhenClaimed.push([...stores.keys()])) },
   };
   const open = async (name: string) => {
@@ -93,10 +93,12 @@ function startWorker({
   };
   const request = (path: string, { method = 'GET', mode = 'no-cors', origin = ORIGIN } = {}) => {
     let answer: Promise<Response> | undefined;
-    listeners.get('fetch')!({ request: { url: origin + path, method, mode }, respondWith: (p: Promise<Response>) => (answer = p) });
+    const url = path.startsWith('blob:') ? path : origin + path;
+    listeners.get('fetch')!({ request: { url, method, mode }, respondWith: (p: Promise<Response>) => (answer = p) });
     return answer;
   };
-  const message = (data: unknown) => listeners.get('message')!({ data });
+  const message = (data: unknown, { origin = ORIGIN, waitUntil }: { origin?: string; waitUntil?: (p: Promise<unknown>) => void } = {}) =>
+    listeners.get('message')!({ data, origin, waitUntil });
   /** Sends a message with a reply port, as a page does through a MessageChannel, and returns what the worker answered. */
   const ask = async (data: unknown, withPort = true) => {
     const answers: unknown[] = [];
@@ -212,21 +214,34 @@ describe('the service worker at work', () => {
     await expect(worker.request('/not-saved.js')).rejects.toThrow('offline');
   });
 
-  test('a POST or a HEAD, or a request to another server, is not touched', async () => {
+  test('a POST or a HEAD, a blob: URL, or a request to another server, is not touched', async () => {
     const worker = startWorker();
     await worker.install();
     expect(worker.request('/x.js', { method: 'POST' })).toBeUndefined();
     expect(worker.request('/x.js', { origin: 'https://other.test' })).toBeUndefined();
     expect(worker.request('/x.js', { method: 'HEAD' })).toBeUndefined();
+    expect(worker.request(`blob:${ORIGIN}/1234-5678`)).toBeUndefined();
   });
 
-  test('the message skip-waiting makes the new worker take over; other messages do nothing', () => {
+  test('when the cache was evicted, answer() does not recreate an empty cache and falls back to the network', async () => {
+    const worker = startWorker({ cacheNames: ['mleasy-v1'] });
+    const answer = (await worker.request('/x.js'))!;
+    expect(await answer.text()).toBe('from the network');
+    expect([...worker.stores.keys()]).toEqual(['mleasy-v1']);
+  });
+
+  test('the message skip-waiting uses waitUntil and ignores cross-origin or unknown messages', () => {
     const worker = startWorker();
-    worker.message({ type: 'something-else' });
-    worker.message(null);
+    const waitUntil = vi.fn();
+    worker.message({ type: 'something-else' }, { waitUntil });
+    worker.message(null, { waitUntil });
+    worker.message({ type: 'skip-waiting' }, { origin: 'https://evil.test', waitUntil });
     expect(worker.self.skipWaiting).not.toHaveBeenCalled();
-    worker.message({ type: 'skip-waiting' });
+    expect(waitUntil).not.toHaveBeenCalled();
+
+    worker.message({ type: 'skip-waiting' }, { waitUntil });
     expect(worker.self.skipWaiting).toHaveBeenCalledOnce();
+    expect(waitUntil).toHaveBeenCalledOnce();
   });
 });
 

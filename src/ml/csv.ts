@@ -5,6 +5,7 @@
 import type { Point } from './linearRegression';
 
 export const MAX_ROWS = 2000;
+export const MAX_COLUMNS = 200;
 export const MAX_BYTES = 5 * 1024 * 1024;
 
 export type CsvColumn = { name: string; kind: 'number' | 'text' };
@@ -45,42 +46,75 @@ function findSeparator(text: string): string {
   return SEPARATORS.reduce((best, s) => (counts.get(s)! > counts.get(best)! ? s : best));
 }
 
-/** Splits the text into records of cells. Handles quoted cells, "" inside quotes, and \r\n. */
-function splitRecords(text: string, separator: string): string[][] {
+/**
+ * Splits text into records while keeping at most `keep` non-blank records in memory.
+ * Still counts every non-blank record so truncation messages report the true file row count.
+ */
+function splitRecords(
+  text: string,
+  separator: string,
+  keep: number,
+): { records: string[][]; totalRecords: number; maxWidth: number } {
   const records: string[][] = [];
+  let totalRecords = 0;
+  let maxWidth = 0;
   let record: string[] = [];
   let cell = '';
   let inQuotes = false;
+  let hasNonSpace = false;
+
+  const retaining = () => totalRecords < keep;
 
   const endCell = () => {
-    record.push(cell);
+    if (retaining()) record.push(cell);
     cell = '';
   };
   const endRecord = () => {
-    endCell();
-    const isBlankLine = record.length === 1 && record[0].trim() === '';
-    if (!isBlankLine) records.push(record);
-    record = [];
+    if (retaining()) {
+      endCell();
+      const isBlankLine = record.length === 1 && record[0].trim() === '';
+      if (!isBlankLine) {
+        records.push(record);
+        if (record.length > maxWidth) maxWidth = record.length;
+        totalRecords++;
+      }
+      record = [];
+    } else if (hasNonSpace) {
+      totalRecords++;
+    }
+    hasNonSpace = false;
+    cell = '';
   };
 
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
     if (inQuotes) {
       if (ch === '"' && text[i + 1] === '"') {
-        cell += '"';
+        if (retaining()) cell += '"';
+        hasNonSpace = true;
         i++;
       } else if (ch === '"') inQuotes = false;
-      else cell += ch;
-    } else if (ch === '"' && cell === '') inQuotes = true;
-    else if (ch === separator) endCell();
-    else if (ch === '\n') endRecord();
-    else if (ch === '\r') {
+      else {
+        if (retaining()) cell += ch;
+        if (!hasNonSpace && ch.trim() !== '') hasNonSpace = true;
+      }
+    } else if (ch === '"' && (retaining() ? cell === '' : !hasNonSpace)) {
+      inQuotes = true;
+    } else if (ch === separator) {
+      endCell();
+      hasNonSpace = true;
+    } else if (ch === '\n') {
+      endRecord();
+    } else if (ch === '\r') {
       if (text[i + 1] === '\n') i++;
       endRecord();
-    } else cell += ch;
+    } else {
+      if (retaining()) cell += ch;
+      if (!hasNonSpace && ch.trim() !== '') hasNonSpace = true;
+    }
   }
   endRecord(); // the last line may not end with a line break
-  return records;
+  return { records, totalRecords, maxWidth };
 }
 
 function columnNames(header: string[] | null, width: number): string[] {
@@ -98,16 +132,20 @@ export function parseCsv(input: string): CsvResult<CsvTable> {
   const text = input.replace(/^﻿/, '');
   if (text.trim() === '') return fail('This file is empty.');
 
-  const records = splitRecords(text, findSeparator(text));
+  const { records, totalRecords, maxWidth } = splitRecords(text, findSeparator(text), MAX_ROWS + 1);
   if (records.length === 0) return fail('This file is empty.');
+  if (maxWidth > MAX_COLUMNS) {
+    return fail(`This file has ${maxWidth} columns. Keep it to at most ${MAX_COLUMNS} columns.`);
+  }
 
   const hasHeader = records[0].some((cell) => toNumber(cell) === null);
-  const dataRecords = hasHeader ? records.slice(1) : records;
-  if (dataRecords.length < 2) return fail('This file needs at least 2 rows of numbers.');
+  const dataRecords = hasHeader ? records.slice(1) : records.slice(0, MAX_ROWS);
+  const totalRows = hasHeader ? totalRecords - 1 : totalRecords;
+  if (totalRows < 2) return fail('This file needs at least 2 rows of numbers.');
 
   const width = records[0].length;
   const names = columnNames(hasHeader ? records[0] : null, width);
-  const rows = dataRecords.slice(0, MAX_ROWS).map((r) => Array.from({ length: width }, (_, i) => r[i] ?? ''));
+  const rows = dataRecords.map((r) => Array.from({ length: width }, (_, i) => r[i] ?? ''));
 
   const columns: CsvColumn[] = names.map((name, i) => {
     const filled = rows.map((r) => r[i]).filter((cell) => cell.trim() !== '');
@@ -121,7 +159,7 @@ export function parseCsv(input: string): CsvResult<CsvTable> {
     return fail('This file has only one column with numbers. The graph needs two.');
   }
 
-  return { ok: true, value: { columns, rows, totalRows: dataRecords.length, truncated: dataRecords.length > MAX_ROWS } };
+  return { ok: true, value: { columns, rows, totalRows, truncated: totalRows > MAX_ROWS } };
 }
 
 /** Builds graph points from two columns. Rows where either cell is not a number are skipped and counted. */

@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { AstroIntegration } from 'astro';
@@ -6,7 +6,63 @@ import { urlsOf, versionOf } from './fileList';
 import { removalWorkerSource, serviceWorkerSource } from './serviceWorkerSource';
 
 /**
- * After each build, writes `sw.js` into the build folder, with the list of every file of the site.
+ * Drops legacy KaTeX .woff / .ttf fallback fonts whenever a smaller format (.woff2, or .woff if no .woff2 exists)
+ * is present, and removes their matching @font-face url() clauses from built CSS files.
+ */
+export function pruneLegacyKatexFonts(root: string): number {
+  const astroDir = join(root, '_astro');
+  if (!existsSync(astroDir)) return 0;
+
+  const entries = readdirSync(astroDir);
+  const woff2Families = new Set<string>();
+  const woffFamilies = new Set<string>();
+
+  for (const name of entries) {
+    const match = name.match(/^(KaTeX_[^.]+)\.[^.]+\.(woff2|woff)$/);
+    if (!match) continue;
+    if (match[2] === 'woff2') woff2Families.add(match[1]);
+    else woffFamilies.add(match[1]);
+  }
+
+  const removedFiles = new Set<string>();
+  for (const name of entries) {
+    const match = name.match(/^(KaTeX_[^.]+)\.[^.]+\.(woff|ttf)$/);
+    if (!match) continue;
+    const [, family, ext] = match;
+    const redundant = ext === 'woff' ? woff2Families.has(family) : woff2Families.has(family) || woffFamilies.has(family);
+    if (!redundant) continue;
+    rmSync(join(astroDir, name), { force: true });
+    removedFiles.add(name);
+  }
+
+  if (removedFiles.size === 0) return 0;
+
+  for (const name of entries) {
+    if (!name.endsWith('.css')) continue;
+    const cssPath = join(astroDir, name);
+    let css = readFileSync(cssPath, 'utf8');
+    let changed = false;
+    for (const fontFile of removedFiles) {
+      const escaped = fontFile.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const pattern = new RegExp(`,?\\s*url\\([^)]*${escaped}\\)\\s*format\\(["'](?:woff|truetype)["']\\)`, 'gi');
+      const next = css.replace(pattern, '');
+      if (next !== css) {
+        css = next;
+        changed = true;
+      }
+    }
+    if (changed) {
+      css = css.replace(/src:\s*,/g, 'src:');
+      writeFileSync(cssPath, css);
+    }
+  }
+
+  return removedFiles.size;
+}
+
+/**
+ * After each build, trims redundant legacy KaTeX fonts, hides dist/_headers on Vercel builds,
+ * and writes `sw.js` into the build folder with the list of every file of the site.
  * On the developer server, `/sw.js` is a worker that removes the one a preview of a build may have left behind.
  */
 export function offline(): AstroIntegration {
@@ -23,6 +79,14 @@ export function offline(): AstroIntegration {
       },
       'astro:build:done': ({ dir, logger }) => {
         const root = fileURLToPath(dir);
+        const pruned = pruneLegacyKatexFonts(root);
+        if (pruned > 0) logger.info(`pruned ${pruned} legacy KaTeX fallback font files`);
+
+        // Vercel reads vercel.json and ignores _headers, so removing dist/_headers avoids exposing it at HTTP 200.
+        if (process.env.VERCEL === '1') {
+          rmSync(join(root, '_headers'), { force: true });
+        }
+
         const files = readdirSync(root, { recursive: true, withFileTypes: true })
           .filter((entry) => entry.isFile())
           .map((entry) => {

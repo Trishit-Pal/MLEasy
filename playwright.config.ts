@@ -7,7 +7,7 @@ export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
   reporter: 'list',
-  // Service workers are off, so each test does not save the whole site (12 MB); offline.spec.ts switches them on.
+  // Service workers are off, so each test does not save the whole site (~3.1 MB Brotli / ~15 MB raw); offline.spec.ts switches them on.
   use: { baseURL: `http://localhost:${PORT}`, viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' },
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
   webServer: {

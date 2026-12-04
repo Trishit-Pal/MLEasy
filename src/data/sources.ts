@@ -363,6 +363,7 @@ export const VERIFICATION_LIBRARIES: VerificationLibrary[] = [
   { packageName: 'pandas', label: 'pandas', version: '3.0.6', role: 'DataFrame summary statistics and missing-value comparison', url: 'https://pandas.pydata.org/docs/' },
   { packageName: 'xgboost', label: 'XGBoost', version: '3.2.0', role: 'Gradient-boosted tree reference outputs', url: 'https://xgboost.readthedocs.io/en/stable/' },
   { packageName: 'lightgbm', label: 'LightGBM', version: '4.7.0', role: 'Leaf-wise gradient-boosted tree reference outputs', url: 'https://lightgbm.readthedocs.io/en/stable/' },
+  { packageName: 'umap-learn', label: 'UMAP', version: '0.5.12', role: 'Manifold neighbour-graph embedding and out-of-sample transform reference', url: 'https://umap-learn.readthedocs.io/en/latest/' },
   { packageName: 'torch', label: 'PyTorch', version: '2.15.0', role: 'Optimizers, autograd backpropagation and neural network training reference', url: 'https://pytorch.org/docs/stable/' },
 ];
 

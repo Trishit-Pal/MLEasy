@@ -86,3 +86,9 @@ def check(results: dict) -> None:
     assert scratch["same_group"] > 0.95, "the three groups should stay together in the by-hand picture"
     assert trustworthiness(library["pictures"], library["flat_tsne"], n_neighbors=10) > digits_reference["pcaTrustworthiness"]["10"] + 0.04
     assert not np.allclose(library["places"][0], library["places"][1], atol=0.5), "two starts should give different pictures"
+
+    umap_run = results["umap_example"]
+    assert np.array_equal(umap_run["pictures"], library["pictures"]), "UMAP must run on the same 150 digits"
+    assert umap_run["flat_umap"].shape == (150, 2) and np.isfinite(umap_run["flat_umap"]).all()
+    assert umap_run["new_places"].shape == (3, 2) and np.isfinite(umap_run["new_places"]).all()
+    assert umap_run["score"] > digits_reference["pcaTrustworthiness"]["10"] + 0.02, "UMAP should keep neighbours clearly better than PCA"

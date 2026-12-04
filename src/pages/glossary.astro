@@ -1,6 +1,16 @@
 ---
+import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import { GLOSSARY } from '../data/glossary';
+import { collectGlossaryUsage } from '../data/glossaryUsage';
+import { allTopics } from '../data/sections';
+
+const topicEntries = await getCollection('topics');
+const bodyBySlug = new Map(topicEntries.map((entry) => [entry.id, entry.body ?? '']));
+const orderedLessons = allTopics()
+  .filter((topic) => bodyBySlug.has(topic.slug))
+  .map((topic) => ({ slug: topic.slug, title: topic.title, body: bodyBySlug.get(topic.slug)! }));
+const usageByTerm = collectGlossaryUsage(orderedLessons);
 
 const entries = Object.entries(GLOSSARY).sort((a, b) => a[1].term.localeCompare(b[1].term));
 ---
@@ -9,15 +19,101 @@ const entries = Object.entries(GLOSSARY).sort((a, b) => a[1].term.localeCompare(
   <div class="page">
     <h1>Glossary</h1>
     <p class="one-line">Every special word used on this site, explained in one or two short sentences.</p>
-    <dl class="glossary">
+
+    <div class="glossary-controls" data-glossary-controls hidden>
+      <div class="field">
+        <label for="glossary-filter">Filter terms</label>
+        <input
+          id="glossary-filter"
+          type="search"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Term, meaning or lesson…"
+        />
+      </div>
+      <span id="glossary-count" class="glossary-count" role="status" aria-live="polite">
+        {entries.length} of {entries.length} terms
+      </span>
+    </div>
+
+    <p id="glossary-empty" class="playground-note" hidden>No glossary terms match this filter.</p>
+
+    <dl class="glossary" id="glossary-list">
       {
-        entries.map(([id, entry]) => (
-          <>
-            <dt id={id}>{entry.term}</dt>
-            <dd>{entry.meaning}</dd>
-          </>
-        ))
+        entries.map(([id, entry]) => {
+          const usedIn = usageByTerm[id] ?? [];
+          return (
+            <div
+              class="glossary-item"
+              data-term-id={id}
+              data-search={`${entry.term} ${entry.meaning} ${usedIn.map((l) => l.title).join(' ')}`}
+            >
+              <dt id={id}>{entry.term}</dt>
+              <dd>
+                <span>{entry.meaning}</span>
+                {usedIn.length > 0 && (
+                  <span class="glossary-used">
+                    Used in:{' '}
+                    {usedIn.map((lesson, idx) => (
+                      <>
+                        {idx > 0 && ', '}
+                        <a href={`/topics/${lesson.slug}/`}>{lesson.title}</a>
+                      </>
+                    ))}
+                  </span>
+                )}
+              </dd>
+            </div>
+          );
+        })
       }
     </dl>
   </div>
+
+  <script>
+    import { normalizeSearchText } from '../data/searchIndex';
+
+    const controls = document.querySelector<HTMLElement>('[data-glossary-controls]');
+    const input = document.getElementById('glossary-filter') as HTMLInputElement | null;
+    const countEl = document.getElementById('glossary-count');
+    const emptyEl = document.getElementById('glossary-empty');
+    const items = [...document.querySelectorAll<HTMLElement>('.glossary-item')];
+
+    if (controls) controls.hidden = false;
+
+    function applyFilter() {
+      const query = normalizeSearchText(input?.value ?? '');
+      const tokens = query ? query.split(' ') : [];
+      let shown = 0;
+
+      for (const item of items) {
+        const haystack = normalizeSearchText(item.dataset.search ?? '');
+        const compact = haystack.replace(/-/g, '');
+        const match =
+          tokens.length === 0 ||
+          tokens.every((token) => {
+            const clean = token.replace(/-/g, '');
+            return haystack.includes(token) || (clean.length >= 2 && compact.includes(clean));
+          });
+        item.hidden = !match;
+        if (match) shown++;
+      }
+
+      if (countEl) countEl.textContent = `${shown} of ${items.length} terms`;
+      if (emptyEl) emptyEl.hidden = shown > 0;
+    }
+
+    function revealHashTarget() {
+      const targetId = window.location.hash.replace(/^#/, '');
+      if (!targetId || !input) return;
+      const targetItem = items.find((item) => item.dataset.termId === targetId);
+      if (targetItem && targetItem.hidden) {
+        input.value = '';
+        applyFilter();
+      }
+    }
+
+    input?.addEventListener('input', applyFilter);
+    window.addEventListener('hashchange', revealHashTarget);
+  </script>
 </Base>

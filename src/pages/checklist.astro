@@ -33,7 +33,19 @@ const depthRows = [
       What a beginner needs in probability and statistics for a first data science or machine learning job, and how deep. Tick a
       topic when you can do it. Your ticks are saved in this browser only.
     </p>
-    <p id="checklist-total" class="checklist-total">0 of {total} done</p>
+
+    <div class="checklist-summary-bar">
+      <p id="checklist-total" class="checklist-total">0 of {total} done</p>
+      <div class="checklist-clear" data-checklist-clear hidden>
+        <button type="button" id="checklist-clear-ask" disabled>Clear all ticks</button>
+        <span id="checklist-clear-confirm" class="checklist-confirm-group" hidden>
+          <span id="checklist-clear-prompt">Clear all ticks?</span>
+          <button type="button" id="checklist-clear-yes" class="button-danger">Yes, clear all</button>
+          <button type="button" id="checklist-clear-cancel">Cancel</button>
+        </span>
+      </div>
+    </div>
+
     <noscript>
       <p class="checklist-note">Ticks need JavaScript. Without it your ticks are not counted and not kept.</p>
     </noscript>
@@ -55,6 +67,49 @@ const depthRows = [
     <p><strong>Essential</strong> topics are asked in interviews for beginner Data Scientist and ML Scientist jobs.</p>
     <p><strong>Study later</strong> topics need the depth of an AI Scientist, or are rarely asked at entry level.</p>
 
+    <div class="checklist-toolbar" data-checklist-toolbar hidden role="search" aria-label="Filter checklist topics">
+      <div class="checklist-filters">
+        <span class="field">
+          <label for="checklist-query">Filter</label>
+          <input id="checklist-query" type="search" autocomplete="off" spellcheck="false" placeholder="Topic, skill or lesson…" />
+        </span>
+        <span class="field">
+          <label for="checklist-status">Status</label>
+          <select id="checklist-status">
+            <option value="all">All</option>
+            <option value="todo">To do</option>
+            <option value="done">Done</option>
+          </select>
+        </span>
+        <span class="field">
+          <label for="checklist-priority">Priority</label>
+          <select id="checklist-priority">
+            <option value="all">All</option>
+            <option value="essential">Essential only</option>
+            <option value="later">Study later</option>
+          </select>
+        </span>
+        <span class="field">
+          <label for="checklist-coverage">Lessons</label>
+          <select id="checklist-coverage">
+            <option value="all">All topics</option>
+            <option value="taught">Taught on MLEasy now</option>
+          </select>
+        </span>
+        <span class="field">
+          <label for="checklist-depth">Depth</label>
+          <select id="checklist-depth">
+            <option value="all">All depths</option>
+            <option value="basic">Basic understanding</option>
+            <option value="working">Working knowledge</option>
+            <option value="strong">Strong understanding</option>
+          </select>
+        </span>
+        <button type="button" id="checklist-reset-filters" hidden>Reset filters</button>
+      </div>
+      <p id="checklist-filter-status" class="checklist-filter-status" role="status" aria-live="polite" hidden></p>
+    </div>
+
     {
       CHECKLIST.map((section) => {
         const groups = [
@@ -66,13 +121,22 @@ const depthRows = [
             <h2 id={`section-${section.id}`}>{section.title}</h2>
             <p class="checklist-count">0 of {section.topics.length} done</p>
             {groups.map((group) => (
-              <>
+              <div class="checklist-group">
                 {group.heading && <h3>{group.heading}</h3>}
                 <ul class="checklist-rows">
                   {group.topics.map((topic) => {
                     const lessons = linkedLessons(topic);
+                    const lessonNames = lessons.map((slug) => lessonTitle.get(slug) ?? '').join(' ');
                     return (
-                      <li class="checklist-row" data-topic={topic.id}>
+                      <li
+                        id={`topic-${topic.id}`}
+                        class="checklist-row"
+                        data-topic={topic.id}
+                        data-depth={topic.depth}
+                        data-essential={topic.essential ? 'true' : 'false'}
+                        data-taught={lessons.length > 0 ? 'true' : 'false'}
+                        data-search={`${topic.title} ${section.title} ${topic.canDo} ${lessonNames}`}
+                      >
                         <input type="checkbox" id={`tick-${topic.id}`} value={topic.id} autocomplete="off" />
                         <div class="row-body">
                           <div class="row-head">
@@ -100,7 +164,7 @@ const depthRows = [
                     );
                   })}
                 </ul>
-              </>
+              </div>
             ))}
           </section>
         );
@@ -109,12 +173,119 @@ const depthRows = [
   </div>
 
   <script>
+    import { parseOption } from '../components/plot/select';
+    import type { Depth } from '../data/checklist';
+    import {
+      DEFAULT_CHECKLIST_FILTER,
+      isDefaultChecklistFilter,
+      matchesChecklistFilter,
+      type ChecklistFilterState,
+      type CoverageFilter,
+      type DepthFilter,
+      type PriorityFilter,
+      type StatusFilter,
+    } from '../data/checklistFilter';
     import { TICKS_KEY, parseTicks } from '../data/checklistTicks';
 
     const boxes = [...document.querySelectorAll<HTMLInputElement>('.checklist-row input[type="checkbox"]')];
+    const rows = [...document.querySelectorAll<HTMLLIElement>('.checklist-row')];
     const sections = [...document.querySelectorAll<HTMLElement>('.checklist-section')];
     const totalText = document.getElementById('checklist-total');
     const storageNote = document.getElementById('checklist-storage-note');
+
+    const toolbar = document.querySelector<HTMLElement>('[data-checklist-toolbar]');
+    const clearWrap = document.querySelector<HTMLElement>('[data-checklist-clear]');
+    const clearAskBtn = document.getElementById('checklist-clear-ask') as HTMLButtonElement | null;
+    const clearConfirmGroup = document.getElementById('checklist-clear-confirm');
+    const clearPrompt = document.getElementById('checklist-clear-prompt');
+    const clearYesBtn = document.getElementById('checklist-clear-yes') as HTMLButtonElement | null;
+    const clearCancelBtn = document.getElementById('checklist-clear-cancel') as HTMLButtonElement | null;
+
+    const queryInput = document.getElementById('checklist-query') as HTMLInputElement | null;
+    const statusSelect = document.getElementById('checklist-status') as HTMLSelectElement | null;
+    const prioritySelect = document.getElementById('checklist-priority') as HTMLSelectElement | null;
+    const coverageSelect = document.getElementById('checklist-coverage') as HTMLSelectElement | null;
+    const depthSelect = document.getElementById('checklist-depth') as HTMLSelectElement | null;
+    const resetFiltersBtn = document.getElementById('checklist-reset-filters') as HTMLButtonElement | null;
+    const filterStatus = document.getElementById('checklist-filter-status');
+
+    if (toolbar) toolbar.hidden = false;
+    if (clearWrap) clearWrap.hidden = false;
+
+    function storageFailed() {
+      if (storageNote) storageNote.hidden = false;
+    }
+
+    function saveTicks() {
+      try {
+        localStorage.setItem(TICKS_KEY, JSON.stringify(boxes.filter((b) => b.checked).map((b) => b.value)));
+      } catch {
+        storageFailed();
+      }
+    }
+
+    function closeClearConfirm() {
+      if (clearConfirmGroup) clearConfirmGroup.hidden = true;
+      if (clearAskBtn) clearAskBtn.hidden = false;
+    }
+
+    function currentFilterState(): ChecklistFilterState {
+      return {
+        query: queryInput?.value ?? '',
+        status: parseOption(statusSelect?.value ?? 'all', ['all', 'todo', 'done'] as const satisfies readonly StatusFilter[]) ?? 'all',
+        priority: parseOption(prioritySelect?.value ?? 'all', ['all', 'essential', 'later'] as const satisfies readonly PriorityFilter[]) ?? 'all',
+        coverage: parseOption(coverageSelect?.value ?? 'all', ['all', 'taught'] as const satisfies readonly CoverageFilter[]) ?? 'all',
+        depth: parseOption(depthSelect?.value ?? 'all', ['all', 'basic', 'working', 'strong'] as const satisfies readonly DepthFilter[]) ?? 'all',
+      };
+    }
+
+    function applyFilters() {
+      const state = currentFilterState();
+      const isDefault = isDefaultChecklistFilter(state);
+      let visibleCount = 0;
+
+      for (const row of rows) {
+        const box = row.querySelector<HTMLInputElement>('input[type="checkbox"]');
+        const depth = (row.dataset.depth ?? 'basic') as Depth;
+        const show = matchesChecklistFilter(
+          {
+            searchText: row.dataset.search ?? '',
+            checked: Boolean(box?.checked),
+            essential: row.dataset.essential === 'true',
+            taught: row.dataset.taught === 'true',
+            depth,
+          },
+          state,
+        );
+        row.hidden = !show;
+        if (show) visibleCount++;
+      }
+
+      for (const section of sections) {
+        const groups = [...section.querySelectorAll<HTMLElement>('.checklist-group')];
+        let anyGroupShown = false;
+        for (const group of groups) {
+          const anyRow = [...group.querySelectorAll<HTMLElement>('.checklist-row')].some((r) => !r.hidden);
+          group.hidden = !anyRow;
+          if (anyRow) anyGroupShown = true;
+        }
+        section.hidden = !anyGroupShown;
+      }
+
+      if (resetFiltersBtn) resetFiltersBtn.hidden = isDefault;
+      if (filterStatus) {
+        if (isDefault) {
+          filterStatus.hidden = true;
+          filterStatus.textContent = '';
+        } else {
+          filterStatus.hidden = false;
+          filterStatus.textContent =
+            visibleCount === 0
+              ? 'No topics match these filters.'
+              : `Showing ${visibleCount} of ${rows.length} topics`;
+        }
+      }
+    }
 
     function showCounts() {
       for (const section of sections) {
@@ -122,11 +293,19 @@ const depthRows = [
         const count = section.querySelector('.checklist-count');
         if (count) count.textContent = `${inSection.filter((box) => box.checked).length} of ${inSection.length} done`;
       }
-      if (totalText) totalText.textContent = `${boxes.filter((box) => box.checked).length} of ${boxes.length} done`;
+      const checkedCount = boxes.filter((box) => box.checked).length;
+      if (totalText) totalText.textContent = `${checkedCount} of ${boxes.length} done`;
+      if (clearAskBtn) clearAskBtn.disabled = checkedCount === 0;
+      if (checkedCount === 0) closeClearConfirm();
     }
 
-    function storageFailed() {
-      if (storageNote) storageNote.hidden = false;
+    function resetAllFilters() {
+      if (queryInput) queryInput.value = '';
+      if (statusSelect) statusSelect.value = DEFAULT_CHECKLIST_FILTER.status;
+      if (prioritySelect) prioritySelect.value = DEFAULT_CHECKLIST_FILTER.priority;
+      if (coverageSelect) coverageSelect.value = DEFAULT_CHECKLIST_FILTER.coverage;
+      if (depthSelect) depthSelect.value = DEFAULT_CHECKLIST_FILTER.depth;
+      applyFilters();
     }
 
     let ticked: string[] = [];
@@ -144,12 +323,46 @@ const depthRows = [
     for (const box of boxes) {
       box.addEventListener('change', () => {
         showCounts();
-        try {
-          localStorage.setItem(TICKS_KEY, JSON.stringify(boxes.filter((b) => b.checked).map((b) => b.value)));
-        } catch {
-          storageFailed();
-        }
+        applyFilters();
+        saveTicks();
       });
     }
+
+    queryInput?.addEventListener('input', applyFilters);
+    statusSelect?.addEventListener('change', applyFilters);
+    prioritySelect?.addEventListener('change', applyFilters);
+    coverageSelect?.addEventListener('change', applyFilters);
+    depthSelect?.addEventListener('change', applyFilters);
+    resetFiltersBtn?.addEventListener('click', resetAllFilters);
+
+    clearAskBtn?.addEventListener('click', () => {
+      const checkedCount = boxes.filter((b) => b.checked).length;
+      if (checkedCount === 0) return;
+      if (clearPrompt) clearPrompt.textContent = `Clear all ${checkedCount} ${checkedCount === 1 ? 'tick' : 'ticks'}?`;
+      clearAskBtn.hidden = true;
+      if (clearConfirmGroup) clearConfirmGroup.hidden = false;
+      clearCancelBtn?.focus();
+    });
+
+    clearCancelBtn?.addEventListener('click', () => {
+      closeClearConfirm();
+      clearAskBtn?.focus();
+    });
+
+    clearYesBtn?.addEventListener('click', () => {
+      for (const box of boxes) box.checked = false;
+      closeClearConfirm();
+      showCounts();
+      applyFilters();
+      saveTicks();
+      queryInput?.focus();
+    });
+
+    window.addEventListener('hashchange', () => {
+      const id = window.location.hash.replace(/^#/, '');
+      if (!id) return;
+      const target = document.getElementById(id);
+      if (target && target.closest('[hidden]')) resetAllFilters();
+    });
   </script>
 </Base>

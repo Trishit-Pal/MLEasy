@@ -1,0 +1,198 @@
+<dialog id="site-search" class="search-dialog" aria-label="Search MLEasy">
+  <div class="search-box">
+    <div class="search-head">
+      <label class="search-label" for="site-search-input">Search lessons, math steps, glossary and checklist</label>
+      <button type="button" class="search-close" data-search-close>Close</button>
+    </div>
+    <input
+      id="site-search-input"
+      class="search-input"
+      type="search"
+      autocomplete="off"
+      spellcheck="false"
+      placeholder="Try k-means, R², gradient descent, p-value…"
+      aria-controls="site-search-results"
+    />
+    <p id="site-search-status" class="search-status" role="status" aria-live="polite">
+      Type to search across lessons, math steps, glossary definitions and checklist topics.
+    </p>
+    <ul id="site-search-results" class="search-results" role="listbox" aria-label="Search results"></ul>
+  </div>
+</dialog>
+
+<script>
+  import { KIND_LABEL, searchItems, type SearchItem } from '../data/searchIndex';
+
+  const dialog = document.getElementById('site-search') as HTMLDialogElement | null;
+  const openButton = document.getElementById('search-open') as HTMLButtonElement | null;
+  const closeButton = dialog?.querySelector<HTMLButtonElement>('[data-search-close]') ?? null;
+  const input = document.getElementById('site-search-input') as HTMLInputElement | null;
+  const status = document.getElementById('site-search-status');
+  const resultsList = document.getElementById('site-search-results');
+
+  let indexPromise: Promise<SearchItem[]> | null = null;
+  let loadedItems: SearchItem[] | null = null;
+  let activeIndex = -1;
+  let currentMatches: SearchItem[] = [];
+  let lastTrigger: HTMLElement | null = null;
+
+  function loadIndex(): Promise<SearchItem[]> {
+    if (loadedItems) return Promise.resolve(loadedItems);
+    if (!indexPromise) {
+      indexPromise = fetch('/search-index.json')
+        .then((res) => {
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return res.json() as Promise<SearchItem[]>;
+        })
+        .then((items) => {
+          loadedItems = items;
+          return items;
+        })
+        .catch((err) => {
+          indexPromise = null;
+          throw err;
+        });
+    }
+    return indexPromise;
+  }
+
+  function updateActiveOption(nextIndex: number) {
+    if (!resultsList) return;
+    const options = [...resultsList.querySelectorAll<HTMLLIElement>('.search-item')];
+    if (options.length === 0) {
+      activeIndex = -1;
+      input?.removeAttribute('aria-activedescendant');
+      return;
+    }
+    activeIndex = ((nextIndex % options.length) + options.length) % options.length;
+    options.forEach((li, idx) => {
+      const active = idx === activeIndex;
+      li.dataset.active = active ? 'true' : 'false';
+      li.setAttribute('aria-selected', String(active));
+      if (active) {
+        input?.setAttribute('aria-activedescendant', li.id);
+        li.scrollIntoView({ block: 'nearest' });
+      }
+    });
+  }
+
+  function renderResults(query: string) {
+    if (!resultsList || !status) return;
+    resultsList.textContent = '';
+    activeIndex = -1;
+    input?.removeAttribute('aria-activedescendant');
+
+    if (!query.trim()) {
+      currentMatches = [];
+      status.textContent = 'Type to search across lessons, math steps, glossary definitions and checklist topics.';
+      return;
+    }
+
+    if (!loadedItems) {
+      status.textContent = 'Loading search index…';
+      loadIndex()
+        .then(() => renderResults(input?.value ?? ''))
+        .catch(() => {
+          status.textContent = 'Search index could not be loaded offline yet. Open a page while online once so it is saved.';
+        });
+      return;
+    }
+
+    currentMatches = searchItems(loadedItems, query, 20);
+    if (currentMatches.length === 0) {
+      status.textContent = `No matches for "${query.trim()}". Try a simpler word or algorithm name.`;
+      return;
+    }
+
+    status.textContent = `${currentMatches.length} ${currentMatches.length === 1 ? 'result' : 'results'}`;
+
+    currentMatches.forEach((item, idx) => {
+      const li = document.createElement('li');
+      li.id = `search-opt-${idx}`;
+      li.className = 'search-item';
+      li.setAttribute('role', 'option');
+      li.setAttribute('aria-selected', 'false');
+
+      const link = document.createElement('a');
+      link.href = item.url;
+      link.className = 'search-link';
+      link.addEventListener('click', () => dialog?.close());
+
+      const top = document.createElement('span');
+      top.className = 'search-item-head';
+
+      const title = document.createElement('span');
+      title.className = 'search-item-title';
+      title.textContent = item.title;
+
+      const badge = document.createElement('span');
+      badge.className = 'search-kind';
+      badge.textContent = KIND_LABEL[item.kind];
+
+      top.append(title, badge);
+
+      const sub = document.createElement('span');
+      sub.className = 'search-item-sub';
+      sub.textContent = item.subtitle;
+
+      link.append(top, sub);
+      li.append(link);
+      resultsList.append(li);
+    });
+
+    updateActiveOption(0);
+  }
+
+  function openSearch(trigger?: HTMLElement | null) {
+    if (!dialog) return;
+    lastTrigger = trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : openButton);
+    if (!dialog.open) dialog.showModal();
+    input?.focus();
+    input?.select();
+    loadIndex()
+      .then(() => {
+        if (input?.value.trim()) renderResults(input.value);
+      })
+      .catch(() => {
+        if (status) status.textContent = 'Search index could not be loaded offline yet.';
+      });
+  }
+
+  openButton?.addEventListener('click', () => openSearch(openButton));
+  closeButton?.addEventListener('click', () => dialog?.close());
+
+  dialog?.addEventListener('click', (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+
+  dialog?.addEventListener('close', () => {
+    lastTrigger?.focus();
+  });
+
+  input?.addEventListener('input', () => {
+    renderResults(input.value);
+  });
+
+  input?.addEventListener('keydown', (event) => {
+    if (event.key === 'ArrowDown' && currentMatches.length > 0) {
+      event.preventDefault();
+      updateActiveOption(activeIndex + 1);
+    } else if (event.key === 'ArrowUp' && currentMatches.length > 0) {
+      event.preventDefault();
+      updateActiveOption(activeIndex - 1);
+    } else if (event.key === 'Enter' && activeIndex >= 0 && currentMatches[activeIndex]) {
+      event.preventDefault();
+      const targetUrl = currentMatches[activeIndex]!.url;
+      dialog?.close();
+      window.location.assign(targetUrl);
+    }
+  });
+
+  window.addEventListener('keydown', (event) => {
+    if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      if (dialog?.open) dialog.close();
+      else openSearch();
+    }
+  });
+</script>

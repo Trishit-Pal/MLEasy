@@ -151,9 +151,15 @@ export function view(state: State): View {
   const flagged = new Set(outliers(values));
   const outlierCount = values.filter((v) => flagged.has(v)).length;
 
-  const points: PlotPoint[] = values.map((x, i) => {
-    const below = values.slice(0, i).filter((v) => v === x).length;
-    return { x, y: Math.min(STACK_TOP, POINT_ROW + below * STACK_STEP), ring: flagged.has(x) };
+  const countsByX = new Map<number, number>();
+  for (const x of values) countsByX.set(x, (countsByX.get(x) ?? 0) + 1);
+  const seenByX = new Map<number, number>();
+  const points: PlotPoint[] = values.map((x) => {
+    const below = seenByX.get(x) ?? 0;
+    seenByX.set(x, below + 1);
+    const totalHere = countsByX.get(x) ?? 1;
+    const step = totalHere > 1 ? Math.min(STACK_STEP, (STACK_TOP - POINT_ROW) / (totalHere - 1)) : 0;
+    return { x, y: POINT_ROW + below * step, ring: flagged.has(x) };
   });
   const mean = average(values)!;
   const middle = median(values)!;

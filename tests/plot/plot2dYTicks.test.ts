@@ -40,4 +40,11 @@ describe('Plot2D: showYTicks', () => {
     expect(hidden).toContain('aria-label="Point 1 of 2: minutes 2.00"');
     expect(hidden).not.toContain('height 4.00');
   });
+
+  test('showYTicks={false} with an empty yLabel reclaims the left gutter (K4)', () => {
+    const withLabel = graph({ showYTicks: false, yLabel: 'height' });
+    const numberLine = graph({ showYTicks: false, yLabel: '' });
+    expect(withLabel).toContain('<rect class="plot-frame" x="54"');
+    expect(numberLine).toContain('<rect class="plot-frame" x="14"');
+  });
 });

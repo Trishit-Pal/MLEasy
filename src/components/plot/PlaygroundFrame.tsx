@@ -1,4 +1,12 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { canExportPlayground, exportPlaygroundPng } from './exportPlotPng';
+import {
+  applyPlaygroundControls,
+  capturePlaygroundControls,
+  formatPlaygroundHash,
+  parsePlaygroundHash,
+  playgroundAnchorId,
+} from './playgroundUrlState';
 
 export type PlaygroundMessage = { tone: 'info' | 'warning'; text: string };
 
@@ -10,21 +18,65 @@ type Props = {
 };
 
 /**
- * The box around every interactive graph: title, reset, full screen and one message line.
+ * The box around every interactive graph: title, share link, image save, reset, full screen and one message line.
  * Errors are caught one level up, around the whole playground (withPlaygroundBoundary), so its state and math are covered too.
  */
 export function PlaygroundFrame({ title, onReset, message, children }: Props) {
+  const frameId = playgroundAnchorId(title);
   const boxRef = useRef<HTMLElement>(null);
+  const copyTimerRef = useRef<number | null>(null);
+  const [isHydrated, setIsHydrated] = useState(false);
   const [canFullscreen, setCanFullscreen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [canExport, setCanExport] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const [copyLabel, setCopyLabel] = useState('Copy link');
+  const [isSharedTarget, setIsSharedTarget] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
 
   useEffect(() => {
+    setIsHydrated(true);
     setCanFullscreen(Boolean(document.fullscreenEnabled));
     const onChange = () => setIsFullscreen(document.fullscreenElement === boxRef.current);
     document.addEventListener('fullscreenchange', onChange);
-    return () => document.removeEventListener('fullscreenchange', onChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', onChange);
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
   }, []);
+
+  useEffect(() => {
+    setCanExport(canExportPlayground(boxRef.current));
+  }, [children]);
+
+  useEffect(() => {
+    const applyFromLocation = () => {
+      const box = boxRef.current;
+      if (!box) return undefined;
+      const parsed = parsePlaygroundHash(window.location.hash);
+      if (!parsed || parsed.anchorId !== frameId) {
+        setIsSharedTarget(false);
+        return undefined;
+      }
+      setIsSharedTarget(true);
+      box.scrollIntoView({ block: 'start' });
+      if ([...parsed.params.keys()].length > 0) {
+        return applyPlaygroundControls(box, parsed.params);
+      }
+      return undefined;
+    };
+
+    let cleanup = applyFromLocation();
+    const onHashChange = () => {
+      cleanup?.();
+      cleanup = applyFromLocation();
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => {
+      cleanup?.();
+      window.removeEventListener('hashchange', onHashChange);
+    };
+  }, [frameId]);
 
   useEffect(() => {
     if (!isDragging) return;
@@ -49,10 +101,56 @@ export function PlaygroundFrame({ title, onReset, message, children }: Props) {
     request?.catch(() => setCanFullscreen(false));
   }
 
+  async function handleCopyLink() {
+    const box = boxRef.current;
+    if (!box) return;
+    const params = capturePlaygroundControls(box);
+    const hash = formatPlaygroundHash(frameId, params);
+    const fullUrl = `${window.location.origin}${window.location.pathname}${window.location.search}${hash}`;
+    try {
+      window.history.replaceState(null, '', hash);
+    } catch {
+      // Ignore history restrictions in sandboxed contexts.
+    }
+    try {
+      await navigator.clipboard.writeText(fullUrl);
+      setCopyLabel('Copied link');
+    } catch {
+      setCopyLabel('Link in address bar');
+    }
+    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    copyTimerRef.current = window.setTimeout(() => setCopyLabel('Copy link'), 2000);
+  }
+
+  async function handleSavePng() {
+    const box = boxRef.current;
+    if (!box || isExporting) return;
+    setIsExporting(true);
+    try {
+      await exportPlaygroundPng(box, title);
+    } finally {
+      setIsExporting(false);
+    }
+  }
+
+  function handleReset() {
+    if (isSharedTarget) {
+      setIsSharedTarget(false);
+      try {
+        window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+      } catch {
+        // Ignore history restrictions.
+      }
+    }
+    onReset();
+  }
+
   return (
     <section
+      id={frameId}
       className="playground"
       ref={boxRef}
+      data-shared-target={isSharedTarget ? 'true' : undefined}
       aria-label={title}
       aria-busy={isDragging || undefined}
       onPointerDownCapture={onPointerDownCapture}
@@ -60,7 +158,17 @@ export function PlaygroundFrame({ title, onReset, message, children }: Props) {
       <header className="playground-head">
         <h3>{title}</h3>
         <div className="playground-actions">
-          <button type="button" onClick={onReset}>
+          {isHydrated && (
+            <button type="button" onClick={handleCopyLink}>
+              {copyLabel}
+            </button>
+          )}
+          {isHydrated && canExport && (
+            <button type="button" onClick={handleSavePng} disabled={isExporting}>
+              {isExporting ? 'Saving…' : 'Save PNG'}
+            </button>
+          )}
+          <button type="button" onClick={handleReset}>
             Reset
           </button>
           {canFullscreen && (

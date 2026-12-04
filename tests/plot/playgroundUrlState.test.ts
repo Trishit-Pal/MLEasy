@@ -1,0 +1,51 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import {
+  formatPlaygroundHash,
+  parsePlaygroundHash,
+  playgroundAnchorId,
+} from '../../src/components/plot/playgroundUrlState';
+
+describe('playgroundUrlState', () => {
+  it('generates clean pg- anchor ids and produces unique ids across all 60 playgrounds', () => {
+    expect(playgroundAnchorId('Four ways to count chance')).toBe('pg-four-ways-to-count-chance');
+    expect(playgroundAnchorId('Two things at once: cars (X) and children (Y)')).toBe(
+      'pg-two-things-at-once-cars-x-and-children-y',
+    );
+
+    const dir = join(process.cwd(), 'src', 'playgrounds');
+    const files = readdirSync(dir).filter((name) => name.endsWith('Playground.tsx'));
+    expect(files.length).toBeGreaterThanOrEqual(60);
+
+    const seen = new Map<string, string>();
+    for (const file of files) {
+      const src = readFileSync(join(dir, file), 'utf8');
+      const direct = src.match(/<PlaygroundFrame[\s\S]*?\btitle="([^"]+)"/)?.[1];
+      const ident = src.match(/<PlaygroundFrame[\s\S]*?\btitle=\{([A-Za-z0-9_]+)\}/)?.[1];
+      const fromConst = ident ? src.match(new RegExp(`const\\s+${ident}\\s*=\\s*['"]([^'"]+)['"]`))?.[1] : undefined;
+      const title = direct ?? fromConst;
+      expect(title, `missing PlaygroundFrame title in ${file}`).toBeDefined();
+      const id = playgroundAnchorId(title!);
+      expect(id).toMatch(/^pg-[a-z0-9-]+$/);
+      expect(seen.get(id), `duplicate anchor id ${id} in ${file}`).toBeUndefined();
+      seen.set(id, file);
+    }
+  });
+
+  it('round-trips valid playground hashes and rejects unrelated or malformed hashes', () => {
+    const params = new URLSearchParams({ g0: '2', 'r_rate-slider-input': '4.5' });
+    const hash = formatPlaygroundHash('pg-four-ways-to-count-chance', params);
+    expect(hash).toBe('#pg-four-ways-to-count-chance?g0=2&r_rate-slider-input=4.5');
+
+    const parsed = parsePlaygroundHash(hash);
+    expect(parsed?.anchorId).toBe('pg-four-ways-to-count-chance');
+    expect(parsed?.params.get('g0')).toBe('2');
+    expect(parsed?.params.get('r_rate-slider-input')).toBe('4.5');
+
+    expect(parsePlaygroundHash('#pg-simple')).toEqual({ anchorId: 'pg-simple', params: new URLSearchParams() });
+    expect(parsePlaygroundHash('#summary')).toBeNull();
+    expect(parsePlaygroundHash('#pg-bad<script>')).toBeNull();
+    expect(parsePlaygroundHash('')).toBeNull();
+  });
+});

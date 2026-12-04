@@ -89,12 +89,17 @@ describe('the playground "One list of numbers"', () => {
     expect(INITIAL.values).toEqual([12, 14, 15, 16, 18, 18, 22, 25, 31]);
   });
 
-  test('equal values are stacked upwards, so every point stays visible', () => {
+  test('equal values are stacked upwards, so every point stays visible even when more than 8 share one value (K6)', () => {
     const v = view(INITIAL);
     const eighteens = v.points.filter((p) => p.x === 18);
     expect(eighteens).toHaveLength(2);
     expect(eighteens[1].y).toBeGreaterThan(eighteens[0].y);
     expect(v.points.every((p) => p.y > 0 && p.y < 10)).toBe(true);
+
+    const twentyEqual = view({ values: Array.from({ length: 20 }, () => 25) });
+    const ys = twentyEqual.points.map((p) => p.y);
+    expect(new Set(ys).size).toBe(20);
+    expect(ys.every((y) => y >= 4.2 && y <= 9.5)).toBe(true);
   });
 
   test('reset brings back the first state', () => {

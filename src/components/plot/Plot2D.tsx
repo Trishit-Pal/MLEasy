@@ -21,7 +21,7 @@ export function Plot2D(props: Plot2DProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const { width, height } = useBoxSize(boxRef);
 
-  const margin = { top: 12, right: 14, bottom: 44, left: width < 420 ? 42 : 54 };
+  const margin = { top: 12, right: 14, bottom: 44, left: !showYTicks && !yLabel ? 14 : width < 420 ? 42 : 54 };
   const plotWidth = Math.max(1, width - margin.left - margin.right);
   const plotHeight = Math.max(1, height - margin.top - margin.bottom);
 

@@ -139,6 +139,8 @@ const canonicalUrl = Astro.site && !noindex ? new URL(pathname, Astro.site).toSt
     </footer>
 
     <script>
+      import { parsePlaygroundHash } from '../components/plot/playgroundUrlState';
+
       const root = document.documentElement;
       const themeButton = document.getElementById('theme-toggle');
       const classroomButton = document.getElementById('classroom-toggle');
@@ -169,6 +171,14 @@ const canonicalUrl = Astro.site && !noindex ? new URL(pathname, Astro.site).toSt
       });
 
       showState();
+
+      function scrollToSharedPlayground() {
+        const parsed = parsePlaygroundHash(window.location.hash);
+        if (!parsed) return;
+        document.getElementById(parsed.anchorId)?.scrollIntoView({ block: 'start' });
+      }
+      scrollToSharedPlayground();
+      window.addEventListener('hashchange', scrollToSharedPlayground);
     </script>
   </body>
 </html>

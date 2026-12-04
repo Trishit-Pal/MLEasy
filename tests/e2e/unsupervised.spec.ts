@@ -361,12 +361,12 @@ test.describe('t-SNE and UMAP lesson', () => {
     await expect(playground.getByLabel('Data', { exact: true })).toHaveValue('digits');
   });
 
-  test('the UMAP code is shown without an output, and the page says that it was not run', async ({ page }) => {
+  test('the UMAP code shows its verified output on the 150 digits', async ({ page }) => {
     await page.goto(url);
     const block = page.locator('.code-block', { hasText: 'umap_example.py' });
     await expect(block).toHaveCount(1);
-    await expect(block.locator('.code-output')).toHaveCount(0);
-    await expect(page.locator('main')).toContainText('This example was not run for this page');
+    await expect(block.locator('.code-output')).toContainText('neighbour score of UMAP: 0.989');
+    await expect(page.locator('main')).not.toContainText('not run for this page');
   });
 });
 

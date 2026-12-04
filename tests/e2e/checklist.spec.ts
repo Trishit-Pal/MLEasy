@@ -243,4 +243,33 @@ test.describe('the checklist page', () => {
     await expect(page).toHaveURL(/\/checklist\/$/);
     await expect(page.locator('h1')).toHaveText('Probability and statistics checklist');
   });
+
+  test('filters narrow the shown rows cleanly, and Clear all ticks uses a two-step confirmation', async ({ page }) => {
+    const second = FIRST_SECTION.topics[1].id;
+    await page.goto('/checklist/');
+    await expect(page.locator('#checklist-clear-ask')).toBeDisabled();
+
+    await page.locator(`#tick-${FIRST_ID}`).check();
+    await page.locator(`#tick-${second}`).check();
+    await expect(page.locator('#checklist-total')).toHaveText('2 of 139 done');
+    await expect(page.locator('#checklist-clear-ask')).toBeEnabled();
+
+    await page.locator('#checklist-status').selectOption('done');
+    await expect(page.locator('li[data-topic]:visible')).toHaveCount(2);
+    await expect(page.locator('#checklist-filter-status')).toHaveText('Showing 2 of 139 topics');
+
+    await page.locator('#checklist-reset-filters').click();
+    await expect(page.locator('li[data-topic]:visible')).toHaveCount(139);
+
+    await page.locator('#checklist-clear-ask').click();
+    await expect(page.locator('#checklist-clear-prompt')).toHaveText('Clear all 2 ticks?');
+    await page.locator('#checklist-clear-cancel').click();
+    await expect(page.locator('#checklist-total')).toHaveText('2 of 139 done');
+
+    await page.locator('#checklist-clear-ask').click();
+    await page.locator('#checklist-clear-yes').click();
+    await expect(page.locator('#checklist-total')).toHaveText('0 of 139 done');
+    await expect(page.locator('li[data-topic] input:checked')).toHaveCount(0);
+    expect(JSON.parse((await stored(page))!)).toEqual([]);
+  });
 });

@@ -306,3 +306,39 @@ test.describe('sources and provenance page', () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe('site search and glossary backlinks', () => {
+  test('Ctrl+K opens the search dialog, matches math and lesson queries, and navigates on Enter', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+    page.on('pageerror', (error) => errors.push(error.message));
+
+    await page.goto('/');
+    await page.keyboard.press('Control+k');
+    const dialog = page.locator('#site-search');
+    await expect(dialog).toBeVisible();
+
+    const input = dialog.locator('#site-search-input');
+    await expect(input).toBeFocused();
+    await input.fill('r2');
+    await expect(dialog.locator('.search-item').first()).toContainText('R²');
+
+    await input.fill('k-means');
+    await expect(dialog.locator('.search-item').first()).toContainText(/k-means/i);
+    await input.press('Enter');
+    await expect(page).toHaveURL(/\/topics\/unsupervised\/k-means\/$/);
+    expect(errors).toEqual([]);
+  });
+
+  test('/glossary/ filters terms live and links back to the lessons that use each term', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/glossary/');
+    await expect(page.locator('#glossary-filter')).toBeVisible();
+    await page.locator('#glossary-filter').fill('perplexity');
+    await expect(page.locator('.glossary-item:visible')).toHaveCount(1);
+    const usedInLink = page.locator('.glossary-item:visible .glossary-used a', { hasText: 't-SNE and UMAP' });
+    await expect(usedInLink).toHaveAttribute('href', '/topics/unsupervised/tsne-umap/');
+    const sideways = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(sideways).toBeLessThanOrEqual(0);
+  });
+});

@@ -115,7 +115,7 @@ test.describe.serial('saved on the first visit, then used with no internet', () 
   test('with no internet, every lesson, the glossary and the comparison pages open', async () => {
     await context.setOffline(true);
     await expectOffline(page);
-    for (const url of [...LESSONS, '/', '/glossary/', '/compare/', '/compare/regression/', '/checklist/']) {
+    for (const url of [...LESSONS, '/', '/glossary/', '/compare/', '/compare/regression/', '/checklist/', '/sources/']) {
       const response = await page.goto(url);
       expect(response?.status(), url).toBe(200);
       await expect(page.locator('h1').first(), url).toBeVisible();
@@ -127,6 +127,10 @@ test.describe.serial('saved on the first visit, then used with no internet', () 
     await expectOffline(page);
     await page.goto('/topics/trees/decision-tree/');
     await expect(page.locator('.offline-status')).toHaveText(SAVED);
+    await page.keyboard.press('Control+k');
+    await page.locator('#site-search-input').fill('decision tree');
+    await expect(page.locator('#site-search .search-item').first()).toContainText('Decision tree');
+    await page.keyboard.press('Escape');
     expect(problems).toEqual([]); // no ERR_FAILED line from reading anything that is not saved
   });
 
@@ -224,6 +228,7 @@ test('the list inside dist/sw.js is exactly the files of dist/, without sw.js, _
   expect(urls).toEqual(urlsOf(files));
   expect(urls).toContain('/');
   expect(urls).toContain('/sources/');
+  expect(urls).toContain('/search-index.json');
   expect(urls).not.toContain('/404.html');
   expect(urls).not.toContain('/robots.txt');
   expect(urls).not.toContain('/sitemap.xml');

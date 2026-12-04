@@ -365,3 +365,43 @@ test.describe('3D graphs', () => {
     expect(await liveWebGL()).toBe(1);
   });
 });
+
+test.describe('playground link sharing and PNG export', () => {
+  test('Copy link writes a hash snapshot that restores the active distribution and slider on a fresh page', async ({ page, context }) => {
+    const playground = await openPlayground(page, '/topics/probability/discrete-distributions/');
+    await playground.getByRole('button', { name: 'Poisson' }).click();
+    await playground.locator('#rate-slider-input').fill('4.5');
+    await playground.getByRole('button', { name: 'Copy link' }).click();
+
+    const sharedUrl = page.url();
+    expect(sharedUrl).toContain('#pg-four-ways-to-count-chance?');
+
+    const fresh = await context.newPage();
+    await fresh.goto(sharedUrl);
+    const restored = fresh.locator('#pg-four-ways-to-count-chance');
+    await restored.locator('xpath=ancestor::astro-island[not(@ssr)]').waitFor();
+    await expect(restored.getByRole('button', { name: 'Poisson' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(restored.locator('#rate-slider-input')).toHaveValue('4.5');
+    await expect(restored.locator('.metric-tile').first().locator('.metric-value')).toHaveText('4.5');
+    await fresh.close();
+  });
+
+  test('Save PNG downloads a valid PNG image on plot playgrounds and stays hidden on pure-table playgrounds', async ({ page }) => {
+    const playground = await openPlayground(page, '/topics/probability/discrete-distributions/');
+    const downloadPromise = page.waitForEvent('download');
+    await playground.getByRole('button', { name: 'Save PNG' }).click();
+    const download = await downloadPromise;
+    expect(download.suggestedFilename()).toBe('four-ways-to-count-chance.png');
+
+    const stream = await download.createReadStream();
+    const chunks: Buffer[] = [];
+    for await (const chunk of stream) chunks.push(Buffer.from(chunk));
+    const bytes = Buffer.concat(chunks);
+    expect(bytes.length).toBeGreaterThan(2000);
+    // PNG magic signature: 89 50 4E 47
+    expect([...bytes.subarray(0, 4)]).toEqual([0x89, 0x50, 0x4e, 0x47]);
+
+    const tablePlayground = await openPlayground(page, '/topics/probability/random-variables/', 1);
+    await expect(tablePlayground.getByRole('button', { name: 'Save PNG' })).toHaveCount(0);
+  });
+});

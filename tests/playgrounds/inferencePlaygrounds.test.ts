@@ -10,6 +10,18 @@ import {
   viewIntervals,
   viewProportion,
 } from '../../src/playgrounds/ciState';
+import {
+  INITIAL as HT_INIT,
+  reduce as reduceHt,
+  viewMultiple,
+  viewSingle,
+} from '../../src/playgrounds/hypothesisState';
+import {
+  INITIAL as CT_INIT,
+  reduce as reduceCt,
+  viewCategorical,
+  viewContinuous,
+} from '../../src/playgrounds/choosingTestState';
 
 describe('inference playgrounds state and views', () => {
   test('MLE playground peaks at k/n in Bernoulli mode and matches Gaussian MLE', () => {
@@ -47,5 +59,37 @@ describe('inference playgrounds state and views', () => {
     expect(prop.res.wilson[0]).toBeGreaterThan(0);
     expect(prop.res.wilson[1]).toBeLessThan(1);
     expect(reduceCi(prop ? CI_INIT : CI_INIT, { type: 'reset' })).toEqual(CI_INIT);
+  });
+
+  test('Hypothesis tests playground computes single-test power and BH FDR', () => {
+    const s = viewSingle(HT_INIT);
+    expect(s.res.z).toBeCloseTo(2.0, 6);
+    expect(s.res.pValue).toBeCloseTo(0.0455, 3);
+    expect(s.res.power).toBeCloseTo(0.5160, 3);
+
+    const larger = reduceHt(HT_INIT, { type: 'setN', n: 80 });
+    expect(viewSingle(larger).res.power).toBeGreaterThan(0.94);
+
+    const mult = viewMultiple(HT_INIT);
+    expect(mult.sim.rows).toHaveLength(40);
+    expect(mult.sim.counts.bonfFalsePositives).toBeLessThanOrEqual(mult.sim.counts.rawFalsePositives);
+    expect(reduceHt(larger, { type: 'reset' })).toEqual(HT_INIT);
+  });
+
+  test('Choosing a test playground contrasts Welch t with Mann-Whitney under outliers and chi-square', () => {
+    const clean = viewContinuous(CT_INIT);
+    expect(clean.welch.pValue).toBeCloseTo(0.0015, 3);
+    expect(clean.mw.pValue).toBeCloseTo(0.0049, 3);
+
+    const spike = reduceCt(CT_INIT, { type: 'setOutlierBoost', boost: 35 });
+    const spiked = viewContinuous(spike);
+    expect(spiked.welch.pValue).toBeGreaterThan(0.8);
+    expect(spiked.mw.pValue).toBeLessThan(0.1);
+    expect(spiked.disagrees).toBe(false);
+
+    const chi = viewCategorical(CT_INIT);
+    expect(chi.chi.chi2).toBeCloseTo(7.2727, 3);
+    expect(chi.chi.pValue).toBeCloseTo(0.0070, 3);
+    expect(reduceCt(spike, { type: 'reset' })).toEqual(CT_INIT);
   });
 });

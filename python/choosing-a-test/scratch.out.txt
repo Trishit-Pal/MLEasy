@@ -1,0 +1,3 @@
+welch t-test: diff = 4.8333, SE = 1.0672, t = 4.5290, df = 8.8195
+mann-whitney: rank sum R_A = 56.5, U_A = 35.5
+2x2 chi-square: chi2 = 7.2727, df = 1, expected = [[22.0, 18.0], [22.0, 18.0]]

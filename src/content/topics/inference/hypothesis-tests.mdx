@@ -1,0 +1,162 @@
+---
+title: Hypothesis testing, power and multiple testing
+oneLine: Score how surprising your data look under a baseline "no effect" model (p-value), measure how reliably your design catches real effects (power), and control false alarms when testing many metrics at once.
+readFirst:
+  - inference/confidence-intervals
+  - probability/central-limit-theorem
+summary:
+  useWhen:
+    - You want a clear decision threshold (α) for whether an observed sample shift is stronger than random noise under a null model.
+    - You need to estimate sample size before launching an experiment so statistical power (1 − β) reaches a practical target such as 80%.
+    - You run dozens of hypothesis tests at once (feature screening, A/B guardrail metrics) and must guard against false discoveries via Bonferroni or Benjamini-Hochberg.
+  strengths:
+    - Separates random sampling fluctuation (p-value) from the probability of catching a real change (power) and from the size of the difference itself (effect size).
+    - Benjamini-Hochberg controls expected false discovery rate with far higher sensitivity than Bonferroni when scanning many tests.
+  weaknesses:
+    - With huge sample sizes n, tiny practically meaningless effects achieve low p-values (statistical significance without practical importance).
+    - Treating p = 0.049 and p = 0.051 as opposite worlds hides continuous uncertainty; always inspect confidence intervals alongside p-values.
+  keySettings:
+    - name: Observed mean x̄ and sample size n
+      note: Larger shifts |x̄ − μ₀| or larger n boost the z-statistic and lift statistical power (1 − β).
+    - name: Significance cutoff α
+      note: Tightening α from 0.05 to 0.01 lowers Type I false alarms but raises Type II misses β unless n grows.
+    - name: Simultaneous tests m (multiple testing mode)
+      note: Raises false alarms rapidly for unadjusted α while comparing strict Bonferroni α/m against Benjamini-Hochberg FDR control.
+quiz:
+  - q: Which statement accurately defines a p-value of 0.0455 for a two-sided test?
+    options:
+      - The probability that the null hypothesis is true equals 4.55%.
+      - If the null hypothesis were true, a test statistic at least as extreme as the observed one would occur 4.55% of the time across repeated samples.
+      - Only 4.55% of individual observations exceed the mean.
+      - The true effect size is 4.55 units.
+    answer: 1
+    why: A p-value is computed assuming the null distribution is true; it is P(|Z| >= |z_obs| | H₀), never P(H₀ | data).
+  - q: Increasing sample size n from 25 to 100 for the same true shift moves statistical power (1 − β) in which direction?
+    options:
+      - Power shrinks because standard error grows larger.
+      - Power increases sharply because SE shrinks by half, separating the null and alternative sampling curves.
+      - Power stays unchanged because α stayed 0.05.
+      - Type I error α doubles to 0.10.
+    answer: 1
+    why: Larger n reduces SE = σ / √n, pulling the two curves apart so true shifts clear the critical cutoff much more often.
+  - q: You run m = 8 simultaneous hypothesis tests at α = 0.05, producing ordered p-values starting with 0.001, 0.008, 0.015, 0.042, 0.049. How many reject under Bonferroni vs Benjamini-Hochberg (FDR 0.05)?
+    options:
+      - Bonferroni rejects 1 (cutoff 0.00625); Benjamini-Hochberg rejects 3 (q-values 0.0080, 0.0320, 0.0400).
+      - Both methods reject all 5 tests below 0.05.
+      - Bonferroni rejects 5 and Benjamini-Hochberg rejects 0.
+      - Neither method changes any raw p-value.
+    answer: 0
+    why: Only 0.001 beats Bonferroni's 0.05 / 8 = 0.00625, whereas Benjamini-Hochberg accepts ranks 1–3 because 0.001 × 8/1 = 0.008, 0.008 × 8/2 = 0.032, and 0.015 × 8/3 = 0.040 stay <= 0.05 (while 0.042 jumps to q = 0.0784).
+  - q: What does a Type II error (rate β) represent?
+    options:
+      - Rejecting a true null hypothesis (false alarm).
+      - Failing to reject the null hypothesis when a real effect of that size actually exists (a missed detection).
+      - Choosing Bonferroni instead of Benjamini-Hochberg.
+      - Computing a one-sided test when the data are continuous.
+    answer: 1
+    why: Type II error misses a real effect; power equals 1 − β, the chance of correctly detecting it.
+  - q: Why can an experiment produce p = 0.001 while still being useless to ship in production?
+    options:
+      - A huge sample n can make an effect too small to matter (such as a 0.02% click lift) yield a tiny p-value; check effect size and confidence intervals too.
+      - Small p-values only appear when data have outliers.
+      - Because p = 0.001 guarantees power is 0%.
+      - Because α must always be set to 0.50.
+    answer: 0
+    why: Test statistics divide the observed shift by σ / √n, so huge n magnifies negligible differences; always separate statistical significance from practical effect size.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - SciPy 1.17.1
+  - statsmodels 0.15.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { HypothesisTestsPlayground } from '../../../playgrounds/HypothesisTestsPlayground';
+import scratchCode from '../../../../python/hypothesis-tests/scratch.py?raw';
+import scratchOutput from '../../../../python/hypothesis-tests/scratch.out.txt?raw';
+import libraryCode from '../../../../python/hypothesis-tests/library.py?raw';
+import libraryOutput from '../../../../python/hypothesis-tests/library.out.txt?raw';
+
+## In one line
+
+Hypothesis tests compare your sample against a <Term id="null-hypothesis">null hypothesis</Term> $H_0$ via a <Term id="p-value">p-value</Term>, while <Term id="statistical-power">statistical power</Term> measures how often you catch a real effect and false discovery control protects you when running many tests at once.
+
+**An everyday example.** A battery plant expects average charge time $\mu_0 = 50$ minutes ($\sigma = 10$). A sample of $n = 25$ new batteries averages $\bar{x} = 54$ minutes ($z = 2.00$, $p = 0.0455$). Even when the $4$-minute difference is real, power at $n = 25$ is only $51.6\%$ — meaning nearly half of such trials would still fail to trigger $p \le 0.05$.
+
+## Try it yourself
+
+<HypothesisTestsPlayground client:visible />
+
+## The math
+
+### 1. Test statistic and two-sided p-value
+
+**Where it comes from.** Under $H_0: \mu = \mu_0$, standardized sample means follow $\mathcal{N}(0, 1)$ when $\sigma$ is known (or Student-$t$ when $\sigma$ is estimated). Measuring distance in units of $\text{SE} = \sigma / \sqrt{n}$ gives $z$, and adding both tails beyond $\pm |z|$ gives the two-sided <Term id="p-value">p-value</Term> judged against your <Term id="significance-level">significance level</Term> $\alpha$.
+
+$$
+z = \frac{\bar{x} - \mu_0}{\sigma / \sqrt{n}}, \qquad p = 2\,\big(1 - \Phi(|z|)\big)
+$$
+
+<div class="in-words">
+
+**In words:** Divide how far the sample mean sits from the null claim by one standard error; then measure the tail area at least that extreme under the null bell curve.
+
+</div>
+
+**With numbers.** At $\mu_0 = 50, \sigma = 10, n = 25$ ($\text{SE} = 2.0$) and observed $\bar{x} = 54$, $z = (54 - 50) / 2.0 = 2.0000$. Two-sided tail area beyond $|z| = 2.0000$ equals $p = 0.0455$, just under $\alpha = 0.05$.
+
+### 2. Type I error, Type II error and power
+
+**Where it comes from.** Setting a cutoff $\pm z_{1-\alpha/2}$ fixes <Term id="type-i-error">Type I error</Term> at $\alpha$ under $H_0$. If the true mean actually equals $\mu_1$, the true sampling bell shifts by $\delta = (\mu_1 - \mu_0)/\text{SE}$ standard errors, leaving area $\beta$ (<Term id="type-ii-error">Type II error</Term>) inside the non-rejection window and <Term id="statistical-power">power</Term> $1 - \beta$ outside it. Notice that raising $\delta$ requires either a larger true <Term id="effect-size">effect size</Term> or larger $n$.
+
+$$
+\text{Power} = 1 - \beta = 1 - \Phi(z_{1-\alpha/2} - |\delta|) + \Phi(-z_{1-\alpha/2} - |\delta|), \qquad \delta = \frac{\mu_1 - \mu_0}{\sigma / \sqrt{n}}
+$$
+
+<div class="in-words">
+
+**In words:** Power is the fraction of the true shifted bell curve that falls outside the null acceptance bounds. Larger effect or larger $n$ boosts power; stricter $\alpha$ lowers it.
+
+</div>
+
+**With numbers.** At $\alpha = 0.05$ ($z_{0.975} = 1.9600$) and shift $\delta = 2.0$, $\text{Power} = (1 - \Phi(-0.0400)) + \Phi(-3.9600) = 0.5160$ ($51.6\%$). Doubling sample size from $25$ to $100$ pushes power above $97\%$.
+
+### 3. Multiple testing: Bonferroni vs Benjamini-Hochberg
+
+**Where it comes from.** If you test $m$ independent metrics when none have a real effect, at least one crosses $\alpha = 0.05$ with probability $1 - (1 - 0.05)^m$. <Term id="bonferroni">Bonferroni</Term> guards the family-wise error rate with cutoff $\alpha / m$, while <Term id="fdr">Benjamini-Hochberg (BH)</Term> sorts the $m$ p-values $p_{(1)} \le \dots \le p_{(m)}$, forms adjusted $q$-values from right to left, and controls the expected fraction of false positives among rejections.
+
+$$
+\text{Bonferroni cutoff} = \frac{\alpha}{m}, \qquad q_{(k)} = \min_{j \ge k} \min\!\left(1,\, \frac{m \cdot p_{(j)}}{j}\right)
+$$
+
+<div class="in-words">
+
+**In words:** Bonferroni holds every single test to the tiny ceiling $\alpha / m$; Benjamini-Hochberg compares each sorted $p_{(k)}$ against the rising diagonal $(k / m)\alpha$, accepting clusters of strong signals while capping the false-discovery share.
+
+</div>
+
+**With numbers.** Testing $m = 8$ p-values `[0.001, 0.008, 0.015, 0.042, 0.049, 0.120, 0.450, 0.810]` at $\alpha = 0.05$: Bonferroni cutoff $0.05 / 8 = 0.00625$ rejects only the first (`0.001`). Benjamini-Hochberg computes $q = [0.0080, 0.0320, 0.0400, 0.0784, 0.0784, \dots]$, safely rejecting the top three (`0.001, 0.008, 0.015`) while blocking `0.042` and `0.049`.
+
+## Code from scratch (NumPy and math)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the output**
+
+- At $z = 2.0000$, two-sided $p = 0.0455$ and power $= 0.5160$.
+- On the 8 simultaneous tests, Bonferroni (`0.00625`) accepts only `[True, False, ...]` while BH accepts the first 3 (`[True, True, True, False, ...]`).
+
+## Code with a library (SciPy and statsmodels)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the output**
+
+- `scipy.stats.false_discovery_control(pvals, method="bh")` and `statsmodels`'s `multipletests(..., method="fdr_bh")` match `scratch.py` on every adjusted $q$-value (`[0.008, 0.032, 0.04, 0.0784, 0.0784, ...]`).
+
+## Common mistakes and when it fails
+
+- **Reporting p-values without effect sizes.** A large sample can turn a negligible shift into $p < 0.001$; report difference + confidence interval too.
+- **Peeking at p-values mid-experiment and stopping early when $p \le 0.05$.** Repeated checking inflates false positives well past $\alpha$.
+- **Running 20 tests and reporting the one with $p = 0.03$ unadjusted.** Under 20 pure null tests, the chance of at least one hit below $0.05$ is $64\%$; apply Bonferroni or BH.

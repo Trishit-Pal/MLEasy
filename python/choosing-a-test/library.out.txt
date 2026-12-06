@@ -1,0 +1,5 @@
+scipy Welch t: t = 4.5290, df = 8.8195, p = 0.0015
+statsmodels Welch t: t = 4.5290, df = 8.8195, p = 0.0015
+mann-whitney: U = 35.5, p = 0.0049
+with +35 outlier in B: Welch p = 0.8688, Mann-Whitney p = 0.0651
+chi2_contingency: chi2 = 7.2727, df = 1, p = 0.0070

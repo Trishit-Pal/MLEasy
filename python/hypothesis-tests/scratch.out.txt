@@ -1,0 +1,4 @@
+one-sample z-test: SE = 2.00, z = 2.0000, p = 0.0455, power = 0.5160
+bonferroni cutoff = 0.00625, rejected = [True, False, False, False, False, False, False, False]
+BH adjusted q = [0.008, 0.032, 0.04, 0.0784, 0.0784, 0.16, 0.5143, 0.81]
+BH rejected = [True, True, True, False, False, False, False, False]

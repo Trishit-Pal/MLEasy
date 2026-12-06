@@ -1,0 +1,174 @@
+---
+title: Choosing a test: t, chi-square and rank tests
+oneLine: Match your question to the data type and assumptions: Welch's t-test for two numeric group averages, Mann-Whitney U when outliers or skew break averages, and Pearson chi-square for contingency tables.
+readFirst:
+  - inference/hypothesis-tests
+  - inference/confidence-intervals
+summary:
+  useWhen:
+    - You want to compare two independent continuous groups cleanly using Welch's t-test without assuming equal group spreads.
+    - Skewed data or extreme outliers dominate sample means and variances, calling for a rank-based test like Mann-Whitney U.
+    - Outcomes are categorical counts arranged in a contingency table, tested with Pearson's chi-square statistic.
+  strengths:
+    - Welch's t-test avoids the fragile equal-variance assumption of Student's pooled t-test by default.
+    - Rank tests stay steady even when a logging bug drops one huge outlier into one group.
+  weaknesses:
+    - Rank tests ask whether one group tends to score higher in order, not whether arithmetic means differ; with very small sample sizes (n <= 5), asymptotic p-values lose accuracy.
+    - Chi-square breaks down when expected cell counts fall below 5 (use Fisher's exact test instead).
+  keySettings:
+    - name: Add outlier spike (Welch vs Mann-Whitney)
+      note: Adds 0 to 35 to one point in Group B to reveal how one single outlier wrecks mean/variance tests while ranks barely move.
+    - name: Shift clicks between groups (2×2 table)
+      note: Moves successes from Group B to Group A so you see expected counts stay balanced while χ² reacts quadratically to cell gaps.
+quiz:
+  - q: Why should Welch's t-test be your default over Student's equal-variance two-sample t-test?
+    options:
+      - Welch's t-test assumes both samples share identical standard deviations.
+      - Welch's t-test allows each group to have its own variance and adjusts degrees of freedom automatically, performing well even when variances happen to match.
+      - Welch's t-test ignores sample sizes cleanly.
+      - Student's t-test cannot run in SciPy or statsmodels.
+    answer: 1
+    why: Equal population variances are rarely guaranteed in real data; Welch handles unequal spreads safely with negligible power loss when variances are equal.
+  - q: Comparing A = [18, 21, 19, 24, 20, 22] and B = [14, 17, 15, 16, 18, 15] gives Welch p = 0.0015. When one Group B number jumps from 15 to 50, Welch jumps to p = 0.8688 while Mann-Whitney stays p = 0.0651. Why?
+    options:
+      - Mann-Whitney deletes the outlier completely from the dataset.
+      - One extreme outlier swings both Group B's mean and squared variance wildly, whereas Mann-Whitney replaces 50 with rank 12 (only one rank above 24).
+      - Welch cannot accept numbers over 30.
+      - Rank tests multiply all p-values by 10.
+    answer: 1
+    why: Replacing numeric distance with rank ordering bounds how much any single spike can pull the test statistic.
+  - q: Two ad variants each had 40 visitors; variant A had 28 clicks and variant B had 16 clicks. Under the null hypothesis of equal conversion rates, what is the expected number of clicks in each variant?
+    options:
+      - "16.0"
+      - "20.0"
+      - "22.0"
+      - "28.0"
+    answer: 2
+    why: Total clicks = 28 + 16 = 44 across 80 visitors (55% overall), so 40 × 44 / 80 = 22.0 expected clicks per equal-size group.
+  - q: How many degrees of freedom does a Pearson chi-square test have on a 2×2 contingency table?
+    options:
+      - "1"
+      - "2"
+      - "3"
+      - "4"
+    answer: 0
+    why: Degrees of freedom = (rows − 1) × (columns − 1) = (2 − 1) × (2 − 1) = 1.
+  - q: When should you replace Pearson's chi-square test on a contingency table with Fisher's exact test?
+    options:
+      - Whenever total sample size exceeds 10,000.
+      - When expected cell counts are very small (especially below 5), making the continuous χ² curve a poor match to discrete table counts.
+      - Whenever outcomes are continuous measurements in milliseconds.
+      - Whenever the two columns sum to different totals.
+    answer: 1
+    why: Chi-square relies on a large-sample normal approximation inside every cell; small expected counts violate that approximation, whereas Fisher computes exact hypergeometric tail probabilities.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - SciPy 1.17.1
+  - statsmodels 0.15.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { ChoosingTestPlayground } from '../../../playgrounds/ChoosingTestPlayground';
+import scratchCode from '../../../../python/choosing-a-test/scratch.py?raw';
+import scratchOutput from '../../../../python/choosing-a-test/scratch.out.txt?raw';
+import libraryCode from '../../../../python/choosing-a-test/library.py?raw';
+import libraryOutput from '../../../../python/choosing-a-test/library.out.txt?raw';
+
+## In one line
+
+Pick your test from the outcome type and shape: <Term id="welch-t-test">Welch's $t$-test</Term> compares two group averages without equal-spread assumptions, <Term id="mann-whitney">Mann-Whitney $U$</Term> compares ranked values when outliers skew means, and the <Term id="chi-square-test">chi-square test</Term> checks independence in count tables.
+
+**An everyday example.** Six pages under layout A load in `18..24` ms (mean `20.67`) while six pages under layout B load in `14..18` ms (mean `15.83`) — a clear gap ($p = 0.0015$). If one background pause makes a single B measurement jump from `15` to `50`, mean B rockets past mean A and Welch's $t$ collapses to $p = 0.8688$, while ranking observations keeps Mann-Whitney focused on the bulk ordering ($p = 0.0651$).
+
+## Try it yourself
+
+<ChoosingTestPlayground client:visible />
+
+## The math
+
+### 1. Welch two-sample t-test (unequal spreads)
+
+**Where it comes from.** When comparing means $\bar{x}_A$ and $\bar{x}_B$ of two independent groups without assuming $\sigma_A = \sigma_B$, total variance sums both sample standard errors squared, and Satterthwaite's formula adjusts <Term id="degrees-of-freedom">degrees of freedom</Term> between $\min(n_A, n_B) - 1$ and $n_A + n_B - 2$.
+
+$$
+t = \frac{\bar{x}_A - \bar{x}_B}{\sqrt{\frac{s_A^2}{n_A} + \frac{s_B^2}{n_B}}}, \qquad df \approx \frac{\left(\frac{s_A^2}{n_A} + \frac{s_B^2}{n_B}\right)^2}{\frac{(s_A^2 / n_A)^2}{n_A - 1} + \frac{(s_B^2 / n_B)^2}{n_B - 1}}
+$$
+
+<div class="in-words">
+
+**In words:** Compare the gap between sample means against a standard error built separately from each group's spread, then judge $t$ against Student-$t$ with Welch's fractional $df$.
+
+</div>
+
+**With numbers.** For $A = [18, 21, 19, 24, 20, 22]$ and $B = [14, 17, 15, 16, 18, 15]$, the mean gap is $4.8333$, $\text{SE} = 1.0672$, $t = 4.5290$, and $df = 8.8195$, giving two-sided $p = 0.0015$.
+
+### 2. Mann-Whitney U (rank-sum nonparametric test)
+
+**Where it comes from.** Pool all $n_A + n_B$ observations from smallest to largest, assign average ranks (splitting ties cleanly), sum group A's ranks $R_A$, and subtract the minimum rank sum possible. That <Term id="nonparametric">nonparametric</Term> statistic $U_A$ counts how many pairs $(a_i, b_j)$ have $a_i > b_j$ (counting ties as $0.5$).
+
+$$
+U_A = R_A - \frac{n_A(n_A + 1)}{2}, \qquad \mu_U = \frac{n_A n_B}{2}
+$$
+
+<div class="in-words">
+
+**In words:** Replace raw values with sorted ranks from $1$ to $n_A + n_B$ so a single extreme spike cannot inflate the spread; $U_A$ counts how often A beats B pairwise.
+
+</div>
+
+**With numbers.** Summing Group A's ranks gives $R_A = 56.5$, so $U_A = 56.5 - (6 \times 7)/2 = 35.5$ out of $6 \times 6 = 36$ maximum pairs ($p = 0.0049$). Raising one Group B value from $15$ to $50$ still leaves $U_A$ focused on the remaining 5 points ($p = 0.0651$).
+
+### 3. Pearson chi-square test on contingency tables
+
+**Where it comes from.** Under independence of row group and column outcome, each cell's expected count $E_{rc}$ is `(row total × column total) / grand total`. Squaring deviations divided by $E_{rc}$ across all cells measures overall departure from independence on $\chi^2(df)$ with $df = (R - 1)(C - 1)$.
+
+$$
+E_{rc} = \frac{\text{Row}_r \cdot \text{Col}_c}{N}, \qquad \chi^2 = \sum_{r,c} \frac{(O_{rc} - E_{rc})^2}{E_{rc}}
+$$
+
+<div class="in-words">
+
+**In words:** Compare every observed cell count against the baseline expected count under equal proportions, square the differences relative to expected scale, and add them up.
+
+</div>
+
+**With numbers.** With $28/40$ clicks in A and $16/40$ in B ($N = 80$, $44$ total clicks), expected clicks per equal-size group are $40 \times 44 / 80 = 22.0$ and expected non-clicks are $18.0$. Summing $((28-22)^2 / 22) + ((12-18)^2 / 18) + ((16-22)^2 / 22) + ((24-18)^2 / 18)$ yields $\chi^2 = 7.2727$ ($df = 1$, $p = 0.0070$).
+
+### 4. Decision guide across common tests
+
+<div class="table-scroll">
+
+| Question | Data type | Groups / design | Recommended test | Backup if assumptions break |
+| --- | --- | --- | --- | --- |
+| Does mean differ from target? | Continuous | 1 sample | One-sample $t$-test | Sign / Wilcoxon signed-rank |
+| Before vs after on same items | Continuous | Paired | Paired $t$-test (on diffs) | Wilcoxon signed-rank |
+| Do two groups differ? | Continuous | 2 independent | Welch $t$-test | Mann-Whitney $U$ or permutation |
+| Are group rates linked? | Counts / labels | $R \times C$ table | Pearson $\chi^2$ test | Fisher exact if any $E_{rc} < 5$ |
+
+</div>
+
+## Code from scratch (NumPy and math)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the output**
+
+- Hand formulas reproduce $t = 4.5290$ ($df = 8.8195$), rank sum $U_A = 35.5$, and contingency $\chi^2 = 7.2727$ ($df = 1$).
+
+## Code with a library (SciPy and statsmodels)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the output**
+
+- `scipy.stats.ttest_ind(..., equal_var=False)` and `statsmodels`'s `ttest_ind(..., usevar="unequal")` return identical $t = 4.5290$, $df = 8.8195$, and $p = 0.0015$.
+- Adding `+35` to one point in Group B sends Welch $p$ to `0.8688` while `mannwhitneyu` reports `0.0651`.
+- `scipy.stats.chi2_contingency(obs, correction=False)` gives $\chi^2 = 7.2727$, $p = 0.0070$.
+
+## Common mistakes and when it fails
+
+- **Running Student's pooled t-test unconditionally.** Different sample sizes + different variances bias Student's pooled test; default to Welch's $t$-test (`equal_var=False`).
+- **Choosing tests *after* peeking at which gives $p < 0.05$.** Decide before running the analysis whether your research question is about means ($t$-test / permutation) or stochastic rank ordering (Mann-Whitney).
+- **Feeding raw percentages instead of counts into `chi2_contingency`.** Chi-square uncertainty depends directly on total sample count $N$; convert rates back into integer counts first.

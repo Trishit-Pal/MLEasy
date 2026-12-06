@@ -306,7 +306,7 @@ export const CHECKLIST: ChecklistSection[] = [
     id: 'ml-statistics',
     title: 'Statistical concepts for machine learning',
     topics: [
-      { id: 'bias-variance', title: 'Bias-variance trade-off', depth: 'strong', essential: true, lessons: ['core/overfitting-underfitting'], partly: true,
+      { id: 'bias-variance', title: 'Bias-variance trade-off', depth: 'strong', essential: true, lessons: ['core/overfitting-underfitting'],
         canDo: 'split the expected squared test error into bias², variance and noise, and say how model complexity and more data move each part' },
       { id: 'overfitting-underfitting', title: 'Overfitting and underfitting', depth: 'strong', essential: true, lessons: ['core/overfitting-underfitting'],
         canDo: 'spot overfitting and underfitting from training and validation scores, and name a fix for each (more data or a simpler model; a richer model)' },

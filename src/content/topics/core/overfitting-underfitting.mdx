@@ -313,6 +313,23 @@ A model that underfits is said to have a high <Term id="bias-variance">bias</Ter
 whatever training points it gets. A model that overfits has a high variance: it changes a lot when the training
 points change.
 
+### 6. The bias-variance trade-off
+
+**Where it comes from.** Suppose the true rule gives $f(x)$ and every measurement carries irreducible random noise $\varepsilon$ with mean $0$ and variance $\sigma^2$, so $Y = f(x) + \varepsilon$. When you train the same model recipe on different training samples, its prediction $\hat{f}(x)$ shifts from sample to sample. Adding and subtracting its average prediction $\mathbb{E}[\hat{f}(x)]$ inside $(Y - \hat{f}(x))^2$ splits the expected squared error on a fresh point into three pieces whose cross-terms vanish:
+
+$$
+\mathbb{E}\big[(Y - \hat{f}(x))^2\big] = \big(\mathbb{E}[\hat{f}(x)] - f(x)\big)^2 + \mathbb{E}\Big[\big(\hat{f}(x) - \mathbb{E}[\hat{f}(x)]\big)^2\Big] + \sigma^2
+$$
+
+<div class="in-words">
+Expected squared error on new data = **Bias²** (how far the model's average prediction misses the true curve) + **Variance** (how much predictions wobble across different training sets) + **Noise** $\sigma^2$ (randomness in the data that no model can predict away). Making a model more flexible shrinks bias but raises variance; adding more data mainly lowers variance.
+</div>
+
+**With numbers.** Say the true rule at $x$ is $f(x) = 10$ with measurement noise variance $\sigma^2 = 1.0$. Compare three polynomial recipes evaluated across fresh training sets:
+- **Too simple (underfit):** average prediction $8.0$, so $\text{Bias} = 8.0 - 10 = -2.0$ and $\text{Bias}^2 = 4.0$, while wobble $\text{Var} = 0.25$. Total expected error $= 4.0 + 0.25 + 1.0 = 5.25$.
+- **Too flexible (overfit):** average prediction $9.8$, so $\text{Bias} = -0.2$ and $\text{Bias}^2 = 0.04$, while $\text{Var} = 3.20$. Total expected error $= 0.04 + 3.20 + 1.0 = 4.24$.
+- **Balanced:** $\text{Bias} = -0.5$ ($\text{Bias}^2 = 0.25$) and $\text{Var} = 0.60$. Total expected error $= 0.25 + 0.60 + 1.0 = 1.85$.
+
 ## Settings that matter
 
 <div class="table-scroll">

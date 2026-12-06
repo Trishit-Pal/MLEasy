@@ -48,3 +48,8 @@ def check(results: dict) -> None:
             a, b, c = ours[degree][position], theirs[degree][position], reference[str(degree)][name]
             assert math.isclose(a, b, rel_tol=RELATIVE_TOLERANCE), f"degree {degree} {name}: scratch {a} vs scikit-learn {b}"
             assert math.isclose(a, c, rel_tol=RELATIVE_TOLERANCE), f"degree {degree} {name}: scratch {a} vs reference {c}"
+
+    # Verify Step 6 bias-variance decomposition arithmetic: (E[f_hat] - f)^2 + Var + noise
+    for pred_mean, var, expected in ((8.0, 0.25, 5.25), (9.8, 3.20, 4.24), (9.5, 0.60, 1.85)):
+        bias_sq = (pred_mean - 10.0) ** 2
+        assert math.isclose(bias_sq + var + 1.0, expected, rel_tol=RELATIVE_TOLERANCE)

@@ -82,6 +82,14 @@ export const SECTIONS: Section[] = [
     ['continuous-distributions', 'Uniform, exponential, gamma and beta'],
     ['central-limit-theorem', 'Law of large numbers and the Central Limit Theorem'],
   ], { compare: false }),
+  section('inference', 'Statistical inference', [
+    ['maximum-likelihood', 'Maximum likelihood estimation'],
+    ['confidence-intervals', 'Confidence intervals'],
+    ['hypothesis-tests', 'Hypothesis testing, power and multiple testing'],
+    ['choosing-a-test', 'Choosing a test: t, chi-square and rank tests'],
+    ['regression-table', 'Reading a regression table'],
+    ['bootstrap-permutation', 'Bootstrap and permutation tests'],
+  ], { compare: false }),
 ];
 
 export function allTopics(): (TopicRef & { sectionId: string })[] {

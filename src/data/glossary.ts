@@ -944,6 +944,106 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Cluster sample',
     meaning: 'A sample that picks whole groups (clusters) at random and measures every item inside the chosen groups.',
   },
+  mle: {
+    term: 'Maximum likelihood estimation (MLE)',
+    meaning: 'Finding the parameter values that give the highest probability or density to the data we actually observed.',
+  },
+  'fisher-information': {
+    term: 'Fisher information',
+    meaning: 'How sharply curved the log-likelihood peak is at its top. Greater curvature means a narrower standard error and more certainty.',
+  },
+  'confidence-interval': {
+    term: 'Confidence interval',
+    meaning: 'An interval built from one sample using a recipe that traps the true unknown parameter in 95% (or another chosen share) of repeated samples.',
+  },
+  'margin-of-error': {
+    term: 'Margin of error',
+    meaning: 'The half-width around the sample estimate inside a confidence interval: critical value × standard error.',
+  },
+  'student-t': {
+    term: "Student's t distribution",
+    meaning: 'A bell-shaped distribution with heavier tails than the normal curve, used when the population spread σ is unknown and estimated from the sample.',
+  },
+  'degrees-of-freedom': {
+    term: 'Degrees of freedom (df)',
+    meaning: 'The number of independent pieces of information left to estimate variability (such as n − 1 for a sample spread, or n − 2 for a line).',
+  },
+  'null-hypothesis': {
+    term: 'Null hypothesis (H₀)',
+    meaning: 'The baseline "no difference" or "no effect" claim against which sample evidence is measured.',
+  },
+  'alternative-hypothesis': {
+    term: 'Alternative hypothesis (H₁)',
+    meaning: 'The claim of a real difference or non-zero effect that we adopt if the data make the null hypothesis unlikely.',
+  },
+  'p-value': {
+    term: 'p-value',
+    meaning: 'Assuming the null hypothesis is true, the chance of seeing a test statistic at least as extreme as the one observed.',
+  },
+  'significance-level': {
+    term: 'Significance level (α)',
+    meaning: 'The pre-chosen cutoff (often 0.05) below which a p-value leads to rejecting the null hypothesis.',
+  },
+  'type-i-error': {
+    term: 'Type I error (false positive)',
+    meaning: 'Rejecting the null hypothesis when it is actually true; its rate under H₀ equals α.',
+  },
+  'type-ii-error': {
+    term: 'Type II error (false negative)',
+    meaning: 'Failing to reject the null hypothesis when a real effect is present; its rate is called β.',
+  },
+  'statistical-power': {
+    term: 'Statistical power (1 − β)',
+    meaning: 'The probability that a test correctly detects a true effect of a given size instead of missing it.',
+  },
+  'effect-size': {
+    term: 'Effect size',
+    meaning: 'How large a difference or relationship actually is in practical or standardized units, independent of sample size.',
+  },
+  bonferroni: {
+    term: 'Bonferroni correction',
+    meaning: 'Dividing the significance threshold α by the number of simultaneous tests m to guard against any false positive across the family.',
+  },
+  fdr: {
+    term: 'False discovery rate (FDR / Benjamini-Hochberg)',
+    meaning: 'Controlling the expected fraction of rejected tests that are false positives rather than guarding against even a single mistake.',
+  },
+  'welch-t-test': {
+    term: "Welch's t-test",
+    meaning: 'A two-sample comparison of means that does not assume equal spreads across groups and adjusts the degrees of freedom automatically.',
+  },
+  'chi-square-test': {
+    term: 'Chi-square test',
+    meaning: 'A test on count tables comparing observed cell frequencies against what would be expected if categories were independent or matched reference shares.',
+  },
+  'mann-whitney': {
+    term: 'Mann-Whitney U test',
+    meaning: 'A rank-based test comparing whether values in one group tend to sit above values in another, resilient against outliers and skew.',
+  },
+  nonparametric: {
+    term: 'Nonparametric test',
+    meaning: 'A test based on ranks, signs, or resampling rather than assuming the data follow a bell curve.',
+  },
+  'f-test': {
+    term: 'Overall F-test',
+    meaning: 'Tests whether all slope terms in a regression model are jointly zero compared with predicting only the overall mean.',
+  },
+  'adjusted-r-squared': {
+    term: 'Adjusted R²',
+    meaning: 'R² penalized for the number of predictors in the model so adding useless columns cannot make fit score look artificially better.',
+  },
+  'prediction-interval': {
+    term: 'Prediction interval',
+    meaning: 'The wider band that covers where a single new observation will land, adding irreducible noise σ to uncertainty about the average line.',
+  },
+  'permutation-test': {
+    term: 'Permutation test',
+    meaning: 'A randomization test that builds the null distribution directly by shuffling group labels across observations.',
+  },
+  resampling: {
+    term: 'Resampling',
+    meaning: 'Estimating uncertainty or p-values by repeatedly drawing subsets (with replacement for bootstrap, or shuffling labels for permutation) from the observed sample.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

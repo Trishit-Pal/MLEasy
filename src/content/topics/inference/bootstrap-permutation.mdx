@@ -1,0 +1,145 @@
+---
+title: Bootstrap and permutation tests
+oneLine: Estimate confidence intervals by resampling your own sample with replacement (bootstrap) and compute exact-style p-values by shuffling group labels (permutation), with no bell-curve assumption needed.
+readFirst:
+  - inference/confidence-intervals
+  - inference/choosing-a-test
+summary:
+  useWhen:
+    - You want uncertainty or confidence intervals for statistics like a median, ratio, or correlation where closed-form standard error formulas are hard or fragile.
+    - Sample size is small or skewed and you want a valid two-group hypothesis test by shuffling observed labels under the null hypothesis of exchangeability.
+  strengths:
+    - Works identically for means, medians, trimmed means and custom estimators using one simple resampling loop.
+    - Permutation tests need zero normality assumption and give exact p-values when total splits are small.
+  weaknesses:
+    - Bootstrap cannot invent missing tail behavior when n is very small (such as n < 10) or observations depend on each other (time series, clusters).
+    - Ignoring dependence structure when resampling (resampling individual rows instead of whole users or time blocks) severely underestimates uncertainty.
+  keySettings:
+    - name: Method (Bootstrap CI vs Permutation test)
+      note: Bootstrap draws with replacement to measure precision; permutation shuffles group labels without replacement to simulate the null hypothesis.
+    - name: Statistic & outlier switch (Mean vs Median)
+      note: Injecting one outlier (25 -> 62) blows up the bootstrap mean interval while the bootstrap median CI barely shifts.
+    - name: Resamples B (200 to 2,000)
+      note: Smooths Monte Carlo noise in interval endpoints and shuffled p-values.
+quiz:
+  - q: What is the core mechanical difference between a bootstrap draw and a permutation shuffle?
+    options:
+      - Bootstrap resamples WITH replacement inside each group to map uncertainty; permutation shuffles labels WITHOUT replacement across pooled groups to simulate the null.
+      - Bootstrap always shrinks sample sizes in half while permutation doubles them.
+      - Permutation uses replacement while bootstrap does not.
+      - Both methods assume observations follow a normal distribution.
+    answer: 0
+    why: Resampling with replacement mimics drawing new samples from the empirical distribution; shuffling labels without replacement tests whether the observed group split looks unusual among equal allocations.
+  - q: Why is bootstrap especially helpful for building a 95% confidence interval around a sample median?
+    options:
+      - Medians cannot be computed on arrays with odd length.
+      - Closed-form median SE formulas rely on density estimation near the median and fail easily on small or skewed samples, whereas percentile bootstrap applies identically to any estimator.
+      - Bootstrap guarantees zero bias on n = 3 samples.
+      - Percentile bootstrap sets the median equal to the mean.
+    answer: 1
+    why: Simply repeating quantile(sample_b, 0.5) across B = 1,000 bootstrap draws produces a ready SE and [2.5%, 97.5%] interval cleanly.
+  - q: Two independent 6-item groups (12 total items) have observed difference 6.6667. Among all C(12, 6) = 924 equally likely label splits, 4 splits achieve |diff| >= 6.6667. What is the exact two-sided permutation p-value?
+    options:
+      - "0.0011"
+      - "0.0043"
+      - "0.0150"
+      - "0.0500"
+    answer: 1
+    why: Exact p-value equals extreme splits divided by total splits: 4 / 924 = 0.0043.
+  - q: Adding one extreme spike (changing 25 to 62) in a 6-item sample makes the bootstrap 95% CI for the mean balloon wide while the bootstrap 95% CI for the median barely moves. Why?
+    options:
+      - Every bootstrap sample including 62 swings its arithmetic mean up sharply, whereas ranking orders keep the middle values near 26.
+      - Bootstrap deletes values above 50 automatically when computing medians.
+      - The mean uses B = 200 draws while the median uses B = 2000.
+      - Percentile quantiles clamp means above 30.
+    answer: 0
+    why: The mean moves linearly with outlier size across resamples; the median only cares which element sits at the center of the sorted draw.
+  - q: When does standard row-by-row bootstrap fail badly, giving overly narrow intervals?
+    options:
+      - When observations are positive numbers.
+      - When rows are dependent (such as repeated measurements per user or autocorrelated time series) and you resample single rows instead of whole users or blocks.
+      - Whenever B >= 1,000.
+      - Whenever comparing medians instead of means.
+    answer: 1
+    why: Standard i.i.d. bootstrap breaks within-cluster correlation; correlated data require cluster/user-level or block bootstrap.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - SciPy 1.17.1
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { ResamplingPlayground } from '../../../playgrounds/ResamplingPlayground';
+import scratchCode from '../../../../python/bootstrap-permutation/scratch.py?raw';
+import scratchOutput from '../../../../python/bootstrap-permutation/scratch.out.txt?raw';
+import libraryCode from '../../../../python/bootstrap-permutation/library.py?raw';
+import libraryOutput from '../../../../python/bootstrap-permutation/library.out.txt?raw';
+
+## In one line
+
+<Term id="resampling">Resampling</Term> uses computing power instead of rigid formulas: the <Term id="bootstrap">bootstrap</Term> draws samples **with replacement** to map precision and confidence intervals, while a <Term id="permutation-test">permutation test</Term> shuffles group labels **without replacement** to score a null p-value.
+
+**An everyday example.** Measuring uncertainty on a sample median `[24, 28, 22, 31, 27, 25]` lacks a clean classroom formula. Drawing $1,000$ bootstrap samples with replacement immediately yields `median = 26.0`, `SE ~ 1.5–1.6`, and a 95% interval `[23.0, 29.5]`. Comparing that group to `[19, 21, 17, 22, 20, 18]` by enumerating all $\binom{12}{6} = 924$ label splits finds only $4$ splits as extreme as the observed $6.67$ gap — giving an exact two-sided $p = 4 / 924 = 0.0043$.
+
+## Try it yourself
+
+<ResamplingPlayground client:visible />
+
+## The math
+
+### 1. Nonparametric bootstrap and percentile interval
+
+**Where it comes from.** Treating the observed sample $\{x_1, \dots, x_n\}$ as an empirical stand-in for the population, draw $B$ bootstrap replicates $x^{*(b)}$ of size $n$ **with replacement**, evaluate your estimator $\hat{\theta}^{*(b)} = T(x^{*(b)})$, and read both its standard deviation and central $1 - \alpha$ quantiles directly.
+
+$$
+\widehat{\text{SE}}_{\text{boot}} = \sqrt{\frac{1}{B - 1}\sum_{b=1}^{B} \big(\hat{\theta}^{*(b)} - \bar{\theta}^*\big)^2}, \qquad \text{CI}_{1-\alpha} = \Big[\, Q_{\alpha/2}(\hat{\theta}^*),\; Q_{1-\alpha/2}(\hat{\theta}^*) \,\Big]
+$$
+
+<div class="in-words">
+
+**In words:** Pick $n$ items from your sample with replacement $B$ times, recompute the mean or median on each draw, and read the 2.5th and 97.5th percentiles for a 95% interval.
+
+</div>
+
+**With numbers.** Across $B = 1,000$ seeded draws on `[24, 28, 22, 31, 27, 25]`, the sample mean `26.17` gives `SE = 1.172` and 95% percentile CI `[24.00, 28.50]`; the sample median `26.00` gives `SE = 1.645` and `[23.00, 29.50]`.
+
+### 2. Permutation test (exact and Monte Carlo)
+
+**Where it comes from.** Under the null hypothesis that groups $A$ ($n_A$) and $B$ ($n_B$) share the exact same outcome distribution, the group labels could have fallen onto any subset of size $n_A$ from the pooled $N = n_A + n_B$ items. Counting how many permutations (all $\binom{N}{n_A}$ splits when small, or $R$ random shuffles with `+1` smoothing when large) match or exceed $|\Delta_{\text{obs}}|$ gives a valid two-sided <Term id="p-value">p-value</Term>.
+
+$$
+p_{\text{exact}} = \frac{\#\{\text{splits}: |\Delta(\text{split})| \ge |\Delta_{\text{obs}}|\}}{\binom{N}{n_A}}, \qquad p_{\text{MC}} = \frac{1 + \sum_{r=1}^{R} \mathbf{1}\big(|\Delta_r| \ge |\Delta_{\text{obs}}|\big)}{R + 1}
+$$
+
+<div class="in-words">
+
+**In words:** Pool both groups together, randomly re-deal group labels $R$ times (or list every possible deal), and count what fraction produce a gap at least as extreme as the real one.
+
+</div>
+
+**With numbers.** With $n_A = 6, n_B = 6$ and observed difference $26.1667 - 19.5000 = 6.6667$, enumerating all $\binom{12}{6} = 924$ splits finds $4$ splits matching $|\Delta| \ge 6.6667$, yielding exact two-sided $p = 4 / 924 = 0.0043$.
+
+## Code from scratch (NumPy and itertools)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the output**
+
+- Resampling `[24, 28, 22, 31, 27, 25]` 1,000 times yields mean CI `[24.00, 28.50]` and median CI `[23.00, 29.50]`.
+- Exact enumeration over all 924 subsets agrees cleanly: `extreme = 4/924`, `p = 0.0043`.
+
+## Code with a library (SciPy)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the output**
+
+- `scipy.stats.bootstrap(..., method="percentile")` matches `scratch.py` on both mean (`[24.00, 28.50]`) and median (`[23.00, 29.50]`) intervals.
+- `scipy.stats.permutation_test(..., n_resamples=math.inf)` computes the exact two-sided permutation test (`statistic = 6.6667, p = 0.0043`).
+
+## Common mistakes and when it fails
+
+- **Using the bootstrap for order statistics like sample minimum or maximum.** Because a bootstrap draw can never exceed the sample maximum, the true max lies outside the resample distribution systematically.
+- **Confusing permutation nulls (about exchangeability) with unequal-variance difference in means.** If two groups have identical medians but vastly different spreads, pooling breaks exchangeability unless distributions are matched under the null.
+- **Omitting `+1` in Monte Carlo permutation p-values.** Reporting `0 / 1000 = 0.0` implies impossible certainty; `(extreme + 1) / (R + 1)` keeps Monte Carlo p-values strictly positive and calibrated.

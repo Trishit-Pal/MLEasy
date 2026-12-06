@@ -1,0 +1,2 @@
+OLS params: intercept = 46.3929 (SE 0.9352, t 49.608), slope = 5.3571 (SE 0.1852, t 28.927)
+fit summary: R2 = 0.9929, adj R2 = 0.9917, F = 836.78, t_slope^2 = 836.78, s = 1.2002

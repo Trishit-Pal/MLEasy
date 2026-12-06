@@ -1,0 +1,3 @@
+scipy bootstrap mean:   SE = 1.174, 95% CI = [24.00, 28.50]
+scipy bootstrap median: SE = 1.518, 95% CI = [23.00, 29.50]
+scipy exact permutation: statistic = 6.6667, p = 0.0043

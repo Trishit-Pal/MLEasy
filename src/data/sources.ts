@@ -321,6 +321,33 @@ export const SOURCES: Record<string, SourceRef> = {
     url: 'https://dl.acm.org/doi/10.1145/358407.358414',
     retrieval: 'ACM Transactions on Mathematical Software 26(3):363-372; used for Gamma and Beta sampling in src/ml/distributions.ts.',
   },
+  statsmodelsDocs: {
+    id: 'statsmodelsDocs',
+    title: 'statsmodels Documentation: Regression and Statistical Tests',
+    authors: 'Josef Perktold, Skipper Seabold, Jonathan Taylor and statsmodels contributors',
+    year: '2026',
+    kind: 'docs',
+    url: 'https://www.statsmodels.org/stable/',
+    retrieval: 'Official documentation (OLS, proportions and hypothesis tests); verified locally with statsmodels==0.15.0.',
+  },
+  benjaminiHochberg: {
+    id: 'benjaminiHochberg',
+    title: 'Controlling the False Discovery Rate: A Practical and Powerful Approach to Multiple Testing',
+    authors: 'Yoav Benjamini, Yosef Hochberg',
+    year: '1995',
+    kind: 'paper',
+    url: 'https://rss.onlinelibrary.wiley.com/doi/10.1111/j.2517-6161.1995.tb02031.x',
+    retrieval: 'Journal of the Royal Statistical Society Series B 57(1):289-300; step-up Benjamini-Hochberg procedure verified against scipy.stats.false_discovery_control.',
+  },
+  efronBootstrap: {
+    id: 'efronBootstrap',
+    title: 'Bootstrap Methods: Another Look at the Jackknife',
+    authors: 'Bradley Efron',
+    year: '1979',
+    kind: 'paper',
+    url: 'https://projecteuclid.org/journals/annals-of-statistics/volume-7/issue-1/Bootstrap-Methods-Another-Look-at-the-Jackknife/10.1214/aos/1176344552.full',
+    retrieval: 'Open-access Annals of Statistics 7(1):1-26 at Project Euclid.',
+  },
 };
 
 export const DATASET_SOURCES: DatasetSource[] = [
@@ -361,6 +388,7 @@ export const VERIFICATION_LIBRARIES: VerificationLibrary[] = [
   { packageName: 'scipy', label: 'SciPy', version: '1.17.1', role: 'Statistical moments, quantiles, skewness, kurtosis and distribution PDF/CDF fixtures', url: 'https://docs.scipy.org/doc/scipy/' },
   { packageName: 'scikit-learn', label: 'scikit-learn', version: '1.8.0', role: 'Reference ML models, cross-validation, metrics and dataset generators', url: 'https://scikit-learn.org/stable/' },
   { packageName: 'pandas', label: 'pandas', version: '3.0.6', role: 'DataFrame summary statistics and missing-value comparison', url: 'https://pandas.pydata.org/docs/' },
+  { packageName: 'statsmodels', label: 'statsmodels', version: '0.15.0', role: 'OLS regression tables, standard errors, t/F statistics, p-values and confidence intervals', url: 'https://www.statsmodels.org/stable/' },
   { packageName: 'xgboost', label: 'XGBoost', version: '3.2.0', role: 'Gradient-boosted tree reference outputs', url: 'https://xgboost.readthedocs.io/en/stable/' },
   { packageName: 'lightgbm', label: 'LightGBM', version: '4.7.0', role: 'Leaf-wise gradient-boosted tree reference outputs', url: 'https://lightgbm.readthedocs.io/en/stable/' },
   { packageName: 'umap-learn', label: 'UMAP', version: '0.5.12', role: 'Manifold neighbour-graph embedding and out-of-sample transform reference', url: 'https://umap-learn.readthedocs.io/en/latest/' },
@@ -378,6 +406,7 @@ const SECTION_SOURCE_IDS: Record<string, string[]> = {
   neural: ['dlbook', 'prml', 'pytorchDocs'],
   'wrap-up': ['islr', 'sklearnDocs'],
   probability: ['blitzstein', 'wasserman', 'scipyDocs'],
+  inference: ['wasserman', 'islr', 'scipyDocs', 'statsmodelsDocs'],
 };
 
 const TOPIC_EXTRA_SOURCE_IDS: Record<string, string[]> = {
@@ -398,6 +427,8 @@ const TOPIC_EXTRA_SOURCE_IDS: Record<string, string[]> = {
   'neural/training-tricks': ['dropout', 'batchNorm'],
   'probability/describing-data': ['pandasDocs', 'numpyDocs'],
   'probability/continuous-distributions': ['marsagliaTsang'],
+  'inference/hypothesis-tests': ['benjaminiHochberg'],
+  'inference/bootstrap-permutation': ['efronBootstrap'],
 };
 
 /** Returns deduplicated authoritative sources for a given lesson slug ("section/topic"). */

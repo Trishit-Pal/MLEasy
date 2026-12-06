@@ -8,6 +8,7 @@ The generators live in scripts/fixtures/, one module per topic.
 from fixtures.classification import classification
 from fixtures.common import FIXTURES, write
 from fixtures.core import core
+from fixtures.inference import inference
 from fixtures.linear_regression import linear_regression
 from fixtures.neural import neural
 from fixtures.optimizers import optimizers
@@ -33,3 +34,4 @@ if __name__ == "__main__":
     write("unsupervised.json", unsupervised())
     write("neural.json", neural())
     write("statistics.json", statistics())
+    write("inference.json", inference())

@@ -1,0 +1,160 @@
+---
+title: Maximum likelihood estimation
+oneLine: Pick the parameter value that makes the data you actually observed most probable by climbing the log-likelihood curve to its peak.
+readFirst:
+  - probability/random-variables
+  - probability/discrete-distributions
+  - probability/continuous-distributions
+summary:
+  useWhen:
+    - You have a probability model (Bernoulli, normal, logistic regression) with unknown parameters and want the parameter values that best explain your observed sample.
+    - You want both a point estimate and an uncertainty band from how sharply curved the peak is (Fisher information).
+  strengths:
+    - Turns parameter estimation into a single universal recipe (maximize the sum of log-probabilities) across nearly every model in statistics and machine learning.
+    - Under standard regularity conditions, MLEs become asymptotically unbiased and reach the lowest variance possible as n grows.
+  weaknesses:
+    - On small samples, MLEs can be biased (the normal MLE divides squared residuals by n rather than n − 1).
+    - Without regularization or prior constraints, a tiny sample or perfect separation can push estimates toward 0, 1, or infinity.
+  keySettings:
+    - name: Total tries n and successes k
+      note: Changes the sample proportion p̂ = k / n and sharpens the log-likelihood peak as n increases.
+    - name: Trial parameter p (or μ, σ)
+      note: Moves the diamond marker along the log-likelihood curve so you can see how much log-likelihood is lost away from the peak.
+quiz:
+  - q: A landing page converts 14 out of 20 independent visitors. What does maximum likelihood estimation choose for the conversion chance p?
+    options:
+      - "0.20"
+      - "0.50"
+      - "0.70"
+      - "0.90"
+    answer: 2
+    why: Setting the derivative of k ln p + (n − k) ln(1 − p) to zero gives p̂ = k / n = 14 / 20 = 0.70.
+  - q: Why do we maximize the sum of logarithms log L(θ) instead of maximizing the raw product L(θ) directly?
+    options:
+      - Logs always make the true parameter equal to zero.
+      - Because log is strictly increasing, it keeps the exact same peak while turning huge tiny-probability products into numerically safe sums.
+      - Multiplying probabilities is illegal when trials are independent.
+      - Logs remove the need to count sample size n.
+    answer: 1
+    why: Since ln(x) climbs monotonically, the peak of ln L(θ) sits at the exact same θ as L(θ), while replacing underflow-prone products with stable sums.
+  - q: What does a sharply curved peak of the log-likelihood (large Fisher information) tell you about the MLE?
+    options:
+      - Even tiny changes to the parameter drop the log-likelihood fast, so the standard error is small and the data pin down the parameter tightly.
+      - The model must be overfitting the training data.
+      - The sample size n must be smaller than 5.
+      - The method of moments and MLE must disagree completely.
+    answer: 0
+    why: Steep downward curvature −ℓ''(θ̂) means neighboring parameter values fit much worse, giving high Fisher information and a smaller standard error.
+  - q: For the commute sample of n = 9 values, why is the normal MLE σ̂ = 5.6765 smaller than the sample standard deviation s = 6.0208?
+    options:
+      - Normal MLE drops the largest outlier automatically.
+      - Normal MLE uses absolute values instead of squares.
+      - Maximizing the normal log-likelihood divides the sum of squared deviations by n (9), whereas unbiased sample s divides by n − 1 (8).
+      - Normal MLE adds 1 to the denominator for safety.
+    answer: 2
+    why: Setting ∂ℓ/∂σ = 0 yields σ̂² = (1/n) Σ(xᵢ − x̄)², which slightly underestimates population variance compared to dividing by n − 1.
+  - q: How does the method of moments estimate a parameter compared with maximum likelihood?
+    options:
+      - Method of moments chooses parameters so theoretical moments (mean, variance) match sample averages, whereas MLE maximizes the probability of the full sample.
+      - Method of moments only works on neural networks.
+      - Method of moments always maximizes cross-entropy loss with gradient descent.
+      - Both methods ignore sample data and use only a prior guess.
+    answer: 0
+    why: Method of moments equates model moments like E[X] to sample moments like x̄, giving quick closed forms (which coincide with MLE for Bernoulli p and normal μ), while MLE maximizes the full joint density or mass.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - SciPy 1.17.1
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { MaximumLikelihoodPlayground } from '../../../playgrounds/MaximumLikelihoodPlayground';
+import scratchCode from '../../../../python/maximum-likelihood/scratch.py?raw';
+import scratchOutput from '../../../../python/maximum-likelihood/scratch.out.txt?raw';
+import libraryCode from '../../../../python/maximum-likelihood/library.py?raw';
+import libraryOutput from '../../../../python/maximum-likelihood/library.out.txt?raw';
+
+## In one line
+
+<Term id="mle">Maximum likelihood estimation</Term> picks the parameter values that give the highest total log-probability to the sample you actually observed.
+
+**An everyday example.** A landing page produces $k = 14$ sign-ups in $n = 20$ independent visits. Guessing $p = 0.50$ gives a lower chance to seeing $(14, 6)$ than guessing $p = 0.70$, because $0.70^{14} \cdot 0.30^{6}$ beats $0.50^{20}$. Sliding your guess across $[0, 1]$ shows that $p = 14 / 20 = 0.70$ sits right at the top of the curve.
+
+## Try it yourself
+
+<MaximumLikelihoodPlayground client:visible />
+
+## The math
+
+### 1. Likelihood and log-likelihood
+
+**Where it comes from.** For <Term id="independent">independent</Term> observations $x_1, \dots, x_n$ drawn from a distribution with parameter $\theta$, the joint <Term id="likelihood">likelihood</Term> $L(\theta)$ multiplies all individual chances or densities together. Multiplying hundreds of small numbers shrinks toward zero, so taking the logarithm turns the product into a stable sum called the <Term id="log-likelihood">log-likelihood</Term> $\ell(\theta)$ whose peak sits at the exact same $\hat{\theta}$.
+
+$$
+L(\theta) = \prod_{i=1}^{n} f(x_i \mid \theta), \qquad \ell(\theta) = \ln L(\theta) = \sum_{i=1}^{n} \ln f(x_i \mid \theta)
+$$
+
+<div class="in-words">
+
+**In words:** Multiply each point's model probability to score a parameter $\theta$, or take the log first and add them up. The highest peak wins.
+
+</div>
+
+**With numbers.** For $n = 20$ flips with $k = 14$ heads, scoring $p = 0.50$ gives $\ell(0.50) = 14 \ln(0.50) + 6 \ln(0.50) = -13.8629$, whereas $\hat{p} = 0.70$ raises the log-likelihood by $1.6457$ (unrounded difference) to $\ell(0.70) = -12.2173$.
+
+### 2. Bernoulli MLE and Fisher curvature
+
+**Where it comes from.** Setting the derivative $\frac{d\ell}{dp} = \frac{k}{p} - \frac{n - k}{1 - p} = 0$ solves directly for $\hat{p} = k / n$. The negative second derivative at the peak defines <Term id="fisher-information">Fisher information</Term> $I(\hat{p})$, which measures how tightly the curve bends down and estimates the <Term id="standard-error">standard error</Term>.
+
+$$
+\hat{p}_{\text{MLE}} = \frac{k}{n}, \qquad I(\hat{p}) = -\ell''(\hat{p}) = \frac{n}{\hat{p}(1 - \hat{p})}, \qquad \widehat{\text{SE}}(\hat{p}) = \frac{1}{\sqrt{I(\hat{p})}} = \sqrt{\frac{\hat{p}(1 - \hat{p})}{n}}
+$$
+
+<div class="in-words">
+
+**In words:** The Bernoulli MLE is simply the observed success fraction $k / n$, and a sharper mountain top ($I(\hat{p})$) means smaller estimation uncertainty ($\text{SE}$).
+
+</div>
+
+**With numbers.** For $k = 14$ successes in $n = 20$ tries, $\hat{p} = 14 / 20 = 0.7000$, curvature $I(0.70) = 20 / (0.70 \times 0.30) = 95.2381$, and $\widehat{\text{SE}} = 1 / \sqrt{95.2381} = 0.1025$.
+
+### 3. Normal MLE vs unbiased spread and method of moments
+
+**Where it comes from.** Plugging the bell curve density into $\ell(\mu, \sigma)$ and taking partial derivatives with respect to $\mu$ and $\sigma$ sets both slopes to zero at the sample mean and the $1/n$ root-mean-square spread. For simple families these also match the method of moments (matching sample mean and sample variance formulas to theoretical ones).
+
+$$
+\hat{\mu}_{\text{MLE}} = \bar{x} = \frac{1}{n}\sum_{i=1}^{n} x_i, \qquad \hat{\sigma}_{\text{MLE}} = \sqrt{\frac{1}{n}\sum_{i=1}^{n} (x_i - \bar{x})^2}
+$$
+
+<div class="in-words">
+
+**In words:** Normal MLE places $\hat{\mu}$ at the sample average and divides squared errors by $n$, giving a slightly tighter spread than the unbiased sample standard deviation $s$ which divides by $n - 1$.
+
+</div>
+
+**With numbers.** On the 9 commute times `[12, 14, 15, 16, 18, 18, 22, 25, 31]`, $\hat{\mu}_{\text{MLE}} = 19.0$, $\hat{\sigma}_{\text{MLE}} = \sqrt{290 / 9} = 5.6765$ (versus $s = \sqrt{290 / 8} = 6.0208$), and peak $\ell(19.0, 5.6765) = -28.3974$.
+
+## Code from scratch (NumPy and math)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the output**
+
+- At $k = 14, n = 20$, $\hat{p} = 0.7000$ lifts $\ell(p)$ from $-13.8629$ at a fair coin to $-12.2173$ at the MLE peak, with curvature $I = 95.2381$ and $\text{SE} = 0.1025$.
+- On the commute sample, MLE gives $\hat{\mu} = 19.0$ and $\hat{\sigma}_{\text{MLE}} = 5.6765$, compared with $s = 6.0208$ using Bessel's $n - 1$ denominator.
+
+## Code with a library (SciPy)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the output**
+
+- `scipy.optimize.minimize_scalar` minimizes $-\ell(p)$ numerically and lands at the exact same $\hat{p} = 0.7000$ and peak $-12.2173$.
+- `scipy.stats.norm.fit` returns the $1/n$ MLE pair `(19.0, 5.6765)` by default.
+
+## Common mistakes and when it fails
+
+- **Treating $\hat{\sigma}_{\text{MLE}}$ as unbiased on tiny samples.** Always check whether a library defaults to $ddof=0$ (MLE) or $ddof=1$ ($s$).
+- **Confusing likelihood $L(\theta)$ with posterior probability $P(\theta \mid \text{data})$.** Likelihood is a function of $\theta$ evaluated at fixed data; it is not a probability distribution over $\theta$ without a prior.
+- **Letting extreme samples hit boundary estimates.** Observing $k = 0$ out of $n = 10$ gives $\hat{p} = 0$, predicting future failures are impossible; small-sample adjustments or priors avoid collapsed estimates.

@@ -1,0 +1,2 @@
+scipy numeric MLE: p_hat = 0.7000, ll(p_hat) = -12.2173
+scipy.stats.norm.fit: mu_hat = 19.0, sigma_mle = 5.6765, ll = -28.3974

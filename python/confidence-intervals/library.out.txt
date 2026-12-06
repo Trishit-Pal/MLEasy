@@ -1,0 +1,4 @@
+scipy Student-t 95% CI: [14.3720, 23.6280]
+statsmodels tconfint_mean: [14.3720, 23.6280]
+statsmodels typical (64/100): Wald [0.5459, 0.7341] | Wilson [0.5424, 0.7273]
+statsmodels rare (2/25): Wald [0.0000, 0.1863] | Wilson [0.0222, 0.2497]

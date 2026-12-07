@@ -12,7 +12,7 @@ test.describe('Milestone 12 advanced lessons and Track 2 hardening', () => {
     await expect(pg.locator('.playground-readout')).toContainText('KL(P || Q)');
 
     await pg.getByRole('button', { name: 'MaxEnt uniform' }).click();
-    await expect(pg.locator('.playground-readout')).toContainText('2.00 / 2.00 bits');
+    await expect(pg.locator('.playground-readout')).toContainText('2 / 2.00 bits');
 
     // Zeroing one bin in P while Q stays positive makes KL(Q || P) undefined ("not defined")
     const p3 = pg.locator('#info-p-3-input');

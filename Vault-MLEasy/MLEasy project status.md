@@ -1,8 +1,8 @@
 ---
 project: MLEasy
-updated: 2026-12-04
-branch: milestone-10-ux
-status: Milestones 1 to 9 merged to main locally (commit 3a6f734, 2026-12-04). Phase 1 & 2 UX/Classroom enhancements + real umap-learn verification complete on milestone-10-ux (commit e4eed45), ready to review and merge to main before Milestone 10 inference lessons.
+updated: 2026-12-07
+branch: milestone-11-experiments
+status: Milestones 10 & 11 complete on milestone-11-experiments (commit 9cb5869; 58 lessons, 12 sections, 71 playgrounds, 0 planned, all 7 gates passing). Live session handoffs now live in memory.md at repo root; ready for Stage 6 merge to main and Vercel deployment upon confirmation.
 tags:
   - mleasy
   - status
@@ -10,13 +10,15 @@ tags:
 
 # MLEasy project status
 
+> Historical milestone archive. For live repo state and the latest task brief, read `memory.md` at the repository root.
+
 A website that teaches machine learning in simple English, from the first idea to neural networks. Every lesson has: how the algorithm works, the math one step at a time, code from scratch and with a Python library, and 2D and 3D graphs with sliders.
 
 > [!info] Where the project lives
-> - Code: `C:\Projects\MLEasy` (a git repository; not in OneDrive, because syncing `node_modules` locks files)
+> - Live memory & latest task brief: `memory.md` (repo root)
 > - Design: `docs/superpowers/specs/2026-11-17-mleasy-design.md`
 > - Plans: `docs/superpowers/plans/`
-> - Ledger with every ruling and number: `.superpowers/sdd/2026-11-24-refactors-offline-math/progress.md`
+> - Historical ledger: `.superpowers/sdd/2026-11-24-refactors-offline-math/progress.md`
 > - Every ruling I made, with its cost if wrong: [[MLEasy rulings (refactors, offline, math)]]
 > - To look at the site: `http://localhost:4321/` while the preview server runs (it shows the final build)
 

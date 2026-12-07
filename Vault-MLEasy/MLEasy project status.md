@@ -1,8 +1,8 @@
 ---
 project: MLEasy
 updated: 2026-12-07
-branch: milestone-11-experiments
-status: Milestones 10 & 11 complete on milestone-11-experiments (commit 9cb5869; 58 lessons, 12 sections, 71 playgrounds, 0 planned, all 7 gates passing). Live session handoffs now live in memory.md at repo root; ready for Stage 6 merge to main and Vercel deployment upon confirmation.
+branch: main
+status: Milestones 1 to 12 and UI/UX Craft Pass complete on main (61 lessons across 13 sections, 74 playgrounds, 0 planned, 0 uncovered checklist rows, all 7 gates passing). Live session handoffs now live in memory.md at repo root.
 tags:
   - mleasy
   - status

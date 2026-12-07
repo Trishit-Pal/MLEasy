@@ -49,6 +49,12 @@ export const LESSONS = [
   '/topics/probability/discrete-distributions/',
   '/topics/probability/continuous-distributions/',
   '/topics/probability/central-limit-theorem/',
+  '/topics/inference/maximum-likelihood/',
+  '/topics/inference/confidence-intervals/',
+  '/topics/inference/hypothesis-tests/',
+  '/topics/inference/choosing-a-test/',
+  '/topics/inference/regression-table/',
+  '/topics/inference/bootstrap-permutation/',
 ];
 
 /**

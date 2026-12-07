@@ -31,7 +31,7 @@ quiz:
       - std err / coef = 0.0346
       - R² × F = 830.8
     answer: 1
-    why: The coefficient table tests H₀: β = 0 using t = estimate / SE, measuring how many standard errors the slope sits away from zero.
+    why: "The coefficient table tests H₀: β = 0 using t = estimate / SE, measuring how many standard errors the slope sits away from zero."
   - q: Why is F = 836.78 equal to 28.927² for simple regression with one slope predictor?
     options:
       - Every multiple regression forces F = t² for every column.
@@ -55,7 +55,7 @@ quiz:
       - Confidence intervals ignore sample size n completely.
       - Prediction intervals use 50% confidence instead of 95%.
     answer: 0
-    why: Individual outcomes add 1 + leverage under the square root: √(1 + 1/n + (x − x̄)² / Sxx), capturing irreducible scatter σ around the line.
+    why: "Individual outcomes add 1 + leverage under the square root: √(1 + 1/n + (x − x̄)² / Sxx), capturing irreducible scatter σ around the line."
   - q: Why do both the mean confidence band and prediction band bow outward cleanly as x moves away from sample center x̄?
     options:
       - Sample size n shrinks at extreme x.
@@ -88,7 +88,7 @@ A regression table scores every fitted weight with `coef`, `std err`, `t`, `P>|t
 
 <RegressionTablePlayground client:visible />
 
-## The math
+## The math, one step at a time
 
 ### 1. Coefficient standard errors, t-ratios and confidence intervals
 

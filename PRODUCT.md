@@ -18,7 +18,7 @@ Teach machine learning, probability, and statistics in simple English from the c
 
 ## Positioning
 
-Unlike textbooks or notebook sites that split prose, plots, and code across separate tools, MLEasy enforces **one numerical source of truth**: every interactive graph, from-scratch NumPy implementation, library call (`scikit-learn`, `SciPy`, `pandas`, `PyTorch`), and hand-calculated math step agrees numerically through automated fixtures and Python assertions, packaged as a zero-dependency-at-runtime static site that runs 100% offline after a single visit.
+Unlike textbooks or notebook sites that split prose, plots, and code across separate tools, MLEasy enforces **one numerical source of truth**: every interactive graph, from-scratch NumPy implementation, library call (`scikit-learn`, `SciPy`, `statsmodels`, `pandas`, `PyTorch`), and hand-calculated math step agrees numerically through automated fixtures and Python assertions, packaged as a zero-dependency-at-runtime static site that runs 100% offline after a single visit.
 
 ## Operating Context
 
@@ -42,7 +42,7 @@ Unlike textbooks or notebook sites that split prose, plots, and code across sepa
 
 ## Evidence on Hand
 
-- 47 published lessons in `src/content/topics/` (42 ML lessons across 9 sections + 5 probability and statistics lessons) with 60 interactive playgrounds in `src/playgrounds/`.
+- 53 published lessons in `src/content/topics/` (42 ML lessons across 9 sections + 11 probability and statistical inference lessons) with 66 interactive playgrounds in `src/playgrounds/`.
 - Real saved Python outputs (`scratch.out.txt`, `library.out.txt`) and assertion scripts (`check.py`) in `python/*/`.
 - Automated reference fixtures in `tests/fixtures/` generated from NumPy, SciPy, scikit-learn, pandas, and PyTorch.
 - 139-topic probability and statistics interview checklist (`src/data/checklist.ts`, `/checklist/`).

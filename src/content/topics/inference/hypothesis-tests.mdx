@@ -88,14 +88,17 @@ Hypothesis tests compare your sample against a <Term id="null-hypothesis">null h
 
 <HypothesisTestsPlayground client:visible />
 
-## The math
+## The math, one step at a time
 
 ### 1. Test statistic and two-sided p-value
 
 **Where it comes from.** Under $H_0: \mu = \mu_0$, standardized sample means follow $\mathcal{N}(0, 1)$ when $\sigma$ is known (or Student-$t$ when $\sigma$ is estimated). Measuring distance in units of $\text{SE} = \sigma / \sqrt{n}$ gives $z$, and adding both tails beyond $\pm |z|$ gives the two-sided <Term id="p-value">p-value</Term> judged against your <Term id="significance-level">significance level</Term> $\alpha$.
 
 $$
-z = \frac{\bar{x} - \mu_0}{\sigma / \sqrt{n}}, \qquad p = 2\,\big(1 - \Phi(|z|)\big)
+\begin{aligned}
+z &= \frac{\bar{x} - \mu_0}{\sigma / \sqrt{n}} \\
+p &= 2\,\big(1 - \Phi(|z|)\big)
+\end{aligned}
 $$
 
 <div class="in-words">
@@ -111,7 +114,11 @@ $$
 **Where it comes from.** Setting a cutoff $\pm z_{1-\alpha/2}$ fixes <Term id="type-i-error">Type I error</Term> at $\alpha$ under $H_0$. If the true mean actually equals $\mu_1$, the true sampling bell shifts by $\delta = (\mu_1 - \mu_0)/\text{SE}$ standard errors, leaving area $\beta$ (<Term id="type-ii-error">Type II error</Term>) inside the non-rejection window and <Term id="statistical-power">power</Term> $1 - \beta$ outside it. Notice that raising $\delta$ requires either a larger true <Term id="effect-size">effect size</Term> or larger $n$.
 
 $$
-\text{Power} = 1 - \beta = 1 - \Phi(z_{1-\alpha/2} - |\delta|) + \Phi(-z_{1-\alpha/2} - |\delta|), \qquad \delta = \frac{\mu_1 - \mu_0}{\sigma / \sqrt{n}}
+\begin{aligned}
+\delta &= \frac{\mu_1 - \mu_0}{\sigma / \sqrt{n}} \\
+\text{Power} &= 1 - \Phi(z_{1-\alpha/2} - |\delta|) \\
+&\quad + \Phi(-z_{1-\alpha/2} - |\delta|)
+\end{aligned}
 $$
 
 <div class="in-words">
@@ -120,14 +127,17 @@ $$
 
 </div>
 
-**With numbers.** At $\alpha = 0.05$ ($z_{0.975} = 1.9600$) and shift $\delta = 2.0$, $\text{Power} = (1 - \Phi(-0.0400)) + \Phi(-3.9600) = 0.5160$ ($51.6\%$). Doubling sample size from $25$ to $100$ pushes power above $97\%$.
+**With numbers.** At $\alpha = 0.05$ ($z_{0.975} = 1.9600$) and shift $\delta = 2.0$, adding $(1 - \Phi(-0.0400)) + \Phi(-3.9600)$ gives $\text{Power} = 0.5160$ ($51.6\%$). Doubling sample size from $25$ to $100$ pushes power above $97\%$.
 
 ### 3. Multiple testing: Bonferroni vs Benjamini-Hochberg
 
 **Where it comes from.** If you test $m$ independent metrics when none have a real effect, at least one crosses $\alpha = 0.05$ with probability $1 - (1 - 0.05)^m$. <Term id="bonferroni">Bonferroni</Term> guards the family-wise error rate with cutoff $\alpha / m$, while <Term id="fdr">Benjamini-Hochberg (BH)</Term> sorts the $m$ p-values $p_{(1)} \le \dots \le p_{(m)}$, forms adjusted $q$-values from right to left, and controls the expected fraction of false positives among rejections.
 
 $$
-\text{Bonferroni cutoff} = \frac{\alpha}{m}, \qquad q_{(k)} = \min_{j \ge k} \min\!\left(1,\, \frac{m \cdot p_{(j)}}{j}\right)
+\begin{aligned}
+\text{Bonferroni cutoff} &= \frac{\alpha}{m} \\
+q_{(k)} &= \min_{j \ge k} \min\!\left(1,\, \frac{m \cdot p_{(j)}}{j}\right)
+\end{aligned}
 $$
 
 <div class="in-words">
@@ -136,7 +146,7 @@ $$
 
 </div>
 
-**With numbers.** Testing $m = 8$ p-values `[0.001, 0.008, 0.015, 0.042, 0.049, 0.120, 0.450, 0.810]` at $\alpha = 0.05$: Bonferroni cutoff $0.05 / 8 = 0.00625$ rejects only the first (`0.001`). Benjamini-Hochberg computes $q = [0.0080, 0.0320, 0.0400, 0.0784, 0.0784, \dots]$, safely rejecting the top three (`0.001, 0.008, 0.015`) while blocking `0.042` and `0.049`.
+**With numbers.** Testing $m = 8$ p-values `[0.001, 0.008, 0.015, 0.042, 0.049, 0.120, 0.450, 0.810]` at $\alpha = 0.05$: Bonferroni cutoff $0.05 / 8 = 0.00625$ rejects only the first (`0.001`). Benjamini-Hochberg gives $q$-values $0.0080$, $0.0320$, $0.0400$, $0.0784$, and $0.0784$, safely rejecting the top three (`0.001, 0.008, 0.015`) while blocking `0.042` and `0.049`.
 
 ## Code from scratch (NumPy and math)
 

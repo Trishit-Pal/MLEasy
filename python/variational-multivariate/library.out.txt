@@ -1,0 +1,2 @@
+SciPy mode-seeking:  mu=2.000, sigma=0.550, ELBO=+0.3647
+SciPy mass-covering: mu=0.393, sigma=2.359, min KL(p||q)=0.6907

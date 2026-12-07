@@ -1,0 +1,4 @@
+H(P) = 1.7427 bits, KL(P||Q) = 0.2573 bits, KL(Q||P) = 0.2647 bits
+MaxEnt(mean=2.0): [0.1197, 0.182, 0.277, 0.4214], H = 1.8523 bits
+Joint table I(X; Y) = 0.5819 bits
+U-curve: Pearson r = -0.0162, binned MI = 1.2702 bits

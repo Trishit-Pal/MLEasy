@@ -1,0 +1,2 @@
+scipy.stats: H(P) = 1.7427, KL(P||Q) = 0.2573, KL(Q||P) = 0.2647
+sklearn joint I(X; Y) = 0.5819 bits, U-curve MI = 1.2702 bits

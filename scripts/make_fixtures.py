@@ -5,6 +5,7 @@ Run from the project root:  node scripts/py.mjs scripts/make_fixtures.py
 The browser algorithms in src/ml/ must agree with these numbers (see tests/ml/).
 The generators live in scripts/fixtures/, one module per topic.
 """
+from fixtures.advanced import advanced
 from fixtures.classification import classification
 from fixtures.common import FIXTURES, write
 from fixtures.core import core
@@ -37,3 +38,4 @@ if __name__ == "__main__":
     write("statistics.json", statistics())
     write("inference.json", inference())
     write("experiments.json", experiments())
+    write("advanced.json", advanced())

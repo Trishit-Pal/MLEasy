@@ -1,0 +1,4 @@
+log Z (evidence ceiling) = 0.8755
+Wide start (0, 1.5):    ELBO = -1.1845, KL(q||p) = 2.0600, KL(p||q) = 0.8938
+Mode-seeking (2, 0.55): ELBO = +0.3647, KL(q||p) = 0.5107, KL(p||q) = 10.7755
+Mass-covering (0.39, 2.36): ELBO = -0.8697, KL(q||p) = 1.7452, KL(p||q) = 0.6907

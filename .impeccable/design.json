@@ -129,6 +129,13 @@
         "canonical": "#555e6b",
         "dark": "#c8ced8",
         "tonalRamp": ["#1d2126", "#373d47", "#555e6b", "#717b8a", "#8e97a6", "#aab2bf", "#c8ced8", "#e8ebf0"]
+      },
+      "scrim": {
+        "role": "neutral",
+        "displayName": "Modal Backdrop Scrim",
+        "canonical": "rgba(0, 0, 0, 0.55)",
+        "dark": "rgba(0, 0, 0, 0.55)",
+        "tonalRamp": ["rgba(0, 0, 0, 0.55)"]
       }
     },
     "typographyMeta": {

@@ -72,7 +72,7 @@ function splitRecords(
   const endRecord = () => {
     if (retaining()) {
       endCell();
-      const isBlankLine = record.length === 1 && record[0].trim() === '';
+      const isBlankLine = record.length === 1 && (record[0] ?? '').trim() === '';
       if (!isBlankLine) {
         records.push(record);
         if (record.length > maxWidth) maxWidth = record.length;
@@ -88,6 +88,7 @@ function splitRecords(
 
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
+    if (ch === undefined) continue;
     if (inQuotes) {
       if (ch === '"' && text[i + 1] === '"') {
         if (retaining()) cell += '"';
@@ -133,22 +134,23 @@ export function parseCsv(input: string): CsvResult<CsvTable> {
   if (text.trim() === '') return fail('This file is empty.');
 
   const { records, totalRecords, maxWidth } = splitRecords(text, findSeparator(text), MAX_ROWS + 1);
-  if (records.length === 0) return fail('This file is empty.');
+  const firstRecord = records[0];
+  if (!firstRecord) return fail('This file is empty.');
   if (maxWidth > MAX_COLUMNS) {
     return fail(`This file has ${maxWidth} columns. Keep it to at most ${MAX_COLUMNS} columns.`);
   }
 
-  const hasHeader = records[0].some((cell) => toNumber(cell) === null);
+  const hasHeader = firstRecord.some((cell) => toNumber(cell) === null);
   const dataRecords = hasHeader ? records.slice(1) : records.slice(0, MAX_ROWS);
   const totalRows = hasHeader ? totalRecords - 1 : totalRecords;
   if (totalRows < 2) return fail('This file needs at least 2 rows of numbers.');
 
-  const width = records[0].length;
-  const names = columnNames(hasHeader ? records[0] : null, width);
+  const width = firstRecord.length;
+  const names = columnNames(hasHeader ? firstRecord : null, width);
   const rows = dataRecords.map((r) => Array.from({ length: width }, (_, i) => r[i] ?? ''));
 
   const columns: CsvColumn[] = names.map((name, i) => {
-    const filled = rows.map((r) => r[i]).filter((cell) => cell.trim() !== '');
+    const filled = rows.map((r) => r[i] ?? '').filter((cell) => cell.trim() !== '');
     const numeric = filled.filter((cell) => toNumber(cell) !== null).length;
     return { name, kind: filled.length > 0 && numeric > filled.length / 2 ? 'number' : 'text' };
   });
@@ -171,8 +173,8 @@ export function extractXY(table: CsvTable, xName: string, yName: string): CsvRes
 
   const points: Point[] = [];
   for (const row of table.rows) {
-    const x = toNumber(row[xIndex]);
-    const y = toNumber(row[yIndex]);
+    const x = toNumber(row[xIndex] ?? '');
+    const y = toNumber(row[yIndex] ?? '');
     if (x !== null && y !== null) points.push({ x, y });
   }
   if (points.length < 2) return fail('This file needs at least 2 rows of numbers.');

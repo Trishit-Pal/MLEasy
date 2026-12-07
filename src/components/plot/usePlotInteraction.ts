@@ -86,7 +86,10 @@ export function usePlotInteraction({ svgRef, points, xDomain, yDomain, xScale, y
   /** The movable point within reach of a press at `at` (pixels from the top left corner of the graph), or null. */
   function pointAt(at: { x: number; y: number }): number | null {
     const validIndexes = movableIndexes.filter((i) => i >= 0 && i < points.length);
-    const onScreen = validIndexes.map((i) => ({ x: xScale(points[i].x), y: yScale(points[i].y) }));
+    const onScreen = validIndexes.flatMap((i) => {
+      const pt = points[i];
+      return pt ? [{ x: xScale(pt.x), y: yScale(pt.y) }] : [];
+    });
     const nearest = nearestPointIndex(onScreen, at, HIT_RADIUS);
     return nearest === null ? null : (validIndexes[nearest] ?? null);
   }
@@ -138,14 +141,18 @@ export function usePlotInteraction({ svgRef, points, xDomain, yDomain, xScale, y
       ArrowDown: [0, -dy],
     };
     const key = event.key.toLowerCase();
-    if (moves[event.key]) {
-      const [mx, my] = moves[event.key];
+    const delta = moves[event.key];
+    if (delta) {
+      const [mx, my] = delta;
       onMovePoint?.(index, { x: clamp(point.x + mx, xDomain), y: clamp(point.y + my, yDomain) });
     } else if ((key === 'n' || key === 'p') && movableIndexes.length > 1) {
       const position = movableIndexes.indexOf(index);
       const step = key === 'n' ? 1 : -1;
-      setSelected(movableIndexes[(position + step + movableIndexes.length) % movableIndexes.length]);
-      focusAfterRender.current = true;
+      const nextSelected = movableIndexes[(position + step + movableIndexes.length) % movableIndexes.length];
+      if (nextSelected !== undefined) {
+        setSelected(nextSelected);
+        focusAfterRender.current = true;
+      }
     } else return;
     event.preventDefault();
   }

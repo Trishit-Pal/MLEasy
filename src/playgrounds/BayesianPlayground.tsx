@@ -8,6 +8,7 @@ import {
   INITIAL,
   N_RANGE,
   PRIOR_RANGE,
+  activePriorPreset,
   reduce,
   view,
   type PriorPreset,
@@ -22,6 +23,7 @@ const PRESETS: { id: PriorPreset; label: string }[] = [
 function BayesianPlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
   const shown = useMemo(() => view(state), [state]);
+  const preset = activePriorPreset(state);
 
   return (
     <PlaygroundFrame title="Update a Beta prior into a posterior" onReset={() => dispatch({ type: 'reset' })}>
@@ -31,6 +33,7 @@ function BayesianPlaygroundView() {
           <button
             key={p.id}
             type="button"
+            aria-pressed={preset === p.id}
             onClick={() => dispatch({ type: 'setPreset', preset: p.id })}
           >
             {p.label}

@@ -23,9 +23,9 @@ export function viridis(t: number): [number, number, number] {
   const position = clamped * (VIRIDIS_STOPS.length - 1);
   const index = Math.min(VIRIDIS_STOPS.length - 2, Math.floor(position));
   const mix = position - index;
-  const from = VIRIDIS_STOPS[index];
-  const to = VIRIDIS_STOPS[index + 1];
-  return [0, 1, 2].map((c) => Math.round(from[c] + (to[c] - from[c]) * mix)) as [number, number, number];
+  const from = VIRIDIS_STOPS[index] ?? VIRIDIS_STOPS[0]!;
+  const to = VIRIDIS_STOPS[index + 1] ?? from;
+  return [0, 1, 2].map((c) => Math.round((from[c] ?? 0) + ((to[c] ?? 0) - (from[c] ?? 0)) * mix)) as [number, number, number];
 }
 
 // The series colours as plain numbers, for painting areas of a graph by group (the same order as --s0 to --s5).
@@ -41,7 +41,7 @@ const CLASS_COLORS: [number, number, number][] = [
 /** The colour of group number `index` as [red, green, blue]. Numbers past the palette wrap around. */
 export function classColor(index: number): [number, number, number] {
   const safe = Number.isInteger(index) && index >= 0 ? index % CLASS_COLORS.length : 0;
-  return CLASS_COLORS[safe];
+  return CLASS_COLORS[safe] ?? CLASS_COLORS[0]!;
 }
 
 /**

@@ -79,7 +79,7 @@ function TimeSeriesPlaygroundView() {
         </span>
       </div>
 
-      <div className="playground-pair">
+      <div className="playground-split plot-split">
         <Plot2D
           xDomain={[1, SERIES_LENGTH]}
           yDomain={shown.seriesYDomain}

@@ -435,7 +435,7 @@
 }
 .plot-heat {
   position: absolute;
-  border-radius: 2px;
+  border-radius: 0.25rem;
   opacity: 0.92;
 }
 .plot2d-box svg {

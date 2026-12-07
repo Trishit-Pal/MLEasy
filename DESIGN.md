@@ -20,6 +20,7 @@ colors:
   series-mauve: "#cc79a7"
   series-ochre: "#b07c00"
   series-slate: "#555e6b"
+  scrim: "rgba(0, 0, 0, 0.55)"
 typography:
   display:
     fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif"
@@ -187,7 +188,7 @@ The application uses a two-region CSS Grid shell (`.shell`) with a sticky `17rem
 
 ## Elevation & Depth
 
-MLEasy uses **zero drop shadows** (`box-shadow` is never applied). Depth and grouping are communicated strictly through tonal surface shifts (`paper-white` -> `paper-tint` -> `paper-well`), structural borders (`1px` standard, `2px` on `.playground` frames and active fold buttons), and `4px` semantic left accent stripes (`.read-first`, `.in-words`, `.checklist-note`). Sticky headers (`.site-header` at `z-index: 20`) and popovers (`.term-tip` at `z-index: 30`, `.offline-status--news` at `z-index: 25`) separate from scrolling content with a crisp `1px solid` border.
+MLEasy uses **zero drop shadows** (`box-shadow` is never applied). Depth and grouping are communicated strictly through tonal surface shifts (`paper-white` -> `paper-tint` -> `paper-well`), structural borders (`1px` standard on `.read-first`, `.in-words`, `.checklist-note`, summary cards, and tiles; `2px` on `.playground` frames and active fold buttons), and modal backdrop `--scrim`. Sticky headers (`.site-header` at `z-index: 20`) and popovers (`.term-tip` at `z-index: 30`, `.offline-status--news` at `z-index: 25`) separate from scrolling content with a crisp `1px solid` border.
 
 ### Named Rules
 **The Flat-By-Default Rule.** Never add `box-shadow`, blur backdrops, or gradients to cards, buttons, or plots; separate layers using surface contrast and `1px`–`2px` borders alone.

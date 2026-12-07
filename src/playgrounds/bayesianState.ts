@@ -32,6 +32,13 @@ export const INITIAL: State = {
   k: 14,
 };
 
+export function activePriorPreset(state: State): PriorPreset | null {
+  if (state.alpha0 === 1 && state.beta0 === 1) return 'flat';
+  if (state.alpha0 === 2 && state.beta0 === 2) return 'weak';
+  if (state.alpha0 === 6 && state.beta0 === 14) return 'strongLow';
+  return null;
+}
+
 export function reduce(state: State, action: Action): State {
   switch (action.type) {
     case 'reset':

@@ -151,6 +151,7 @@ export function PlaygroundFrame({ title, onReset, message, children }: Props) {
       className="playground"
       ref={boxRef}
       data-shared-target={isSharedTarget ? 'true' : undefined}
+      data-dragging={isDragging ? 'true' : undefined}
       aria-label={title}
       aria-busy={isDragging || undefined}
       onPointerDownCapture={onPointerDownCapture}
@@ -183,7 +184,7 @@ export function PlaygroundFrame({ title, onReset, message, children }: Props) {
           The interactive graph needs JavaScript. The text, math and code below still work.
         </p>
       </noscript>
-      <p className="playground-message" role="status" aria-atomic="true" data-tone={message?.tone} hidden={!message}>
+      <p className="playground-message" role="status" aria-live={isDragging ? 'off' : 'polite'} aria-atomic="true" data-tone={message?.tone} hidden={!message}>
         {message?.text}
       </p>
       {children}

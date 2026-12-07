@@ -51,6 +51,11 @@ typography:
     fontSize: "0.9rem"
     fontWeight: 400
     lineHeight: 1.55
+  math:
+    fontFamily: "KaTeX_Main, 'Times New Roman', serif"
+    fontSize: "1.0625rem"
+    fontWeight: 400
+    lineHeight: 1.35
 rounded:
   sm: "0.25rem"
   md: "0.375rem"

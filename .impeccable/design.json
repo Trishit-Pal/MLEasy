@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-01T21:06:00+01:00",
+  "generatedAt": "2026-12-07T10:00:00+01:00",
   "title": "Design System: MLEasy",
   "extensions": {
     "colorMeta": {
@@ -137,7 +137,8 @@
       "title": { "displayName": "Subheading (h3)", "purpose": "Math walk-through steps and playground headers." },
       "body": { "displayName": "Lesson Prose", "purpose": "Short-sentence explanations and lists inside a 54rem column." },
       "label": { "displayName": "Control & Badge Label", "purpose": "Buttons, slider names, metric tile headings, and depth chips." },
-      "mono": { "displayName": "Numeric Readout & Code", "purpose": "Slider values, metric numbers, readout bars, and Python blocks." }
+      "mono": { "displayName": "Numeric Readout & Code", "purpose": "Slider values, metric numbers, readout bars, and Python blocks." },
+      "math": { "displayName": "Displayed & Inline Formulas", "purpose": "KaTeX typography for equations and symbols." }
     },
     "shadows": [],
     "motion": [

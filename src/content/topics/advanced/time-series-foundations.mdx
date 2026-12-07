@@ -1,0 +1,149 @@
+---
+title: "Time series: stationarity, autocorrelation and forecasting"
+oneLine: "Spot whether a sequence keeps a steady mean and variance (stationarity), measure lag correlations with ACF, split chronologically to block future leakage, and benchmark naive and moving-average baselines."
+readFirst:
+  - core/train-test-split
+  - probability/describing-data
+summary:
+  useWhen:
+    - Observations arrive ordered across time (daily demand, sensor ticks, revenue, server traffic) and nearby values correlate with past steps.
+    - Before fitting complex models, you need to check stationarity, plot lag autocorrelation (ACF), enforce time-ordered splits, and score simple forecasting baselines.
+  strengths:
+    - Sample autocorrelation (ACF) quickly exposes memory decay, seasonal cycles, and lingering non-stationary trends in one bar chart.
+    - Simple persistence (naive last value) and moving-average baselines set an honest floor that complex forecasters must beat out of sample.
+  weaknesses:
+    - Random k-fold shuffling leaks future values directly into training neighbors, making MAE look artificially low and hiding real failure.
+    - Repeating the last observation fails badly on strong upward trends or large seasonal cycles unless differencing or seasonal baselines are used.
+  keySettings:
+    - name: Pattern (AR(1), Upward trend, Seasonal wave, Random walk)
+      note: Contrasts stationary decaying memory against trending means, 12-step cycles, and wandering non-stationary random walks.
+    - name: Moving-average window w
+      note: Averages the last w training values—smoothing jagged noise on stable series while lagging farther behind steady trends.
+quiz:
+  - q: What three properties define weak (second-order) stationarity in a time series?
+    options:
+      - Positive slope, zero variance, and periodic peaks every 7 rows.
+      - Constant mean over time, constant finite variance over time, and lag correlation depending only on lag gap k rather than calendar position t.
+      - Strictly monotonically increasing values from step 1 to n.
+      - Exactly 50% positive values and 50% negative values.
+    answer: 1
+    why: Stationarity ensures the statistical rules generating tomorrow match yesterday up to random noise, allowing past statistics to transfer forward.
+  - q: Why must you split time-series data chronologically instead of using standard random train/test splitting?
+    options:
+      - Chronological slicing sorts negative values first.
+      - Random splitting lets future timestamps sit right next to held-out rows inside training, leaking future information into the forecast.
+      - Random splits only work when n exceeds 1 million.
+      - Chronological splits force sample autocorrelation to zero.
+    answer: 1
+    why: A live forecaster only sees past history up to today T; predicting step t from t-1 and t+1 in a shuffled split is impossible in deployment.
+  - q: What does a sample autocorrelation bar r_k measure?
+    options:
+      - The average magnitude of y_t across all k steps.
+      - The correlation between y_t and its own past value k steps earlier (y_{t-k}) across the series.
+      - The total sum of squares divided by k.
+      - The slope of linear regression on calendar date alone.
+    answer: 1
+    why: ACF evaluates linear correlation across aligned shifted pairs (y_t, y_{t-k}), highlighting cycles, memory strength, and trend persistence.
+  - q: Looking at a random walk or a steady upward trend, how does the sample ACF usually behave as lag k grows?
+    options:
+      - It drops immediately to zero at lag 1.
+      - It stays strongly positive and decays very slowly across many lags instead of dropping inside the noise band.
+      - It alternates cleanly between +1.0 and -1.0 on every single lag.
+      - It automatically turns negative at lag 1.
+    answer: 1
+    why: Slow, persistent ACF decay signals non-stationarity because shocks or slopes carry forward over long horizons rather than reverting quickly.
+  - q: In the worked 16-point seasonal sequence split into 12 train and 4 test observations, why did the 3-step moving average (MAE = 1.0000) beat the naive last-value baseline (MAE = 1.5000)?
+    options:
+      - Because test values jumped randomly to 100.
+      - Because repeating the single peak value 1.90 exaggerated predictions, whereas averaging the last 3 values [0.9, 1.4, 1.9] gave 1.40 closer to the next falling points.
+      - Because moving averages always look ahead into the test window.
+      - Because naive baselines divide by zero on step 12.
+    answer: 1
+    why: When a series turns down after a noisy peak, averaging a short trailing window dampens endpoint overshoot and reduces MAE from 1.5000 to 1.0000.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - statsmodels 0.15.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { TimeSeriesPlayground } from '../../../playgrounds/TimeSeriesPlayground';
+import scratchCode from '../../../../python/time-series-foundations/scratch.py?raw';
+import scratchOutput from '../../../../python/time-series-foundations/scratch.out.txt?raw';
+import libraryCode from '../../../../python/time-series-foundations/library.py?raw';
+import libraryOutput from '../../../../python/time-series-foundations/library.out.txt?raw';
+
+## In one line
+
+<Term id="stationarity">Stationarity</Term> means a sequence keeps steady average behavior over time, <Term id="autocorrelation">autocorrelation</Term> measures how strongly today echoes yesterday at each lag $k$, and time-ordered forecasting prevents <Term id="leakage">data leakage</Term> while scoring simple baselines against real held-out future steps.
+
+**An everyday example.** Imagine forecasting hourly cafe sales across two weeks. If you shuffle hours at random into training and test buckets, a model guesses Tuesday 2 PM easily because it saw Tuesday 1 PM and Tuesday 3 PM in training! Splitting strictly in time—training on the first `12` steps and testing on the final `4` steps—lets you measure whether a naive repeat (`1.90`, `MAE = 1.5000`) or a 3-step moving average (`1.40`, `MAE = 1.0000`) actually tracks the upcoming drop.
+
+## Try it yourself
+
+<TimeSeriesPlayground client:visible />
+
+## The math, one step at a time
+
+### 1. Stationarity and sample autocorrelation (ACF)
+
+**Where it comes from.** For a weakly stationary sequence, mean $\mu = \mathbb{E}[y_t]$ and variance $\sigma^2 = \text{Var}(y_t)$ stay constant across time, so correlation between $y_t$ and $y_{t-k}$ depends only on lag separation $k$. Scaling the shifted covariance by total centered variance produces the sample autocorrelation $r_k \in [-1, 1]$.
+
+$$
+r_k = \frac{\sum_{t=k}^{n-1} (y_t - \bar{y})(y_{t-k} - \bar{y})}{\sum_{t=0}^{n-1} (y_t - \bar{y})^2}, \qquad \text{noise band} \approx \pm \frac{1.96}{\sqrt{n}}
+$$
+
+| Symbol | Meaning |
+| :--- | :--- |
+| $y_t$ | Observed series value at step $t$ (out of $n$ points) |
+| $\bar{y}$ | Sample mean $\frac{1}{n}\sum_{t=0}^{n-1} y_t$ |
+| $k$ | Lag gap ($k = 1$ compares consecutive neighbors; $k = 12$ compares one season apart) |
+| $\pm 1.96/\sqrt{n}$ | Approximate 95% white-noise threshold for spotting meaningful correlation bars |
+
+<div class="in-words">
+
+**In words:** Autocorrelation divides how much points $k$ steps apart move together by overall spread; bars poking outside the noise band show genuine time structure, while slow decay across many lags warns that the series drifts (non-stationary).
+
+</div>
+
+**With numbers.** On the 16-step sequence `[1.2, 1.8, 1.5, ..., -0.5]`, lag-1 autocorrelation reaches $r_1 = 0.7111$ (strong neighbor link), crosses zero near lag 3 ($r_3 = -0.3252$), hits $-0.6811$ half a cycle later at lag 5, and matches `statsmodels.tsa.stattools.acf` cleanly.
+
+### 2. Chronological splitting and simple forecasting baselines
+
+**Where it comes from.** Forecasting respects causality: split at cutoff $T$ into training $\{y_0, \dots, y_{T-1}\}$ and future test $\{y_T, \dots, y_{n-1}\}$, then generate multi-step predictions $\hat{y}_{T+h}$ using strictly past values. Mean Absolute Error (MAE) measures average prediction gap in original units.
+
+$$
+\hat{y}_{\text{naive}} = y_{T-1}, \qquad \hat{y}_{\text{MA}(w)} = \frac{1}{w}\sum_{i=T-w}^{T-1} y_i, \qquad \text{MAE} = \frac{1}{H}\sum_{h=0}^{H-1} \lvert y_{T+h} - \hat{y}_{T+h} \rvert
+$$
+
+<div class="in-words">
+
+**In words:** Always test models on a future block held out past cutoff $T$; naive forecasting simply repeats the most recent reading, whereas a trailing moving average averages the last $w$ readings to smooth noisy spikes before projecting ahead.
+
+</div>
+
+**With numbers.** Splitting at `T = 12` leaves training ending `[0.9, 1.4, 1.9]` and future test `[1.3, 0.7, 0.1, -0.5]`. Repeating $y_{11} = 1.90$ yields `Naive MAE = 1.5000`, whereas averaging the trailing 3 values (`1.40`) lowers error to `MA(3) MAE = 1.0000`.
+
+## Code from scratch (NumPy)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the output**
+
+- Centered lag covariance divided by total variance matches `[0.7111, 0.1964, -0.3252, -0.6708, -0.6811, -0.4313]`.
+- Chronological split MAE drops from `1.5000` (naive) to `1.0000` (3-step moving average) on the turning cycle.
+
+## Code with a library (statsmodels)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the output**
+
+- `statsmodels.tsa.stattools.acf(..., nlags=6, fft=False)` computes identical lag autocorrelations across lags 1 to 6.
+
+## Common mistakes and when it fails
+
+- **Running k-fold cross-validation across shuffled rows.** Use rolling or expanding time-ordered folds (`TimeSeriesSplit`) so training rows always precede validation windows.
+- **Computing scaling means across the whole series.** Standardizing or smoothing before cutting at $T$ leaks future levels backward into training features.
+- **Interpreting raw correlation between two trending series.** Two unrelated upward trends can correlate above `0.95` simply because both rise with $t$; inspect differences or check stationarity first.

@@ -97,6 +97,11 @@ export const SECTIONS: Section[] = [
     ['ab-testing-pitfalls', 'A/B testing pitfalls'],
     ['roc-auc-calibration', 'ROC, AUC and calibration'],
   ], { compare: false }),
+  section('advanced', 'Advanced foundations', [
+    ['information-theory', 'Information theory: entropy, KL, mutual information and MaxEnt'],
+    ['time-series-foundations', 'Time series: stationarity, autocorrelation and forecasting'],
+    ['variational-multivariate', 'Variational inference and multivariate methods'],
+  ], { compare: false }),
 ];
 
 export function allTopics(): (TopicRef & { sectionId: string })[] {

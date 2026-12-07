@@ -1,0 +1,161 @@
+---
+title: "Variational inference and multivariate methods"
+oneLine: "Replace an intractable posterior with a tractable curve optimized via the Evidence Lower Bound (ELBO), understand mode-seeking vs mass-covering behavior, and map key multivariate analysis tools to the questions they answer."
+readFirst:
+  - inference/bayesian-inference
+  - probability/markov-chains-monte-carlo
+  - unsupervised/pca
+summary:
+  useWhen:
+    - Exact Bayesian posteriors or MCMC random walks are too slow on large datasets, so you fit a fast parameterized curve q(z) instead using gradient optimization.
+    - You want a clear mental map of multivariate statistical methods (PCA, clustering, Gaussian mixtures, covariance analysis) and which problem each answers.
+  strengths:
+    - Converts hard high-dimensional integration into deterministic optimization (maximizing ELBO), scaling to millions of examples and neural encoders (VAEs).
+    - "Makes trade-offs transparent: reverse KL(q || p) locks onto one sharp peak cleanly, while multivariate tools each target variance, groups, or soft mixtures."
+  weaknesses:
+    - Restricting q(z) to a simple single Gaussian cannot capture multiple separated modes at once, systematically underestimating uncertainty spread under reverse KL.
+    - Non-convex ELBO optimization can stop in one local peak while missing heavier nearby clusters unless initialized well or given richer families.
+  keySettings:
+    - name: Preset q(z) (Wide start, Mode-seeking, Mass-covering)
+      note: Contrasts minimizing reverse KL(q || p) — which locks tightly onto one peak to push ELBO up — against forward KL(p || q), which stretches across both modes.
+    - name: Center μ and spread σ
+      note: Move q(z) manually across the bimodal target to confirm ELBO always stays at or below log Z = 0.8755.
+quiz:
+  - q: How does variational inference differ from Markov chain Monte Carlo (MCMC) when estimating a tough Bayesian posterior?
+    options:
+      - Variational inference runs random walks indefinitely while MCMC optimizes derivatives.
+      - Variational inference turns inference into optimization—picking parameters of a simple distribution q(z) to maximize the ELBO—instead of drawing correlated random-walk samples.
+      - Variational inference always returns the exact multi-modal posterior regardless of q(z).
+      - Variational inference avoids probability densities completely.
+    answer: 1
+    why: Choosing a tractable family q(z) and optimizing ELBO trades asymptotic exactness for fast, scalable deterministic convergence.
+  - q: What does maximizing the Evidence Lower Bound (ELBO) guarantee mathematically?
+    options:
+      - It guarantees reverse KL(q || p) drops to zero even if q is a single Gaussian and p has two separated peaks.
+      - Because log Z = ELBO + KL(q || p) and KL(q || p) >= 0, pushing ELBO up minimizes KL(q || p) while remaining bounded at or below log Z.
+      - It sets forward KL(p || q) strictly equal to zero.
+      - It increases the normalizing constant Z directly.
+    answer: 1
+    why: The unknown evidence log Z stays fixed; raising the lower bound forces the gap KL(q || p) down cleanly without ever computing Z itself.
+  - q: On the bimodal target p(z | x) in this lesson, why does the Mode-seeking optimum (μ = 2.00, σ = 0.55) get a much better ELBO (+0.3647) yet suffer huge forward KL(p || q) = 10.7755?
+    options:
+      - Because Gaussian densities fail when μ is positive.
+      - Because reverse KL(q || p) penalizes placing q where p is zero (forcing q onto one dominant peak) while forward KL(p || q) heavily punishes q = near-zero over the abandoned left peak.
+      - Because the calculator used base-10 logs on one side.
+      - Because forward KL equals zero whenever σ < 1.
+    answer: 1
+    why: Zero-forcing reverse KL drops the smaller peak to stay crisp on the bigger one; mass-covering forward KL stretches σ = 2.36 across the empty valley so neither peak is left unvisited.
+  - q: Suppose you have 20 measured lab tests per patient and want to squash them into 2 or 3 uncorrelated summary axes capturing the most spread. Which multivariate method answers that question?
+    options:
+      - Naive Bayes
+      - Principal component analysis (PCA)
+      - Chronological train/test split
+      - A/B peeking correction
+    answer: 1
+    why: PCA finds orthogonal directions of maximum variance across correlated multivariate measurements.
+  - q: Which multivariate method fits when you believe your unlabeled dataset comes from a mix of overlapping oval bell curves and want soft group probabilities per point?
+    options:
+      - Linear correlation matrix alone
+      - Gaussian mixture model (EM)
+      - 1-step naive baseline
+      - Hard uniform MaxEnt prior
+    answer: 1
+    why: Gaussian mixtures model multi-variable observations as weighted overlapping multivariate bells, returning soft membership weights rather than hard cuts.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - SciPy 1.17.1
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { VariationalPlayground } from '../../../playgrounds/VariationalPlayground';
+import scratchCode from '../../../../python/variational-multivariate/scratch.py?raw';
+import scratchOutput from '../../../../python/variational-multivariate/scratch.out.txt?raw';
+import libraryCode from '../../../../python/variational-multivariate/library.py?raw';
+import libraryOutput from '../../../../python/variational-multivariate/library.out.txt?raw';
+
+## In one line
+
+<Term id="variational-inference">Variational inference</Term> approximates a tough <Term id="posterior">posterior</Term> by fitting a simpler curve $q(z)$ via optimization of the <Term id="elbo">Evidence Lower Bound (ELBO)</Term>, trading MCMC sampling for fast deterministic gradients—while multivariate methods tackle distinct high-dimensional goals such as variance projection, grouping, and soft densities.
+
+**An everyday example.** Imagine a two-peaked mountain range hiding the exact <Term id="posterior">posterior</Term> $p(z \mid x)$ whose normalization evidence is $\ln Z = 0.8755$. Rather than hiking across both mountains slowly with random walks, variational inference fits a single simple bell $q(z) = \mathcal{N}(\mu, \sigma^2)$ and climbs the ELBO (`-1.1845` -> `+0.3647`). Because reverse <Term id="kl-divergence">KL divergence</Term> penalizes putting $q$ into the empty valley between peaks, optimization hugs the taller mountain at $\mu = 2.00, \sigma = 0.55$ rather than stretching thin across both.
+
+## Try it yourself
+
+<VariationalPlayground client:visible />
+
+## The math, one step at a time
+
+### 1. Evidence Lower Bound (ELBO) and KL optimization
+
+**Where it comes from.** Writing $\ln p(x) = \ln Z$ as an expectation under any tractable approximating density $q(z)$ splits cleanly into two parts: a computable lower bound (the <Term id="elbo">ELBO</Term>) plus the non-negative gap $D_{\text{KL}}(q \Vert p)$ between your simple curve and the exact posterior.
+
+$$
+\ln Z = \text{ELBO}(q) + D_{\text{KL}}(q(z) \Vert p(z \mid x)), \qquad D_{\text{KL}}(q \Vert p) = \sum_{z} q(z)\ln\frac{q(z)}{p(z \mid x)} \ge 0
+$$
+
+| Symbol | Meaning |
+| :--- | :--- |
+| $p(z \mid x)$ | Exact target posterior (often two peaks or too complex to integrate directly) |
+| $q(z)$ | Simpler chosen curve family (here a single Gaussian $\mathcal{N}(\mu, \sigma^2)$) |
+| $\ln Z$ | Unknown log marginal evidence ceiling (`0.8755` in our normalized example) |
+| $D_{\text{KL}}(q \Vert p)$ | Reverse KL divergence minimized when ELBO rises |
+
+<div class="in-words">
+
+**In words:** Because $\ln Z$ stays constant and reverse KL can never dip below zero, pushing the ELBO upward automatically forces $q(z)$ closer to the true posterior without ever computing the hard normalizing constant $Z$.
+
+</div>
+
+**With numbers.** With evidence ceiling $\ln Z = 0.8755$, a wide guess $(\mu = 0, \sigma = 1.5)$ lands at $D_{\text{KL}}(q \Vert p) = 2.0600$ and $\text{ELBO} = -1.1845$. Optimizing ELBO finds the right peak at $(\mu = 2.00, \sigma = 0.55)$, cutting reverse KL to `0.5107` and lifting ELBO to `+0.3647`.
+
+### 2. Reverse KL (mode-seeking) vs Forward KL (mass-covering)
+
+**Where it comes from.** Flipping the order inside KL divergence changes what counts as an unforgivable mistake: $q \ln(q / p)$ explodes where $q > 0$ and $p \approx 0$ (empty valley), whereas $p \ln(p / q)$ explodes where $p > 0$ and $q \approx 0$ (an unvisited peak).
+
+$$
+D_{\text{KL}}^{\text{rev}}(q \Vert p) = \sum_z q(z) \ln\frac{q(z)}{p(z)}, \qquad D_{\text{KL}}^{\text{fwd}}(p \Vert q) = \sum_z p(z) \ln\frac{p(z)}{q(z)}
+$$
+
+<div class="in-words">
+
+**In words:** Variational inference uses reverse KL (zero-forcing), locking crisply onto one mode and understating full spread; minimizing forward KL (mass-covering) stretches $q$ wide across both peaks even though its midpoint sits inside a low-probability valley.
+
+</div>
+
+**With numbers.** Mode-seeking `(2.00, 0.55)` minimizes reverse KL (`0.5107`) while paying forward KL `10.7755` because it ignores the left peak; mass-covering `(0.39, 2.36)` drops forward KL to `0.6907` while paying reverse KL `1.7452` (`ELBO = -0.8697`).
+
+## Choosing a multivariate analysis method
+
+When analyzing many variables together in ML and statistics, pick the tool that matches the question you want answered:
+
+| Method | Question it answers | Primary output | Where taught |
+| :--- | :--- | :--- | :--- |
+| <Term id="covariance">Covariance</Term> / correlation matrix | Which pairs of features rise or fall together linearly? | $d \times d$ symmetric matrix | [PCA](/topics/unsupervised/pca/) |
+| <Term id="explained-variance">PCA</Term> | How can $d$ correlated inputs collapse into $k$ uncorrelated summary directions? | Orthogonal components & variance share | [PCA](/topics/unsupervised/pca/) |
+| <Term id="clustering">K-means & hierarchical</Term> | Do rows naturally separate into compact groups without labels? | Hard cluster IDs or merge tree | [K-means](/topics/unsupervised/k-means/) |
+| <Term id="gaussian-mixture">Gaussian mixtures (EM)</Term> | What overlapping elliptical clusters generated the points, and with what probabilities? | Soft group probabilities | [Gaussian mixtures](/topics/unsupervised/gaussian-mixtures/) |
+| <Term id="variational-inference">Variational inference</Term> | How do we approximate a multi-parameter Bayesian posterior rapidly via gradients? | Fast parametric density $q(z)$ | This lesson |
+
+## Code from scratch (NumPy)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the output**
+
+- Evaluating reverse KL, forward KL, and ELBO confirms $\text{ELBO} = \ln Z - D_{\text{KL}}(q \Vert p) \le 0.8755$ at every candidate $(\mu, \sigma)$.
+
+## Code with a library (SciPy)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the output**
+
+- `scipy.optimize.minimize` locates the mode-seeking optimum `(2.000, 0.550)` maximizing ELBO (`+0.3647`) and the mass-covering optimum `(0.393, 2.359)` minimizing forward KL (`0.6907`).
+
+## Common mistakes and when it fails
+
+- **Using reverse-KL uncertainty intervals literally on multi-modal posteriors.** Standard variational Gaussians typically hug one peak tightly and underreport uncertainty across missing modes.
+- **Expecting variational optimization to find every mode reliably.** Gradient ascent on ELBO converges to whichever nearby peak captures the initial guess first.
+- **Running PCA on unscaled columns with mixed units.** Standardize inputs before extracting multivariate components so meters and kilometers do not distort variance directions.

@@ -375,6 +375,33 @@ export const SOURCES: Record<string, SourceRef> = {
     url: 'https://www.cs.cornell.edu/~alexn/papers/calibration.icml05.crc.rev3.pdf',
     retrieval: 'Open-access ICML 2005 paper; reference for reliability diagrams, Brier score and probability calibration.',
   },
+  coverThomas: {
+    id: 'coverThomas',
+    title: 'Elements of Information Theory (2nd ed.)',
+    authors: 'Thomas M. Cover, Joy A. Thomas',
+    year: '2006',
+    kind: 'textbook',
+    url: 'https://onlinelibrary.wiley.com/doi/book/10.1002/047174882X',
+    retrieval: 'Wiley monograph (ISBN 978-0-471-24195-9); canonical reference for Shannon entropy, KL divergence, mutual information and Maximum Entropy.',
+  },
+  hyndmanFpp3: {
+    id: 'hyndmanFpp3',
+    title: 'Forecasting: Principles and Practice (3rd ed.)',
+    authors: 'Rob J. Hyndman, George Athanasopoulos',
+    year: '2021',
+    kind: 'textbook',
+    url: 'https://otexts.com/fpp3/',
+    retrieval: 'Free online textbook at otexts.com/fpp3/; reference for stationarity, autocorrelation (ACF), chronological splits and baseline forecasts.',
+  },
+  bleiVi: {
+    id: 'bleiVi',
+    title: 'Variational Inference: A Review for Statisticians',
+    authors: 'David M. Blei, Alp Kucukelbir, Jon D. McAuliffe',
+    year: '2017',
+    kind: 'paper',
+    url: 'https://arxiv.org/abs/1601.00670',
+    retrieval: 'Open-access review paper on arXiv (arXiv:1601.00670); reference for ELBO derivation and reverse KL behavior.',
+  },
 };
 
 export const DATASET_SOURCES: DatasetSource[] = [
@@ -435,6 +462,7 @@ const SECTION_SOURCE_IDS: Record<string, string[]> = {
   probability: ['blitzstein', 'wasserman', 'scipyDocs'],
   inference: ['wasserman', 'islr', 'scipyDocs', 'statsmodelsDocs'],
   experiments: ['kohaviTrustworthy', 'islr', 'scipyDocs', 'statsmodelsDocs'],
+  advanced: ['prml', 'scipyDocs'],
 };
 
 const TOPIC_EXTRA_SOURCE_IDS: Record<string, string[]> = {
@@ -459,6 +487,9 @@ const TOPIC_EXTRA_SOURCE_IDS: Record<string, string[]> = {
   'inference/bootstrap-permutation': ['efronBootstrap'],
   'inference/bayesian-inference': ['gelmanBda'],
   'experiments/roc-auc-calibration': ['niculescuCaruana', 'sklearnDocs'],
+  'advanced/information-theory': ['coverThomas', 'sklearnDocs'],
+  'advanced/time-series-foundations': ['hyndmanFpp3', 'statsmodelsDocs'],
+  'advanced/variational-multivariate': ['bleiVi', 'islr'],
 };
 
 /** Returns deduplicated authoritative sources for a given lesson slug ("section/topic"). */

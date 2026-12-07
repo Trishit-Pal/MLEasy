@@ -1,7 +1,7 @@
 # MLEasy
 
 A website that teaches machine learning and statistics in simple English, with graphs you can play with.
-The course has 58 lessons across 12 sections (including 16 statistics, inference and experimentation lessons) plus a [probability and statistics checklist](/checklist/) of 139 topics saved in the browser.
+The course has 61 lessons across 13 sections (including 19 probability, inference, experimentation and advanced lessons) plus a [probability and statistics checklist](/checklist/) of 139 topics saved in the browser.
 The design and all decisions are in `docs/superpowers/specs/2026-11-17-mleasy-design.md` and `docs/superpowers/specs/2026-11-26-statistics-checklist-design.md`.
 
 ## See the site

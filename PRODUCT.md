@@ -42,7 +42,7 @@ Unlike textbooks or notebook sites that split prose, plots, and code across sepa
 
 ## Evidence on Hand
 
-- 58 published lessons in `src/content/topics/` (42 ML lessons across 9 sections + 16 probability, inference and experimentation lessons) with 71 interactive playgrounds in `src/playgrounds/`.
+- 61 published lessons in `src/content/topics/` (42 ML lessons across 9 sections + 19 probability, inference, experimentation and advanced lessons) with 74 interactive playgrounds in `src/playgrounds/`.
 - Real saved Python outputs (`scratch.out.txt`, `library.out.txt`) and assertion scripts (`check.py`) in `python/*/`.
 - Automated reference fixtures in `tests/fixtures/` generated from NumPy, SciPy, scikit-learn, pandas, and PyTorch.
 - 139-topic probability and statistics interview checklist (`src/data/checklist.ts`, `/checklist/`).

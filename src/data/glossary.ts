@@ -1128,6 +1128,30 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Class imbalance',
     meaning: 'When one outcome (such as fraud or rare clicks) makes up a tiny share of rows, causing plain accuracy and precision to diverge sharply from balanced datasets.',
   },
+  'mutual-information': {
+    term: 'Mutual information',
+    meaning: 'A non-negative score in bits measuring how much knowing X reduces uncertainty about Y, detecting linear as well as curved or multi-modal links.',
+  },
+  'max-entropy': {
+    term: 'Maximum Entropy (MaxEnt)',
+    meaning: 'The rule of picking the probability distribution with the largest entropy among all distributions matching known facts, adding zero unverified structure.',
+  },
+  stationarity: {
+    term: 'Stationarity',
+    meaning: 'When a time series keeps a constant average level, steady finite spread, and lag correlations that depend only on step separation rather than clock time.',
+  },
+  autocorrelation: {
+    term: 'Autocorrelation (ACF)',
+    meaning: 'The linear correlation between a time series and a lagged copy of itself shifted backward by k steps.',
+  },
+  'variational-inference': {
+    term: 'Variational inference',
+    meaning: 'A fast approximate Bayesian method that frames posterior estimation as optimizing a simpler distribution q(z) instead of running slow random walks.',
+  },
+  elbo: {
+    term: 'ELBO (Evidence Lower Bound)',
+    meaning: 'A tractable lower bound on log model evidence ln Z; pushing ELBO upward pulls the approximation q(z) closer to the true posterior by shrinking reverse KL(q || p).',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

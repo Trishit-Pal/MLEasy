@@ -60,6 +60,9 @@ export const LESSONS = [
   '/topics/experiments/ab-testing/',
   '/topics/experiments/ab-testing-pitfalls/',
   '/topics/experiments/roc-auc-calibration/',
+  '/topics/advanced/information-theory/',
+  '/topics/advanced/time-series-foundations/',
+  '/topics/advanced/variational-multivariate/',
 ];
 
 /**

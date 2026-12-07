@@ -39,6 +39,9 @@ const BAYESIAN = 'inference/bayesian-inference';
 const AB = 'experiments/ab-testing';
 const AB_PITFALLS = 'experiments/ab-testing-pitfalls';
 const ROC_CALIBRATION = 'experiments/roc-auc-calibration';
+const INFO_THEORY = 'advanced/information-theory';
+const TIME_SERIES = 'advanced/time-series-foundations';
+const VARIATIONAL = 'advanced/variational-multivariate';
 
 /** Slugs of the planned statistics lessons that are not in the site map yet. */
 export const PLANNED: string[] = [];
@@ -342,7 +345,7 @@ export const CHECKLIST: ChecklistSection[] = [
         canDo: 'run PCA in scikit-learn on scaled data, read how much of the variance each component explains, and pick how many components to keep' },
       { id: 'monte-carlo', title: 'Monte Carlo estimation', depth: 'working', essential: true, lessons: [MARKOV_MONTE_CARLO],
         canDo: 'estimate π or a chance from random samples in NumPy, and show that the error shrinks like 1/√n' },
-      { id: 'kl-divergence', title: 'KL divergence', depth: 'basic', essential: false, lessons: ['unsupervised/tsne-umap'], partly: true,
+      { id: 'kl-divergence', title: 'KL divergence', depth: 'basic', essential: false, lessons: [INFO_THEORY, 'unsupervised/tsne-umap'],
         canDo: 'explain that KL divergence measures how much one distribution differs from another, and that KL(P‖Q) is not the same as KL(Q‖P)' },
       { id: 'multivariate-gaussian', title: 'Multivariate Gaussian', depth: 'working', essential: false, lessons: ['unsupervised/gaussian-mixtures', 'unsupervised/anomaly-detection'],
         canDo: 'write the density of a multivariate Gaussian with its mean vector and covariance matrix, and draw samples from it with NumPy' },
@@ -352,17 +355,17 @@ export const CHECKLIST: ChecklistSection[] = [
         canDo: "explain the two steps of EM: work out each point's group chances, then refit each group, and repeat until the fit stops improving" },
       { id: 'markov-chains', title: 'Markov chains', depth: 'basic', essential: false, lessons: [MARKOV_MONTE_CARLO],
         canDo: 'explain that the next state of a Markov chain depends only on the current one, and say what the long-run shares of a chain mean' },
-      { id: 'maximum-entropy', title: 'Maximum entropy principle', depth: 'basic', essential: false, lessons: [],
+      { id: 'maximum-entropy', title: 'Maximum entropy principle', depth: 'basic', essential: false, lessons: [INFO_THEORY],
         canDo: 'explain the idea: of all distributions that fit the facts you have, choose the one with the highest entropy' },
-      { id: 'mutual-information', title: 'Mutual information', depth: 'basic', essential: false, lessons: [],
+      { id: 'mutual-information', title: 'Mutual information', depth: 'basic', essential: false, lessons: [INFO_THEORY],
         canDo: 'explain that mutual information measures how much knowing X tells you about Y, and that it also catches curved links' },
-      { id: 'stationarity-autocorrelation', title: 'Stationarity and autocorrelation', depth: 'basic', essential: false, lessons: [],
+      { id: 'stationarity-autocorrelation', title: 'Stationarity and autocorrelation', depth: 'basic', essential: false, lessons: [TIME_SERIES],
         canDo: 'explain that a stationary series keeps the same mean, spread and links between values over time, and that autocorrelation links a value to earlier values' },
-      { id: 'time-series-forecasting', title: 'Basic time-series probability and forecasting', depth: 'basic', essential: false, lessons: [],
+      { id: 'time-series-forecasting', title: 'Basic time-series probability and forecasting', depth: 'basic', essential: false, lessons: [TIME_SERIES],
         canDo: 'explain why time-series data are split by time and not at random, and name a simple first forecast, like repeating the last value' },
-      { id: 'multivariate-analysis', title: 'Multivariate statistical analysis', depth: 'basic', essential: false, lessons: [],
+      { id: 'multivariate-analysis', title: 'Multivariate statistical analysis', depth: 'basic', essential: false, lessons: [VARIATIONAL, 'unsupervised/pca', 'unsupervised/k-means'],
         canDo: 'name methods that study many variables at once, like PCA and clustering, and say what question each one answers' },
-      { id: 'variational-inference', title: 'Variational inference (the idea)', depth: 'basic', essential: false, lessons: [],
+      { id: 'variational-inference', title: 'Variational inference (the idea)', depth: 'basic', essential: false, lessons: [VARIATIONAL],
         canDo: 'explain that variational inference replaces a hard posterior with the closest simple distribution, found by optimization instead of sampling' },
       { id: 'neural-network-statistics', title: 'Statistical foundations of neural networks', depth: 'basic', essential: false, lessons: ['classification/logistic-regression', 'classification/softmax-regression'], partly: true,
         canDo: 'explain that training a classifier with a softmax output and cross-entropy loss is maximum likelihood estimation' },

@@ -1,0 +1,168 @@
+---
+title: "Information theory: entropy, KL, mutual information and MaxEnt"
+oneLine: "Measure uncertainty in bits with Shannon entropy, compare two distributions with asymmetric KL divergence, catch curved relationships with mutual information, and pick the flattest distribution that obeys known facts with Maximum Entropy."
+readFirst:
+  - starter/probability-basics
+  - probability/random-variables
+summary:
+  useWhen:
+    - You want to score how much surprise a probability distribution carries (entropy) or how much knowing X tells you about Y even on curved relationships (mutual information).
+    - You need to compare two probability distributions cleanly (KL divergence) or choose the least biased distribution matching known averages or constraints (Maximum Entropy).
+  strengths:
+    - Entropy, KL divergence, and mutual information work on discrete tables, curved dependencies, and probability predictions without assuming linear slopes.
+    - Maximum Entropy turns partial constraints (such as a known mean) into a unique, honest probability distribution that invents zero extra structure.
+  weaknesses:
+    - KL divergence is asymmetric (KL(P || Q) != KL(Q || P)) and becomes not defined if P places probability where Q assigns zero.
+    - Empirical mutual information on continuous numbers depends on bin width or sample size and can overestimate shared structure on tiny datasets.
+  keySettings:
+    - name: Focus (KL & MaxEnt vs Mutual information)
+      note: Adjust outcome weights in KL mode to watch entropy peak at uniform and reverse KL break on zeros, or switch to MI mode to compare Pearson r against binned mutual information.
+    - name: Reference Q blend toward uniform
+      note: Slides Q from a skewed baseline to uniform [0.25, 0.25, 0.25, 0.25], highlighting why KL divergence vanishes only when P and Q match everywhere.
+quiz:
+  - q: For a 4-sided die with equal probability 0.25 on each outcome, what is its Shannon entropy in bits?
+    options:
+      - 0.25 bits
+      - 1.00 bit
+      - 2.00 bits
+      - 4.00 bits
+    answer: 2
+    why: Each outcome carries surprise log₂(4) = 2 bits, and uniform weights achieve the highest possible uncertainty across 4 choices.
+  - q: Why is KL(P || Q) called an asymmetric divergence rather than a true distance?
+    options:
+      - Because KL(P || Q) can be negative whenever Q is flatter than P.
+      - Because swapping P and Q changes both the weights and the log ratios, so KL(P || Q) does not generally equal KL(Q || P).
+      - Because KL divergence only works when both distributions are uniform.
+      - Because multiplying probabilities by 2 doubles every KL value.
+    answer: 1
+    why: For P = [0.5, 0.25, 0.15, 0.10] and uniform Q, KL(P || Q) = 0.2573 bits whereas KL(Q || P) = 0.2647 bits; if Q has a zero where P is positive, KL(P || Q) is not defined while KL(Q || P) stays finite.
+  - q: On a clean U-shaped curve Y = 1.6 X² − 0.6 with small noise, linear Pearson correlation r is −0.0162 (near zero). Why does mutual information I(X; Y) still reach 1.2702 bits?
+    options:
+      - Mutual information automatically discards negative Y values.
+      - Mutual information measures how much knowing X narrows the distribution of Y across any shape—straight or curved—rather than just linear slope.
+      - Mutual information simply returns r² + 1.27.
+      - Binned mutual information forces every scatter plot onto a straight line first.
+    answer: 1
+    why: Pearson r checks only average linear tilt (left vs right side cancels out on a U-curve), whereas I(X; Y) compares joint probability mass against independent marginals everywhere.
+  - q: Under the Maximum Entropy principle, suppose all you know about a variable taking values {0, 1, 2, 3} is its range and nothing else. Which distribution maximizes entropy?
+    options:
+      - "[1.0, 0.0, 0.0, 0.0]"
+      - "[0.4, 0.3, 0.2, 0.1]"
+      - "Uniform [0.25, 0.25, 0.25, 0.25]"
+      - "[0.0, 0.5, 0.5, 0.0]"
+    answer: 2
+    why: Without extra constraints, spreading mass evenly maximizes Shannon entropy and introduces the fewest hidden assumptions.
+  - q: When you add a known average constraint E[X] = 2.0 on outcomes {0, 1, 2, 3}, how does the Maximum Entropy distribution change compared with uniform?
+    options:
+      - It concentrates 100% probability onto outcome 2 cleanly.
+      - It tilts smoothly as exponential weights p_i ∝ exp(λ x_i) giving [0.1197, 0.1820, 0.2770, 0.4214] (H = 1.8523 bits), still keeping positive probability on every valid outcome.
+      - Its entropy climbs above 2.00 bits.
+      - It assigns zero probability to outcomes 0 and 1.
+    answer: 1
+    why: Adding a true constraint trims peak entropy from 2.0000 to 1.8523 bits while tilting probabilities smoothly instead of inventing arbitrary hard spikes.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - SciPy 1.17.1
+  - scikit-learn 1.8.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { InfoTheoryPlayground } from '../../../playgrounds/InfoTheoryPlayground';
+import scratchCode from '../../../../python/information-theory/scratch.py?raw';
+import scratchOutput from '../../../../python/information-theory/scratch.out.txt?raw';
+import libraryCode from '../../../../python/information-theory/library.py?raw';
+import libraryOutput from '../../../../python/information-theory/library.out.txt?raw';
+
+## In one line
+
+<Term id="entropy">Shannon entropy</Term> counts average surprise in bits, <Term id="kl-divergence">KL divergence</Term> scores how inefficiently one distribution predicts another, <Term id="mutual-information">mutual information</Term> captures both linear and curved dependence between two variables, and <Term id="max-entropy">Maximum Entropy</Term> selects the most non-committal distribution consistent with known constraints.
+
+**An everyday example.** Suppose a weather sensor outputs four codes `[0.50, 0.25, 0.15, 0.10]`. Because code 0 appears half the time, the stream holds `1.7427` bits of average surprise per symbol—less than the `2.0000` bits of an equally likely `[0.25, 0.25, 0.25, 0.25]` stream. Meanwhile, if a height variable $X$ predicts $Y = 1.6 X^2 - 0.6$, left and right slopes cancel so linear <Term id="correlation">correlation</Term> drops to `r = -0.0162`, yet mutual information immediately detects `1.2702` bits of shared signal.
+
+## Try it yourself
+
+<InfoTheoryPlayground client:visible />
+
+## The math, one step at a time
+
+### 1. Shannon entropy and Maximum Entropy (MaxEnt)
+
+**Where it comes from.** If an event happens with probability $p_i$, learning it happened delivers $\log_2(1 / p_i) = -\log_2 p_i$ bits of surprise (rare events carry more bits; sure events carry zero). Weighting each surprise by how often it occurs yields expected uncertainty $H(P)$.
+
+$$
+H(P) = -\sum_{i=1}^k p_i \log_2 p_i, \qquad \max_{P:\,\mathbb{E}_P[f(x)]=c} H(P) \implies p_i \propto \exp(\lambda f(x_i))
+$$
+
+| Symbol | Meaning |
+| :--- | :--- |
+| $p_i$ | Probability of outcome $i$ (bins with $p_i = 0$ contribute $0$) |
+| $k$ | Number of discrete outcomes |
+| $f(x_i), c$ | Known feature expectation constraint (such as known average $c$) |
+| $\lambda$ | Exponential tilt parameter chosen so the constrained mean equals $c$ |
+
+<div class="in-words">
+
+**In words:** High entropy means the outcomes are spread out and hard to predict; adding no constraints gives a flat uniform distribution, while adding an average constraint smoothly tilts probabilities exponentially without putting unwarranted zeros anywhere.
+
+</div>
+
+**With numbers.** Across $k = 4$ outcomes `{0, 1, 2, 3}`, uniform `[0.25, 0.25, 0.25, 0.25]` reaches ceiling entropy $H = 2.0000$ bits. Our skewed distribution `[0.50, 0.25, 0.15, 0.10]` drops to $H(P) = 1.7427$ bits. Constraining the distribution solely to have mean $\mathbb{E}[X] = 2.0$ yields the unique MaxEnt exponential weights `[0.1197, 0.1820, 0.2770, 0.4214]` with $H = 1.8523$ bits.
+
+### 2. KL divergence and its asymmetry
+
+**Where it comes from.** Suppose reality follows $P$, while your model expects $Q$. You pay $-\log_2 q_i$ bits of coding surprise per event $i$ instead of the optimal $-\log_2 p_i$ bits; the expected extra cost across $P$ is $D_{\text{KL}}(P \Vert Q) \ge 0$.
+
+$$
+D_{\text{KL}}(P \Vert Q) = \sum_{i=1}^k p_i \log_2 \frac{p_i}{q_i} = \text{CrossEntropy}(P, Q) - H(P)
+$$
+
+<div class="in-words">
+
+**In words:** KL divergence equals zero only when $P$ and $Q$ agree everywhere, is never symmetric ($D_{\text{KL}}(P \Vert Q) \neq D_{\text{KL}}(Q \Vert P)$), and becomes not defined if reality puts weight $p_i > 0$ on a bin where $q_i = 0$.
+
+</div>
+
+**With numbers.** Comparing $P = [0.50, 0.25, 0.15, 0.10]$ against uniform $Q = [0.25, 0.25, 0.25, 0.25]$ gives $D_{\text{KL}}(P \Vert Q) = 0.2573$ bits ($2.0000 - 1.7427$), whereas flipping the roles gives $D_{\text{KL}}(Q \Vert P) = 0.2647$ bits.
+
+### 3. Mutual information (beyond straight-line correlation)
+
+**Where it comes from.** Two variables $X$ and $Y$ are independent only when their joint table factors cleanly as $p(x, y) = p(x) p(y)$ everywhere. Applying KL divergence from the true joint table $P_{XY}$ to the independent product $P_X P_Y$ defines mutual information $I(X; Y)$.
+
+$$
+I(X; Y) = D_{\text{KL}}(P_{XY} \Vert P_X P_Y) = \sum_{x, y} p(x, y) \log_2 \frac{p(x, y)}{p(x) p(y)}
+$$
+
+<div class="in-words">
+
+**In words:** Mutual information measures how much uncertainty about $Y$ disappears once you learn $X$: it stays non-negative, vanishes only when $X$ and $Y$ are completely independent, and catches curved or multi-modal patterns that linear Pearson correlation misses.
+
+</div>
+
+**With numbers.** On the 3-by-3 contingency table `[[28, 4, 2], [4, 24, 6], [2, 6, 24]]`, strong diagonal agreement yields $I(X; Y) = 0.5819$ bits. On 120 noisy points drawn along $Y = 1.6 X^2 - 0.6$, Pearson $r = -0.0162$ near zero, yet 6-by-6 binned mutual information captures $I(X; Y) = 1.2702$ bits.
+
+## Code from scratch (NumPy and math)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the output**
+
+- Skewed $P$ reports $H(P) = 1.7427$ bits and asymmetric KL values `0.2573` vs `0.2647` bits against uniform $Q$.
+- Bisection finds the unique constrained MaxEnt distribution with mean `2.0` (`[0.1197, 0.1820, 0.2770, 0.4214]`), leaving zero unwarranted zeros.
+- The binned U-curve yields Pearson `r = -0.0162` alongside `1.2702` bits of mutual information.
+
+## Code with a library (SciPy and scikit-learn)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the output**
+
+- `scipy.stats.entropy(p, base=2)` and `scipy.stats.entropy(p, q, base=2)` reproduce `1.7427`, `0.2573`, and `0.2647` identically.
+- `sklearn.metrics.mutual_info_score` reports nats; dividing by `math.log(2)` converts cleanly to `0.5819` and `1.2702` bits.
+
+## Common mistakes and when it fails
+
+- **Treating $D_{\text{KL}}(P \Vert Q)$ like a symmetric distance.** Minimizing $D_{\text{KL}}(Q \Vert P)$ produces mode-seeking behavior (ignoring hard zeros in $P$), while $D_{\text{KL}}(P \Vert Q)$ covers all mass of $P$.
+- **Placing hard zero probabilities inside reference $Q$.** Any observed bin with $p_i > 0$ and $q_i = 0$ makes KL divergence not defined; apply Laplace or epsilon smoothing first when building probability tables.
+- **Confusing nats with bits.** `scipy.stats.entropy` and `mutual_info_score` default to natural logarithms (base $e$, nats); pass `base=2` or divide by $\ln 2$ when comparing numbers in bits.

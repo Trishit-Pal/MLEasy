@@ -348,6 +348,33 @@ export const SOURCES: Record<string, SourceRef> = {
     url: 'https://projecteuclid.org/journals/annals-of-statistics/volume-7/issue-1/Bootstrap-Methods-Another-Look-at-the-Jackknife/10.1214/aos/1176344552.full',
     retrieval: 'Open-access Annals of Statistics 7(1):1-26 at Project Euclid.',
   },
+  gelmanBda: {
+    id: 'gelmanBda',
+    title: 'Bayesian Data Analysis (3rd Edition)',
+    authors: 'Andrew Gelman, John B. Carlin, Hal S. Stern, David B. Dunson, Aki Vehtari, Donald B. Rubin',
+    year: '2013',
+    kind: 'book',
+    url: 'https://sites.stat.columbia.edu/gelman/book/',
+    retrieval: 'Author book companion (Chapman & Hall/CRC), reference for Beta-Binomial conjugacy, credible intervals and MCMC.',
+  },
+  kohaviTrustworthy: {
+    id: 'kohaviTrustworthy',
+    title: 'Trustworthy Online Controlled Experiments: A Practical Guide to A/B Testing',
+    authors: 'Ron Kohavi, Diane Tang, Ya Xu',
+    year: '2020',
+    kind: 'book',
+    url: 'https://experimentguide.com/',
+    retrieval: 'Cambridge University Press companion site; reference for power sizing, peeking inflation and multiple-metric pitfalls.',
+  },
+  niculescuCaruana: {
+    id: 'niculescuCaruana',
+    title: 'Predicting Good Probabilities With Supervised Learning',
+    authors: 'Alexandru Niculescu-Mizil, Rich Caruana',
+    year: '2005',
+    kind: 'paper',
+    url: 'https://www.cs.cornell.edu/~alexn/papers/calibration.icml05.crc.rev3.pdf',
+    retrieval: 'Open-access ICML 2005 paper; reference for reliability diagrams, Brier score and probability calibration.',
+  },
 };
 
 export const DATASET_SOURCES: DatasetSource[] = [
@@ -407,6 +434,7 @@ const SECTION_SOURCE_IDS: Record<string, string[]> = {
   'wrap-up': ['islr', 'sklearnDocs'],
   probability: ['blitzstein', 'wasserman', 'scipyDocs'],
   inference: ['wasserman', 'islr', 'scipyDocs', 'statsmodelsDocs'],
+  experiments: ['kohaviTrustworthy', 'islr', 'scipyDocs', 'statsmodelsDocs'],
 };
 
 const TOPIC_EXTRA_SOURCE_IDS: Record<string, string[]> = {
@@ -429,6 +457,8 @@ const TOPIC_EXTRA_SOURCE_IDS: Record<string, string[]> = {
   'probability/continuous-distributions': ['marsagliaTsang'],
   'inference/hypothesis-tests': ['benjaminiHochberg'],
   'inference/bootstrap-permutation': ['efronBootstrap'],
+  'inference/bayesian-inference': ['gelmanBda'],
+  'experiments/roc-auc-calibration': ['niculescuCaruana', 'sklearnDocs'],
 };
 
 /** Returns deduplicated authoritative sources for a given lesson slug ("section/topic"). */

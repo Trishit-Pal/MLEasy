@@ -1044,6 +1044,90 @@ export const GLOSSARY: Record<string, GlossaryEntry> = {
     term: 'Resampling',
     meaning: 'Estimating uncertainty or p-values by repeatedly drawing subsets (with replacement for bootstrap, or shuffling labels for permutation) from the observed sample.',
   },
+  'markov-chain': {
+    term: 'Markov chain',
+    meaning: 'A step-by-step random process whose next state probabilities depend only on the current state, never on earlier history.',
+  },
+  'stationary-distribution': {
+    term: 'Stationary distribution (π)',
+    meaning: 'Long-run state shares of a Markov chain that stay unchanged after applying one more transition step: πP = π.',
+  },
+  'monte-carlo': {
+    term: 'Monte Carlo method',
+    meaning: 'Estimating an average, area, or probability by drawing many random samples and computing the observed fraction or mean.',
+  },
+  mcmc: {
+    term: 'Markov chain Monte Carlo (MCMC)',
+    meaning: 'A family of algorithms that walks randomly across parameter values so long-run visit frequencies match a target posterior distribution.',
+  },
+  posterior: {
+    term: 'Posterior distribution',
+    meaning: 'The updated probability belief over an unknown parameter after combining prior knowledge with observed data via Bayes rule.',
+  },
+  'credible-interval': {
+    term: 'Credible interval',
+    meaning: 'A Bayesian interval built directly from posterior quantiles inside which the unknown parameter lies with 95% (or chosen) posterior probability given the prior and data.',
+  },
+  'conjugate-prior': {
+    term: 'Conjugate prior',
+    meaning: 'A prior distribution whose formula combines with the likelihood to produce a posterior of the exact same distribution family (such as Beta with Binomial counts).',
+  },
+  'map-estimate': {
+    term: 'MAP estimate (Maximum A Posteriori)',
+    meaning: 'The parameter value sitting at the highest peak of the posterior distribution, blending prior and likelihood.',
+  },
+  'bayes-factor': {
+    term: 'Bayes factor',
+    meaning: 'The ratio of how well two competing hypotheses predict the observed data before locking onto a threshold.',
+  },
+  'law-of-total-probability': {
+    term: 'Law of total probability',
+    meaning: 'Computing an overall probability P(A) by weighting conditional probabilities P(A | Bᵢ) by the prior share P(Bᵢ) across non-overlapping cases.',
+  },
+  'ab-test': {
+    term: 'A/B test',
+    meaning: 'A controlled experiment that splits users randomly between a baseline (control) and a new change (treatment) to measure causal lift.',
+  },
+  randomization: {
+    term: 'Randomization',
+    meaning: 'Assigning subjects to treatment or control by chance so measured and unmeasured background differences balance out on average.',
+  },
+  mde: {
+    term: 'Minimum detectable effect (MDE)',
+    meaning: 'The smallest real improvement a planned experiment can catch reliably at target power (commonly 80%) and significance level α.',
+  },
+  confounding: {
+    term: 'Confounding variable',
+    meaning: 'A hidden outside factor influencing both which option users get and the outcome, creating false associations if groups are not randomized.',
+  },
+  'selection-bias': {
+    term: 'Selection bias',
+    meaning: 'Distorting an analysis by analyzing a non-representative subset of users (such as counting only survivors or self-selected volunteers).',
+  },
+  peeking: {
+    term: 'Peeking (optional stopping)',
+    meaning: 'Checking A/B test results repeatedly as data stream in and stopping early as soon as p falls below α, inflating false wins well past α.',
+  },
+  'sequential-testing': {
+    term: 'Sequential testing',
+    meaning: 'Pre-planned rules that adjust significance cutoffs across interim checks so teams can stop early for strong effects without breaking false-alarm guarantees.',
+  },
+  auc: {
+    term: 'ROC AUC',
+    meaning: 'Area under the ROC curve: the probability that a randomly picked positive example receives a higher model score than a randomly picked negative example.',
+  },
+  'brier-score': {
+    term: 'Brier score',
+    meaning: 'Mean squared error between predicted probabilities and actual 0/1 outcomes: lower means better probability accuracy and calibration.',
+  },
+  calibration: {
+    term: 'Probability calibration',
+    meaning: 'How closely predicted confidence matches real frequencies: among predictions near 80%, roughly 80% truly turn out positive.',
+  },
+  'class-imbalance': {
+    term: 'Class imbalance',
+    meaning: 'When one outcome (such as fraud or rare clicks) makes up a tiny share of rows, causing plain accuracy and precision to diverge sharply from balanced datasets.',
+  },
   dataset: {
     term: 'Dataset',
     meaning: 'A collection of examples. Each example has inputs, and often the right answer too.',

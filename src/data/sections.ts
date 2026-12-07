@@ -81,6 +81,7 @@ export const SECTIONS: Section[] = [
     ['discrete-distributions', 'Bernoulli, binomial, geometric and Poisson'],
     ['continuous-distributions', 'Uniform, exponential, gamma and beta'],
     ['central-limit-theorem', 'Law of large numbers and the Central Limit Theorem'],
+    ['markov-chains-monte-carlo', 'Markov chains and Monte Carlo'],
   ], { compare: false }),
   section('inference', 'Statistical inference', [
     ['maximum-likelihood', 'Maximum likelihood estimation'],
@@ -89,6 +90,12 @@ export const SECTIONS: Section[] = [
     ['choosing-a-test', 'Choosing a test: t, chi-square and rank tests'],
     ['regression-table', 'Reading a regression table'],
     ['bootstrap-permutation', 'Bootstrap and permutation tests'],
+    ['bayesian-inference', 'Bayesian inference'],
+  ], { compare: false }),
+  section('experiments', 'Experiments and model checks', [
+    ['ab-testing', 'A/B testing'],
+    ['ab-testing-pitfalls', 'A/B testing pitfalls'],
+    ['roc-auc-calibration', 'ROC, AUC and calibration'],
   ], { compare: false }),
 ];
 

@@ -41,11 +41,7 @@ const AB_PITFALLS = 'experiments/ab-testing-pitfalls';
 const ROC_CALIBRATION = 'experiments/roc-auc-calibration';
 
 /** Slugs of the planned statistics lessons that are not in the site map yet. */
-export const PLANNED: string[] = [
-  MARKOV_MONTE_CARLO,
-  BAYESIAN,
-  AB, AB_PITFALLS, ROC_CALIBRATION,
-];
+export const PLANNED: string[] = [];
 
 const SCHOOL_MATH = 'school math: not taught here';
 

@@ -1,0 +1,147 @@
+---
+title: Markov chains and Monte Carlo
+oneLine: Model step-by-step systems whose next move depends only on the present state (Markov chains), and use seeded random samples to estimate areas, averages and tough posteriors (Monte Carlo).
+readFirst:
+  - probability/random-variables
+  - probability/central-limit-theorem
+summary:
+  useWhen:
+    - You model transitions between discrete states over steps (customer churn/retention, queue states, weather) and want long-run steady shares.
+    - Exact integrals or expectations have no closed form, so you simulate N random draws to approximate the value with standard error proportional to 1/√N.
+  strengths:
+    - Matrix multiplication steps a chain forward cleanly to any future time step t and reveals its stationary shares.
+    - Monte Carlo estimation needs zero closed-form integral tricks and works in high dimensions where grids explode.
+  weaknesses:
+    - Plain Monte Carlo error falls slowly as 1/√N (cutting error by 10× demands 100× as many draws).
+    - Reducible or periodic chains may never reach a single steady state regardless of t.
+  keySettings:
+    - name: Starting day state (Markov mode)
+      note: Starts at 100% Sunny, Cloudy, or Rainy to confirm that all trajectories settle onto the exact same stationary shares.
+    - name: Random darts thrown N (Monte Carlo mode)
+      note: Shows Monte Carlo accuracy improving as SE drops proportional to 1/√N.
+quiz:
+  - q: What defines the Markov property in a Markov chain?
+    options:
+      - The next state probability depends only on the current state, not on the full sequence of past steps.
+      - Every future state must remain deterministic with probability 1.
+      - Every column of the transition matrix sums to 10.
+      - State shares double on every step.
+    answer: 0
+    why: Conditioned on where you sit right now, earlier steps provide zero extra predictive information for the next jump.
+  - q: For transition matrix P starting from Sunny (row 0 = [0.7, 0.2, 0.1]), why does starting at 100% Rainy eventually produce the same weather proportions after 20 steps?
+    options:
+      - Because Rainy rows equal zero after step 2.
+      - Because repeated multiplication converges toward a single stationary vector π satisfying πP = π when all states mix freely.
+      - Because numpy.linalg flips the matrix after step 10.
+      - Because Monte Carlo darts force every matrix to [0.5, 0.5, 0.0].
+    answer: 1
+    why: Regular irreducible aperiodic chains forget their starting distribution as t grows and converge to the unique stationary vector π.
+  - q: In Monte Carlo estimation of π, you throw 10,000 uniform darts into a unit square and count 7,872 falling inside x² + y² <= 1. What estimate π̂ does 4 × (7872 / 10000) produce?
+    options:
+      - "3.0120"
+      - "3.1488"
+      - "3.4200"
+      - "3.9360"
+    answer: 1
+    why: Quarter-circle area inside [0, 1]² equals π / 4, so 4 × 0.7872 = 3.1488.
+  - q: By how much must you increase Monte Carlo samples N to cut estimation standard error in half?
+    options:
+      - Double N (2×).
+      - Multiply N by 4 (4×), because standard error scales as 1 / √N.
+      - Add 100 extra darts cleanly.
+      - Keep N constant and swap rows of P.
+    answer: 1
+    why: Just like the standard error of a sample mean, Monte Carlo uncertainty scales with 1 / √N.
+  - q: Why does Markov chain Monte Carlo (MCMC) combine Markov chains with random sampling?
+    options:
+      - To avoid ever writing probability formulas.
+      - To design a random walk whose stationary distribution matches a complex target posterior we cannot normalize in closed form.
+      - To guarantee exact zero variance on N = 5 draws.
+      - To replace linear algebra entirely with sorting.
+    answer: 1
+    why: MCMC builds transition rules whose long-run stationary visit shares trace out difficult multi-dimensional distributions.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { MarkovMonteCarloPlayground } from '../../../playgrounds/MarkovMonteCarloPlayground';
+import scratchCode from '../../../../python/markov-chains-monte-carlo/scratch.py?raw';
+import scratchOutput from '../../../../python/markov-chains-monte-carlo/scratch.out.txt?raw';
+import libraryCode from '../../../../python/markov-chains-monte-carlo/library.py?raw';
+import libraryOutput from '../../../../python/markov-chains-monte-carlo/library.out.txt?raw';
+
+## In one line
+
+A <Term id="markov-chain">Markov chain</Term> steps across states using only the current probabilities until it reaches its <Term id="stationary-distribution">stationary distribution</Term> $\pi$, while <Term id="monte-carlo">Monte Carlo</Term> averages random draws to approximate areas or expectations — together inspiring <Term id="mcmc">MCMC</Term>.
+
+**An everyday example.** Tomorrow's weather follows a rule from today's weather: Sunny stays Sunny `70%` of the time, turns Cloudy `20%`, and turns Rainy `10%`. Even if day 0 is guaranteed Sunny (`[1, 0, 0]`), after 20 days the forecast converges to `[45.65%, 28.26%, 26.09%]` — the exact same long-run weather balance as starting on a rainy day.
+
+## Try it yourself
+
+<MarkovMonteCarloPlayground client:visible />
+
+## The math, one step at a time
+
+### 1. Transition matrix and stationary distribution
+
+**Where it comes from.** Arrange state-to-state transition chances in a square <Term id="matrix">matrix</Term> $P$ where row $i$, column $j$ holds $P(X_{t+1} = j \mid X_t = i)$ (each row sums to $1$). Multiplying row vector $s_t$ by $P$ steps probabilities one unit forward; when all states communicate cleanly, $s_t$ converges to the fixed <Term id="stationary-distribution">stationary vector</Term> $\pi$ satisfying $\pi P = \pi$.
+
+$$
+\begin{aligned}
+s_{t+1} &= s_t P = s_0 P^{t+1} \\
+\pi P &= \pi, \qquad \sum_j \pi_j = 1
+\end{aligned}
+$$
+
+<div class="in-words">
+
+**In words:** Multiply today's state shares by the transition table $P$ to get tomorrow's shares; repeat until tomorrow's percentages stop changing.
+
+</div>
+
+**With numbers.** With $P$ built from rows $[0.7, 0.2, 0.1]$, $[0.3, 0.4, 0.3]$, and $[0.2, 0.3, 0.5]$ starting from `[1, 0, 0]`, step 1 gives `[0.7, 0.2, 0.1]`, step 5 gives `0.4685`, `0.2794`, `0.2521`, and step 20 reaches the stationary shares `0.4565`, `0.2826`, and `0.2609`.
+
+### 2. Monte Carlo estimation and MCMC idea
+
+**Where it comes from.** For a random point $(X, Y)$ dropped uniformly inside $[0, 1]^2$, the quarter disk $X^2 + Y^2 \le 1$ covers area $\pi / 4$. Averaging $N$ independent indicator outcomes yields $\hat{\pi} = 4 \hat{p}$ whose standard error shrinks proportional to $1/\sqrt{N}$. When direct sampling is impossible (such as normalizing multi-parameter Bayesian posteriors), <Term id="mcmc">MCMC</Term> instead runs a Markov chain tuned so its stationary distribution equals the desired posterior.
+
+$$
+\begin{aligned}
+\hat{\pi} &= \frac{4}{N}\sum_{i=1}^{N} \mathbf{1}\big(X_i^2 + Y_i^2 \le 1\big) \\
+\text{SE}(\hat{\pi}) &= 4\sqrt{\frac{\hat{p}(1 - \hat{p})}{N}}
+\end{aligned}
+$$
+
+<div class="in-words">
+
+**In words:** Monte Carlo trades exact algebra for random simulation whose uncertainty shrinks inversely with $\sqrt{N}$; MCMC draws from a Markov random walk calibrated so long-run visits match a target distribution.
+
+</div>
+
+**With numbers.** Dropping $N = 10,000$ seeded points inside $[0, 1]^2$ puts `7,872` inside the arc ($\hat{p} = 0.7872$), yielding $\hat{\pi} = 4 \times 0.7872 = 3.1488$ with standard error $0.0164$ (error `0.0072`, within `0.5` SE of $3.1416$).
+
+## Code from scratch (NumPy)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the output**
+
+- By step 20, row vector shares (`[0.4565, 0.2826, 0.2609]`) agree completely with the exact eigenvector equilibrium.
+- With $N = 10,000$ uniform random points, `4 * 7872 / 10000 = 3.1488` lands within `0.0072` of $\pi$.
+
+## Code with a library (NumPy linear algebra)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the output**
+
+- Extracting the left eigenvector matching eigenvalue `1` recovers `[0.4565, 0.2826, 0.2609]` with equilibrium residual matching numerical precision.
+
+## Common mistakes and when it fails
+
+- **Assuming every Markov chain settles cleanly.** A chain trapped in a two-state cycle (`A -> B -> A` with probability `1`) never converges to a static distribution; chains need mixing (aperiodicity and irreducibility).
+- **Expecting 10× extra Monte Carlo draws to cut error by 10×.** Standard error shrinks as $1 / \sqrt{N}$, so cutting error by $10\times$ requires $100\times$ as many random draws.
+- **Counting MCMC burn-in draws in final averages.** When starting far from high-density regions, discard early warm-up steps before summarizing visit counts.

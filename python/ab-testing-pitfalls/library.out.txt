@@ -1,0 +1,2 @@
+raw < 0.05 hits = 2 of 10
+Bonferroni hits = 0, BH min q = 0.1200

@@ -1,0 +1,158 @@
+---
+title: "A/B testing pitfalls"
+oneLine: "Spot the four traps that fake winning experiments: peeking every day until p drops below 0.05, checking many metrics unadjusted, hidden confounding in unrandomized data, and selection bias."
+readFirst:
+  - experiments/ab-testing
+  - inference/hypothesis-tests
+summary:
+  useWhen:
+    - Stakeholders want to peek at dashboard p-values daily and ship as soon as p < 0.05 without sequential corrections.
+    - An experiment tracks 10+ success and guardrail metrics simultaneously, or observational data suffer confounding or survivor selection bias.
+  strengths:
+    - Shows concretely via A/A simulations how naive daily peeking multiplies false wins from 5% to 20%+.
+    - Quantifies exact multi-metric false-alarm odds (40.13% on 10 metrics at alpha = 0.05) and introduces strict sequential look bounds.
+  weaknesses:
+    - Using ultra-strict Bonferroni or uniform sequential cutoffs slows down detection unless alpha-spending shapes are planned before launch.
+    - No post-hoc test can fully recover if groups were confounded at collection without measuring confounders cleanly.
+  keySettings:
+    - name: Interim checks while running (looks)
+      note: Raises cumulative A/A false-win rate sharply from 5% (1 look) above 20%+ (10 looks) when stopping at p <= 0.05.
+    - name: Independent metrics checked m
+      note: Traces 1 − (1 − α)^m from 5% at m = 1 to 40.13% at m = 10 pure noise metrics.
+quiz:
+  - q: What happens in an A/A test (two identical versions with zero real difference) if you check p every day for 10 days and stop whenever p <= 0.05?
+    options:
+      - False wins stay cleanly capped at 5.0%.
+      - False wins jump around 20% because random noise gets 10 separate chances to cross 0.05.
+      - Power climbs to 99%.
+      - Sample ratio mismatch disappears.
+    answer: 1
+    why: Each interim check adds fresh upside noise crossings that never reset under optional stopping, blowing past the nominal 5% false-alarm rate.
+  - q: How can teams legitimately inspect results early during a live experiment without inflating Type I error?
+    options:
+      - Check only treatment group users.
+      - Use sequential testing methods that allocate stricter p-value cutoffs at each interim look (such as alpha / looks or alpha-spending boundaries).
+      - Multiply raw p-values by 0.50 at each look.
+      - Stop whenever sample size crosses 100.
+    answer: 1
+    why: Sequential boundaries preserve overall Type I error across planned interim analyses by making early stopping require stronger evidence.
+  - q: An experiment tracks m = 10 independent guardrail metrics at alpha = 0.05 when nothing actually changed. How many false wins are expected on average, and what is P(>= 1 false win)?
+    options:
+      - Expected 0.05 false wins, P(>= 1) = 5.00%
+      - Expected 0.50 false wins, P(>= 1) = 40.13%
+      - Expected 2.00 false wins, P(>= 1) = 95.00%
+      - Expected 5.00 false wins, P(>= 1) = 50.00%
+    answer: 1
+    why: Expected value is m × α = 10 × 0.05 = 0.50, and 1 − (1 − 0.05)¹⁰ = 40.13% probability of at least one false positive.
+  - q: A SaaS study finds subscribers using dark mode stay 2× longer, yet an A/B test reassigning dark mode shows zero difference. What caused the gap in the observational chart?
+    options:
+      - A confounding variable (such as power users opening settings to turn on dark mode AND staying loyal anyway).
+      - Peeking at p-values on day 3.
+      - Bonferroni over-correction.
+      - Using statsmodels instead of SciPy.
+    answer: 0
+    why: When a hidden third trait drives both feature adoption and loyalty, unrandomized comparisons confuse user mix with causal effect.
+  - q: Evaluating an email onboarding change strictly among users who stayed subscribed through day 30 ignores dropouts caused by annoying emails. Which pitfall is this?
+    options:
+      - Selection / survivorship bias, distorting comparisons toward survivors and masking early churn.
+      - Multi-metric Bonferroni inflation.
+      - Exact permutation test failure.
+      - Low statistical power from n = 10,000.
+    answer: 0
+    why: Conditioning on a post-treatment outcome (day-30 retention) breaks randomization balance and creates selection bias.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - SciPy 1.17.1
+  - statsmodels 0.15.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { AbPitfallsPlayground } from '../../../playgrounds/AbPitfallsPlayground';
+import scratchCode from '../../../../python/ab-testing-pitfalls/scratch.py?raw';
+import scratchOutput from '../../../../python/ab-testing-pitfalls/scratch.out.txt?raw';
+import libraryCode from '../../../../python/ab-testing-pitfalls/library.py?raw';
+import libraryOutput from '../../../../python/ab-testing-pitfalls/library.out.txt?raw';
+
+## In one line
+
+Clean experiment math fails fast when you fall into <Term id="peeking">peeking</Term> (stopping early on noise), tracking dozens of metrics unadjusted, ignoring <Term id="confounding">confounding</Term>, or conditioning on survivors (<Term id="selection-bias">selection bias</Term>).
+
+**An everyday example.** Launch two identical pages (an **A/A test** with zero real difference), peek every day for 10 days, and declare victory the moment $p \le 0.05$. Across 1,000 simulated zero-effect experiments, `20.4%` falsely claim a "winner" — four times the advertised `5%` false-alarm budget! Switching to a <Term id="sequential-testing">sequential testing</Term> threshold drops false wins safely back below `2.4%`.
+
+## Try it yourself
+
+<AbPitfallsPlayground client:visible />
+
+## The math, one step at a time
+
+### 1. Multiple testing inflation across m metrics
+
+**Where it comes from.** If $m$ independent metrics each carry null chance $\alpha$ of firing a false alarm, each one stays quiet with chance $1 - \alpha$. All $m$ stay quiet simultaneously with probability $(1 - \alpha)^m$, so the chance at least one rings falsely grows fast as $m$ rises.
+
+$$
+\begin{aligned}
+\mathbb{E}[\text{false wins}] &= m\,\alpha \\
+P(\ge 1\text{ false win}) &= 1 - (1 - \alpha)^m
+\end{aligned}
+$$
+
+<div class="in-words">
+
+**In words:** Checking 10 metrics without correction gives random noise 10 separate lottery tickets per experiment, pushing false alarms near `40%` even when nothing happened.
+
+</div>
+
+**With numbers.** Tracking $m = 10$ metrics at $\alpha = 0.05$ gives expected false wins $10 \times 0.05 = 0.50$ per experiment and overall false-alarm probability $1 - 0.95^{10} = 0.4013$ (`40.13%`).
+
+### 2. Optional stopping (peeking) and sequential boundaries
+
+**Where it comes from.** Even tracking a single metric, peeking across $L$ cumulative looks repeatedly re-samples correlated random walks around $z = 0$; stopping on the first $p_t \le \alpha$ takes the running maximum over $L$ tests instead of a single fixed horizon. Requiring a stricter sequential bound (like $\alpha / L$ or O'Brien-Fleming / group-sequential limits) protects the lifetime false-positive rate.
+
+$$
+p_{\text{look } t} \le \alpha_{\text{seq}}(t), \qquad \sum_{t=1}^{L} P(\text{cross at look } t \mid H_0) \le \alpha
+$$
+
+<div class="in-words">
+
+**In words:** You only get to spend your $\alpha = 5\%$ false-alarm budget once across the whole experiment: checking early means using tighter thresholds so total lifetime mistakes stay capped.
+
+</div>
+
+**With numbers.** Across 1,000 A/A simulations checked at 10 steps (`users_per_look = 50, base = 0.10`), stopping on unadjusted $p \le 0.05$ triggers `20.4%` false winners, while a strict sequential bound (`0.05 / 10 = 0.005`) trims false winners to `2.4%`.
+
+### 3. Confounding and selection bias checklist
+
+<div class="table-scroll">
+
+| Pitfall | How it sneaks in | Which direction it biases results | Reliable defense |
+| --- | --- | --- | --- |
+| **Confounding** | Comparing power users who clicked opt-in vs rest | Attributes user engagement mix to feature | Assign strictly at random by user ID |
+| **Selection bias** | Filtering post-assignment to paying survivors only | Hides churn or annoyance caused during onboarding | Analyze all assigned users ("intent-to-treat") |
+| **Peeking** | Stopping as soon as live dashboard shows $p < 0.05$ | Multiplies false positives & exaggerates lift sizes | Wait for fixed $n$ or pre-set sequential rules |
+| **Multi-metrics** | Cherry-picking best-looking metric from 10+ KPIs | Raises overall experiment false win rate to `40%+` | Pick 1 primary metric + apply BH / Bonferroni |
+
+</div>
+
+## Code from scratch (NumPy and math)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the output**
+
+- Over 1,000 simulated zero-effect A/A runs, daily peeking claims `20.4%` false wins vs `2.4%` under sequential bounds.
+- With 10 unrelated metrics at `0.05`, the chance of seeing >= 1 false hit equals `40.13%`.
+
+## Code with a library (SciPy and statsmodels)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the output**
+
+- On 10 pure-null guardrail p-values where `2` look significant raw (`0.012`, `0.038`), `statsmodels`'s `multipletests(..., method="bonferroni")` and `scipy.stats.false_discovery_control(..., method="bh")` (`min q = 0.1200`) reject zero false alarms.
+
+## Common mistakes and when it fails
+
+- **Treating an early $p = 0.04$ spike as accurate effect size.** Experiments stopped early precisely because $p$ crossed threshold systematically over-estimate true lift ("winner's curse").
+- **Filtering out low-activity sessions after treatment launched.** If your treatment nudges casual visitors either to stay or bounce, dropping dropouts after randomization breaks arm comparability.

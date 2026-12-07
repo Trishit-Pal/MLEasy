@@ -1,0 +1,147 @@
+---
+title: A/B testing
+oneLine: "Run trustworthy randomized product experiments: size users per group from baseline rate, MDE and power, test two proportions with confidence intervals, and judge results by business lift rather than p-values alone."
+readFirst:
+  - inference/hypothesis-tests
+  - inference/confidence-intervals
+summary:
+  useWhen:
+    - You want causal proof that a product change alters user behavior by randomly splitting visitors into control and treatment arms.
+    - Before launch, you need to calculate required sample size per arm (or minimum detectable effect for fixed traffic) at 80% power.
+  strengths:
+    - Randomization balances both measured and hidden traits across arms on average so differences measure causal impact.
+    - Separates planning (sample size, MDE) from final readout (treatment effect estimate, 95% confidence interval, decision rules).
+  weaknesses:
+    - Network effects (shared marketplaces, friend feeds) leak treatment into control unless cluster-randomized.
+    - Huge traffic turns tiny practically worthless lifts into small p-values; always judge the lower confidence bound against MDE.
+  keySettings:
+    - name: Baseline p₀ and Minimum Detectable Effect (MDE)
+      note: Shrinks required users per arm quadratically when MDE doubles (halving MDE demands nearly 4× the users).
+    - name: Stage (Size sample & MDE vs Simulate A/B run)
+      note: Computes sample requirements up front, then runs a binomial split reporting lift, 95% difference CI, and ship/hold guidance.
+quiz:
+  - q: Why does an A/B test randomly assign each visitor instead of comparing users who opted into a new feature against users who stayed on the old design?
+    options:
+      - Randomization guarantees both groups end up with zero variance.
+      - Randomization balances measured and unmeasured user differences on average so the outcome gap measures treatment impact rather than user selection.
+      - Opt-in designs always use Fisher exact tests cleanly.
+      - Randomization removes the need for confidence intervals.
+    answer: 1
+    why: Voluntary adopters tend to be power users already; only randomized assignment makes control an unbiased baseline for treatment.
+  - q: At baseline conversion rate 10%, alpha = 0.05 and 80% power, detecting a +2 percentage-point MDE needs 3,841 users per arm. About how many per arm do you need to detect half that effect (+1 pp MDE)?
+    options:
+      - Half as many (~1,920)
+      - Twice as many (~7,682)
+      - Roughly four times as many (14,751)
+      - Ten times as many (~38,410)
+    answer: 2
+    why: Sample size grows as 1 / MDE², so cutting MDE in half multiplies required sample size by roughly 2² = 4×.
+  - q: In an A/B test with 4,000 control users (400 clicks, 10.0%) and 4,000 treatment users (488 clicks, 12.2%), what are z and p from the pooled two-proportion test?
+    options:
+      - "z = 0.85, p = 0.3950"
+      - "z = 1.96, p = 0.0500"
+      - "z = 3.1320, p = 0.0017"
+      - "z = 5.40, p = 0.0001"
+    answer: 2
+    why: Pooled SE across 8,000 users at pooled rate 11.1% yields z = 0.022 / 0.007024 = 3.1320 (two-sided p = 0.0017).
+  - q: Suppose an A/B test reaches p = 0.002 on 2 million users, showing +0.04% conversion lift (+0.01% to +0.07% CI) when engineering maintenance costs require at least +0.50% lift to break even. What should you do?
+    options:
+      - Ship immediately because p < 0.01 proves strong practical value.
+      - Hold or skip shipping — statistical significance on huge traffic does not override failing your practical MDE bar.
+      - Run the test 10× longer until lift grows above 0.50%.
+      - Switch from two-proportion z-test to Mann-Whitney.
+    answer: 1
+    why: Always judge ship decisions by the confidence interval against minimum practical value, not by p-value size alone.
+  - q: Before shipping a winning checkout variant (+2.2 pp primary conversion, p = 0.0017), what extra check is mandatory?
+    options:
+      - Re-run using p = 0.20 as cutoff.
+      - Verify group traffic split matches plan (no sample ratio mismatch) and check key guardrail metrics (latency, refunds, crashes) did not degrade.
+      - Delete control group rows to clean storage.
+      - Switch primary metric post-hoc if latency slowed down.
+    answer: 1
+    why: Trustworthy decisions confirm clean randomization balance and verify primary gains did not break guardrail metrics.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - statsmodels 0.15.0
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { AbTestingPlayground } from '../../../playgrounds/AbTestingPlayground';
+import scratchCode from '../../../../python/ab-testing/scratch.py?raw';
+import scratchOutput from '../../../../python/ab-testing/scratch.out.txt?raw';
+import libraryCode from '../../../../python/ab-testing/library.py?raw';
+import libraryOutput from '../../../../python/ab-testing/library.out.txt?raw';
+
+## In one line
+
+An <Term id="ab-test">A/B test</Term> relies on <Term id="randomization">randomization</Term> so two arms match on average, plans sample size up front from baseline rate and <Term id="mde">MDE</Term>, and turns estimates plus confidence intervals into clear ship-or-hold decisions.
+
+**An everyday example.** A checkout page converts `10%` of visitors. Before launching a simpler button, you pick an MDE of `+2.0` percentage points (`10% -> 12%`) at `80%` power and `alpha = 0.05`. Sizing shows you need `3,841` users per arm (`7,682` total). Running `4,000` per arm returns `488/4000` (`12.2%`) vs `400/4000` (`10.0%`), giving `+2.20 pp` lift (`p = 0.0017`, 95% CI `[+0.82, +3.58] pp`).
+
+## Try it yourself
+
+<AbTestingPlayground client:visible />
+
+## The math, one step at a time
+
+### 1. Sample size per arm and Minimum Detectable Effect
+
+**Where it comes from.** To detect a true shift $\Delta = p_1 - p_0$ (<Term id="mde">MDE</Term>) at two-sided false-alarm rate $\alpha$ and <Term id="statistical-power">power</Term> $1 - \beta$, null standard error uses pooled average $\bar{p} = (p_0 + p_1)/2$ while alternative standard error uses unpooled $p_0(1 - p_0) + p_1(1 - p_1)$. Because $\Delta$ sits squared in the denominator, chasing half the lift requires roughly four times as many users!
+
+$$
+\begin{aligned}
+\bar{p} &= \frac{p_0 + p_1}{2}, \qquad \Delta = p_1 - p_0 \\
+n_{\text{per arm}} &= \left(\frac{z_{1-\alpha/2}\sqrt{2\bar{p}(1 - \bar{p})} + z_{1-\beta}\sqrt{p_0(1 - p_0) + p_1(1 - p_1)}}{\Delta}\right)^2
+\end{aligned}
+$$
+
+<div class="in-words">
+
+**In words:** Higher baseline uncertainty $p_0(1 - p_0)$, higher required power, or stricter $\alpha$ increase $n$, while shrinking target MDE blows up traffic needs by the square of that shrinkage factor.
+
+</div>
+
+**With numbers.** At $p_0 = 0.10, \Delta = +0.02, \alpha = 0.05$ ($z = 1.9600$), power $0.80$ ($z_\beta = 0.8416$), sizing yields `3,841` users per arm. Halving MDE to $+0.01$ jumps to `14,751` users per arm (`3.84×` larger).
+
+### 2. Pooled z-test and treatment difference CI
+
+**Where it comes from.** Under $H_0: p_A = p_B$, combining counts forms pooled rate $\hat{p}_{\text{pool}} = (k_A + k_B) / (n_A + n_B)$ for testing whether lift differs from zero, whereas the <Term id="confidence-interval">95% confidence interval</Term> around $\hat{\Delta} = \hat{p}_B - \hat{p}_A$ uses separate unpooled arm variances.
+
+$$
+\begin{aligned}
+z &= \frac{\hat{p}_B - \hat{p}_A}{\sqrt{\hat{p}_{\text{pool}}(1 - \hat{p}_{\text{pool}})\left(\frac{1}{n_A} + \frac{1}{n_B}\right)}} \\
+\text{CI}_{95\%} &= (\hat{p}_B - \hat{p}_A) \pm z_{0.975}\sqrt{\frac{\hat{p}_A(1 - \hat{p}_A)}{n_A} + \frac{\hat{p}_B(1 - \hat{p}_B)}{n_B}}
+\end{aligned}
+$$
+
+<div class="in-words">
+
+**In words:** Score statistical surprise under equal pooled rates for $z$ and $p$, then wrap an unpooled uncertainty band around the observed percentage-point difference to weigh business value.
+
+</div>
+
+**With numbers.** For `400/4000` vs `488/4000`, $\hat{\Delta} = +0.0220$ (`+2.20 pp`), $z = 3.1320$, $p = 0.0017$, and `95% CI = [0.0082, 0.0358]` (`+0.82` to `+3.58` percentage points).
+
+## Code from scratch (NumPy and math)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the output**
+
+- Planning confirms `3,841` per arm (`14,751` for half MDE), and analysis matches `diff = +2.20pp`, `z = 3.1320`, `p = 0.0017`, and `CI = [0.0082, 0.0358]`.
+
+## Code with a library (statsmodels)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the output**
+
+- `statsmodels`'s `proportions_ztest` and `confint_proportions_2indep` agree with every printed digit of `scratch.py`.
+
+## Common mistakes and when it fails
+
+- **Changing primary metrics after seeing results.** Shopping around dashboard columns until one turns green converts random noise into false launches.
+- **Confusing statistical significance ($p < 0.05$) with business usefulness.** Always check whether the confidence interval beats practical cost/benefit thresholds.
+- **Skipping sample-ratio checks.** If a 50/50 experiment lands `53% / 47%` in user counts, fix telemetry or bot filtering bugs before trusting treatment lift.

@@ -1,0 +1,148 @@
+---
+title: Bayesian inference
+oneLine: "Combine a prior belief with observed likelihood through Bayes rule to form a full posterior distribution, read MAP and 95% credible intervals, and update sequentially as new data arrive."
+readFirst:
+  - starter/probability-basics
+  - inference/maximum-likelihood
+summary:
+  useWhen:
+    - You want direct probability statements about an unknown parameter (a 95% credible interval given prior and data) rather than repeated-sampling p-values.
+    - Small datasets benefit from domain priors, or evidence arrives in batches where today's posterior becomes tomorrow's prior cleanly.
+  strengths:
+    - Conjugate priors (like Beta with Binomial counts) turn Bayes' rule into integer additions without numerical integration.
+    - Sequential updates match batch updates identically regardless of how data are chunked.
+  weaknesses:
+    - An overly concentrated wrong prior (many pseudo-counts) can drown out small datasets until enough observations arrive.
+    - Outside conjugate families, normalizing posteriors requires grid approximations or MCMC sampling.
+  keySettings:
+    - name: Prior pseudo-counts (α₀, β₀)
+      note: Switches between flat Beta(1, 1) (where MAP matches MLE) and informative priors pulling estimates toward prior beliefs.
+    - name: Observed trials n and successes k
+      note: Shrinks posterior spread and dominates weak priors rapidly as sample size grows.
+quiz:
+  - q: A disease affects 2% of visitors. A test detects true cases 95% of the time and gives false alarms on 5% of healthy people. Using the Law of Total Probability, what fraction of all tests come back positive, and what is P(disease | +)?
+    options:
+      - "P(+) = 0.0680 and P(disease | +) = 0.2794 (about 28%)"
+      - "P(+) = 0.9500 and P(disease | +) = 0.9500"
+      - "P(+) = 0.0500 and P(disease | +) = 0.0200"
+      - "P(+) = 0.5000 and P(disease | +) = 0.5000"
+    answer: 0
+    why: Total P(+) = 0.02 × 0.95 + 0.98 × 0.05 = 0.019 + 0.049 = 0.0680, so Bayes rule gives 0.019 / 0.0680 = 0.2794.
+  - q: You start with conjugate prior Beta(2, 2) and observe 14 conversions in 20 visits. What is the exact updated posterior?
+    options:
+      - Beta(14, 6)
+      - Beta(16, 8)
+      - Beta(12, 18)
+      - Beta(15, 7)
+    answer: 1
+    why: Conjugate Beta-Binomial updating simply adds successes and failures to the prior counts -> Beta(2 + 14, 2 + 6) = Beta(16, 8).
+  - q: What happens to the MAP estimate compared with the MLE when you choose a completely flat prior Beta(1, 1)?
+    options:
+      - MAP becomes zero everywhere.
+      - MAP equals MLE exactly (14 / 20 = 0.7000) because a flat prior adds constant weight 1 across [0, 1].
+      - MAP moves strictly to 0.50 regardless of data.
+      - MAP drops below the lower credible bound.
+    answer: 1
+    why: With Beta(1, 1), posterior mode is (1 + k − 1) / (1 + 1 + n − 2) = k / n, matching the maximum likelihood peak identically.
+  - q: Suppose two teams update Beta(2, 2) sequentially (7/10 Monday, then 7/10 Tuesday) vs in one combined batch (14/20). How do the posteriors compare?
+    options:
+      - The sequential posterior is twice as wide.
+      - They are mathematically identical -> Beta(16, 8) either way.
+      - Sequential updating ignores Monday's data completely.
+      - Batch updating gives larger posterior mean.
+    answer: 1
+    why: Multiplication of likelihoods is associative, so feeding posterior(Monday) as prior(Tuesday) lands on the exact same Beta(2+7+7, 2+3+3) = Beta(16, 8).
+  - q: How does a Bayesian 95% credible interval [0.471, 0.836] differ conceptually from a frequentist 95% confidence interval?
+    options:
+      - Both measure how often repeated intervals trap a fixed constant under zero prior.
+      - A credible interval asserts 95% posterior probability that θ lies inside [0.471, 0.836] given the chosen prior and observed data.
+      - A credible interval ignores observed data completely.
+      - A frequentist CI always covers [0, 1].
+    answer: 1
+    why: Bayesian inference treats θ as a random variable with a probability distribution, whereas frequentist CIs describe long-run trap frequency over repeated samples.
+libraries:
+  - Python 3.11
+  - NumPy 1.26.4
+  - SciPy 1.17.1
+---
+
+import Term from '../../../components/Term.astro';
+import CodeBlock from '../../../components/CodeBlock.astro';
+import { BayesianPlayground } from '../../../playgrounds/BayesianPlayground';
+import scratchCode from '../../../../python/bayesian-inference/scratch.py?raw';
+import scratchOutput from '../../../../python/bayesian-inference/scratch.out.txt?raw';
+import libraryCode from '../../../../python/bayesian-inference/library.py?raw';
+import libraryOutput from '../../../../python/bayesian-inference/library.out.txt?raw';
+
+## In one line
+
+Bayesian inference turns your starting <Term id="prior">prior</Term> belief and the observed data <Term id="likelihood">likelihood</Term> into an updated <Term id="posterior">posterior distribution</Term>, giving direct <Term id="credible-interval">credible intervals</Term>, <Term id="map-estimate">MAP</Term> peaks, and effortless sequential updating.
+
+**An everyday example.** Before watching visitors click a button, a mild <Term id="conjugate-prior">Beta(2, 2)</Term> prior treats rates near `0.5` as mildly plausible (`1` prior pseudo-head, `1` pseudo-tail beyond flat). Seeing `14` clicks in `20` visits pushes belief up to `Beta(16, 8)` with posterior mean `0.6667`, MAP `0.6818`, and `95%` credible interval `[0.471, 0.836]`.
+
+## Try it yourself
+
+<BayesianPlayground client:visible />
+
+## The math, one step at a time
+
+### 1. Law of total probability and discrete Bayes updates
+
+**Where it comes from.** When a population splits into non-overlapping cases $B_1, B_2, \dots$, the <Term id="law-of-total-probability">law of total probability</Term> averages $P(A \mid B_i)$ weighted by prior case shares $P(B_i)$ to compute total denominator $P(A)$ inside Bayes' rule.
+
+$$
+\begin{aligned}
+P(A) &= \sum_i P(A \mid B_i)\,P(B_i) \\
+P(B_k \mid A) &= \frac{P(A \mid B_k)\,P(B_k)}{P(A)}
+\end{aligned}
+$$
+
+<div class="in-words">
+
+**In words:** Weight each group's true-positive or false-positive rate by how common that group is, sum them to get total positives, then take your group's slice out of that sum.
+
+</div>
+
+**With numbers.** With base rate $P(D) = 0.02$, test sensitivity $P(+ \mid D) = 0.95$, and false alarm rate $P(+ \mid \neg D) = 0.05$, total positives equal $0.02 \times 0.95 + 0.98 \times 0.05 = 0.0680$, so posterior $P(D \mid +) = 0.0190 / 0.0680 = 0.2794$.
+
+### 2. Conjugate Beta-Binomial posterior and MAP vs MLE
+
+**Where it comes from.** Multiplying a Beta($\alpha_0, \beta_0$) <Term id="conjugate-prior">conjugate prior</Term> density proportional to $\theta^{\alpha_0 - 1}(1 - \theta)^{\beta_0 - 1}$ by Binomial likelihood $\theta^k(1 - \theta)^{n-k}$ yields another Beta posterior with updated parameters $\alpha_{\text{post}} = \alpha_0 + k$ and $\beta_{\text{post}} = \beta_0 + (n - k)$. Notice that feeding Monday's posterior as Tuesday's prior produces the exact same counts! When $\alpha_0 = \beta_0 = 1$, maximizing the posterior (<Term id="map-estimate">MAP</Term>) reduces strictly to MLE $k / n$. Compare competing models cleanly by forming a <Term id="bayes-factor">Bayes factor</Term> ratio of their marginal evidence scores.
+
+$$
+\begin{aligned}
+p(\theta \mid k, n) &\propto \theta^{\alpha_0 + k - 1}(1 - \theta)^{\beta_0 + (n - k) - 1} \\
+\mathbb{E}[\theta \mid k, n] &= \frac{\alpha_0 + k}{\alpha_0 + \beta_0 + n}, \qquad \hat{\theta}_{\text{MAP}} = \frac{\alpha_0 + k - 1}{\alpha_0 + \beta_0 + n - 2}
+\end{aligned}
+$$
+
+<div class="in-words">
+
+**In words:** Add observed successes directly to $\alpha_0$ and failures directly to $\beta_0$; posterior mean blends prior pseudo-counts with observed counts, shrinking toward the likelihood peak as $n$ climbs.
+
+</div>
+
+**With numbers.** Updating `Beta(2, 2)` by $k = 14$ successes in $n = 20$ tries produces `Beta(16, 8)`: mean $= 16 / 24 = 0.6667$, MAP $= 15 / 22 = 0.6818$ (vs MLE $= 0.7000$), and exact `95%` credible interval `[0.4708, 0.8362]`. Switching to flat `Beta(1, 1)` gives `Beta(15, 7)` whose MAP equals $14 / 20 = 0.7000$ identically.
+
+## Code from scratch (NumPy)
+
+<CodeBlock code={scratchCode} output={scratchOutput} title="scratch.py" />
+
+**Reading the output**
+
+- Discrete Bayes gives $P(+) = 0.0680$ and $P(\text{disease} \mid +) = 0.2794$.
+- Evaluating $\text{Beta}(16, 8)$ numerically on a dense `[0.001, 0.999]` grid reproduces mean `0.6667` and `95%` interval `[0.4708, 0.8362]` matching exact integrals.
+
+## Code with a library (SciPy)
+
+<CodeBlock code={libraryCode} output={libraryOutput} title="library.py" />
+
+**Reading the output**
+
+- `scipy.stats.beta(16, 8).interval(0.95)` confirms exact credible bounds `[0.4708, 0.8362]` and flat-prior MAP `0.7000`.
+
+## Common mistakes and when it fails
+
+- **Claiming "posterior updates stay prior-free".** Even a seemingly gentle prior (`Beta(2, 2)`) shifts tiny samples (`n = 5`); always check sensitivity across priors.
+- **Confusing Bayesian credible intervals with frequentist confidence intervals.** Both numbers often look close when priors are flat, yet their probability interpretations belong to different frameworks.
+- **Trying to invert tests without checking low base rates.** In `0.02` rare-event screening, even a `95%` sensitive test leaves `72%` of positive flags healthy (`1 - 0.2794`).

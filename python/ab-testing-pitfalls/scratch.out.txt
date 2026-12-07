@@ -1,0 +1,2 @@
+A/A peeking (10 looks): naive false wins = 20.4%, sequential cutoff = 2.4%
+10 metrics at alpha=0.05: expected false wins = 0.50, P(>= 1 false win) = 40.13%

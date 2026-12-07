@@ -54,9 +54,9 @@ describe('the statistics checklist', () => {
     }
   });
 
-  test('plans the 5 lessons still to come, none of them already in the site map', () => {
-    expect(PLANNED).toHaveLength(5);
-    expect(new Set(PLANNED).size).toBe(5);
+  test('has no planned lessons left, all 16 statistics topics are live in the site map', () => {
+    expect(PLANNED).toHaveLength(0);
+    expect(new Set(PLANNED).size).toBe(0);
     const live = new Set(allTopics().map((t) => t.slug));
     for (const slug of PLANNED) expect(live.has(slug), slug).toBe(false);
   });

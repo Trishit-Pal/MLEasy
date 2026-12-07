@@ -2,15 +2,15 @@ import { describe, expect, test } from 'vitest';
 import { SECTIONS, allTopics, comparedSections, comparedTopics, type Section } from '../../src/data/sections';
 
 describe('site map', () => {
-  test('has the 11 sections in teaching order', () => {
+  test('has the 12 sections in teaching order', () => {
     expect(SECTIONS.map((s) => s.id)).toEqual([
       'starter', 'core', 'optimization', 'regression', 'classification',
-      'trees', 'unsupervised', 'neural', 'wrap-up', 'probability', 'inference',
+      'trees', 'unsupervised', 'neural', 'wrap-up', 'probability', 'inference', 'experiments',
     ]);
   });
 
-  test('lists all 53 topics', () => {
-    expect(allTopics()).toHaveLength(53);
+  test('lists all 58 topics', () => {
+    expect(allTopics()).toHaveLength(58);
   });
 
   test('gives every topic a unique slug', () => {
@@ -46,11 +46,15 @@ describe('the comparison pages', () => {
     ]);
   });
 
-  test('the 9 machine learning sections are compared; the statistics sections "probability" and "inference" are not', () => {
+  test('the 9 machine learning sections are compared; the 3 statistics sections are not', () => {
     expect(comparedSections().map((s) => s.id)).toEqual(
-      SECTIONS.map((s) => s.id).filter((id) => id !== 'probability' && id !== 'inference'),
+      SECTIONS.map((s) => s.id).filter((id) => id !== 'probability' && id !== 'inference' && id !== 'experiments'),
     );
     expect(comparedTopics()).toHaveLength(42);
-    expect(comparedTopics().some((t) => t.slug.startsWith('probability/') || t.slug.startsWith('inference/'))).toBe(false);
+    expect(
+      comparedTopics().some(
+        (t) => t.slug.startsWith('probability/') || t.slug.startsWith('inference/') || t.slug.startsWith('experiments/'),
+      ),
+    ).toBe(false);
   });
 });

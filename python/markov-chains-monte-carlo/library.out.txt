@@ -1,0 +1,1 @@
+stationary distribution: [0.4565, 0.2826, 0.2609], residual=1.11e-16

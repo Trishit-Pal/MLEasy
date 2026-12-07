@@ -188,12 +188,12 @@ test.describe('the checklist page', () => {
     expect(hrefs.filter((href) => PLANNED.some((slug) => href === `/topics/${slug}/`))).toEqual([]);
   });
 
-  test('a row with a link and a lesson that is still planned says "in part"; a fully linked row does not', async ({ page }) => {
+  test('a row taught in part says "in part"; a fully linked row does not', async ({ page }) => {
     await page.goto('/checklist/');
     const topics = allChecklistTopics();
-    const thin = topics.filter((topic) => topic.lessons.some((slug) => PLANNED.includes(slug)) && topic.lessons.some(isLink));
-    expect(thin.length).toBeGreaterThan(0);
-    for (const topic of thin) {
+    const partial = topics.filter((topic) => topic.partly || (topic.lessons.some((slug) => PLANNED.includes(slug)) && topic.lessons.some(isLink)));
+    expect(partial.length).toBeGreaterThan(0);
+    for (const topic of partial) {
       await expect(page.locator(`li[data-topic="${topic.id}"] .where`), topic.id).toHaveText(/^in part: /);
     }
     const full = topics.filter((topic) => !topic.partly && !topic.lessons.some((slug) => PLANNED.includes(slug)) && topic.lessons.some(isLink));

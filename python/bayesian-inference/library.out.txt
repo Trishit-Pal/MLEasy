@@ -1,0 +1,2 @@
+scipy Beta(16, 8): mean = 0.6667, 95% CI = [0.4708, 0.8362]
+flat prior Beta(1, 1) -> Beta(15, 7) MAP = 0.7000

@@ -1,0 +1,3 @@
+overconfident (T=1.0): Brier = 0.1992, log loss = 0.5855
+calibrated    (T=2.0): Brier = 0.1704, log loss = 0.5062
+prevalence 50% -> Precision = 94.74% | prevalence 1% -> Precision = 15.38%

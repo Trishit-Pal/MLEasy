@@ -1109,3 +1109,198 @@ body:has(.offline-status--news) {
     align-items: center;
   }
 }
+
+/* ---------- kbd chips ---------- */
+.kbd {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  padding: 0.05rem 0.35rem;
+  border: 1px solid var(--border);
+  border-radius: 0.25rem;
+  background: var(--surface);
+  color: var(--text);
+}
+
+/* ---------- Formula quick-reference page ---------- */
+.symbol-cell {
+  white-space: nowrap;
+  text-align: center;
+}
+.formula-filters {
+  margin: 0.75rem 0 1.25rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.formula-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+.formula-filter-row label {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.formula-filter-row input[type='search'] {
+  flex: 1 1 14rem;
+}
+.formula-count {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.formula-empty,
+.review-empty {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--muted);
+}
+.formula-section[hidden],
+.formula-card[hidden],
+.formula-empty[hidden] {
+  display: none;
+}
+.formula-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+.formula-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 0.75rem 1rem;
+  scroll-margin-top: 4.5rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.formula-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
+  margin-bottom: 0.4rem;
+}
+.formula-step-title {
+  font-weight: 700;
+}
+.formula-lesson-link {
+  font-size: 0.85rem;
+}
+.formula-math {
+  overflow-x: auto;
+}
+.formula-words {
+  margin: 0.5rem 0 0;
+  font-size: 0.9rem;
+}
+
+/* ---------- Enhanced quiz summary & /review/ hub ---------- */
+.quiz-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 0.375rem;
+  background: var(--surface);
+}
+.quiz-score {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.quiz-summary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.review-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 1rem 0 1.25rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.review-controls label {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.review-controls input[type='search'] {
+  flex: 1 1 12rem;
+}
+.review-question-meta {
+  margin: 0 0 0.35rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.review-lesson-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.review-lesson-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.6rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 0.375rem;
+  background: var(--surface);
+}
+.review-lesson-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+.review-lesson-section {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.review-lesson-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+.review-badge {
+  display: inline-block;
+  padding: 0.1rem 0.55rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface-strong);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+.review-badge[data-state='done'] {
+  background: var(--good-soft);
+  border-color: var(--good);
+  color: var(--good);
+}
+.review-badge[data-state='missed'] {
+  background: var(--bad-soft);
+  border-color: var(--bad);
+  color: var(--bad);
+}

@@ -30,7 +30,7 @@ Unlike textbooks or notebook sites that split prose, plots, and code across sepa
 
 - **Architecture:** Static Astro 7 + MDX + React 19 + TypeScript build; KaTeX math rendered at build time; `d3-scale` + SVG/canvas 2D graphs; lazy-loaded `plotly.js-gl3d-dist-min` for 3D loss surfaces.
 - **No backend or browser Python:** No accounts, logins, server APIs, practice exercise graders, or in-browser Python execution.
-- **Local persistence only:** `localStorage` stores only theme (`mleasy-theme`), classroom mode (`mleasy-classroom`), and `/checklist/` topic ticks (`mleasy-checklist`). All features degrade gracefully when storage throws or JavaScript is off.
+- **Local persistence only:** `localStorage` stores only theme (`mleasy-theme`), classroom mode (`mleasy-classroom`), `/checklist/` topic ticks (`mleasy-checklist`), and browser-local quiz scores (`mleasy-quiz`). All features degrade gracefully when storage throws or JavaScript is off.
 - **Content & truth rules:** Simple English (short sentences, one idea per sentence, no idioms, no undefined phrasal verbs); `<Term id="...">` glossary tags on first use of jargon; zero `NaN`, `Infinity`, `"undefined"`, or e-notation printed on any page ("not defined" in words instead).
 - **Undecided / deferred:** Production hosting provider (static host at domain root, chosen later) and optional `umap-learn` installation are explicitly open decisions.
 

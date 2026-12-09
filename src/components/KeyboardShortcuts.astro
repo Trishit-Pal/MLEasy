@@ -1,0 +1,159 @@
+<dialog id="shortcuts-dialog" class="search-dialog" aria-label="Keyboard shortcuts">
+  <div class="search-box">
+    <div class="search-head">
+      <strong class="search-label">Keyboard shortcuts</strong>
+      <button type="button" class="search-close" data-shortcuts-close>Close</button>
+    </div>
+    <div class="table-scroll">
+      <table class="shortcuts-table">
+        <thead>
+          <tr>
+            <th>Keys</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><kbd class="kbd">Ctrl</kbd> + <kbd class="kbd">K</kbd> / <kbd class="kbd">Cmd</kbd> + <kbd class="kbd">K</kbd></td>
+            <td>Open offline site search</td>
+          </tr>
+          <tr>
+            <td><kbd class="kbd">[</kbd> / <kbd class="kbd">]</kbd></td>
+            <td>Previous / next lesson (on lesson pages)</td>
+          </tr>
+          <tr>
+            <td><kbd class="kbd">g</kbd> then <kbd class="kbd">f</kbd></td>
+            <td>Go to Formulas quick reference</td>
+          </tr>
+          <tr>
+            <td><kbd class="kbd">g</kbd> then <kbd class="kbd">r</kbd></td>
+            <td>Go to Quiz review</td>
+          </tr>
+          <tr>
+            <td><kbd class="kbd">g</kbd> then <kbd class="kbd">c</kbd></td>
+            <td>Go to Checklist</td>
+          </tr>
+          <tr>
+            <td><kbd class="kbd">g</kbd> then <kbd class="kbd">g</kbd></td>
+            <td>Go to Glossary</td>
+          </tr>
+          <tr>
+            <td><kbd class="kbd">g</kbd> then <kbd class="kbd">h</kbd></td>
+            <td>Go to Home</td>
+          </tr>
+          <tr>
+            <td><kbd class="kbd">N</kbd> / <kbd class="kbd">P</kbd> + Arrow keys</td>
+            <td>Select and move points on interactive 2D graphs</td>
+          </tr>
+          <tr>
+            <td><kbd class="kbd">?</kbd></td>
+            <td>Open this shortcuts guide (<kbd class="kbd">Esc</kbd> to close)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  const dialog = document.getElementById('shortcuts-dialog') as HTMLDialogElement | null;
+  const openBtn = document.getElementById('shortcuts-open') as HTMLButtonElement | null;
+  const closeBtn = dialog?.querySelector<HTMLButtonElement>('[data-shortcuts-close]') ?? null;
+
+  let chordPending = false;
+  let chordTimer: number | null = null;
+  let lastFocus: HTMLElement | null = null;
+
+  function clearChord() {
+    chordPending = false;
+    if (chordTimer !== null) {
+      window.clearTimeout(chordTimer);
+      chordTimer = null;
+    }
+  }
+
+  function isInteractiveTarget(target: EventTarget | null): boolean {
+    if (!(target instanceof Element)) return false;
+    return target.closest('input, textarea, select, [contenteditable="true"], svg, [role="slider"]') !== null;
+  }
+
+  function openDialog() {
+    if (!dialog || dialog.open) return;
+    lastFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    dialog.showModal();
+    closeBtn?.focus();
+  }
+
+  function closeDialog() {
+    if (!dialog || !dialog.open) return;
+    dialog.close();
+    lastFocus?.focus();
+  }
+
+  openBtn?.addEventListener('click', openDialog);
+  closeBtn?.addEventListener('click', closeDialog);
+  dialog?.addEventListener('click', (event) => {
+    if (event.target === dialog) closeDialog();
+  });
+
+  const GO_ROUTES: Record<string, string> = {
+    f: '/formulas/',
+    r: '/review/',
+    c: '/checklist/',
+    g: '/glossary/',
+    h: '/',
+  };
+
+  document.addEventListener('keydown', (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (isInteractiveTarget(event.target)) {
+      clearChord();
+      return;
+    }
+    if (document.querySelector('dialog[open]')) {
+      clearChord();
+      return;
+    }
+
+    const key = event.key;
+
+    if (chordPending) {
+      const dest = GO_ROUTES[key.toLowerCase()];
+      clearChord();
+      if (dest) {
+        event.preventDefault();
+        window.location.href = dest;
+      }
+      return;
+    }
+
+    if (key === '?') {
+      event.preventDefault();
+      openDialog();
+      return;
+    }
+
+    if (key === '[') {
+      const prev = document.querySelector<HTMLLinkElement>('link[rel="prev"]')?.href;
+      if (prev) {
+        event.preventDefault();
+        window.location.href = prev;
+      }
+      return;
+    }
+
+    if (key === ']') {
+      const next = document.querySelector<HTMLLinkElement>('link[rel="next"]')?.href;
+      if (next) {
+        event.preventDefault();
+        window.location.href = next;
+      }
+      return;
+    }
+
+    if (key.toLowerCase() === 'g') {
+      chordPending = true;
+      chordTimer = window.setTimeout(clearChord, 1000);
+    }
+  });
+</script>

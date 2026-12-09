@@ -41,6 +41,8 @@ describe('playground island error boundary guard', () => {
   it('covers 100% of client:* React islands across all .astro and .mdx files with an error boundary', () => {
     const quizSource = readFileSync(join(SRC_DIR, 'components', 'Quiz.tsx'), 'utf8');
     expect(quizSource).toContain('<PlaygroundErrorBoundary');
+    const quizReviewSource = readFileSync(join(SRC_DIR, 'components', 'QuizReview.tsx'), 'utf8');
+    expect(quizReviewSource).toContain('<PlaygroundErrorBoundary');
 
     const wrappedNames = new Set(
       readdirSync(PLAYGROUNDS_DIR)
@@ -48,6 +50,7 @@ describe('playground island error boundary guard', () => {
         .map((f) => f.replace(/\.tsx$/, '')),
     );
     wrappedNames.add('Quiz');
+    wrappedNames.add('QuizReview');
 
     const uncovered: string[] = [];
     for (const file of walkFiles(SRC_DIR, ['.astro', '.mdx'])) {

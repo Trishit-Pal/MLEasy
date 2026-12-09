@@ -1,0 +1,54 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { QuizReview, type ReviewLesson } from '../components/QuizReview';
+import { SECTIONS } from '../data/sections';
+
+const entries = await getCollection('topics');
+const bySlug = new Map(entries.map((e) => [e.id, e]));
+
+const lessons: ReviewLesson[] = [];
+for (const section of SECTIONS) {
+  for (const topic of section.topics) {
+    const entry = bySlug.get(topic.slug);
+    if (!entry) continue;
+    lessons.push({
+      slug: entry.id,
+      title: entry.data.title,
+      sectionId: section.id,
+      sectionTitle: section.title,
+      questions: entry.data.quiz,
+    });
+  }
+}
+
+const sectionList = SECTIONS.map((s) => ({ id: s.id, title: s.title }));
+const pageHeadings = [
+  { depth: 2, slug: 'missed-practice-heading', text: 'Missed questions to practice' },
+  { depth: 2, slug: 'lesson-mastery-heading', text: 'All lessons' },
+];
+---
+
+<Base
+  title="Quiz review"
+  description="Track your quiz scores across all 61 MLEasy lessons in your browser and practice missed questions inline."
+  headings={pageHeadings}
+>
+  <article>
+    <h1>Quiz review</h1>
+    <p class="one-line">
+      Your latest quiz scores across all {lessons.length} lessons, saved only in this browser, with missed questions collected in one place for fast review.
+    </p>
+
+    <noscript>
+      <p class="checklist-note">
+        Interactive quiz review needs JavaScript. Without it, you can still open each lesson's quiz directly:
+      </p>
+      <ul>
+        {lessons.map((lesson) => <li><a href={`/topics/${lesson.slug}/#quiz`}>{lesson.title}</a></li>)}
+      </ul>
+    </noscript>
+
+    <QuizReview lessons={lessons} sections={sectionList} client:load />
+  </article>
+</Base>

@@ -29,6 +29,13 @@ const SAMPLE: SearchItem[] = [
     url: '/checklist/#topic-population-vs-sample',
     keywords: 'population-vs-sample essential',
   },
+  {
+    kind: 'formula',
+    title: '2. KL divergence and its asymmetry',
+    subtitle: 'Information theory · KL divergence equals zero only when P and Q agree everywhere.',
+    url: '/formulas/#advanced-information-theory--2',
+    keywords: 'kl divergence formula equation',
+  },
 ];
 
 describe('searchIndex', () => {

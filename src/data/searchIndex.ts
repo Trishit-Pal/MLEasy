@@ -1,4 +1,4 @@
-export type SearchKind = 'lesson' | 'heading' | 'glossary' | 'checklist';
+export type SearchKind = 'lesson' | 'heading' | 'glossary' | 'checklist' | 'formula';
 
 export type SearchItem = {
   kind: SearchKind;
@@ -11,6 +11,7 @@ export type SearchItem = {
 const KIND_BOOST: Record<SearchKind, number> = {
   lesson: 18,
   glossary: 12,
+  formula: 10,
   checklist: 8,
   heading: 4,
 };
@@ -20,6 +21,7 @@ export const KIND_LABEL: Record<SearchKind, string> = {
   heading: 'Section',
   glossary: 'Glossary',
   checklist: 'Checklist',
+  formula: 'Formula',
 };
 
 /** Folds case, accents and punctuation so queries like "k-means", "r2" or "n - 1" match cleanly. */

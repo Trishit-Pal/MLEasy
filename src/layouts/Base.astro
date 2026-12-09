@@ -6,6 +6,7 @@ import { getCollection } from 'astro:content';
 import { SECTIONS } from '../data/sections';
 import OfflineStatus from '../components/OfflineStatus.astro';
 import SearchDialog from '../components/SearchDialog.astro';
+import KeyboardShortcuts from '../components/KeyboardShortcuts.astro';
 
 interface Props {
   title: string;
@@ -47,6 +48,7 @@ const canonicalUrl = Astro.site && !noindex ? new URL(pathname, Astro.site).toSt
     {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
     <meta name="twitter:card" content="summary" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <slot name="head" />
     <script is:inline>
       // Runs before the page paints, so there is no flash of the wrong theme.
       (function () {
@@ -72,6 +74,8 @@ const canonicalUrl = Astro.site && !noindex ? new URL(pathname, Astro.site).toSt
     <header class="site-header">
       <a class="brand" href="/">ML<span>Easy</span></a>
       <nav class="header-links" aria-label="Site">
+        <a href="/formulas/" aria-current={pathname === '/formulas/' ? 'page' : undefined}>Formulas</a>
+        <a href="/review/" aria-current={pathname === '/review/' ? 'page' : undefined}>Review</a>
         <a href="/glossary/" aria-current={pathname === '/glossary/' ? 'page' : undefined}>Glossary</a>
         <a href="/compare/" aria-current={pathname.startsWith('/compare/') ? 'page' : undefined}>Compare</a>
         <a href="/checklist/" aria-current={pathname === '/checklist/' ? 'page' : undefined}>Checklist</a>
@@ -80,6 +84,7 @@ const canonicalUrl = Astro.site && !noindex ? new URL(pathname, Astro.site).toSt
       </nav>
       <div class="toggles">
         <button type="button" id="search-open" aria-keyshortcuts="Control+K Meta+K" title="Search lessons, math steps, glossary and checklist (Ctrl+K)">Search</button>
+        <button type="button" id="shortcuts-open" aria-keyshortcuts="Shift+?" title="Keyboard shortcuts (?)">Shortcuts</button>
         <button type="button" id="classroom-toggle" aria-pressed="false" title="Bigger text and thicker lines, for showing on a projector">Classroom mode</button>
         <button type="button" id="theme-toggle">Dark theme</button>
       </div>
@@ -133,6 +138,7 @@ const canonicalUrl = Astro.site && !noindex ? new URL(pathname, Astro.site).toSt
     </div>
 
     <SearchDialog />
+    <KeyboardShortcuts />
     <OfflineStatus />
     <footer class="site-footer">
       This project is developed by Trishit Pal for learning purposes only.

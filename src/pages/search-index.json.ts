@@ -1,6 +1,7 @@
 import type { APIRoute } from 'astro';
 import { getCollection, render } from 'astro:content';
 import { CHECKLIST, DEPTH_LABEL } from '../data/checklist';
+import { SYMBOL_KEY, extractLessonFormulas, type LessonSource } from '../data/formulas';
 import { GLOSSARY } from '../data/glossary';
 import { SECTIONS } from '../data/sections';
 import type { SearchItem } from '../data/searchIndex';
@@ -34,6 +35,20 @@ export const GET: APIRoute = async () => {
     },
     {
       kind: 'lesson',
+      title: 'Formula and notation quick reference',
+      subtitle: 'Symbol key and every displayed formula across all lessons with plain-English summaries.',
+      url: '/formulas/',
+      keywords: 'equations notation cheat sheet math symbols katex',
+    },
+    {
+      kind: 'lesson',
+      title: 'Quiz review and missed-question practice',
+      subtitle: 'Browser-saved quiz progress across all 61 lessons with inline missed-question practice.',
+      url: '/review/',
+      keywords: 'quiz score practice review missed questions',
+    },
+    {
+      kind: 'lesson',
       title: 'Sources, datasets and verification',
       subtitle: 'Where every dataset, formula, pinned Python library and textbook reference comes from.',
       url: '/sources/',
@@ -41,6 +56,7 @@ export const GET: APIRoute = async () => {
     },
   ];
 
+  const lessonSources: LessonSource[] = [];
   for (const section of SECTIONS) {
     for (const topic of section.topics) {
       const entry = bySlug.get(topic.slug);
@@ -55,7 +71,11 @@ export const GET: APIRoute = async () => {
       });
 
       const { headings } = await render(entry);
+      const headingSlugs = new Map<string, string>();
       for (const heading of headings) {
+        if (heading.depth === 3 && !headingSlugs.has(heading.text)) {
+          headingSlugs.set(heading.text, heading.slug);
+        }
         if ((heading.depth !== 2 && heading.depth !== 3) || SKIP_HEADING_SLUGS.has(heading.slug)) continue;
         items.push({
           kind: 'heading',
@@ -64,7 +84,36 @@ export const GET: APIRoute = async () => {
           url: `${lessonUrl}#${heading.slug}`,
         });
       }
+      if (entry.body) {
+        lessonSources.push({
+          slug: entry.id,
+          title: entry.data.title,
+          sectionId: section.id,
+          sectionTitle: section.title,
+          body: entry.body,
+          headingSlugs,
+        });
+      }
     }
+  }
+
+  for (const sym of SYMBOL_KEY) {
+    items.push({
+      kind: 'formula',
+      title: sym.name,
+      subtitle: `${sym.meaning} (${sym.lessonTitle})`,
+      url: '/formulas/#symbols',
+      keywords: `${sym.symbolTex} symbol notation`,
+    });
+  }
+  for (const card of extractLessonFormulas(lessonSources)) {
+    items.push({
+      kind: 'formula',
+      title: card.stepHeading,
+      subtitle: `${card.lessonTitle} · ${card.inWords || card.sectionTitle}`,
+      url: `/formulas/#${card.id}`,
+      keywords: `${card.lessonSlug.replace('/', ' ')} formula equation`,
+    });
   }
 
   for (const [id, entry] of Object.entries(GLOSSARY).sort((a, b) => a[1].term.localeCompare(b[1].term))) {

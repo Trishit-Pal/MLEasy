@@ -1,0 +1,201 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { SYMBOL_KEY, extractLessonFormulas, type LessonSource } from '../data/formulas';
+import { SECTIONS } from '../data/sections';
+
+const entries = await getCollection('topics');
+const bySlug = new Map(entries.map((entry) => [entry.id, entry]));
+
+const lessonSources: LessonSource[] = [];
+for (const section of SECTIONS) {
+  for (const topic of section.topics) {
+    const entry = bySlug.get(topic.slug);
+    if (!entry || !entry.body) continue;
+    const { headings } = await render(entry);
+    const headingSlugs = new Map<string, string>();
+    for (const h of headings) {
+      if (h.depth === 3 && !headingSlugs.has(h.text)) {
+        headingSlugs.set(h.text, h.slug);
+      }
+    }
+    lessonSources.push({
+      slug: entry.id,
+      title: entry.data.title,
+      sectionId: section.id,
+      sectionTitle: section.title,
+      body: entry.body,
+      headingSlugs,
+    });
+  }
+}
+
+const formulas = extractLessonFormulas(lessonSources);
+const sectionsWithFormulas = SECTIONS.filter((s) => formulas.some((f) => f.sectionId === s.id));
+const totalFormulas = formulas.length;
+
+const pageHeadings = [
+  { depth: 2, slug: 'symbols', text: 'Symbol and notation key' },
+  { depth: 2, slug: 'all-formulas', text: 'All lesson formulas' },
+];
+---
+
+<Base
+  title="Formula and notation quick reference"
+  description="Every key symbol and displayed formula across MLEasy's 61 lessons, with plain-English summaries and direct links to each worked step."
+  headings={pageHeadings}
+>
+  <article>
+    <h1>Formula and notation quick reference</h1>
+    <p class="one-line">
+      One searchable sheet of the symbols and displayed equations taught across MLEasy, generated directly from the lessons so every formula matches its worked example.
+    </p>
+
+    <h2 id="symbols">Symbol and notation key</h2>
+    <div class="table-scroll">
+      <table class="symbol-table">
+        <thead>
+          <tr>
+            <th>Symbol</th>
+            <th>Name</th>
+            <th>Plain-English meaning</th>
+            <th>Introduced in</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            SYMBOL_KEY.map((item) => (
+              <tr>
+                <td class="symbol-cell" set:html={item.symbolHtml} />
+                <td><strong>{item.name}</strong></td>
+                <td>{item.meaning}</td>
+                <td><a href={`/topics/${item.lessonSlug}/`}>{item.lessonTitle}</a></td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="all-formulas">All lesson formulas</h2>
+
+    <form class="formula-filters" id="formula-filters" role="search" aria-label="Filter formulas">
+      <div class="formula-filter-row">
+        <label for="formula-query">Filter</label>
+        <input
+          id="formula-query"
+          type="search"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Try gradient, Bayes, KL, entropy, variance..."
+        />
+        <label for="formula-section">Section</label>
+        <select id="formula-section">
+          <option value="all">All sections ({sectionsWithFormulas.length})</option>
+          {sectionsWithFormulas.map((s) => <option value={s.id}>{s.title}</option>)}
+        </select>
+        <button type="button" id="formula-reset" hidden>Reset filters</button>
+      </div>
+      <p class="formula-count" id="formula-count" role="status" aria-live="polite">
+        Showing {totalFormulas} of {totalFormulas} formula steps
+      </p>
+    </form>
+
+    <p class="formula-empty" id="formula-empty" hidden>
+      No formulas match that filter. Clear the text box or choose "All sections" to see every equation.
+    </p>
+
+    {
+      sectionsWithFormulas.map((section) => {
+        const items = formulas.filter((f) => f.sectionId === section.id);
+        return (
+          <section class="formula-section" data-formula-section={section.id}>
+            <h3>{section.title}</h3>
+            <div class="formula-list">
+              {items.map((card) => (
+                <article
+                  id={card.id}
+                  class="formula-card"
+                  data-section={card.sectionId}
+                  data-search={`${card.lessonTitle} ${card.sectionTitle} ${card.stepHeading} ${card.inWords} ${card.formulasTex.join(' ')}`.toLowerCase()}
+                >
+                  <header class="formula-card-head">
+                    <span class="formula-step-title">{card.stepHeading}</span>
+                    <a class="formula-lesson-link" href={`/topics/${card.lessonSlug}/#${card.stepAnchor}`}>
+                      {card.lessonTitle}
+                    </a>
+                  </header>
+                  <div class="formula-math">
+                    {card.formulasHtml.map((html) => (
+                      <div set:html={html} />
+                    ))}
+                  </div>
+                  {card.inWords && (
+                    <p class="formula-words">
+                      <strong>In words:</strong> {card.inWords}
+                    </p>
+                  )}
+                </article>
+              ))}
+            </div>
+          </section>
+        );
+      })
+    }
+  </article>
+
+  <script>
+    const form = document.getElementById('formula-filters') as HTMLFormElement | null;
+    const queryInput = document.getElementById('formula-query') as HTMLInputElement | null;
+    const sectionSelect = document.getElementById('formula-section') as HTMLSelectElement | null;
+    const resetBtn = document.getElementById('formula-reset') as HTMLButtonElement | null;
+    const countEl = document.getElementById('formula-count');
+    const emptyEl = document.getElementById('formula-empty');
+    const cards = [...document.querySelectorAll<HTMLElement>('.formula-card')];
+    const sections = [...document.querySelectorAll<HTMLElement>('.formula-section')];
+    const total = cards.length;
+
+    function applyFilter() {
+      const q = (queryInput?.value ?? '').trim().toLowerCase();
+      const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
+      const sec = sectionSelect?.value ?? 'all';
+
+      let visible = 0;
+      for (const card of cards) {
+        const matchesSection = sec === 'all' || card.dataset.section === sec;
+        const hay = card.dataset.search ?? '';
+        const matchesText = tokens.every((tok) => hay.includes(tok));
+        const show = matchesSection && matchesText;
+        card.hidden = !show;
+        if (show) visible += 1;
+      }
+
+      for (const section of sections) {
+        const hasVisible = section.querySelector('.formula-card:not([hidden])') !== null;
+        section.hidden = !hasVisible;
+      }
+
+      const isFiltered = tokens.length > 0 || sec !== 'all';
+      if (resetBtn) resetBtn.hidden = !isFiltered;
+      if (countEl) countEl.textContent = `Showing ${visible} of ${total} formula steps`;
+      if (emptyEl) emptyEl.hidden = visible > 0;
+    }
+
+    form?.addEventListener('submit', (e) => e.preventDefault());
+    queryInput?.addEventListener('input', applyFilter);
+    sectionSelect?.addEventListener('change', applyFilter);
+    resetBtn?.addEventListener('click', () => {
+      if (queryInput) queryInput.value = '';
+      if (sectionSelect) sectionSelect.value = 'all';
+      applyFilter();
+      queryInput?.focus();
+    });
+
+    if (window.location.hash) {
+      const target = document.getElementById(window.location.hash.slice(1));
+      if (target?.classList.contains('formula-card')) {
+        target.scrollIntoView({ block: 'start' });
+      }
+    }
+  </script>
+</Base>

@@ -41,6 +41,8 @@ const pageHeadings = allHeadings.filter((h) => h.depth === 2);
 ---
 
 <Base title={title} description={oneLine} currentSlug={entry.id} headings={allHeadings}>
+  {previous && <link slot="head" rel="prev" href={`/topics/${previous.slug}/`} />}
+  {next && <link slot="head" rel="next" href={`/topics/${next.slug}/`} />}
   <article>
     <h1>{title}</h1>
     <p class="one-line">{oneLine}</p>
@@ -87,7 +89,7 @@ const pageHeadings = allHeadings.filter((h) => h.depth === 2);
 
     <h2 id="quiz">Quiz</h2>
     <p>Five quick questions. Pick an answer to see if you are right, and why.</p>
-    <Quiz questions={quiz} client:visible />
+    <Quiz questions={quiz} slug={entry.id} client:visible />
 
     {libraries.length > 0 && <p class="versions">The code on this page was run with: {libraries.join(', ')}.</p>}
 

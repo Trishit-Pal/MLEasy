@@ -17,29 +17,54 @@ export function Playback({ length, index, onIndex, stepLabel }: Props) {
   const last = Math.max(0, length - 1);
   const latest = useRef({ index, last, onIndex });
   latest.current = { index, last, onIndex };
+  const expectedTickRef = useRef<number>(index);
+
+  // Pause automatically if an outside slider or control moved `index` away from the playback cursor.
+  useEffect(() => {
+    if (isPlaying && index !== expectedTickRef.current) {
+      setIsPlaying(false);
+    }
+  }, [index, isPlaying]);
 
   useEffect(() => {
     if (!isPlaying) return;
-    const jump = Math.max(1, Math.ceil(latest.current.last / MAX_PLAY_TICKS));
+    if (last <= 0) {
+      setIsPlaying(false);
+      return;
+    }
+    const jump = Math.max(1, Math.ceil(last / MAX_PLAY_TICKS));
     const timer = setInterval(() => {
       const { index: now, last: end, onIndex: move } = latest.current;
       if (now >= end) {
         setIsPlaying(false);
         return;
       }
-      move(Math.min(end, now + jump));
-    }, playbackTickMs(latest.current.last));
+      const next = Math.min(end, now + jump);
+      expectedTickRef.current = next;
+      move(next);
+    }, playbackTickMs(last));
     return () => clearInterval(timer);
-  }, [isPlaying]);
+  }, [isPlaying, last]);
 
   function go(to: number) {
+    const clamped = Math.min(last, Math.max(0, to));
+    expectedTickRef.current = clamped;
     setIsPlaying(false);
-    onIndex(Math.min(last, Math.max(0, to)));
+    onIndex(clamped);
   }
 
   function togglePlay() {
-    if (!isPlaying && index >= last) onIndex(0); // at the end: start again from the beginning
-    setIsPlaying(!isPlaying);
+    if (!isPlaying) {
+      if (index >= last) {
+        expectedTickRef.current = 0;
+        onIndex(0); // at the end: start again from the beginning
+      } else {
+        expectedTickRef.current = index;
+      }
+      setIsPlaying(true);
+    } else {
+      setIsPlaying(false);
+    }
   }
 
   function onKeyDown(event: KeyboardEvent) {

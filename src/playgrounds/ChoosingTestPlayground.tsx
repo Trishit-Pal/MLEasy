@@ -21,8 +21,8 @@ const MODES: { id: TestChoiceMode; label: string }[] = [
 
 function ChoosingTestPlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
-  const cont = useMemo(() => viewContinuous(state), [state]);
-  const cat = useMemo(() => viewCategorical(state), [state]);
+  const cont = useMemo(() => (state.mode === 'continuous' ? viewContinuous(state) : null), [state]);
+  const cat = useMemo(() => (state.mode === 'categorical' ? viewCategorical(state) : null), [state]);
 
   return (
     <PlaygroundFrame title="Pick a test and compare t, rank and chi-square" onReset={() => dispatch({ type: 'reset' })}>
@@ -40,7 +40,7 @@ function ChoosingTestPlaygroundView() {
         ))}
       </div>
 
-      {state.mode === 'continuous' ? (
+      {state.mode === 'continuous' && cont ? (
         <>
           <div className="playground-controls">
             <Slider
@@ -82,7 +82,7 @@ function ChoosingTestPlaygroundView() {
             <MetricTile name="Rank p-value" value={cont.mw.pValue.toFixed(4)} meaning="Unchanged once the outlier sits above all Group A values" />
           </div>
         </>
-      ) : (
+      ) : cat ? (
         <>
           <div className="playground-controls">
             <Slider
@@ -119,21 +119,21 @@ function ChoosingTestPlaygroundView() {
               <caption>2×2 Contingency Table (Observed vs Expected under independence)</caption>
               <thead>
                 <tr>
-                  <th>Group</th>
-                  <th>Converted (Expected)</th>
-                  <th>No action (Expected)</th>
-                  <th>Row total</th>
+                  <th scope="col">Group</th>
+                  <th scope="col">Converted (Expected)</th>
+                  <th scope="col">No action (Expected)</th>
+                  <th scope="col">Row total</th>
                 </tr>
               </thead>
               <tbody>
                 <tr>
-                  <td>Group A</td>
+                  <th scope="row">Group A</th>
                   <td>{cat.table[0][0]} ({cat.chi.expected[0][0].toFixed(1)})</td>
                   <td>{cat.table[0][1]} ({cat.chi.expected[0][1].toFixed(1)})</td>
                   <td>40</td>
                 </tr>
                 <tr>
-                  <td>Group B</td>
+                  <th scope="row">Group B</th>
                   <td>{cat.table[1][0]} ({cat.chi.expected[1][0].toFixed(1)})</td>
                   <td>{cat.table[1][1]} ({cat.chi.expected[1][1].toFixed(1)})</td>
                   <td>40</td>
@@ -148,7 +148,7 @@ function ChoosingTestPlaygroundView() {
             <MetricTile name="p-value" value={cat.chi.pValue.toFixed(4)} meaning="Tail area of χ²(1) beyond observed statistic" />
           </div>
         </>
-      )}
+      ) : null}
     </PlaygroundFrame>
   );
 }

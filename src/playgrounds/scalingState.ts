@@ -88,18 +88,30 @@ function weightRange(best: number, visited: number[]): Domain {
   return [low - pad, high + pad];
 }
 
-export function view(state: State): View {
-  const scale = SCALERS[state.mode];
+export type ScalingRun = {
+  points: View['points'];
+  xDomain: Domain;
+  yDomain: Domain;
+  features: View['features'];
+  steepnessRatio: number;
+  learningRate: number;
+  fullPath: View['path'];
+  values: number[];
+  bestLoss: number;
+  best: View['best'];
+  map: View['map'];
+  wDomain: Domain;
+  w2Domain: Domain;
+};
+
+export function computeScalingRun(mode: ScalingMode, steps: number): ScalingRun {
+  const scale = SCALERS[mode];
   const age = scale(AGE);
   const salary = scale(SALARY);
   const problem = twoInputProblem(age, salary, SPEND);
 
   const learningRate = 1 / problem.steepest;
-  const run = runOptimizer('gd', problem.grad, problem.f, { x: 0, y: 0 }, { ...DEFAULT_HYPER, learningRate }, state.steps);
-  const lastStep = run.path.length - 1;
-  const stepIndex = Math.min(state.stepIndex, lastStep);
-  const lossNow = run.values[stepIndex];
-  const startLoss = run.values[0];
+  const run = runOptimizer('gd', problem.grad, problem.f, { x: 0, y: 0 }, { ...DEFAULT_HYPER, learningRate }, steps);
 
   // the whole run decides the axes (not only the steps shown so far), so the map does not jump during playback
   const wDomain = weightRange(problem.best.x, run.path.map((p) => p.x));
@@ -123,15 +135,39 @@ export function view(state: State): View {
     ],
     steepnessRatio: problem.steepest / problem.flattest,
     learningRate,
-    path: run.path.slice(0, stepIndex + 1),
-    lastStep,
-    stepIndex,
-    lossNow,
+    fullPath: run.path,
+    values: run.values,
     bestLoss: problem.bestLoss,
-    reached: lossNow <= problem.bestLoss + NEAR_BEST_SHARE * (startLoss - problem.bestLoss),
     best: problem.best,
     map: { values, scale: 'log' },
     wDomain,
     w2Domain,
+  };
+}
+
+export function view(state: State, precomputed?: ScalingRun): View {
+  const base = precomputed ?? computeScalingRun(state.mode, state.steps);
+  const lastStep = base.fullPath.length - 1;
+  const stepIndex = Math.min(state.stepIndex, lastStep);
+  const lossNow = base.values[stepIndex]!;
+  const startLoss = base.values[0]!;
+
+  return {
+    points: base.points,
+    xDomain: base.xDomain,
+    yDomain: base.yDomain,
+    features: base.features,
+    steepnessRatio: base.steepnessRatio,
+    learningRate: base.learningRate,
+    path: base.fullPath.slice(0, stepIndex + 1),
+    lastStep,
+    stepIndex,
+    lossNow,
+    bestLoss: base.bestLoss,
+    reached: lossNow <= base.bestLoss + NEAR_BEST_SHARE * (startLoss - base.bestLoss),
+    best: base.best,
+    map: base.map,
+    wDomain: base.wDomain,
+    w2Domain: base.w2Domain,
   };
 }

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { registerSurfaceExporter } from './exportPlotPng';
 import { buildLayout, buildTraces, plotlyConfig, type SurfaceData } from './surfaceTraces';
 import { useNearScreen } from './useNearScreen';
 import { usePlotlyModule } from './usePlotlyModule';
@@ -35,6 +36,15 @@ export function Surface3D(props: Props) {
   const { theme, wants3D, waitsForTap, askFor3D } = useNearScreen(boxRef);
   const { plotly, isListening, status, setStatus } = usePlotlyModule(plotRef, wants3D);
 
+  useEffect(() => {
+    const plotEl = plotRef.current;
+    if (status !== 'ready' || !plotly.current || !plotEl) return undefined;
+    const api = plotly.current;
+    return registerSurfaceExporter(plotEl, (w, h) =>
+      api.toImage(plotEl, { format: 'png', width: Math.max(1, Math.round(w * 2)), height: Math.max(1, Math.round(h * 2)) }),
+    );
+  }, [status, plotly]);
+
   // Draw, and redraw whenever the numbers or the theme change.
   useEffect(() => {
     if (status !== 'ready' || !plotly.current || !plotRef.current) return;
@@ -52,7 +62,7 @@ export function Surface3D(props: Props) {
         });
       })
       .catch(() => setStatus('still'));
-  }, [status, theme, x, y, z, path, marker, paths, points, zScale, xLabel, yLabel, zLabel]);
+  }, [status, theme, x, y, z, path, marker, paths, points, zScale, eye, xLabel, yLabel, zLabel]);
 
   const showStill = status === 'still' || waitsForTap;
 

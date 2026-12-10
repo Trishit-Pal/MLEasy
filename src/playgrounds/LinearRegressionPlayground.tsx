@@ -32,7 +32,7 @@ function LinearRegressionPlaygroundView() {
   );
   const shown = useMemo(() => view(state, fit), [state, fit]);
 
-  const isMadeUp = state.source.kind === 'generated';
+  const isMadeUp = !isCsvOpen && state.source.kind === 'generated';
   const sourceValue = isCsvOpen ? 'csv' : state.source.kind === 'generated' ? state.source.id : 'hours-score';
 
   function pickSource(value: string) {
@@ -55,7 +55,10 @@ function LinearRegressionPlaygroundView() {
   }
 
   function onCsvClear() {
-    if (state.source.kind === 'csv') dispatch({ type: 'pickSource', source: { kind: 'hours-score' } });
+    if (state.source.kind === 'csv') {
+      setIsCsvOpen(false);
+      dispatch({ type: 'pickSource', source: { kind: 'hours-score' } });
+    }
   }
 
   function reset() {

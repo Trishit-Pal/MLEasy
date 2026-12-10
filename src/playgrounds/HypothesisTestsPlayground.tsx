@@ -27,8 +27,8 @@ const ALPHAS: AlphaLevel[] = [0.01, 0.05, 0.1];
 
 function HypothesisTestsPlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
-  const single = useMemo(() => viewSingle(state), [state]);
-  const multiple = useMemo(() => viewMultiple(state), [state]);
+  const single = useMemo(() => (state.mode === 'single' ? viewSingle(state) : null), [state]);
+  const multiple = useMemo(() => (state.mode === 'multiple' ? viewMultiple(state) : null), [state]);
 
   return (
     <PlaygroundFrame title="Null curve, power and multiple testing" onReset={() => dispatch({ type: 'reset' })}>
@@ -60,7 +60,7 @@ function HypothesisTestsPlaygroundView() {
         ))}
       </div>
 
-      {state.mode === 'single' ? (
+      {state.mode === 'single' && single ? (
         <>
           <div className="playground-controls">
             <Slider
@@ -112,7 +112,7 @@ function HypothesisTestsPlaygroundView() {
             <MetricTile name="Type II error β" value={`${(single.beta * 100).toFixed(1)}%`} meaning="Chance of missing a real shift of this size" />
           </div>
         </>
-      ) : (
+      ) : multiple ? (
         <>
           <div className="playground-controls">
             <Slider
@@ -179,7 +179,7 @@ function HypothesisTestsPlaygroundView() {
             />
           </div>
         </>
-      )}
+      ) : null}
     </PlaygroundFrame>
   );
 }

@@ -21,32 +21,36 @@ const MODES: { id: PitfallMode; label: string }[] = [
 
 function AbPitfallsPlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
-  const peek = useMemo(() => viewPeeking(state), [state]);
-  const met = useMemo(() => viewMetrics(state), [state]);
+  const peek = useMemo(() => (state.mode === 'peeking' ? viewPeeking(state) : null), [state]);
+  const met = useMemo(() => (state.mode === 'metrics' ? viewMetrics(state) : null), [state]);
 
   return (
     <PlaygroundFrame title="How peeking and multiple metrics inflate false wins" onReset={() => dispatch({ type: 'reset' })}>
-      <div className="playground-row" role="group" aria-label="Choose pitfall">
-        <span>Pitfall:</span>
-        {MODES.map((m) => (
-          <button
-            key={m.id}
-            type="button"
-            aria-pressed={state.mode === m.id}
-            onClick={() => dispatch({ type: 'setMode', mode: m.id })}
-          >
-            {m.label}
-          </button>
-        ))}
-        <span>Alpha:</span>
-        {([0.05, 0.01] as const).map((a) => (
-          <button key={a} type="button" aria-pressed={state.alpha === a} onClick={() => dispatch({ type: 'setAlpha', alpha: a })}>
-            α = {a}
-          </button>
-        ))}
+      <div className="playground-row">
+        <span className="playground-row" role="group" aria-label="Choose pitfall">
+          <span>Pitfall:</span>
+          {MODES.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              aria-pressed={state.mode === m.id}
+              onClick={() => dispatch({ type: 'setMode', mode: m.id })}
+            >
+              {m.label}
+            </button>
+          ))}
+        </span>
+        <span className="playground-row" role="group" aria-label="Choose significance level">
+          <span>Alpha:</span>
+          {([0.05, 0.01] as const).map((a) => (
+            <button key={a} type="button" aria-pressed={state.alpha === a} onClick={() => dispatch({ type: 'setAlpha', alpha: a })}>
+              α = {a}
+            </button>
+          ))}
+        </span>
       </div>
 
-      {state.mode === 'peeking' ? (
+      {state.mode === 'peeking' && peek ? (
         <>
           <div className="playground-controls">
             <Slider
@@ -91,7 +95,7 @@ function AbPitfallsPlaygroundView() {
             <MetricTile name="Target nominal rate" value={`${(state.alpha * 100).toFixed(0)}%`} meaning="Valid only if checked once at planned sample size" />
           </div>
         </>
-      ) : (
+      ) : met ? (
         <>
           <div className="playground-controls">
             <Slider
@@ -130,7 +134,7 @@ function AbPitfallsPlaygroundView() {
             <MetricTile name="Expected false wins" value={met.res.expectedFalseWins.toFixed(2)} meaning="m × α pure noise winners per test" />
           </div>
         </>
-      )}
+      ) : null}
     </PlaygroundFrame>
   );
 }

@@ -82,7 +82,7 @@ async function main() {
     if (!ok) failures.push(`${label}: ${detail}`);
   };
 
-  for (const path of ['/', '/topics/advanced/information-theory/', '/checklist/', '/sources/']) {
+  for (const path of ['/', '/topics/advanced/information-theory/', '/formulas/', '/review/', '/checklist/', '/sources/']) {
     const res = await requestUrl(`${base}${path}`, protectedMode);
     const cacheState = res.headers.get('x-vercel-cache') ?? 'n/a';
     check(`GET ${path}`, res.status === 200, `status=${res.status}, x-vercel-cache=${cacheState}`);
@@ -105,16 +105,28 @@ async function main() {
     ['/search-index.json', 's-maxage=3600'],
     ['/downloads/customers.csv', 'max-age=86400'],
     ['/robots.txt', 'max-age=3600'],
-    ['/sitemap.xml', 'max-age=3600'],
   ];
+  let robotsBody = '';
   for (const [path, expectedCc] of cachedAssets) {
     const res = await requestUrl(`${base}${path}`, protectedMode);
+    if (path === '/robots.txt') robotsBody = res.body;
     const cc = res.headers.get('cache-control') ?? '';
     check(
       `GET ${path}`,
       res.status === 200 && cc.toLowerCase().includes(expectedCc),
       `status=${res.status}, cache-control=${cc}, x-vercel-cache=${res.headers.get('x-vercel-cache') ?? 'n/a'}`,
     );
+  }
+  if (/^Sitemap:/im.test(robotsBody)) {
+    const res = await requestUrl(`${base}/sitemap.xml`, protectedMode);
+    const cc = res.headers.get('cache-control') ?? '';
+    check(
+      'GET /sitemap.xml',
+      res.status === 200 && cc.toLowerCase().includes('max-age=3600'),
+      `status=${res.status}, cache-control=${cc}, x-vercel-cache=${res.headers.get('x-vercel-cache') ?? 'n/a'}`,
+    );
+  } else {
+    console.log('INFO /sitemap.xml skipped — /robots.txt has no Sitemap: line (SITE_URL not set at build time)');
   }
 
   const rawHeadersFile = await requestUrl(`${base}/_headers`, protectedMode);

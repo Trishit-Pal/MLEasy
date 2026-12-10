@@ -4,7 +4,7 @@ import { Playback } from '../components/plot/Playback';
 import { Plot2D, type PlotPath, type PlotPoint } from '../components/plot/Plot2D';
 import { PlaygroundFrame } from '../components/plot/PlaygroundFrame';
 import { Slider } from '../components/plot/Slider';
-import { INITIAL, MODE_LABELS, reduce, view } from './scalingState';
+import { INITIAL, MODE_LABELS, computeScalingRun, reduce, view } from './scalingState';
 import { parseOptionKey } from '../components/plot/select';
 import { withPlaygroundBoundary } from '../components/withPlaygroundBoundary';
 
@@ -14,7 +14,8 @@ const whole = (value: number) => Math.round(value).toLocaleString('en-US');
 function ScalingPlaygroundView() {
   const id = useId();
   const [state, dispatch] = useReducer(reduce, INITIAL);
-  const shown = useMemo(() => view(state), [state]);
+  const run = useMemo(() => computeScalingRun(state.mode, state.steps), [state.mode, state.steps]);
+  const shown = useMemo(() => view(state, run), [state, run]);
 
   const walk: PlotPath[] = [{ id: 'gd', points: shown.path, series: 0, label: 'Path of gradient descent', headIndex: shown.stepIndex }];
   const markers: PlotPoint[] = [

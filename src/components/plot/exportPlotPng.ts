@@ -17,6 +17,20 @@ const SVG_STYLE_PROPS = [
   'opacity',
 ] as const;
 
+export type SurfaceImageExporter = (width: number, height: number) => Promise<string>;
+
+const surfaceExporters = new WeakMap<HTMLElement, SurfaceImageExporter>();
+
+/** Registers a live 3D plot exporter (`Plotly.toImage`) so WebGL buffers with `preserveDrawingBuffer: false` export cleanly. */
+export function registerSurfaceExporter(element: HTMLElement, exporter: SurfaceImageExporter): () => void {
+  surfaceExporters.set(element, exporter);
+  return () => {
+    if (surfaceExporters.get(element) === exporter) {
+      surfaceExporters.delete(element);
+    }
+  };
+}
+
 export function pngFilenameFor(title: string): string {
   const slug = title
     .normalize('NFD')
@@ -27,10 +41,14 @@ export function pngFilenameFor(title: string): string {
   return `${slug || 'mleasy-graph'}.png`;
 }
 
-/** True when a playground holds at least one 2D SVG diagram/plot or 3D surface that can be saved as an image. */
+/** True when a playground holds at least one 2D SVG diagram/plot, region thumbnail or 3D surface that can be saved as an image. */
 export function canExportPlayground(root: HTMLElement | null): boolean {
   if (!root) return false;
-  return Boolean(root.querySelector('.plot2d-box svg, .tree-diagram svg, svg.neuron-diagram, svg.network-diagram, svg.backprop-diagram, .surface3d'));
+  return Boolean(
+    root.querySelector(
+      '.plot2d-box svg, .tree-diagram svg, svg.neuron-diagram, svg.network-diagram, svg.backprop-diagram, .surface3d, .region-thumb canvas',
+    ),
+  );
 }
 
 /** Clones an SVG element and copies resolved computed styles inline so it renders standalone outside the document. */
@@ -90,7 +108,7 @@ type PanelRender = {
 async function collectPanels(root: HTMLElement): Promise<PanelRender[]> {
   const candidates = [
     ...root.querySelectorAll<HTMLElement>(
-      '.plot2d, .tree-diagram, .surface3d, svg.neuron-diagram, svg.network-diagram, svg.backprop-diagram',
+      '.plot2d, .tree-diagram, .surface3d, .region-thumbs, svg.neuron-diagram, svg.network-diagram, svg.backprop-diagram',
     ),
   ];
   const panels: PanelRender[] = [];
@@ -130,8 +148,29 @@ async function collectPanels(root: HTMLElement): Promise<PanelRender[]> {
       const rect = el.getBoundingClientRect();
       const width = Math.max(1, Math.round(rect.width || 640));
       const height = Math.max(1, Math.round(rect.height || 440));
-      const glCanvas = el.querySelector<HTMLCanvasElement>('.surface3d-plot:not([hidden]) canvas');
+      const plotEl = el.querySelector<HTMLElement>('.surface3d-plot:not([hidden])');
+      const glCanvas = plotEl?.querySelector<HTMLCanvasElement>('canvas') ?? null;
       const stillImg = el.querySelector<HTMLImageElement>('.surface3d-still img');
+
+      const exporter = plotEl ? surfaceExporters.get(plotEl) : undefined;
+      if (exporter) {
+        try {
+          const dataUrl = await exporter(width, height);
+          const img = await loadImage(dataUrl);
+          panels.push({
+            heading: panelHeading,
+            width,
+            height,
+            legends: [],
+            draw(ctx, x, y) {
+              ctx.drawImage(img, x, y, width, height);
+            },
+          });
+          continue;
+        } catch {
+          // Fall back to direct canvas/still capture if Plotly export fails.
+        }
+      }
 
       if (glCanvas && glCanvas.width > 0 && glCanvas.height > 0) {
         panels.push({
@@ -151,6 +190,40 @@ async function collectPanels(root: HTMLElement): Promise<PanelRender[]> {
           legends: [],
           draw(ctx, x, y) {
             ctx.drawImage(stillImg, x, y, width, height);
+          },
+        });
+      }
+      continue;
+    }
+
+    if (el.classList.contains('region-thumbs')) {
+      const thumbs = [...el.querySelectorAll<HTMLElement>('.region-thumb')];
+      const items = thumbs
+        .map((thumb) => ({
+          canvas: thumb.querySelector<HTMLCanvasElement>('canvas'),
+          caption: thumb.querySelector('figcaption')?.textContent?.trim() ?? '',
+        }))
+        .filter((item): item is { canvas: HTMLCanvasElement; caption: string } => Boolean(item.canvas && item.canvas.width > 0));
+      if (items.length > 0) {
+        const thumbSize = 84;
+        const cellGap = 12;
+        const perRow = Math.max(1, Math.min(items.length, 5));
+        const rows = Math.ceil(items.length / perRow);
+        const width = perRow * thumbSize + (perRow - 1) * cellGap;
+        const height = rows * (thumbSize + 18) + (rows - 1) * 8;
+        panels.push({
+          heading: panelHeading,
+          width,
+          height,
+          legends: items.map((i) => i.caption).filter(Boolean),
+          draw(ctx, x, y) {
+            items.forEach((item, idx) => {
+              const col = idx % perRow;
+              const row = Math.floor(idx / perRow);
+              const tx = x + col * (thumbSize + cellGap);
+              const ty = y + row * (thumbSize + 26);
+              ctx.drawImage(item.canvas, tx, ty, thumbSize, thumbSize);
+            });
           },
         });
       }
@@ -215,14 +288,14 @@ export async function exportPlaygroundPng(root: HTMLElement, title: string): Pro
   ctx.fillStyle = text;
   ctx.font = `700 16px ${font}`;
   ctx.textBaseline = 'top';
-  ctx.fillText(title, pad, pad);
+  ctx.fillText(title, pad, pad, contentWidth);
 
   let cursorY = pad + titleHeight;
   for (const panel of panels) {
     if (panel.heading) {
       ctx.fillStyle = text;
       ctx.font = `600 14px ${font}`;
-      ctx.fillText(panel.heading, pad, cursorY);
+      ctx.fillText(panel.heading, pad, cursorY, contentWidth);
       cursorY += 22;
     }
     const offsetX = pad + Math.max(0, Math.round((contentWidth - panel.width) / 2));

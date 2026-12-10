@@ -23,8 +23,8 @@ const MODES: { id: MarkovMode; label: string }[] = [
 
 function MarkovMonteCarloPlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
-  const chain = useMemo(() => viewChain(state), [state]);
-  const mc = useMemo(() => viewMonteCarlo(state), [state]);
+  const chain = useMemo(() => (state.mode === 'chain' ? viewChain(state) : null), [state]);
+  const mc = useMemo(() => (state.mode === 'montecarlo' ? viewMonteCarlo(state) : null), [state]);
 
   return (
     <PlaygroundFrame title="Markov chain states and Monte Carlo darts" onReset={() => dispatch({ type: 'reset' })}>
@@ -42,7 +42,7 @@ function MarkovMonteCarloPlaygroundView() {
         ))}
       </div>
 
-      {state.mode === 'chain' ? (
+      {state.mode === 'chain' && chain ? (
         <>
           <div className="playground-row" role="group" aria-label="Choose day 0 starting weather">
             <span>Start at day 0:</span>
@@ -96,7 +96,7 @@ function MarkovMonteCarloPlaygroundView() {
             <MetricTile name="Stationary Rainy" value={`${(chain.stationary[2] * 100).toFixed(2)}%`} meaning="Steady-state share regardless of day 0" />
           </div>
         </>
-      ) : (
+      ) : mc ? (
         <>
           <div className="playground-controls">
             <Slider
@@ -140,7 +140,7 @@ function MarkovMonteCarloPlaygroundView() {
             <MetricTile name="Standard error" value={mc.sim.stdError.toFixed(4)} meaning="Scales inversely with √N (4× darts halves SE)" />
           </div>
         </>
-      )}
+      ) : null}
     </PlaygroundFrame>
   );
 }

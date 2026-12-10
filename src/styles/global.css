@@ -525,13 +525,21 @@ figcaption {
   text-align: left;
   cursor: default;
 }
+.term-tip::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -0.45rem;
+  height: 0.45rem;
+}
 .term-tip a {
   color: inherit;
   white-space: nowrap;
 }
-.term:hover .term-tip,
-.term:focus .term-tip,
-.term:focus-within .term-tip {
+.term:not([data-tip-dismissed='true']):hover .term-tip,
+.term:not([data-tip-dismissed='true']):focus .term-tip,
+.term:not([data-tip-dismissed='true']):focus-within .term-tip {
   display: block;
 }
 @media (max-width: 40rem) {
@@ -544,6 +552,9 @@ figcaption {
     bottom: 0.75rem;
     width: auto;
     max-width: none;
+  }
+  .term-tip::before {
+    display: none;
   }
 }
 
@@ -1162,6 +1173,7 @@ body:has(.offline-status--news) {
   background: var(--surface);
   color: var(--muted);
 }
+.formula-filters[hidden],
 .formula-section[hidden],
 .formula-card[hidden],
 .formula-empty[hidden] {

@@ -36,8 +36,8 @@ const MI_DATASETS: { id: 'linear' | 'u-curve' | 'independent'; label: string }[]
 
 function InfoTheoryPlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
-  const klShown = useMemo(() => viewKl(state), [state]);
-  const miShown = useMemo(() => viewMi(state), [state]);
+  const klShown = useMemo(() => (state.mode === 'kl' ? viewKl(state) : null), [state]);
+  const miShown = useMemo(() => (state.mode === 'mi' ? viewMi(state) : null), [state]);
 
   return (
     <PlaygroundFrame
@@ -58,7 +58,7 @@ function InfoTheoryPlaygroundView() {
         ))}
       </div>
 
-      {state.mode === 'kl' ? (
+      {state.mode === 'kl' && klShown ? (
         <>
           <div className="playground-row" role="group" aria-label="Choose distribution preset for P">
             <span>Preset P:</span>
@@ -126,7 +126,7 @@ function InfoTheoryPlaygroundView() {
             <MetricTile name="KL(Q || P)" value={shortOrNotDefined(klShown.klQP)} meaning="Reverse direction — asymmetric whenever P != Q" />
           </div>
         </>
-      ) : (
+      ) : miShown ? (
         <>
           <div className="playground-row" role="group" aria-label="Choose X-Y relationship shape">
             <span>Shape:</span>
@@ -177,7 +177,7 @@ function InfoTheoryPlaygroundView() {
             <MetricTile name="Mutual information I(X; Y)" value={`${shortOrNotDefined(miShown.mi)} bits`} meaning="Shared information across linear or curved relationships" />
           </div>
         </>
-      )}
+      ) : null}
     </PlaygroundFrame>
   );
 }

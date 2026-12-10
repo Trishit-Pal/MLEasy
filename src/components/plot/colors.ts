@@ -28,8 +28,8 @@ export function viridis(t: number): [number, number, number] {
   return [0, 1, 2].map((c) => Math.round((from[c] ?? 0) + ((to[c] ?? 0) - (from[c] ?? 0)) * mix)) as [number, number, number];
 }
 
-// The series colours as plain numbers, for painting areas of a graph by group (the same order as --s0 to --s5).
-const CLASS_COLORS: [number, number, number][] = [
+// Light-mode series colours (--s0 to --s5 in global.css).
+const LIGHT_CLASS_COLORS: [number, number, number][] = [
   [0, 114, 178],
   [213, 94, 0],
   [0, 158, 115],
@@ -38,10 +38,21 @@ const CLASS_COLORS: [number, number, number][] = [
   [85, 94, 107],
 ];
 
+// Dark-mode series colours (--s0 to --s5 under :root[data-theme='dark'] in global.css).
+const DARK_CLASS_COLORS: [number, number, number][] = [
+  [86, 180, 233],
+  [255, 154, 77],
+  [62, 214, 168],
+  [235, 166, 205],
+  [240, 194, 75],
+  [200, 206, 216],
+];
+
 /** The colour of group number `index` as [red, green, blue]. Numbers past the palette wrap around. */
-export function classColor(index: number): [number, number, number] {
-  const safe = Number.isInteger(index) && index >= 0 ? index % CLASS_COLORS.length : 0;
-  return CLASS_COLORS[safe] ?? CLASS_COLORS[0]!;
+export function classColor(index: number, dark = false): [number, number, number] {
+  const palette = dark ? DARK_CLASS_COLORS : LIGHT_CLASS_COLORS;
+  const safe = Number.isInteger(index) && index >= 0 ? index % palette.length : 0;
+  return palette[safe] ?? palette[0]!;
 }
 
 /**

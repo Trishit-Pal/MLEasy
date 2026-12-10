@@ -10,4 +10,4 @@ const entry = GLOSSARY[id];
 if (!entry) throw new Error(`<Term id="${id}">: this word is not in src/data/glossary.ts. Add it there first.`);
 ---
 
-<span class="term" tabindex="0"><slot /><span class="term-tip" role="tooltip"><strong>{entry.term}.</strong> {entry.meaning} <a href={`/glossary/#${id}`}>Open glossary</a></span></span>
+<span class="term" tabindex="0"><slot /><span class="term-tip"><strong>{entry.term}.</strong> {entry.meaning} <a href={`/glossary/#${id}`} aria-label={`Open ${entry.term} in glossary`}>Open glossary</a></span></span>

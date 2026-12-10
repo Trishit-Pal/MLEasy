@@ -115,7 +115,16 @@ export function reduce(state: State, action: Action): State {
 const lowestCache = new Map<SurfaceId, number>();
 /** The lowest height on the surface (found on a fine grid, which is exact enough for "almost at the bottom"). */
 function lowestHeight(surface: Surface): number {
-  if (!lowestCache.has(surface.id)) lowestCache.set(surface.id, Math.min(...heightGrid(surface, 161, 161).flat()));
+  if (!lowestCache.has(surface.id)) {
+    const grid = heightGrid(surface, 161, 161);
+    let lowest = Infinity;
+    for (const row of grid) {
+      for (const v of row) {
+        if (v < lowest) lowest = v;
+      }
+    }
+    lowestCache.set(surface.id, lowest);
+  }
   return lowestCache.get(surface.id)!;
 }
 

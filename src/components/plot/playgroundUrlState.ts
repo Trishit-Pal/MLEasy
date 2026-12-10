@@ -48,8 +48,22 @@ function checkboxesOf(root: HTMLElement): HTMLInputElement[] {
   return [...root.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')].filter((el) => !el.closest('.csv-upload'));
 }
 
-function radiosOf(root: HTMLElement): HTMLInputElement[] {
-  return [...root.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
+function radioGroupsOf(root: HTMLElement): { name: string; radios: HTMLInputElement[] }[] {
+  const radios = [...root.querySelectorAll<HTMLInputElement>('input[type="radio"]')];
+  const groups: { name: string; radios: HTMLInputElement[] }[] = [];
+  const byName = new Map<string, HTMLInputElement[]>();
+
+  radios.forEach((radio, idx) => {
+    const key = radio.name || `__unnamed_${idx}`;
+    let list = byName.get(key);
+    if (!list) {
+      list = [];
+      byName.set(key, list);
+      groups.push({ name: radio.name, radios: list });
+    }
+    list.push(radio);
+  });
+  return groups;
 }
 
 /** Captures the active toggle buttons, dropdowns, sliders, checkboxes and radios inside a playground. */
@@ -58,8 +72,12 @@ export function capturePlaygroundControls(root: HTMLElement): URLSearchParams {
 
   controlGroupsOf(root).forEach((group, gIndex) => {
     const buttons = [...group.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')];
-    const pressedIndex = buttons.findIndex((btn) => btn.getAttribute('aria-pressed') === 'true');
-    if (pressedIndex >= 0) params.set(`g${gIndex}`, String(pressedIndex));
+    const pressedIndexes = buttons.flatMap((btn, idx) => (btn.getAttribute('aria-pressed') === 'true' ? [idx] : []));
+    if (pressedIndexes.length > 0) {
+      params.set(`g${gIndex}`, pressedIndexes.join(','));
+    } else if (buttons.length === 1) {
+      params.set(`g${gIndex}`, 'none');
+    }
   });
 
   selectsOf(root).forEach((select, sIndex) => {
@@ -75,13 +93,10 @@ export function capturePlaygroundControls(root: HTMLElement): URLSearchParams {
     params.set(`c${cIndex}`, box.checked ? '1' : '0');
   });
 
-  const seenRadioNames = new Set<string>();
-  radiosOf(root).forEach((radio, radIndex) => {
-    if (!radio.checked) return;
-    const key = radio.name ? `rad_${radio.name}` : `rad${radIndex}`;
-    if (!seenRadioNames.has(key)) {
-      seenRadioNames.add(key);
-      params.set(key, radio.value);
+  radioGroupsOf(root).forEach((group, groupIndex) => {
+    const checked = group.radios.find((r) => r.checked);
+    if (checked) {
+      params.set(`rad${groupIndex}`, checked.value);
     }
   });
 
@@ -95,62 +110,107 @@ function setNativeValue(element: HTMLInputElement | HTMLSelectElement, value: st
   else element.value = value;
 }
 
-/**
- * Replays a parsed playground hash onto the controls inside `root`.
- * Pass 1 triggers mode/distribution buttons and selects; Pass 2 updates sliders and checkboxes
- * after React renders any conditional controls unlocked by Pass 1.
- */
-export function applyPlaygroundControls(root: HTMLElement, params: URLSearchParams): () => void {
-  controlGroupsOf(root).forEach((group, gIndex) => {
-    const raw = params.get(`g${gIndex}`);
-    if (raw === null) return;
-    const idx = Number(raw);
-    const buttons = [...group.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')];
-    const target = Number.isInteger(idx) ? buttons[idx] : undefined;
+function applyControlGroupAt(group: HTMLElement, raw: string | null): void {
+  if (raw === null) return;
+  const buttons = [...group.querySelectorAll<HTMLButtonElement>('button[aria-pressed]')];
+  if (raw === 'none') {
+    if (buttons.length === 1) {
+      const btn = buttons[0];
+      if (btn && !btn.disabled && btn.getAttribute('aria-pressed') === 'true') {
+        btn.click();
+      }
+    }
+    return;
+  }
+  const wanted = new Set(
+    raw
+      .split(',')
+      .map((s) => Number(s))
+      .filter((n) => Number.isInteger(n) && n >= 0),
+  );
+  for (const idx of wanted) {
+    const target = buttons[idx];
     if (target && !target.disabled && target.getAttribute('aria-pressed') !== 'true') {
       target.click();
     }
-  });
+  }
+}
 
-  selectsOf(root).forEach((select, sIndex) => {
-    const raw = params.get(`s${sIndex}`);
-    if (raw === null || select.disabled || select.value === raw) return;
-    const exists = [...select.options].some((opt) => opt.value === raw);
-    if (!exists) return;
-    setNativeValue(select, raw);
-    select.dispatchEvent(new Event('change', { bubbles: true }));
-  });
+function applySelectAt(select: HTMLSelectElement, raw: string | null): void {
+  if (raw === null || select.disabled || select.value === raw) return;
+  const exists = [...select.options].some((opt) => opt.value === raw);
+  if (!exists) return;
+  setNativeValue(select, raw);
+  select.dispatchEvent(new Event('change', { bubbles: true }));
+}
 
-  radiosOf(root).forEach((radio, radIndex) => {
-    const key = radio.name ? `rad_${radio.name}` : `rad${radIndex}`;
-    const raw = params.get(key);
-    if (raw !== null && !radio.disabled && radio.value === raw && !radio.checked) {
-      radio.click();
+function applyRadios(root: HTMLElement, params: URLSearchParams): void {
+  radioGroupsOf(root).forEach((group, groupIndex) => {
+    const raw = params.get(`rad${groupIndex}`) ?? (group.name ? params.get(`rad_${group.name}`) : null);
+    if (raw === null) return;
+    const match = group.radios.find((r) => !r.disabled && r.value === raw);
+    if (match && !match.checked) {
+      match.click();
     }
   });
+}
 
-  const timer = window.setTimeout(() => {
-    rangesOf(root).forEach((range, rIndex) => {
-      const key = range.id ? `r_${range.id}` : `r${rIndex}`;
-      const raw = params.get(key);
-      if (raw === null || range.disabled) return;
-      const numeric = Number(raw);
-      if (!Number.isFinite(numeric)) return;
-      const clamped = Math.min(Number(range.max), Math.max(Number(range.min), numeric));
-      const next = String(clamped);
-      if (range.value === next) return;
-      setNativeValue(range, next);
-      range.dispatchEvent(new Event('input', { bubbles: true }));
-      range.dispatchEvent(new Event('change', { bubbles: true }));
-    });
+function applyRanges(root: HTMLElement, params: URLSearchParams): void {
+  rangesOf(root).forEach((range, rIndex) => {
+    const key = range.id ? `r_${range.id}` : `r${rIndex}`;
+    const raw = params.get(key);
+    if (raw === null || range.disabled) return;
+    const numeric = Number(raw);
+    if (!Number.isFinite(numeric)) return;
+    const clamped = Math.min(Number(range.max), Math.max(Number(range.min), numeric));
+    const next = String(clamped);
+    if (range.value === next) return;
+    setNativeValue(range, next);
+    range.dispatchEvent(new Event('input', { bubbles: true }));
+    range.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+}
 
-    checkboxesOf(root).forEach((box, cIndex) => {
-      const raw = params.get(`c${cIndex}`);
-      if ((raw === '0' || raw === '1') && !box.disabled && box.checked !== (raw === '1')) {
-        box.click();
-      }
-    });
+function applyCheckboxes(root: HTMLElement, params: URLSearchParams): void {
+  checkboxesOf(root).forEach((box, cIndex) => {
+    const raw = params.get(`c${cIndex}`);
+    if ((raw === '0' || raw === '1') && !box.disabled && box.checked !== (raw === '1')) {
+      box.click();
+    }
+  });
+}
+
+/**
+ * Replays a parsed playground hash onto the controls inside `root` across three stages:
+ * - Stage 0 (sync): top-level mode switches (`g0`, `s0`, `rad*`) so conditional views mount first.
+ * - Stage 1 (`0ms`): all toggle groups, dropdowns, sliders, checkboxes and radios.
+ * - Stage 2 (`20ms`): re-applies sliders and toggle groups after primary slider commits update dependent `max` bounds or fold strips.
+ */
+export function applyPlaygroundControls(root: HTMLElement, params: URLSearchParams): () => void {
+  const initialGroups = controlGroupsOf(root);
+  if (initialGroups[0]) applyControlGroupAt(initialGroups[0], params.get('g0'));
+
+  const initialSelects = selectsOf(root);
+  if (initialSelects[0]) applySelectAt(initialSelects[0], params.get('s0'));
+
+  applyRadios(root, params);
+
+  let timer2: number | null = null;
+  const timer1 = window.setTimeout(() => {
+    controlGroupsOf(root).forEach((group, gIndex) => applyControlGroupAt(group, params.get(`g${gIndex}`)));
+    selectsOf(root).forEach((select, sIndex) => applySelectAt(select, params.get(`s${sIndex}`)));
+    applyRadios(root, params);
+    applyRanges(root, params);
+    applyCheckboxes(root, params);
+
+    timer2 = window.setTimeout(() => {
+      applyRanges(root, params);
+      controlGroupsOf(root).forEach((group, gIndex) => applyControlGroupAt(group, params.get(`g${gIndex}`)));
+    }, 20);
   }, 0);
 
-  return () => window.clearTimeout(timer);
+  return () => {
+    window.clearTimeout(timer1);
+    if (timer2 !== null) window.clearTimeout(timer2);
+  };
 }

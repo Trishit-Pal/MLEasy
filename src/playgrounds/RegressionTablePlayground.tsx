@@ -87,18 +87,18 @@ function RegressionTablePlaygroundView() {
           <caption>OLS Regression Coefficient Table (df_resid = {fit.dfResid})</caption>
           <thead>
             <tr>
-              <th>Term</th>
-              <th>coef</th>
-              <th>std err</th>
-              <th>t</th>
-              <th>P&gt;|t|</th>
-              <th>[0.025</th>
-              <th>0.975]</th>
+              <th scope="col">Term</th>
+              <th scope="col">coef</th>
+              <th scope="col">std err</th>
+              <th scope="col">t</th>
+              <th scope="col">P&gt;|t|</th>
+              <th scope="col">[0.025</th>
+              <th scope="col">0.975]</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td>Intercept</td>
+              <th scope="row">Intercept</th>
               <td>{fit.intercept.toFixed(4)}</td>
               <td>{fit.seIntercept.toFixed(4)}</td>
               <td>{fit.tIntercept.toFixed(3)}</td>
@@ -107,7 +107,7 @@ function RegressionTablePlaygroundView() {
               <td>{fit.ciIntercept[1].toFixed(3)}</td>
             </tr>
             <tr>
-              <td>Slope (x)</td>
+              <th scope="row">Slope (x)</th>
               <td>{fit.slope.toFixed(4)}</td>
               <td>{fit.seSlope.toFixed(4)}</td>
               <td>{fit.tSlope.toFixed(3)}</td>

@@ -34,18 +34,28 @@ describe('playgroundUrlState', () => {
   });
 
   it('round-trips valid playground hashes and rejects unrelated or malformed hashes', () => {
-    const params = new URLSearchParams({ g0: '2', 'r_rate-slider-input': '4.5' });
+    const params = new URLSearchParams({ g0: '2', 'r_rate-slider-input': '4.5', rad0: 'mistakes' });
     const hash = formatPlaygroundHash('pg-four-ways-to-count-chance', params);
-    expect(hash).toBe('#pg-four-ways-to-count-chance?g0=2&r_rate-slider-input=4.5');
+    expect(hash).toBe('#pg-four-ways-to-count-chance?g0=2&r_rate-slider-input=4.5&rad0=mistakes');
 
     const parsed = parsePlaygroundHash(hash);
     expect(parsed?.anchorId).toBe('pg-four-ways-to-count-chance');
     expect(parsed?.params.get('g0')).toBe('2');
     expect(parsed?.params.get('r_rate-slider-input')).toBe('4.5');
+    expect(parsed?.params.get('rad0')).toBe('mistakes');
 
     expect(parsePlaygroundHash('#pg-simple')).toEqual({ anchorId: 'pg-simple', params: new URLSearchParams() });
     expect(parsePlaygroundHash('#summary')).toBeNull();
     expect(parsePlaygroundHash('#pg-bad<script>')).toBeNull();
     expect(parsePlaygroundHash('')).toBeNull();
+  });
+
+  it('keeps independent toggle sets in separate role="group" containers across multi-toggle playgrounds', () => {
+    const dir = join(process.cwd(), 'src', 'playgrounds');
+    for (const file of ['AbPitfallsPlayground.tsx', 'AbTestingPlayground.tsx', 'ResamplingPlayground.tsx']) {
+      const src = readFileSync(join(dir, file), 'utf8');
+      const roleGroupCount = [...src.matchAll(/role="group"/g)].length;
+      expect(roleGroupCount, `${file} should have separate role="group" containers`).toBeGreaterThanOrEqual(3);
+    }
   });
 });

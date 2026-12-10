@@ -79,7 +79,7 @@ const pageHeadings = [
 
     <h2 id="all-formulas">All lesson formulas</h2>
 
-    <form class="formula-filters" id="formula-filters" role="search" aria-label="Filter formulas">
+    <form class="formula-filters" id="formula-filters" role="search" aria-label="Filter formulas" hidden>
       <div class="formula-filter-row">
         <label for="formula-query">Filter</label>
         <input
@@ -130,9 +130,9 @@ const pageHeadings = [
                       <div set:html={html} />
                     ))}
                   </div>
-                  {card.inWords && (
+                  {card.inWordsHtml && (
                     <p class="formula-words">
-                      <strong>In words:</strong> {card.inWords}
+                      <strong>In words:</strong> <span set:html={card.inWordsHtml} />
                     </p>
                   )}
                 </article>
@@ -181,21 +181,32 @@ const pageHeadings = [
       if (emptyEl) emptyEl.hidden = visible > 0;
     }
 
+    if (form) form.hidden = false;
+
+    function resetFilters() {
+      if (queryInput) queryInput.value = '';
+      if (sectionSelect) sectionSelect.value = 'all';
+      applyFilter();
+    }
+
     form?.addEventListener('submit', (e) => e.preventDefault());
     queryInput?.addEventListener('input', applyFilter);
     sectionSelect?.addEventListener('change', applyFilter);
     resetBtn?.addEventListener('click', () => {
-      if (queryInput) queryInput.value = '';
-      if (sectionSelect) sectionSelect.value = 'all';
-      applyFilter();
+      resetFilters();
       queryInput?.focus();
     });
 
-    if (window.location.hash) {
+    function revealHashTarget() {
+      if (!window.location.hash) return;
       const target = document.getElementById(window.location.hash.slice(1));
       if (target?.classList.contains('formula-card')) {
+        if (target.hidden || target.closest('[hidden]')) resetFilters();
         target.scrollIntoView({ block: 'start' });
       }
     }
+
+    revealHashTarget();
+    window.addEventListener('hashchange', revealHashTarget);
   </script>
 </Base>

@@ -23,8 +23,8 @@ const MODES: { id: AbMode; label: string }[] = [
 
 function AbTestingPlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
-  const plan = useMemo(() => viewPlan(state), [state]);
-  const run = useMemo(() => viewRun(state), [state]);
+  const plan = useMemo(() => (state.mode === 'plan' ? viewPlan(state) : null), [state]);
+  const run = useMemo(() => (state.mode === 'run' ? viewRun(state) : null), [state]);
 
   return (
     <PlaygroundFrame title="Size an A/B test and read the result" onReset={() => dispatch({ type: 'reset' })}>
@@ -42,19 +42,23 @@ function AbTestingPlaygroundView() {
         ))}
       </div>
 
-      <div className="playground-row" role="group" aria-label="Choose significance and power targets">
-        <span>Alpha:</span>
-        {([0.05, 0.01] as const).map((a) => (
-          <button key={a} type="button" aria-pressed={state.alpha === a} onClick={() => dispatch({ type: 'setAlpha', alpha: a })}>
-            α = {a}
-          </button>
-        ))}
-        <span>Power:</span>
-        {([0.8, 0.9] as PowerTarget[]).map((pw) => (
-          <button key={pw} type="button" aria-pressed={state.power === pw} onClick={() => dispatch({ type: 'setPower', power: pw })}>
-            {Math.round(pw * 100)}%
-          </button>
-        ))}
+      <div className="playground-row">
+        <span className="playground-row" role="group" aria-label="Choose significance level">
+          <span>Alpha:</span>
+          {([0.05, 0.01] as const).map((a) => (
+            <button key={a} type="button" aria-pressed={state.alpha === a} onClick={() => dispatch({ type: 'setAlpha', alpha: a })}>
+              α = {a}
+            </button>
+          ))}
+        </span>
+        <span className="playground-row" role="group" aria-label="Choose power target">
+          <span>Power:</span>
+          {([0.8, 0.9] as PowerTarget[]).map((pw) => (
+            <button key={pw} type="button" aria-pressed={state.power === pw} onClick={() => dispatch({ type: 'setPower', power: pw })}>
+              {Math.round(pw * 100)}%
+            </button>
+          ))}
+        </span>
       </div>
 
       <div className="playground-controls">
@@ -80,7 +84,7 @@ function AbTestingPlaygroundView() {
           format={(v) => `+${(v * 100).toFixed(1)} pp`}
           onChange={(mde) => dispatch({ type: 'setMde', mde })}
         />
-        {state.mode === 'run' && (
+        {state.mode === 'run' && run && (
           <>
             <Slider
               id="ab-lift-slider"
@@ -102,7 +106,7 @@ function AbTestingPlaygroundView() {
         )}
       </div>
 
-      {state.mode === 'plan' ? (
+      {state.mode === 'plan' && plan ? (
         <>
           <div className="playground-readout" role="status">
             <span>
@@ -128,7 +132,7 @@ function AbTestingPlaygroundView() {
             <MetricTile name="MDE at 4,000 / arm" value={`+${(plan.mdeAt4k * 100).toFixed(2)} pp`} meaning={`Smallest effect caught at ${Math.round(state.power * 100)}% power on fixed traffic`} />
           </div>
         </>
-      ) : (
+      ) : run ? (
         <>
           <div className="playground-readout" role="status">
             <span>
@@ -153,7 +157,7 @@ function AbTestingPlaygroundView() {
             <MetricTile name="Two-sided p-value" value={run.test.pValue.toFixed(4)} meaning={`z = ${run.test.zStat.toFixed(2)} at α = ${state.alpha}`} />
           </div>
         </>
-      )}
+      ) : null}
     </PlaygroundFrame>
   );
 }

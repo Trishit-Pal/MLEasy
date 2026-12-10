@@ -37,8 +37,8 @@ const canonicalUrl = Astro.site && !noindex ? new URL(pathname, Astro.site).toSt
     <title>{title} | MLEasy</title>
     <meta name="description" content={description} />
     <meta name="referrer" content="no-referrer" />
-    <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#15171a" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#12151a" media="(prefers-color-scheme: dark)" />
     {noindex && <meta name="robots" content="noindex" />}
     {canonicalUrl && <link rel="canonical" href={canonicalUrl} />}
     <meta property="og:type" content={currentSlug ? 'article' : 'website'} />
@@ -83,7 +83,7 @@ const canonicalUrl = Astro.site && !noindex ? new URL(pathname, Astro.site).toSt
         <a class="nav-jump" href="#site-nav">All topics</a>
       </nav>
       <div class="toggles">
-        <button type="button" id="search-open" aria-keyshortcuts="Control+K Meta+K" title="Search lessons, math steps, glossary and checklist (Ctrl+K)">Search</button>
+        <button type="button" id="search-open" aria-keyshortcuts="Control+K Meta+K" title="Search lessons, formulas, glossary and checklist (Ctrl+K)">Search</button>
         <button type="button" id="shortcuts-open" aria-keyshortcuts="Shift+?" title="Keyboard shortcuts (?)">Shortcuts</button>
         <button type="button" id="classroom-toggle" aria-pressed="false" title="Bigger text and thicker lines, for showing on a projector">Classroom mode</button>
         <button type="button" id="theme-toggle">Dark theme</button>
@@ -185,6 +185,22 @@ const canonicalUrl = Astro.site && !noindex ? new URL(pathname, Astro.site).toSt
       }
       scrollToSharedPlayground();
       window.addEventListener('hashchange', scrollToSharedPlayground);
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || document.querySelector('dialog[open]')) return;
+        for (const term of document.querySelectorAll<HTMLElement>('.term:hover, .term:focus, .term:focus-within')) {
+          term.dataset.tipDismissed = 'true';
+        }
+      });
+
+      function resetDismissedTerm(event: MouseEvent | FocusEvent) {
+        const term = event.target instanceof Element ? event.target.closest<HTMLElement>('.term[data-tip-dismissed]') : null;
+        if (term && (!event.relatedTarget || !term.contains(event.relatedTarget as Node))) {
+          delete term.dataset.tipDismissed;
+        }
+      }
+      document.addEventListener('mouseout', resetDismissedTerm);
+      document.addEventListener('focusout', resetDismissedTerm);
     </script>
   </body>
 </html>

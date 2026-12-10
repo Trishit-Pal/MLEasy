@@ -27,8 +27,8 @@ const LEVELS: ConfidenceLevel[] = [0.9, 0.95, 0.99];
 
 function ConfidenceIntervalsPlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
-  const intervalsView = useMemo(() => viewIntervals(state), [state]);
-  const propView = useMemo(() => viewProportion(state), [state]);
+  const intervalsView = useMemo(() => (state.mode === 'intervals' ? viewIntervals(state) : null), [state]);
+  const propView = useMemo(() => (state.mode === 'proportion' ? viewProportion(state) : null), [state]);
   const pct = Math.round(state.confidence * 100);
 
   return (
@@ -60,7 +60,7 @@ function ConfidenceIntervalsPlaygroundView() {
         ))}
       </div>
 
-      {state.mode === 'intervals' ? (
+      {state.mode === 'intervals' && intervalsView ? (
         <>
           <div className="playground-controls">
             <Slider
@@ -118,7 +118,7 @@ function ConfidenceIntervalsPlaygroundView() {
             />
           </div>
         </>
-      ) : (
+      ) : propView ? (
         <>
           <div className="playground-controls">
             <Slider
@@ -177,7 +177,7 @@ function ConfidenceIntervalsPlaygroundView() {
             />
           </div>
         </>
-      )}
+      ) : null}
     </PlaygroundFrame>
   );
 }

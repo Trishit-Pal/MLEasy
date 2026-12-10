@@ -8,8 +8,8 @@
       <table class="shortcuts-table">
         <thead>
           <tr>
-            <th>Keys</th>
-            <th>Action</th>
+            <th scope="col">Keys</th>
+            <th scope="col">Action</th>
           </tr>
         </thead>
         <tbody>
@@ -74,12 +74,13 @@
 
   function isInteractiveTarget(target: EventTarget | null): boolean {
     if (!(target instanceof Element)) return false;
-    return target.closest('input, textarea, select, [contenteditable="true"], svg, [role="slider"]') !== null;
+    if (target instanceof HTMLElement && target.isContentEditable) return true;
+    return target.closest('input, textarea, select, [contenteditable], svg, [role="slider"]') !== null;
   }
 
   function openDialog() {
     if (!dialog || dialog.open) return;
-    lastFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    lastFocus = document.activeElement instanceof HTMLElement ? document.activeElement : openBtn;
     dialog.showModal();
     closeBtn?.focus();
   }
@@ -87,13 +88,15 @@
   function closeDialog() {
     if (!dialog || !dialog.open) return;
     dialog.close();
-    lastFocus?.focus();
   }
 
   openBtn?.addEventListener('click', openDialog);
   closeBtn?.addEventListener('click', closeDialog);
   dialog?.addEventListener('click', (event) => {
     if (event.target === dialog) closeDialog();
+  });
+  dialog?.addEventListener('close', () => {
+    lastFocus?.focus();
   });
 
   const GO_ROUTES: Record<string, string> = {
@@ -105,6 +108,7 @@
   };
 
   document.addEventListener('keydown', (event) => {
+    if (event.isComposing || event.repeat) return;
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     if (isInteractiveTarget(event.target)) {
       clearChord();

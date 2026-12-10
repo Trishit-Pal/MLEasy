@@ -1,4 +1,4 @@
-import { useId, useState, type ChangeEvent, type ReactNode } from 'react';
+import { useId, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { MAX_BYTES, MAX_ROWS, defaultClassColumns, extractClasses, extractXY, parseCsv, pickClassColumn, type CsvTable } from '../../ml/csv';
 import type { Point } from '../../ml/linearRegression';
 
@@ -25,6 +25,7 @@ function useCsvFile(onTable: (table: CsvTable) => void, onClear: () => void) {
   const [table, setTable] = useState<CsvTable | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [inputKey, setInputKey] = useState(0); // changing the key empties the file input
+  const requestIdRef = useRef(0);
 
   function reject(message: string) {
     setError(message);
@@ -34,6 +35,7 @@ function useCsvFile(onTable: (table: CsvTable) => void, onClear: () => void) {
   async function onFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
+    const requestId = ++requestIdRef.current;
     setTable(null);
     if (file.size > MAX_BYTES) return reject('This file is too big. Please use a file smaller than 5 MB.');
 
@@ -41,8 +43,10 @@ function useCsvFile(onTable: (table: CsvTable) => void, onClear: () => void) {
     try {
       text = await file.text();
     } catch {
+      if (requestId !== requestIdRef.current) return;
       return reject('This file could not be read. Please try another file.');
     }
+    if (requestId !== requestIdRef.current) return;
     const parsed = parseCsv(text);
     if (!parsed.ok) return reject(parsed.message);
     setTable(parsed.value);
@@ -50,6 +54,7 @@ function useCsvFile(onTable: (table: CsvTable) => void, onClear: () => void) {
   }
 
   function remove() {
+    requestIdRef.current += 1;
     setTable(null);
     setError(null);
     setInputKey((key) => key + 1);

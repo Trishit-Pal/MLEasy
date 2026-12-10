@@ -21,8 +21,8 @@ const MODES: { id: RocCalMode; label: string }[] = [
 
 function RocCalibrationPlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
-  const cal = useMemo(() => viewCalibration(state), [state]);
-  const imb = useMemo(() => viewImbalance(state), [state]);
+  const cal = useMemo(() => (state.mode === 'calibration' ? viewCalibration(state) : null), [state]);
+  const imb = useMemo(() => (state.mode === 'imbalance' ? viewImbalance(state) : null), [state]);
 
   return (
     <PlaygroundFrame title="Calibration curves, Brier score and class imbalance" onReset={() => dispatch({ type: 'reset' })}>
@@ -40,7 +40,7 @@ function RocCalibrationPlaygroundView() {
         ))}
       </div>
 
-      {state.mode === 'calibration' ? (
+      {state.mode === 'calibration' && cal ? (
         <>
           <div className="playground-controls">
             <Slider
@@ -81,7 +81,7 @@ function RocCalibrationPlaygroundView() {
             <MetricTile name="Log loss" value={cal.loss.toFixed(4)} meaning="Heavily penalizes confident wrong 0.90/0.12 predictions" />
           </div>
         </>
-      ) : (
+      ) : imb ? (
         <>
           <div className="playground-controls">
             <Slider
@@ -122,7 +122,7 @@ function RocCalibrationPlaygroundView() {
             <MetricTile name="Model sensitivity / FPR" value="90.0% / 5.0%" meaning="Unchanged across class balance, so ROC stays identical" />
           </div>
         </>
-      )}
+      ) : null}
     </PlaygroundFrame>
   );
 }

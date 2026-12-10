@@ -94,9 +94,12 @@ export function viewBootstrap(state: State) {
   return { sample, res, bars, paths, points, xDomain, yDomain: [0, 1.15] as Domain };
 }
 
+let cachedExactPerm: ReturnType<typeof exactPermutationTwoSample> | null = null;
+
 export function viewPermutation(state: State) {
   const res = permutationTestDiff(BASE_A, BASE_B, state.replicates, state.seed)!;
-  const exact = exactPermutationTwoSample(BASE_A, BASE_B)!;
+  if (!cachedExactPerm) cachedExactPerm = exactPermutationTwoSample(BASE_A, BASE_B);
+  const exact = cachedExactPerm!;
   const absObs = Math.abs(res.observedDiff);
   const { bars, xDomain } = buildHistogram(res.nullDiffs, 22, (center) => Math.abs(center) >= absObs);
   const fullDomain: Domain = [Math.min(xDomain[0], -absObs - 0.8), Math.max(xDomain[1], absObs + 0.8)];

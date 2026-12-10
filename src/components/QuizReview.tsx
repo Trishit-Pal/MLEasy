@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  QUIZ_STORAGE_KEY,
   clearQuizStore,
   readQuizStore,
   writeQuizStore,
@@ -83,6 +84,10 @@ function MissedQuestionCard({
   );
 }
 
+function makeResolvedKey(slug: string, questionIndex: number): string {
+  return `${slug}::${questionIndex}`;
+}
+
 function QuizReviewInner({
   lessons,
   sections,
@@ -91,6 +96,7 @@ function QuizReviewInner({
   sections: { id: string; title: string }[];
 }) {
   const validSlugs = useMemo(() => new Set(lessons.map((l) => l.slug)), [lessons]);
+  const expectedTotals = useMemo(() => new Map(lessons.map((l) => [l.slug, l.questions.length])), [lessons]);
   const [store, setStore] = useState<QuizStore>({});
   const [storageBlocked, setStorageBlocked] = useState(false);
   const [sectionFilter, setSectionFilter] = useState('all');
@@ -98,12 +104,29 @@ function QuizReviewInner({
   const [query, setQuery] = useState('');
   const [confirmClear, setConfirmClear] = useState(false);
   const [practiceSlug, setPracticeSlug] = useState<string | null>(null);
+  const [resolvedKeys, setResolvedKeys] = useState<string[]>([]);
 
-  useEffect(() => {
-    const result = readQuizStore(validSlugs);
+  const syncStore = useCallback(() => {
+    const result = readQuizStore(validSlugs, expectedTotals);
     setStore(result.store);
     setStorageBlocked(result.storageBlocked);
-  }, [validSlugs]);
+  }, [validSlugs, expectedTotals]);
+
+  useEffect(() => {
+    syncStore();
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === null || event.key === QUIZ_STORAGE_KEY) syncStore();
+    };
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) syncStore();
+    };
+    window.addEventListener('storage', onStorage);
+    window.addEventListener('pageshow', onPageShow);
+    return () => {
+      window.removeEventListener('storage', onStorage);
+      window.removeEventListener('pageshow', onPageShow);
+    };
+  }, [syncStore]);
 
   const totals = useMemo(() => {
     let attemptedLessons = 0;
@@ -113,8 +136,8 @@ function QuizReviewInner({
       const rec = store[lesson.slug];
       if (!rec) continue;
       attemptedLessons += 1;
-      totalRight += rec.right;
-      totalMissed += rec.missed.length;
+      totalRight += Math.min(rec.right, lesson.questions.length);
+      totalMissed += rec.missed.filter((idx) => idx >= 0 && idx < lesson.questions.length).length;
     }
     return {
       attemptedLessons,
@@ -130,47 +153,67 @@ function QuizReviewInner({
     return lessons.filter((lesson) => {
       if (sectionFilter !== 'all' && lesson.sectionId !== sectionFilter) return false;
       const rec = store[lesson.slug];
+      const answered = rec ? (rec.answered ?? rec.total) : 0;
+      const isComplete = Boolean(rec && answered >= rec.total);
+      const isPerfect = Boolean(rec && isComplete && rec.right === rec.total && rec.missed.length === 0);
       if (statusFilter === 'missed' && (!rec || rec.missed.length === 0)) return false;
       if (statusFilter === 'unattempted' && rec) return false;
-      if (statusFilter === 'perfect' && (!rec || rec.right !== rec.total || rec.missed.length > 0)) return false;
+      if (statusFilter === 'perfect' && !isPerfect) return false;
       if (q && !`${lesson.title} ${lesson.sectionTitle}`.toLowerCase().includes(q)) return false;
       return true;
     });
   }, [lessons, sectionFilter, statusFilter, query, store]);
+
+  const resolvedSet = useMemo(() => new Set(resolvedKeys), [resolvedKeys]);
 
   const missedQueue = useMemo(() => {
     const items: { lesson: ReviewLesson; questionIndex: number; question: QuizQuestion }[] = [];
     for (const lesson of filteredLessons) {
       if (practiceSlug && lesson.slug !== practiceSlug) continue;
       const rec = store[lesson.slug];
-      if (!rec) continue;
-      for (const idx of rec.missed) {
+      const indexSet = new Set<number>(rec?.missed ?? []);
+      for (let idx = 0; idx < lesson.questions.length; idx++) {
+        if (resolvedSet.has(makeResolvedKey(lesson.slug, idx))) indexSet.add(idx);
+      }
+      const sortedIndexes = [...indexSet].sort((a, b) => a - b);
+      for (const idx of sortedIndexes) {
         const question = lesson.questions[idx];
         if (question) items.push({ lesson, questionIndex: idx, question });
       }
     }
     return items;
-  }, [filteredLessons, practiceSlug, store]);
+  }, [filteredLessons, practiceSlug, resolvedSet, store]);
 
   function handleResolveMissed(slug: string, questionIndex: number, isRight: boolean) {
     if (!isRight) return;
-    setStore((prev) => {
-      const rec = prev[slug];
-      if (!rec) return prev;
-      const nextMissed = rec.missed.filter((i) => i !== questionIndex);
-      const nextRight = Math.min(rec.total, rec.right + (nextMissed.length < rec.missed.length ? 1 : 0));
-      const next: QuizStore = {
-        ...prev,
-        [slug]: { right: nextRight, total: rec.total, missed: nextMissed },
-      };
-      if (!writeQuizStore(next)) setStorageBlocked(true);
-      return next;
-    });
+    const key = makeResolvedKey(slug, questionIndex);
+    setResolvedKeys((prev) => (prev.includes(key) ? prev : [...prev, key]));
+
+    const fresh = readQuizStore(validSlugs, expectedTotals);
+    const baseStore = fresh.storageBlocked ? store : fresh.store;
+    const rec = baseStore[slug];
+    if (!rec) return;
+
+    const nextMissed = rec.missed.filter((i) => i !== questionIndex);
+    const gained = nextMissed.length < rec.missed.length ? 1 : 0;
+    const nextRight = Math.min(rec.total, rec.right + gained);
+    const answered = rec.answered !== undefined ? Math.min(rec.total, Math.max(rec.answered, nextRight + nextMissed.length)) : rec.total;
+    const updatedRecord =
+      answered < rec.total
+        ? { right: nextRight, total: rec.total, missed: nextMissed, answered }
+        : { right: nextRight, total: rec.total, missed: nextMissed };
+    const next: QuizStore = {
+      ...baseStore,
+      [slug]: updatedRecord,
+    };
+    if (!writeQuizStore(next)) setStorageBlocked(true);
+    setStore(next);
   }
 
   function handleClearHistory() {
     if (!clearQuizStore()) setStorageBlocked(true);
     setStore({});
+    setResolvedKeys([]);
     setConfirmClear(false);
     setPracticeSlug(null);
   }
@@ -196,7 +239,7 @@ function QuizReviewInner({
           <span className="metric-value">
             {totals.totalRight} / {totals.totalQuestions}
           </span>
-          <span className="metric-meaning">Latest score across attempted quizzes</span>
+          <span className="metric-meaning">Correct answers across all {totals.totalQuestions} questions</span>
         </div>
         <div className="metric-tile">
           <span className="metric-name">Missed to review</span>
@@ -215,7 +258,14 @@ function QuizReviewInner({
           placeholder="Filter by lesson or section..."
         />
         <label htmlFor="review-section">Section</label>
-        <select id="review-section" value={sectionFilter} onChange={(e) => setSectionFilter(e.target.value)}>
+        <select
+          id="review-section"
+          value={sectionFilter}
+          onChange={(e) => {
+            setSectionFilter(e.target.value);
+            setResolvedKeys([]);
+          }}
+        >
           <option value="all">All sections</option>
           {sections.map((s) => (
             <option key={s.id} value={s.id}>
@@ -227,12 +277,15 @@ function QuizReviewInner({
         <select
           id="review-status"
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+          onChange={(e) => {
+            setStatusFilter(e.target.value as StatusFilter);
+            setResolvedKeys([]);
+          }}
         >
           <option value="all">All lessons</option>
           <option value="missed">Needs review (missed)</option>
           <option value="unattempted">Not started</option>
-          <option value="perfect">Perfect 5/5</option>
+          <option value="perfect">Perfect score</option>
         </select>
 
         {!confirmClear ? (
@@ -261,8 +314,22 @@ function QuizReviewInner({
         {practiceSlug && (
           <p className="review-filter-note">
             Practicing missed questions from one lesson.{' '}
-            <button type="button" onClick={() => setPracticeSlug(null)}>
+            <button
+              type="button"
+              onClick={() => {
+                setPracticeSlug(null);
+                setResolvedKeys([]);
+              }}
+            >
               Show all missed questions
+            </button>
+          </p>
+        )}
+        {resolvedKeys.length > 0 && (
+          <p className="review-filter-note" role="status">
+            {resolvedKeys.length} {resolvedKeys.length === 1 ? 'question' : 'questions'} resolved in this session.{' '}
+            <button type="button" onClick={() => setResolvedKeys([])}>
+              Hide resolved
             </button>
           </p>
         )}
@@ -292,11 +359,17 @@ function QuizReviewInner({
         <ul className="review-lesson-list">
           {filteredLessons.map((lesson) => {
             const rec = store[lesson.slug];
+            const answered = rec ? (rec.answered ?? rec.total) : 0;
+            const isComplete = Boolean(rec && answered >= rec.total);
+            const isPerfect = Boolean(rec && isComplete && rec.right === rec.total && rec.missed.length === 0);
             const statusText = !rec
               ? 'Not started'
-              : rec.missed.length === 0 && rec.right === rec.total
+              : isPerfect
                 ? `${rec.right}/${rec.total} perfect`
-                : `${rec.right}/${rec.total} · ${rec.missed.length} missed`;
+                : !isComplete && rec.missed.length === 0
+                  ? `${rec.right}/${rec.total} (${answered} answered)`
+                  : `${rec.right}/${rec.total} · ${rec.missed.length} missed`;
+            const badgeState = !rec ? 'idle' : rec.missed.length > 0 ? 'missed' : isPerfect ? 'done' : 'idle';
             return (
               <li key={lesson.slug} className="review-lesson-row" data-lesson={lesson.slug}>
                 <div className="review-lesson-info">
@@ -304,7 +377,7 @@ function QuizReviewInner({
                   <span className="review-lesson-section">{lesson.sectionTitle}</span>
                 </div>
                 <div className="review-lesson-actions">
-                  <span className="review-badge" data-state={!rec ? 'idle' : rec.missed.length > 0 ? 'missed' : 'done'}>
+                  <span className="review-badge" data-state={badgeState}>
                     {statusText}
                   </span>
                   {rec && rec.missed.length > 0 && (

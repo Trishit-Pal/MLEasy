@@ -44,7 +44,7 @@ describe('paintHeatmap: one pixel per grid cell', () => {
     expect(puts[0].pixels[1]).toEqual([253, 231, 37, 255]);
   });
 
-  test('a 2 x 2 map of classes: a pale tint of each group colour, and a cell without a group (-1) stays clear', () => {
+  test('a 2 x 2 map of classes: a pale tint of each group colour in light and dark mode, and (-1) stays clear', () => {
     const { canvas, puts } = fakeCanvas();
     paintHeatmap(canvas, { values: [[0, 1], [-1, 2]], kind: 'classes' });
     expect(puts[0].pixels).toEqual([
@@ -54,6 +54,25 @@ describe('paintHeatmap: one pixel per grid cell', () => {
       rgba(classColor(1), 70),
     ]);
     expect(puts[0].pixels[3]).toEqual([213, 94, 0, 70]);
+
+    const dark = fakeCanvas();
+    paintHeatmap(dark.canvas, { values: [[0, 1], [-1, 2]], kind: 'classes' }, true);
+    expect(dark.puts[0].pixels).toEqual([
+      rgba(classColor(-1, true), 0),
+      rgba(classColor(2, true), 70),
+      rgba(classColor(0, true), 70),
+      rgba(classColor(1, true), 70),
+    ]);
+    expect(dark.puts[0].pixels[3]).toEqual([255, 154, 77, 70]);
+  });
+
+  test('handles a 300 x 300 (90,000-cell) continuous grid without overflowing the JS call stack', () => {
+    const { canvas, puts } = fakeCanvas();
+    const values = Array.from({ length: 300 }, (_, r) => Array.from({ length: 300 }, (__, c) => r * 300 + c));
+    paintHeatmap(canvas, { values });
+    expect([canvas.width, canvas.height]).toEqual([300, 300]);
+    expect(puts).toHaveLength(1);
+    expect(puts[0].pixels).toHaveLength(90_000);
   });
 
   test('a log scale gives more bands to small values than the linear scale', () => {

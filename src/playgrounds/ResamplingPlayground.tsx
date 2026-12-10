@@ -26,8 +26,8 @@ const STATS: { id: BootStat; label: string }[] = [
 
 function ResamplingPlaygroundView() {
   const [state, dispatch] = useReducer(reduce, INITIAL);
-  const boot = useMemo(() => viewBootstrap(state), [state]);
-  const perm = useMemo(() => viewPermutation(state), [state]);
+  const boot = useMemo(() => (state.mode === 'bootstrap' ? viewBootstrap(state) : null), [state]);
+  const perm = useMemo(() => (state.mode === 'permutation' ? viewPermutation(state) : null), [state]);
 
   return (
     <PlaygroundFrame title="Bootstrap intervals and permutation p-values" onReset={() => dispatch({ type: 'reset' })}>
@@ -46,25 +46,29 @@ function ResamplingPlaygroundView() {
       </div>
 
       {state.mode === 'bootstrap' && (
-        <div className="playground-row" role="group" aria-label="Choose statistic and sample spike">
-          <span>Statistic:</span>
-          {STATS.map((s) => (
+        <div className="playground-row">
+          <span className="playground-row" role="group" aria-label="Choose statistic">
+            <span>Statistic:</span>
+            {STATS.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                aria-pressed={state.stat === s.id}
+                onClick={() => dispatch({ type: 'setStat', stat: s.id })}
+              >
+                {s.label}
+              </button>
+            ))}
+          </span>
+          <span role="group" aria-label="Toggle extreme outlier">
             <button
-              key={s.id}
               type="button"
-              aria-pressed={state.stat === s.id}
-              onClick={() => dispatch({ type: 'setStat', stat: s.id })}
+              aria-pressed={state.skewed}
+              onClick={() => dispatch({ type: 'toggleSkewed' })}
             >
-              {s.label}
+              {state.skewed ? 'Outlier 62 added (click to restore)' : 'Inject extreme value (25 → 62)'}
             </button>
-          ))}
-          <button
-            type="button"
-            aria-pressed={state.skewed}
-            onClick={() => dispatch({ type: 'toggleSkewed' })}
-          >
-            {state.skewed ? 'Outlier 62 added (click to restore)' : 'Inject extreme value (25 → 62)'}
-          </button>
+          </span>
         </div>
       )}
 
@@ -86,7 +90,7 @@ function ResamplingPlaygroundView() {
         </div>
       </div>
 
-      {state.mode === 'bootstrap' ? (
+      {state.mode === 'bootstrap' && boot ? (
         <>
           <div className="playground-readout" role="status">
             <span>
@@ -113,7 +117,7 @@ function ResamplingPlaygroundView() {
             <MetricTile name="95% percentile CI" value={`[${boot.res.ciLow.toFixed(2)}, ${boot.res.ciHigh.toFixed(2)}]`} meaning="Central 95% of resampled statistics" />
           </div>
         </>
-      ) : (
+      ) : perm ? (
         <>
           <div className="playground-readout" role="status">
             <span>
@@ -139,7 +143,7 @@ function ResamplingPlaygroundView() {
             <MetricTile name="Exact p-value" value={perm.exact.pValue.toFixed(4)} meaning={`Enumerated all C(12, 6) = ${perm.exact.totalSplits} possible group splits`} />
           </div>
         </>
-      )}
+      ) : null}
     </PlaygroundFrame>
   );
 }

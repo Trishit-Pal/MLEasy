@@ -21,4 +21,19 @@ describe('quizStore', () => {
       'regression/linear-regression': { right: 3, total: 5, missed: [1, 4] },
     });
   });
+
+  it('blocks prototype pollution keys even without validSlugs and enforces expectedTotals and partial answered counts', () => {
+    const malicious = '{"__proto__":{"right":1,"total":5,"missed":[]},"constructor":{"right":1,"total":5,"missed":[]},"regression/linear-regression":{"right":1,"total":5,"missed":[2],"answered":2},"advanced/information-theory":{"right":4,"total":4,"missed":[]}}';
+    const expectedTotals = new Map([
+      ['regression/linear-regression', 5],
+      ['advanced/information-theory', 5],
+    ]);
+    const store = parseQuizStore(malicious, undefined, expectedTotals);
+    expect(Object.getPrototypeOf(store)).toBe(Object.prototype);
+    expect(Object.prototype.hasOwnProperty.call(store, '__proto__')).toBe(false);
+    expect(Object.prototype.hasOwnProperty.call(store, 'constructor')).toBe(false);
+    expect(store).toEqual({
+      'regression/linear-regression': { right: 1, total: 5, missed: [2], answered: 2 },
+    });
+  });
 });

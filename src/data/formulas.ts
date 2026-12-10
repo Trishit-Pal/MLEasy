@@ -20,6 +20,7 @@ export type FormulaCard = {
   formulasTex: string[];
   formulasHtml: string[];
   inWords: string;
+  inWordsHtml: string;
 };
 
 export type LessonSource = {
@@ -38,7 +39,7 @@ const IN_WORDS_BLOCK = /<div class="in-words">([\s\S]*?)<\/div>/;
 export function renderTexHtml(tex: string, displayMode: boolean): string {
   return katex.renderToString(tex.trim(), {
     displayMode,
-    throwOnError: false,
+    throwOnError: true,
     strict: 'ignore',
   });
 }
@@ -53,16 +54,199 @@ export function slugifyHeading(text: string): string {
     .replace(/\s+/g, '-');
 }
 
-function cleanInWords(raw: string): string {
+const TEX_SYMBOLS: Readonly<Record<string, string>> = {
+  alpha: 'α',
+  beta: 'β',
+  gamma: 'γ',
+  delta: 'δ',
+  epsilon: 'ε',
+  varepsilon: 'ε',
+  zeta: 'ζ',
+  eta: 'η',
+  theta: 'θ',
+  vartheta: 'θ',
+  kappa: 'κ',
+  lambda: 'λ',
+  mu: 'μ',
+  nu: 'ν',
+  xi: 'ξ',
+  pi: 'π',
+  rho: 'ρ',
+  sigma: 'σ',
+  tau: 'τ',
+  phi: 'φ',
+  varphi: 'φ',
+  chi: 'χ',
+  psi: 'ψ',
+  omega: 'ω',
+  Gamma: 'Γ',
+  Delta: 'Δ',
+  Theta: 'Θ',
+  Lambda: 'Λ',
+  Pi: 'Π',
+  Sigma: 'Σ',
+  Phi: 'Φ',
+  Psi: 'Ψ',
+  Omega: 'Ω',
+  ell: 'ℓ',
+  nabla: '∇',
+  partial: '∂',
+  infty: '∞',
+  div: '÷',
+  times: '×',
+  cdot: '·',
+  cdots: '⋯',
+  ldots: '…',
+  dots: '…',
+  pm: '±',
+  mp: '∓',
+  le: '≤',
+  leq: '≤',
+  ge: '≥',
+  geq: '≥',
+  ne: '≠',
+  neq: '≠',
+  approx: '≈',
+  sim: '∼',
+  propto: '∝',
+  equiv: '≡',
+  in: '∈',
+  notin: '∉',
+  subset: '⊂',
+  subseteq: '⊆',
+  cup: '∪',
+  cap: '∩',
+  mid: '|',
+   '|': '|',
+  Vert: '||',
+  lVert: '||',
+  rVert: '||',
+  langle: '⟨',
+  rangle: '⟩',
+  to: '→',
+  rightarrow: '→',
+  Rightarrow: '⇒',
+  leftarrow: '←',
+  gets: '←',
+  leftrightarrow: '↔',
+  iff: '⇔',
+  forall: '∀',
+  exists: '∃',
+  sum: '∑',
+  prod: '∏',
+  int: '∫',
+  log: 'log',
+  ln: 'ln',
+  exp: 'exp',
+  sin: 'sin',
+  cos: 'cos',
+  tan: 'tan',
+  min: 'min',
+  max: 'max',
+  argmin: 'argmin',
+  argmax: 'argmax',
+  Var: 'Var',
+  Cov: 'Cov',
+  Corr: 'Corr',
+  Pr: 'Pr',
+  left: '',
+  right: '',
+  bigl: '',
+  bigr: '',
+  Bigl: '',
+  Bigr: '',
+  quad: ' ',
+  qquad: ' ',
+};
+
+/** Converts an inline TeX snippet into clean readable plain text with zero raw backslash commands. */
+export function texToPlainText(tex: string): string {
+  let out = tex.trim();
+  out = out.replace(/\\[,;:!]/g, ' ');
+  out = out.replace(/\\([{}%_#$&])/g, '$1');
+  // Iterative unwrapping for nested macros such as \hat{\theta}_{\text{MLE}} or \frac{\text{Cov}(X,Y)}{\sigma_X}
+  for (let pass = 0; pass < 4; pass++) {
+    const prev = out;
+    out = out
+      .replace(/\\(?:text|textrm|textbf|textit|texttt|mathrm|mathbf|mathbb|mathcal|operatorname)\s*\{([^{}]*)\}/g, '$1')
+      .replace(/\\binom\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, 'C($1, $2)')
+      .replace(/\\(?:d|t)?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, '($1 / $2)')
+      .replace(/\\sqrt\s*\{([^{}]*)\}/g, '√($1)')
+      .replace(/\\hat\s*\{([^{}]*)\}/g, '$1\u0302')
+      .replace(/\\bar\s*\{([^{}]*)\}/g, '$1\u0304')
+      .replace(/\\overline\s*\{([^{}]*)\}/g, '$1\u0304')
+      .replace(/\\tilde\s*\{([^{}]*)\}/g, '$1\u0303')
+      .replace(/\\vec\s*\{([^{}]*)\}/g, '$1\u20d7');
+    if (out === prev) break;
+  }
+  out = out.replace(/\\hat\s+([A-Za-z0-9])/g, '$1\u0302');
+  out = out.replace(/\\bar\s+([A-Za-z0-9])/g, '$1\u0304');
+  out = out.replace(/\\([A-Za-z]+)/g, (_, cmd: string) => (cmd in TEX_SYMBOLS ? TEX_SYMBOLS[cmd]! : cmd));
+  out = out.replace(/\{([^{}]*)\}/g, '$1');
+  return out.replace(/\s+/g, ' ').trim();
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function formatProseHtml(prose: string): string {
+  // Escape HTML first, then convert inline markdown **bold** and `code` spans safely.
+  return escapeHtml(prose)
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/`([^`]+)`/g, '<code>$1</code>');
+}
+
+function stripInWordsWrappers(raw: string): string {
   return raw
     .replace(/<Term\s+id=["'][^"']+["'][^>]*>([\s\S]*?)<\/Term>/g, '$1')
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
     .replace(/<[^>]+>/g, '')
-    .replace(/\*\*In words:\*\*/i, '')
+    .replace(/^\s*\*\*In words:?\*\*\s*/i, '')
+    .trim();
+}
+
+function formatInWords(raw: string): { plain: string; html: string } {
+  const stripped = stripInWordsWrappers(raw);
+  if (!stripped) return { plain: '', html: '' };
+
+  const plainParts: string[] = [];
+  const htmlParts: string[] = [];
+  let cursor = 0;
+  const inlineMath = /\$([^$\n]+)\$/g;
+  let match: RegExpExecArray | null;
+
+  while ((match = inlineMath.exec(stripped)) !== null) {
+    if (match.index > cursor) {
+      const prose = stripped.slice(cursor, match.index);
+      plainParts.push(prose);
+      htmlParts.push(formatProseHtml(prose));
+    }
+    const tex = match[1] ?? '';
+    plainParts.push(texToPlainText(tex));
+    htmlParts.push(renderTexHtml(tex, false));
+    cursor = match.index + match[0].length;
+  }
+  if (cursor < stripped.length) {
+    const tail = stripped.slice(cursor);
+    plainParts.push(tail);
+    htmlParts.push(formatProseHtml(tail));
+  }
+
+  const plain = plainParts
+    .join('')
     .replace(/\*\*(.*?)\*\*/g, '$1')
     .replace(/`([^`]+)`/g, '$1')
-    .replace(/\$([^$]+)\$/g, '$1')
     .replace(/\s+/g, ' ')
     .trim();
+
+  const html = htmlParts.join('').replace(/\s+/g, ' ').trim();
+  return { plain, html };
 }
 
 function extractMathSection(body: string): string | null {
@@ -125,7 +309,7 @@ export function extractLessonFormulas(lessons: readonly LessonSource[]): Formula
 
       stepIndex += 1;
       const inWordsMatch = part.match(IN_WORDS_BLOCK);
-      const inWords = inWordsMatch ? cleanInWords(inWordsMatch[1] ?? '') : '';
+      const { plain: inWords, html: inWordsHtml } = inWordsMatch ? formatInWords(inWordsMatch[1] ?? '') : { plain: '', html: '' };
       const stepAnchor = lesson.headingSlugs?.get(heading) ?? slugifyHeading(heading);
 
       cards.push({
@@ -139,6 +323,7 @@ export function extractLessonFormulas(lessons: readonly LessonSource[]): Formula
         formulasTex,
         formulasHtml: formulasTex.map((tex) => renderTexHtml(tex, true)),
         inWords,
+        inWordsHtml,
       });
     }
   }

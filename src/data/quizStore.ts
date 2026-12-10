@@ -4,12 +4,20 @@ export type LessonQuizRecord = {
   right: number;
   total: number;
   missed: number[];
+  /** Number of questions answered in this attempt when fewer than `total`. Omitted when all `total` are answered. */
+  answered?: number;
 };
 
 export type QuizStore = Record<string, LessonQuizRecord>;
 
-/** Safely parses raw localStorage JSON into a clean QuizStore, dropping corrupt entries or unknown slugs. */
-export function parseQuizStore(raw: string | null, validSlugs?: ReadonlySet<string>): QuizStore {
+const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+/** Safely parses raw localStorage JSON into a clean QuizStore, dropping corrupt entries, prototype keys, or mismatched totals. */
+export function parseQuizStore(
+  raw: string | null,
+  validSlugs?: ReadonlySet<string>,
+  expectedTotals?: ReadonlyMap<string, number>,
+): QuizStore {
   if (!raw) return {};
   let parsed: unknown;
   try {
@@ -21,12 +29,14 @@ export function parseQuizStore(raw: string | null, validSlugs?: ReadonlySet<stri
 
   const out: QuizStore = {};
   for (const [slug, entry] of Object.entries(parsed as Record<string, unknown>)) {
+    if (FORBIDDEN_KEYS.has(slug) || !Object.prototype.hasOwnProperty.call(parsed, slug)) continue;
     if (validSlugs && !validSlugs.has(slug)) continue;
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
     const obj = entry as Record<string, unknown>;
     const total = typeof obj.total === 'number' && Number.isInteger(obj.total) && obj.total > 0 ? obj.total : null;
     const right = typeof obj.right === 'number' && Number.isInteger(obj.right) && obj.right >= 0 ? obj.right : null;
     if (total === null || right === null || right > total) continue;
+    if (expectedTotals && expectedTotals.has(slug) && expectedTotals.get(slug) !== total) continue;
 
     const rawMissed = Array.isArray(obj.missed) ? obj.missed : [];
     const seen = new Set<number>();
@@ -38,15 +48,26 @@ export function parseQuizStore(raw: string | null, validSlugs?: ReadonlySet<stri
       }
     }
     missed.sort((a, b) => a - b);
-    out[slug] = { right, total, missed };
+
+    const rawAnswered = obj.answered;
+    const answered =
+      typeof rawAnswered === 'number' && Number.isInteger(rawAnswered) && rawAnswered >= 1 && rawAnswered <= total
+        ? rawAnswered
+        : total;
+    if (right + missed.length > answered) continue;
+
+    out[slug] = answered < total ? { right, total, missed, answered } : { right, total, missed };
   }
   return out;
 }
 
-export function readQuizStore(validSlugs?: ReadonlySet<string>): { store: QuizStore; storageBlocked: boolean } {
+export function readQuizStore(
+  validSlugs?: ReadonlySet<string>,
+  expectedTotals?: ReadonlyMap<string, number>,
+): { store: QuizStore; storageBlocked: boolean } {
   try {
     const raw = window.localStorage.getItem(QUIZ_STORAGE_KEY);
-    return { store: parseQuizStore(raw, validSlugs), storageBlocked: false };
+    return { store: parseQuizStore(raw, validSlugs, expectedTotals), storageBlocked: false };
   } catch {
     return { store: {}, storageBlocked: true };
   }
@@ -61,13 +82,36 @@ export function writeQuizStore(store: QuizStore): boolean {
   }
 }
 
-export function saveLessonQuizResult(slug: string, right: number, total: number, missed: number[]): boolean {
+export function saveLessonQuizResult(
+  slug: string,
+  right: number,
+  total: number,
+  missed: number[],
+  answered = total,
+): boolean {
+  if (FORBIDDEN_KEYS.has(slug)) return false;
   const { store, storageBlocked } = readQuizStore();
   if (storageBlocked) return false;
+  const cleanMissed = [...new Set(missed)].filter((idx) => Number.isInteger(idx) && idx >= 0 && idx < total).sort((a, b) => a - b);
+  const clampedAnswered = Math.min(total, Math.max(right + cleanMissed.length, Math.round(answered)));
+  const record: LessonQuizRecord =
+    clampedAnswered < total
+      ? { right, total, missed: cleanMissed, answered: clampedAnswered }
+      : { right, total, missed: cleanMissed };
   const next: QuizStore = {
     ...store,
-    [slug]: { right, total, missed: [...new Set(missed)].sort((a, b) => a - b) },
+    [slug]: record,
   };
+  return writeQuizStore(next);
+}
+
+export function removeLessonQuizResult(slug: string): boolean {
+  if (FORBIDDEN_KEYS.has(slug)) return false;
+  const { store, storageBlocked } = readQuizStore();
+  if (storageBlocked) return false;
+  if (!(slug in store)) return true;
+  const next: QuizStore = { ...store };
+  delete next[slug];
   return writeQuizStore(next);
 }
 

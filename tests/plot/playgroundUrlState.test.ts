@@ -2,6 +2,9 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  MAX_HASH_LENGTH,
+  MAX_HASH_PARAMS,
+  MAX_PARAM_VALUE_LENGTH,
   formatPlaygroundHash,
   parsePlaygroundHash,
   playgroundAnchorId,
@@ -48,6 +51,21 @@ describe('playgroundUrlState', () => {
     expect(parsePlaygroundHash('#summary')).toBeNull();
     expect(parsePlaygroundHash('#pg-bad<script>')).toBeNull();
     expect(parsePlaygroundHash('')).toBeNull();
+  });
+
+  it('enforces hash length, parameter count, and value length bounds', () => {
+    const oversizedHash = `#pg-simple?a=${'x'.repeat(MAX_HASH_LENGTH)}`;
+    expect(parsePlaygroundHash(oversizedHash)).toBeNull();
+
+    const manyParams = Array.from({ length: MAX_HASH_PARAMS + 10 }, (_, i) => `k${i}=1`).join('&');
+    const parsedMany = parsePlaygroundHash(`#pg-simple?${manyParams}`);
+    expect(parsedMany).not.toBeNull();
+    expect([...parsedMany!.params.keys()].length).toBe(MAX_HASH_PARAMS);
+
+    const longValue = 'v'.repeat(MAX_PARAM_VALUE_LENGTH + 1);
+    const parsedLongVal = parsePlaygroundHash(`#pg-simple?ok=1&bad=${longValue}`);
+    expect(parsedLongVal?.params.get('ok')).toBe('1');
+    expect(parsedLongVal?.params.has('bad')).toBe(false);
   });
 
   it('keeps independent toggle sets in separate role="group" containers across multi-toggle playgrounds', () => {

@@ -147,28 +147,40 @@ export const PLAYGROUND_EXPERIMENTS: Record<string, readonly PlaygroundExperimen
     {
       id: 'single-look',
       label: '1 planned check',
-      params: { 'r_ap-looks-slider-input': '1', 'r_ap-metrics-slider-input': '1' },
+      params: { g0: '0', 'r_ap-looks-slider-input': '1' },
       takeaway: 'Checking one metric once at the end keeps false alarms right at the nominal 5% budget.',
     },
     {
       id: 'daily-peeking',
-      label: '10 daily peeks + 10 metrics',
-      params: { 'r_ap-looks-slider-input': '10', 'r_ap-metrics-slider-input': '10' },
-      takeaway: 'Peeking 10 times or scanning 10 noise metrics turns a 5% false-alarm rate into 20%–40% false wins.',
+      label: '10 daily peeks',
+      params: { g0: '0', 'r_ap-looks-slider-input': '10' },
+      takeaway: 'Peeking 10 times on an A/A test turns a 5% false-alarm budget into ~20% false wins.',
+    },
+    {
+      id: 'ten-metrics',
+      label: '10 metrics at once',
+      params: { g0: '1', 'r_ap-metrics-slider-input': '10' },
+      takeaway: 'Scanning 10 unrelated metrics at alpha = 0.05 gives a 40.1% chance of at least one false win.',
     },
   ],
   'pg-calibration-curves-brier-score-and-class-imbalance': [
     {
       id: 'raw-overconfident',
       label: 'Raw over-confident (T = 1.0)',
-      params: { 'r_rc-temp-slider-input': '1' },
+      params: { g0: '0', 'r_rc-temp-slider-input': '1' },
       takeaway: 'Raw scores rank well (same AUC) but push probabilities too close to 0 and 1, hurting log loss.',
     },
     {
       id: 'calibrated-t2',
       label: 'Temperature scaled (T = 2.0)',
-      params: { 'r_rc-temp-slider-input': '2' },
+      params: { g0: '0', 'r_rc-temp-slider-input': '2' },
       takeaway: 'Dividing logits by 2 keeps ROC AUC untouched while sharply cutting Brier score and log loss.',
+    },
+    {
+      id: 'rare-fraud',
+      label: '1% rare positives',
+      params: { g0: '1', 'r_rc-prev-slider-input': '0.01' },
+      takeaway: 'At 1% prevalence, precision collapses to 15.4% even when sensitivity (90%) and FPR (5%) stay fixed.',
     },
   ],
 

@@ -146,7 +146,7 @@ const canonicalUrl = Astro.site && !noindex ? new URL(pathname, Astro.site).toSt
 
     <script>
       import { parsePlaygroundHash } from '../components/plot/playgroundUrlState';
-      import { QUIZ_STORAGE_KEY, readQuizStore } from '../data/quizStore';
+      import { PROGRESS_CHANGE_EVENT, QUIZ_STORAGE_KEY, readQuizStore } from '../data/quizStore';
       import { isLessonPerfected } from '../data/studyProgress';
 
       const root = document.documentElement;
@@ -217,6 +217,7 @@ const canonicalUrl = Astro.site && !noindex ? new URL(pathname, Astro.site).toSt
         }
       }
       markSidebarProgress();
+      window.addEventListener(PROGRESS_CHANGE_EVENT, markSidebarProgress);
       window.addEventListener('storage', (event) => {
         if (event.key === null || event.key === QUIZ_STORAGE_KEY) markSidebarProgress();
       });

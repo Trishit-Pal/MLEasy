@@ -75,7 +75,7 @@ const built = new Set((await getCollection('topics')).map((entry) => entry.id));
   </div>
   <script>
     import { allChecklistTopics } from '../data/checklist';
-    import { QUIZ_STORAGE_KEY, readQuizStore } from '../data/quizStore';
+    import { PROGRESS_CHANGE_EVENT, QUIZ_STORAGE_KEY, readQuizStore } from '../data/quizStore';
     import {
       LAST_LESSON_KEY,
       TICKS_KEY,
@@ -85,11 +85,14 @@ const built = new Set((await getCollection('topics')).map((entry) => entry.id));
     } from '../data/studyProgress';
 
     const knownChecklist = new Set(allChecklistTopics().map((t) => t.id));
+    const validSlugs = new Set(
+      [...document.querySelectorAll<HTMLElement>('.section-grid li[data-topic-slug]')].map((li) => li.dataset.topicSlug || '').filter(Boolean),
+    );
 
     function renderHomeProgress() {
-      const { store } = readQuizStore();
+      const { store } = readQuizStore(validSlugs);
       const ticks = readChecklistTicks(knownChecklist);
-      const last = readLastLesson();
+      const last = readLastLesson(validSlugs);
 
       let perfectedTotal = 0;
       let totalLessons = 0;
@@ -146,6 +149,7 @@ const built = new Set((await getCollection('topics')).map((entry) => entry.id));
     }
 
     renderHomeProgress();
+    window.addEventListener(PROGRESS_CHANGE_EVENT, renderHomeProgress);
     window.addEventListener('storage', (event) => {
       if (event.key === null || event.key === QUIZ_STORAGE_KEY || event.key === TICKS_KEY || event.key === LAST_LESSON_KEY) {
         renderHomeProgress();

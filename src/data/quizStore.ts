@@ -1,4 +1,11 @@
 export const QUIZ_STORAGE_KEY = 'mleasy-quiz';
+export const PROGRESS_CHANGE_EVENT = 'mleasy-progress-change';
+
+function notifyProgressChange(): void {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(PROGRESS_CHANGE_EVENT));
+  }
+}
 
 export type LessonQuizRecord = {
   right: number;
@@ -77,6 +84,7 @@ export function readQuizStore(
 export function writeQuizStore(store: QuizStore): boolean {
   try {
     window.localStorage.setItem(QUIZ_STORAGE_KEY, JSON.stringify(store));
+    notifyProgressChange();
     return true;
   } catch {
     return false;
@@ -119,6 +127,7 @@ export function removeLessonQuizResult(slug: string): boolean {
 export function clearQuizStore(): boolean {
   try {
     window.localStorage.removeItem(QUIZ_STORAGE_KEY);
+    notifyProgressChange();
     return true;
   } catch {
     return false;

@@ -1,5 +1,6 @@
 import { MAX_TICKS_CHARS, TICKS_KEY, parseTicks } from './checklistTicks';
 import {
+  PROGRESS_CHANGE_EVENT,
   QUIZ_STORAGE_KEY,
   parseQuizStore,
   readQuizStore,
@@ -9,6 +10,7 @@ import {
 } from './quizStore';
 
 export const LAST_LESSON_KEY = 'mleasy-last-lesson';
+/** Maximum allowed backup payload size in both UTF-8 bytes and UTF-16 characters (64 KB). */
 export const MAX_BACKUP_CHARS = 65_536;
 const MAX_LAST_LESSON_CHARS = 512;
 const SLUG_RE = /^[a-z0-9-]+\/[a-z0-9-]+$/;
@@ -126,7 +128,7 @@ export function parseStudyBackup(
     knownChecklistIds: ReadonlySet<string>;
   },
 ): ParseBackupResult {
-  if (!raw || raw.length > MAX_BACKUP_CHARS) {
+  if (!raw || raw.length > MAX_BACKUP_CHARS || new TextEncoder().encode(raw).length > MAX_BACKUP_CHARS) {
     return { ok: false, error: 'Backup file is empty or exceeds the 64 KB size limit.' };
   }
   let parsed: unknown;
@@ -173,7 +175,10 @@ export function restoreStudyBackup(data: {
   } catch {
     okLast = false;
   }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(PROGRESS_CHANGE_EVENT));
+  }
   return okQuiz && okTicks && okLast;
 }
 
-export { QUIZ_STORAGE_KEY, TICKS_KEY };
+export { PROGRESS_CHANGE_EVENT, QUIZ_STORAGE_KEY, TICKS_KEY };

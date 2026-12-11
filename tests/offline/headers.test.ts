@@ -16,6 +16,7 @@ test('public/_headers tells the host not to cache /sw.js, sets security headers,
   expect(text).toMatch(/^\/search-index\.json\n[ \t]+Cache-Control: public, max-age=0, s-maxage=3600, stale-while-revalidate=86400$/m);
   expect(text).toMatch(/^\/robots\.txt\n[ \t]+Cache-Control: public, max-age=3600, stale-while-revalidate=86400$/m);
   expect(text).toMatch(/^\/sitemap\.xml\n[ \t]+Cache-Control: public, max-age=3600, stale-while-revalidate=86400$/m);
+  expect(text).toMatch(/^\/\.well-known\/security\.txt\n[ \t]+Cache-Control: public, max-age=3600, stale-while-revalidate=86400\n[ \t]+Content-Type: text\/plain; charset=utf-8$/m);
 });
 
 test('vercel.json configures trailingSlash, security headers, CDN cache rules, and /sw.js freshness without routes conflict', () => {
@@ -49,6 +50,10 @@ test('vercel.json configures trailingSlash, security headers, CDN cache rules, a
 
   const sitemap = config.headers.find((h) => h.source === '/sitemap.xml');
   expect(sitemap?.headers).toContainEqual({ key: 'Cache-Control', value: 'public, max-age=3600, stale-while-revalidate=86400' });
+
+  const securityTxt = config.headers.find((h) => h.source === '/.well-known/security.txt');
+  expect(securityTxt?.headers).toContainEqual({ key: 'Cache-Control', value: 'public, max-age=3600, stale-while-revalidate=86400' });
+  expect(securityTxt?.headers).toContainEqual({ key: 'Content-Type', value: 'text/plain; charset=utf-8' });
 
   const sw = config.headers.find((h) => h.source === '/sw.js');
   expect(sw?.headers).toContainEqual({ key: 'Cache-Control', value: 'no-cache' });

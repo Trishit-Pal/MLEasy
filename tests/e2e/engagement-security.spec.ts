@@ -51,6 +51,14 @@ test.describe('Security hardening, guided experiments, study progress, and metho
     const mdeSlider = frame.locator('#ab-mde-slider-input');
     await expect(mdeSlider).toHaveValue('0.01');
 
+    // Wait past programmatic application window, then change slider manually and verify stale takeaway clears.
+    await page.waitForTimeout(180);
+    await mdeSlider.fill('0.03');
+    await expect(takeaway).toHaveCount(0);
+    await expect(presetBtn).toHaveAttribute('aria-pressed', 'false');
+
+    await presetBtn.click();
+    await expect(takeaway).toContainText('4x');
     await frame.getByRole('button', { name: 'Reset' }).click();
     await expect(takeaway).toHaveCount(0);
   });
@@ -89,6 +97,7 @@ test.describe('Security hardening, guided experiments, study progress, and metho
 
     await expect(page.locator('.review-backup-status')).toContainText('Restored 1 quiz and 1 checklist item.');
     await expect(page.locator('[data-lesson="experiments/ab-testing"] .review-badge')).toContainText('5/5 perfect');
+    await expect(page.locator('.sidebar a[href="/topics/experiments/ab-testing/"]')).toHaveAttribute('data-done', 'true');
   });
 
   test('MethodFinder on /compare/ filters ML and statistical methods cleanly at 390px', async ({ page }) => {

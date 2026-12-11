@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { MAX_ROWS, extractXY, parseCsv, toNumber, type CsvTable } from '../../src/ml/csv';
+import { MAX_LABEL_CHARS, MAX_ROWS, extractXY, parseCsv, sanitizeCsvLabel, toNumber, type CsvTable } from '../../src/ml/csv';
 
 function table(text: string): CsvTable {
   const result = parseCsv(text);
@@ -219,5 +219,16 @@ describe('files made to cause trouble', () => {
 
     const tooWide = [Array.from({ length: 205 }, (_, i) => `c${i}`).join(','), Array(205).fill('1').join(','), Array(205).fill('2').join(',')].join('\n');
     expect(messageOf(parseCsv(tooWide))).toBe('This file has 205 columns. Keep it to at most 200 columns.');
+  });
+
+  test('neutralises spreadsheet formula prefixes on non-numeric labels while keeping negative numbers intact', () => {
+    expect(sanitizeCsvLabel('=SUM(A1:A2)')).toBe('SUM(A1:A2)');
+    expect(sanitizeCsvLabel('+cmd|foo')).toBe('cmd|foo');
+    expect(sanitizeCsvLabel('@HYPERLINK("x")')).toBe('HYPERLINK("x")');
+    expect(sanitizeCsvLabel('-3.5')).toBe('-3.5');
+    expect(sanitizeCsvLabel('a'.repeat(MAX_LABEL_CHARS + 20)).length).toBe(MAX_LABEL_CHARS);
+
+    const parsed = table('=evil,y\n1,2\n3,4');
+    expect(parsed.columns[0].name).toBe('evil');
   });
 });

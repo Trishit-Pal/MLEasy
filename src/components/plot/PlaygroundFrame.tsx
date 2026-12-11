@@ -29,6 +29,8 @@ export function PlaygroundFrame({ title, onReset, message, children }: Props) {
   const copyTimerRef = useRef<number | null>(null);
   const expCleanupRef = useRef<(() => void) | null>(null);
   const expTimerRef = useRef<number | null>(null);
+  const expApplyingTimerRef = useRef<number | null>(null);
+  const isApplyingExpRef = useRef(false);
   const [isHydrated, setIsHydrated] = useState(false);
   const [canFullscreen, setCanFullscreen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -48,6 +50,7 @@ export function PlaygroundFrame({ title, onReset, message, children }: Props) {
       document.removeEventListener('fullscreenchange', onChange);
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
       if (expTimerRef.current !== null) window.clearTimeout(expTimerRef.current);
+      if (expApplyingTimerRef.current !== null) window.clearTimeout(expApplyingTimerRef.current);
       expCleanupRef.current?.();
     };
   }, []);
@@ -140,22 +143,38 @@ export function PlaygroundFrame({ title, onReset, message, children }: Props) {
     }
   }
 
+  function clearActiveExperimentIfManual(target: EventTarget | null) {
+    if (isApplyingExpRef.current || !activeExperiment) return;
+    if (target instanceof Element && target.closest('.playground-experiments, .playground-actions')) return;
+    setActiveExperiment(null);
+  }
+
   function handleExperiment(exp: PlaygroundExperiment) {
     const box = boxRef.current;
     if (!box) return;
     if (expTimerRef.current !== null) window.clearTimeout(expTimerRef.current);
+    if (expApplyingTimerRef.current !== null) window.clearTimeout(expApplyingTimerRef.current);
     expCleanupRef.current?.();
+    isApplyingExpRef.current = true;
     setActiveExperiment(exp);
     onReset();
     expTimerRef.current = window.setTimeout(() => {
       const currentBox = boxRef.current;
-      if (!currentBox) return;
+      if (!currentBox) {
+        isApplyingExpRef.current = false;
+        return;
+      }
       expCleanupRef.current = applyPlaygroundControls(currentBox, new URLSearchParams(exp.params));
+      expApplyingTimerRef.current = window.setTimeout(() => {
+        isApplyingExpRef.current = false;
+      }, 120);
     }, 0);
   }
 
   function handleReset() {
     if (expTimerRef.current !== null) window.clearTimeout(expTimerRef.current);
+    if (expApplyingTimerRef.current !== null) window.clearTimeout(expApplyingTimerRef.current);
+    isApplyingExpRef.current = false;
     expCleanupRef.current?.();
     expCleanupRef.current = null;
     setActiveExperiment(null);
@@ -180,6 +199,13 @@ export function PlaygroundFrame({ title, onReset, message, children }: Props) {
       aria-label={title}
       aria-busy={isDragging || undefined}
       onPointerDownCapture={onPointerDownCapture}
+      onInputCapture={(event) => clearActiveExperimentIfManual(event.target)}
+      onChangeCapture={(event) => clearActiveExperimentIfManual(event.target)}
+      onClickCapture={(event) => {
+        if (event.target instanceof Element && event.target.closest('button')) {
+          clearActiveExperimentIfManual(event.target);
+        }
+      }}
     >
       <header className="playground-head">
         <h3>{title}</h3>

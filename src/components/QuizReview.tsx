@@ -242,7 +242,7 @@ function QuizReviewInner({
     document.body.appendChild(link);
     link.click();
     link.remove();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     setBackupMessage({ tone: 'info', text: 'Downloaded mleasy-progress.json (quiz scores, checklist ticks, and last lesson).' });
   }
 
@@ -254,7 +254,13 @@ function QuizReviewInner({
       setBackupMessage({ tone: 'warning', text: 'Backup file exceeds the 64 KB size limit.' });
       return;
     }
-    const text = await file.text();
+    let text: string;
+    try {
+      text = await file.text();
+    } catch {
+      setBackupMessage({ tone: 'warning', text: 'Could not read the selected backup file.' });
+      return;
+    }
     const parsed = parseStudyBackup(text, {
       validQuizSlugs: validSlugs,
       expectedTotals,

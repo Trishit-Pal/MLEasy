@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-const PORT = 4321;
+const PORT = Number(process.env.PLAYWRIGHT_PREVIEW_PORT) || 4321;
 
 // Browser walk-through of the built site. Run `npm run build` first; the tests use the preview server.
 export default defineConfig({
@@ -11,7 +11,7 @@ export default defineConfig({
   use: { baseURL: `http://localhost:${PORT}`, viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' },
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
   webServer: {
-    command: `npx astro preview --port ${PORT}`,
+    command: `npx astro preview --force --port ${PORT}`,
     url: `http://localhost:${PORT}`,
     reuseExistingServer: true,
   },

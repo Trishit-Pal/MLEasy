@@ -26,6 +26,10 @@
 /sitemap.xml
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 
+/.well-known/security.txt
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+  Content-Type: text/plain; charset=utf-8
+
 # The service worker must always be fresh, so learners never stay on an old copy of the site.
 /sw.js
   Cache-Control: no-cache

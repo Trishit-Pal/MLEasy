@@ -80,9 +80,17 @@ import libraryOutput from '../../../../python/regression-table/library.out.txt?r
 
 ## In one line
 
-A regression table scores every fitted weight with `coef`, `std err`, `t`, `P>|t|` and a `95%` interval, pairs them with model-wide `R²`, <Term id="adjusted-r-squared">Adjusted R²</Term> and the <Term id="f-test">overall F-test</Term>, and separates the tight band around the average line from the wider <Term id="prediction-interval">prediction interval</Term> for a single new point.
+A regression table scores each fitted weight with its estimate, uncertainty, and p-value. It also reports whole-model fit (`R²`, <Term id="adjusted-r-squared">Adjusted R²</Term>, <Term id="f-test">overall F-test</Term>) and separates the average trend band from a single point's <Term id="prediction-interval">prediction interval</Term>.
 
-**An everyday example.** Eight students study $1$ to $8$ hours and score `52` to `91`. `statsmodels.OLS` prints `slope = 5.3571`, `std err = 0.1852`, `t = 28.927`, and `95% CI = [4.904, 5.810]`. At $x = 4.5$ hours, the **average score** is pinned tightly inside `[69.46, 71.54]`, while a **single new student** sits inside `[67.39, 73.61]` because individual scores still scatter around the line.
+**An everyday example.** Eight students study `1` to `8` hours and score `52` to `91`. The fitted slope is `5.3571` points per hour, with standard error `0.1852` (`95% CI = [4.904, 5.810]`). At `4.5` hours, the **average score** sits tightly inside `[69.46, 71.54]`. A **single new student** sits in the wider range `[67.39, 73.61]` because individual scores scatter around the line.
+
+## The idea
+
+**Every row asks one simple question.** Could this slope actually be zero? The table divides `coef` by `std err` to get `t`. A big `t` gives a tiny `P>|t|`, meaning the slope is unlikely to be pure noise.
+
+**Model-wide fit.** Plain `R²` never drops when you add extra columns, even random ones. <Term id="adjusted-r-squared">Adjusted R²</Term> penalises extra columns so useless features pull it down. The <Term id="f-test">F-test</Term> checks whether the whole model beats a flat average line.
+
+**Two bands, two jobs.** The narrow **mean confidence band** pins down where the true average line sits. The wider **prediction interval** adds individual scatter on top, showing where one new person's score is likely to land.
 
 ## Try it yourself
 
@@ -92,7 +100,7 @@ A regression table scores every fitted weight with `coef`, `std err`, `t`, `P>|t
 
 ### 1. Coefficient standard errors, t-ratios and confidence intervals
 
-**Where it comes from.** After fitting slope $\hat{\beta}_1$ and intercept $\hat{\beta}_0$ on $n$ pairs with $df_{\text{resid}} = n - 2$, residual variance $s^2 = \text{RSS} / (n - 2)$ measures scatter around the line. Dividing $s^2$ by predictor spread $S_{xx} = \sum (x_i - \bar{x})^2$ sets the slope's uncertainty, and $t = \hat{\beta}_j / \text{SE}(\hat{\beta}_j)$ tests $H_0: \beta_j = 0$ on Student-$t(n - 2)$.
+**Where it comes from.** Fit slope $\hat{\beta}_1$ and intercept $\hat{\beta}_0$ on $n$ points ($df_{\text{resid}} = n - 2$). Residual variance $s^2 = \text{RSS} / (n - 2)$ measures scatter around the line. Divide $s$ by the input spread $\sqrt{S_{xx}}$ to get the slope's standard error, and divide $\hat{\beta}_1$ by that error to get $t_1$.
 
 $$
 s = \sqrt{\frac{\text{RSS}}{n - 2}}, \qquad \text{SE}(\hat{\beta}_1) = \frac{s}{\sqrt{\sum_{i=1}^{n}(x_i - \bar{x})^2}}, \qquad t_1 = \frac{\hat{\beta}_1}{\text{SE}(\hat{\beta}_1)}
@@ -100,15 +108,15 @@ $$
 
 <div class="in-words">
 
-**In words:** Wider predictor spread ($\sum (x_i - \bar{x})^2$) or tighter points around the line (smaller $s$) shrink slope SE, making $t$ larger and confidence intervals narrower.
+**In words:** Wider input spread or tighter points around the line shrink the slope's standard error. That makes $t$ bigger and confidence intervals narrower.
 
 </div>
 
-**With numbers.** Across $8$ study hours ($n = 8, df_{\text{resid}} = 6$), `intercept = 46.3929` (`SE = 0.9352`, `t = 49.608`), `slope = 5.3571` (`SE = 0.1852`), so `t = 5.3571 / 0.1852 = 28.927` and 95% slope CI $= [4.904, 5.810]$.
+**With numbers.** Across `8` study hours ($n = 8, df_{\text{resid}} = 6$), `intercept = 46.3929` (`SE = 0.9352`, `t = 49.608`). The slope is `5.3571` with `SE = 0.1852`, giving `t = 5.3571 / 0.1852 = 28.927` and 95% CI `[4.904, 5.810]`.
 
 ### 2. R², Adjusted R² and the overall F-test
 
-**Where it comes from.** Plain $R^2$ measures residual variance explained relative to total variance ($\text{TSS} = \sum(y_i - \bar{y})^2$), which rises slightly even for useless columns. <Term id="adjusted-r-squared">Adjusted $R^2$</Term> scales by residual <Term id="degrees-of-freedom">degrees of freedom</Term> $n - p - 1$, while the <Term id="f-test">F-test</Term> divides explained mean square by residual mean square $s^2$.
+**Where it comes from.** Plain $R^2$ measures variance explained out of total variance ($\text{TSS} = \sum(y_i - \bar{y})^2$). Adding any column makes it tick upward. <Term id="adjusted-r-squared">Adjusted $R^2$</Term> divides by <Term id="degrees-of-freedom">degrees of freedom</Term> $n - p - 1$ instead. The <Term id="f-test">F-test</Term> divides explained variance per predictor by residual variance $s^2$.
 
 $$
 R^2_{\text{adj}} = 1 - \frac{\text{RSS} / (n - p - 1)}{\text{TSS} / (n - 1)}, \qquad F = \frac{(\text{TSS} - \text{RSS}) / p}{\text{RSS} / (n - p - 1)}
@@ -116,15 +124,15 @@ $$
 
 <div class="in-words">
 
-**In words:** Adjusted $R^2$ only climbs if a new predictor cuts errors faster than expected by pure chance, and with one slope predictor $F = t_1^2$ tests the exact same hypothesis as the slope row.
+**In words:** Adjusted $R^2$ rises only when a new column cuts error faster than luck would. With one slope predictor, $F = t_1^2$ exactly.
 
 </div>
 
-**With numbers.** On the 8-point exam fit ($p = 1, df_{\text{resid}} = 6$), $R^2 = 0.9929$, Adjusted $R^2 = 0.9917$, and $F = 836.78 = 28.927^2$.
+**With numbers.** On the 8-point exam fit ($p = 1, df_{\text{resid}} = 6$), $R^2 = 0.9929$ and Adjusted $R^2 = 0.9917$. The F-statistic is $F = 836.78 = 28.927^2$.
 
 ### 3. Mean confidence band vs prediction interval
 
-**Where it comes from.** Uncertainty about the average line $\hat{y}(x_0)$ comes solely from estimation error in intercept and slope (giving leverage $h(x_0) = \frac{1}{n} + \frac{(x_0 - \bar{x})^2}{S_{xx}}$). Predicting one new outcome adds one fresh draw of residual noise $s$, placing $1 + h(x_0)$ inside the square root.
+**Where it comes from.** Uncertainty about the average line $\hat{y}(x_0)$ comes only from wobble in the fitted intercept and slope. That gives leverage $h(x_0) = \frac{1}{n} + \frac{(x_0 - \bar{x})^2}{S_{xx}}$. Predicting one new point adds one fresh draw of noise $s$, putting $1 + h(x_0)$ inside the square root.
 
 $$
 \text{Mean CI: } \hat{y}(x_0) \pm t^*\, s \sqrt{\frac{1}{n} + \frac{(x_0 - \bar{x})^2}{S_{xx}}}, \qquad \text{Pred PI: } \hat{y}(x_0) \pm t^*\, s \sqrt{1 + \frac{1}{n} + \frac{(x_0 - \bar{x})^2}{S_{xx}}}
@@ -132,11 +140,11 @@ $$
 
 <div class="in-words">
 
-**In words:** Adding more data shrinks the mean CI band down to the true line, whereas the prediction interval can never shrink tighter than the individual scatter $\pm t^* s$.
+**In words:** More data shrinks the mean band toward the true line. The prediction interval can never shrink tighter than the individual scatter $\pm t^* s$.
 
 </div>
 
-**With numbers.** At center $x = 4.5$, $\hat{y} = 70.50$, mean 95% CI $= [69.46, 71.54]$ (width $2.08$) vs prediction interval $= [67.39, 73.61]$ (width $6.22$). At edge $x = 8.0$, leverage widens both to $[87.35, 91.15]$ and $[85.75, 92.75]$.
+**With numbers.** At the centre $x = 4.5$, $\hat{y} = 70.50$. The 95% mean CI is `[69.46, 71.54]` (width `2.08`), while the prediction interval is `[67.39, 73.61]` (width `6.22`). At the edge $x = 8.0$, leverage widens both to `[87.35, 91.15]` and `[85.75, 92.75]`.
 
 ## Code from scratch (NumPy and math)
 
@@ -144,7 +152,8 @@ $$
 
 **Reading the output**
 
-- Hand OLS arithmetic matches `intercept = 46.3929`, `slope = 5.3571`, `SE = 0.1852`, `t = 28.927`, `R2 = 0.9929`, `adj R2 = 0.9917`, `s = 1.2002`, and confirms `F = 836.78 == t_slope^2`.
+- Hand OLS arithmetic matches `intercept = 46.3929`, `slope = 5.3571`, `SE = 0.1852`, `t = 28.927`, `R2 = 0.9929`, `adj R2 = 0.9917`, and `s = 1.2002`.
+- It also confirms `F = 836.78 == t_slope^2`.
 
 ## Code with a library (statsmodels)
 
@@ -152,10 +161,11 @@ $$
 
 **Reading the output**
 
-- `statsmodels.api.OLS(scores, sm.add_constant(hours)).fit()` reproduces every coefficient, SE, $t$-value, $R^2$, Adjusted $R^2$ and $F$-stat identically, and `get_prediction().summary_frame()` returns both mean CI (`mean_ci_*`) and individual prediction intervals (`obs_ci_*`).
+- `OLS(scores, add_constant(hours)).fit()` reproduces every coefficient, SE, $t$-value, $R^2$, Adjusted $R^2$, and $F$-stat identically.
+- `get_prediction().summary_frame()` returns both mean CI (`mean_ci_*`) and individual prediction intervals (`obs_ci_*`).
 
 ## Common mistakes and when it fails
 
-- **Comparing `P>|t|` across correlated predictors.** Multicollinearity inflates each feature's individual SE so two strongly predictive columns can both look insignificant alone while $F$ stays huge.
-- **Handing users a mean confidence interval as if it covered single future observations.** Individual data points scatter outside narrow mean CI bands roughly according to $s$.
-- **Dropping the intercept blindly without `sm.add_constant()`.** `statsmodels.OLS` does not add an intercept column automatically unless you wrap predictors with `sm.add_constant()`.
+- **Comparing `P>|t|` across correlated predictors.** When two inputs move together, each one's SE blows up. Both can look insignificant alone while $F$ stays huge.
+- **Showing a mean band as if it covered single future points.** Individual outcomes scatter outside narrow mean bands roughly according to $s$.
+- **Forgetting `add_constant()`.** `statsmodels` OLS does not add an intercept column unless you wrap your inputs with `add_constant()`.

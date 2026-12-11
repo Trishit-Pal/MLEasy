@@ -146,6 +146,8 @@ const canonicalUrl = Astro.site && !noindex ? new URL(pathname, Astro.site).toSt
 
     <script>
       import { parsePlaygroundHash } from '../components/plot/playgroundUrlState';
+      import { QUIZ_STORAGE_KEY, readQuizStore } from '../data/quizStore';
+      import { isLessonPerfected } from '../data/studyProgress';
 
       const root = document.documentElement;
       const themeButton = document.getElementById('theme-toggle');
@@ -201,6 +203,23 @@ const canonicalUrl = Astro.site && !noindex ? new URL(pathname, Astro.site).toSt
       }
       document.addEventListener('mouseout', resetDismissedTerm);
       document.addEventListener('focusout', resetDismissedTerm);
+
+      function markSidebarProgress() {
+        const { store } = readQuizStore();
+        for (const link of document.querySelectorAll<HTMLAnchorElement>('.sidebar a[href^="/topics/"]')) {
+          const href = link.getAttribute('href') || '';
+          const slug = href.replace(/^\/topics\//, '').replace(/\/$/, '');
+          if (isLessonPerfected(store[slug])) {
+            link.dataset.done = 'true';
+          } else {
+            delete link.dataset.done;
+          }
+        }
+      }
+      markSidebarProgress();
+      window.addEventListener('storage', (event) => {
+        if (event.key === null || event.key === QUIZ_STORAGE_KEY) markSidebarProgress();
+      });
     </script>
   </body>
 </html>

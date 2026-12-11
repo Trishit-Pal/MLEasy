@@ -78,9 +78,17 @@ import libraryOutput from '../../../../python/bootstrap-permutation/library.out.
 
 ## In one line
 
-<Term id="resampling">Resampling</Term> uses computing power instead of rigid formulas: the <Term id="bootstrap">bootstrap</Term> draws samples **with replacement** to map precision and confidence intervals, while a <Term id="permutation-test">permutation test</Term> shuffles group labels **without replacement** to score a null p-value.
+<Term id="resampling">Resampling</Term> uses your computer instead of rigid bell-curve formulas. The <Term id="bootstrap">bootstrap</Term> draws samples **with replacement** to measure uncertainty, while a <Term id="permutation-test">permutation test</Term> shuffles group labels **without replacement** to get a p-value.
 
-**An everyday example.** Measuring uncertainty on a sample median `[24, 28, 22, 31, 27, 25]` lacks a clean classroom formula. Drawing $1,000$ bootstrap samples with replacement immediately yields `median = 26.0`, `SE ~ 1.5–1.6`, and a 95% interval `[23.0, 29.5]`. Comparing that group to `[19, 21, 17, 22, 20, 18]` by enumerating all $\binom{12}{6} = 924$ label splits finds only $4$ splits as extreme as the observed $6.67$ gap — giving an exact two-sided $p = 4 / 924 = 0.0043$.
+**An everyday example.** Suppose you want a confidence interval for the median of `[24, 28, 22, 31, 27, 25]`. There is no simple textbook formula for a median's error bar. Instead, draw `1,000` new 6-item samples from that list with replacement. The middle `95%` of those resampled medians gives `[23.0, 29.5]` right away.
+
+## The idea
+
+**Bootstrap: pretend your sample is the world.** Write your `n` numbers on slips of paper in a hat. Draw one slip, write it down, and put it back. Repeat `n` times to make one synthetic sample, then compute your median or mean. Repeating `1,000` times shows how much your number wobbles.
+
+**Permutation test: shuffle the labels.** Suppose group A beat group B by `6.67` points. If the two groups were really identical, the group labels would not matter. Pool all `12` numbers together, re-deal `6` as A and `6` as B, and measure the new gap. Count how often a random deal beats `6.67` — that fraction is your p-value.
+
+**One easy rule to keep them apart.** Bootstrap draws **with replacement** to build confidence intervals. Permutation shuffles **without replacement** to test a null hypothesis.
 
 ## Try it yourself
 
@@ -90,7 +98,7 @@ import libraryOutput from '../../../../python/bootstrap-permutation/library.out.
 
 ### 1. Nonparametric bootstrap and percentile interval
 
-**Where it comes from.** Treating the observed sample $\{x_1, \dots, x_n\}$ as an empirical stand-in for the population, draw $B$ bootstrap replicates $x^{*(b)}$ of size $n$ **with replacement**, evaluate your estimator $\hat{\theta}^{*(b)} = T(x^{*(b)})$, and read both its standard deviation and central $1 - \alpha$ quantiles directly.
+**Where it comes from.** Treat your sample $\{x_1, \dots, x_n\}$ as a mini population. Draw $B$ samples $x^{*(b)}$ of size $n$ **with replacement** and compute $\hat{\theta}^{*(b)} = T(x^{*(b)})$ on each one. Their spread estimates the standard error, and their central quantiles give the confidence interval.
 
 $$
 \widehat{\text{SE}}_{\text{boot}} = \sqrt{\frac{1}{B - 1}\sum_{b=1}^{B} \big(\hat{\theta}^{*(b)} - \bar{\theta}^*\big)^2}, \qquad \text{CI}_{1-\alpha} = \Big[\, Q_{\alpha/2}(\hat{\theta}^*),\; Q_{1-\alpha/2}(\hat{\theta}^*) \,\Big]
@@ -98,15 +106,15 @@ $$
 
 <div class="in-words">
 
-**In words:** Pick $n$ items from your sample with replacement $B$ times, recompute the mean or median on each draw, and read the 2.5th and 97.5th percentiles for a 95% interval.
+**In words:** Pick $n$ items from your sample with replacement $B$ times. Recompute the mean or median on each draw, and read the 2.5th and 97.5th percentiles for a 95% interval.
 
 </div>
 
-**With numbers.** Across $B = 1,000$ seeded draws on `[24, 28, 22, 31, 27, 25]`, the sample mean `26.17` gives `SE = 1.172` and 95% percentile CI `[24.00, 28.50]`; the sample median `26.00` gives `SE = 1.645` and `[23.00, 29.50]`.
+**With numbers.** Across $B = 1,000$ seeded draws on `[24, 28, 22, 31, 27, 25]`, the mean `26.17` gives `SE = 1.172` and 95% CI `[24.00, 28.50]`. The median `26.00` gives `SE = 1.645` and `[23.00, 29.50]`.
 
 ### 2. Permutation test (exact and Monte Carlo)
 
-**Where it comes from.** Under the null hypothesis that groups $A$ ($n_A$) and $B$ ($n_B$) share the exact same outcome distribution, the group labels could have fallen onto any subset of size $n_A$ from the pooled $N = n_A + n_B$ items. Counting how many permutations (all $\binom{N}{n_A}$ splits when small, or $R$ random shuffles with `+1` smoothing when large) match or exceed $|\Delta_{\text{obs}}|$ gives a valid two-sided <Term id="p-value">p-value</Term>.
+**Where it comes from.** Suppose groups $A$ ($n_A$) and $B$ ($n_B$) come from the exact same distribution. Then any subset of $n_A$ items from the pooled $N = n_A + n_B$ values was equally likely to be labelled A. Count how many deals (all $\binom{N}{n_A}$ splits when small, or $R$ random shuffles with `+1` smoothing when large) match or exceed $|\Delta_{\text{obs}}|$. That share is the two-sided <Term id="p-value">p-value</Term>.
 
 $$
 p_{\text{exact}} = \frac{\#\{\text{splits}: |\Delta(\text{split})| \ge |\Delta_{\text{obs}}|\}}{\binom{N}{n_A}}, \qquad p_{\text{MC}} = \frac{1 + \sum_{r=1}^{R} \mathbf{1}\big(|\Delta_r| \ge |\Delta_{\text{obs}}|\big)}{R + 1}
@@ -114,11 +122,11 @@ $$
 
 <div class="in-words">
 
-**In words:** Pool both groups together, randomly re-deal group labels $R$ times (or list every possible deal), and count what fraction produce a gap at least as extreme as the real one.
+**In words:** Pool both groups together and re-deal the labels $R$ times (or list every possible deal). Count what share produces a gap at least as big as the real one.
 
 </div>
 
-**With numbers.** With $n_A = 6, n_B = 6$ and observed difference $26.1667 - 19.5000 = 6.6667$, enumerating all $\binom{12}{6} = 924$ splits finds $4$ splits matching $|\Delta| \ge 6.6667$, yielding exact two-sided $p = 4 / 924 = 0.0043$.
+**With numbers.** With $n_A = 6, n_B = 6$, the observed gap is `26.1667 - 19.5000 = 6.6667`. Checking all $\binom{12}{6} = 924$ splits finds only `4` splits with $|\Delta| \ge 6.6667$. That gives an exact two-sided $p = 4 / 924 = 0.0043$.
 
 ## Code from scratch (NumPy and itertools)
 
@@ -126,8 +134,8 @@ $$
 
 **Reading the output**
 
-- Resampling `[24, 28, 22, 31, 27, 25]` 1,000 times yields mean CI `[24.00, 28.50]` and median CI `[23.00, 29.50]`.
-- Exact enumeration over all 924 subsets agrees cleanly: `extreme = 4/924`, `p = 0.0043`.
+- Resampling `[24, 28, 22, 31, 27, 25]` 1,000 times gives mean CI `[24.00, 28.50]` and median CI `[23.00, 29.50]`.
+- Checking all `924` exact splits gives `extreme = 4/924`, `p = 0.0043`.
 
 ## Code with a library (SciPy)
 
@@ -135,11 +143,11 @@ $$
 
 **Reading the output**
 
-- `scipy.stats.bootstrap(..., method="percentile")` matches `scratch.py` on both mean (`[24.00, 28.50]`) and median (`[23.00, 29.50]`) intervals.
-- `scipy.stats.permutation_test(..., n_resamples=math.inf)` computes the exact two-sided permutation test (`statistic = 6.6667, p = 0.0043`).
+- `scipy.stats.bootstrap(..., method="percentile")` matches `scratch.py` on both mean (`[24.00, 28.50]`) and median (`[23.00, 29.50]`).
+- `scipy.stats.permutation_test(..., n_resamples=math.inf)` runs the exact test (`statistic = 6.6667, p = 0.0043`).
 
 ## Common mistakes and when it fails
 
-- **Using the bootstrap for order statistics like sample minimum or maximum.** Because a bootstrap draw can never exceed the sample maximum, the true max lies outside the resample distribution systematically.
-- **Confusing permutation nulls (about exchangeability) with unequal-variance difference in means.** If two groups have identical medians but vastly different spreads, pooling breaks exchangeability unless distributions are matched under the null.
-- **Omitting `+1` in Monte Carlo permutation p-values.** Reporting `0 / 1000 = 0.0` implies impossible certainty; `(extreme + 1) / (R + 1)` keeps Monte Carlo p-values strictly positive and calibrated.
+- **Bootstrapping the sample minimum or maximum.** A resample can never exceed the largest value you already saw, so the true maximum lies outside the bootstrap range.
+- **Pooling groups with very different spreads.** Shuffling labels assumes the two groups have the same shape under the null, not just the same average.
+- **Leaving out `+1` in random permutation p-values.** Writing `0 / 1000 = 0.0` claims zero chance. Using `(extreme + 1) / (R + 1)` keeps Monte Carlo p-values honest.

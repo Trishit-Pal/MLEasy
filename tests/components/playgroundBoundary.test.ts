@@ -43,6 +43,8 @@ describe('playground island error boundary guard', () => {
     expect(quizSource).toContain('<PlaygroundErrorBoundary');
     const quizReviewSource = readFileSync(join(SRC_DIR, 'components', 'QuizReview.tsx'), 'utf8');
     expect(quizReviewSource).toContain('<PlaygroundErrorBoundary');
+    const methodFinderSource = readFileSync(join(SRC_DIR, 'components', 'MethodFinder.tsx'), 'utf8');
+    expect(methodFinderSource).toContain('<PlaygroundErrorBoundary');
 
     const wrappedNames = new Set(
       readdirSync(PLAYGROUNDS_DIR)
@@ -51,6 +53,7 @@ describe('playground island error boundary guard', () => {
     );
     wrappedNames.add('Quiz');
     wrappedNames.add('QuizReview');
+    wrappedNames.add('MethodFinder');
 
     const uncovered: string[] = [];
     for (const file of walkFiles(SRC_DIR, ['.astro', '.mdx'])) {

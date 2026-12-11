@@ -76,9 +76,15 @@ import libraryOutput from '../../../../python/bayesian-inference/library.out.txt
 
 ## In one line
 
-Bayesian inference turns your starting <Term id="prior">prior</Term> belief and the observed data <Term id="likelihood">likelihood</Term> into an updated <Term id="posterior">posterior distribution</Term>, giving direct <Term id="credible-interval">credible intervals</Term>, <Term id="map-estimate">MAP</Term> peaks, and effortless sequential updating.
+Bayesian inference blends your starting <Term id="prior">prior</Term> belief with the data's <Term id="likelihood">likelihood</Term> to produce an updated <Term id="posterior">posterior distribution</Term>. From that curve you read direct <Term id="credible-interval">credible intervals</Term> and <Term id="map-estimate">MAP</Term> peaks, and you can update again whenever new data arrive.
 
-**An everyday example.** Before watching visitors click a button, a mild <Term id="conjugate-prior">Beta(2, 2)</Term> prior treats rates near `0.5` as mildly plausible (`1` prior pseudo-head, `1` pseudo-tail beyond flat). Seeing `14` clicks in `20` visits pushes belief up to `Beta(16, 8)` with posterior mean `0.6667`, MAP `0.6818`, and `95%` credible interval `[0.471, 0.836]`.
+## The idea
+
+Imagine judging how often visitors click a new button. Before anyone visits, a mild <Term id="conjugate-prior">Beta(2, 2)</Term> prior treats rates near `0.5` as plausible, like starting with `1` prior head and `1` prior tail on top of a flat curve.
+
+You then watch `20` visits and see `14` clicks. Bayesian updating adds those `14` clicks and `6` misses straight onto your starting counts, giving `Beta(16, 8)`. The updated posterior has mean `0.6667`, peak (MAP) `0.6818`, and a `95%` credible interval of `[0.471, 0.836]`.
+
+Because today's posterior becomes tomorrow's prior, updating in two batches of `10` visits lands on the exact same `Beta(16, 8)` curve as updating once on all `20`.
 
 ## Try it yourself
 
@@ -88,7 +94,7 @@ Bayesian inference turns your starting <Term id="prior">prior</Term> belief and 
 
 ### 1. Law of total probability and discrete Bayes updates
 
-**Where it comes from.** When a population splits into non-overlapping cases $B_1, B_2, \dots$, the <Term id="law-of-total-probability">law of total probability</Term> averages $P(A \mid B_i)$ weighted by prior case shares $P(B_i)$ to compute total denominator $P(A)$ inside Bayes' rule.
+**Where it comes from.** Suppose a population splits into non-overlapping groups $B_1, B_2, \dots$. The <Term id="law-of-total-probability">law of total probability</Term> weights each group's positive rate $P(A \mid B_i)$ by how common that group is, $P(B_i)$. Summing those pieces gives the denominator $P(A)$ in Bayes' rule.
 
 $$
 \begin{aligned}
@@ -99,15 +105,17 @@ $$
 
 <div class="in-words">
 
-**In words:** Weight each group's true-positive or false-positive rate by how common that group is, sum them to get total positives, then take your group's slice out of that sum.
+**In words:** Weight each group's positive rate by how common that group is, add them up for total positives, then take your group's share of that total.
 
 </div>
 
-**With numbers.** With base rate $P(D) = 0.02$, test sensitivity $P(+ \mid D) = 0.95$, and false alarm rate $P(+ \mid \neg D) = 0.05$, total positives equal $0.02 \times 0.95 + 0.98 \times 0.05 = 0.0680$, so posterior $P(D \mid +) = 0.0190 / 0.0680 = 0.2794$.
+**With numbers.** Take base rate $P(D) = 0.02$, test sensitivity $P(+ \mid D) = 0.95$, and false-alarm rate $P(+ \mid \neg D) = 0.05$. Total positives are $0.02 \times 0.95 + 0.98 \times 0.05 = 0.0680$, so the posterior is $P(D \mid +) = 0.0190 / 0.0680 = 0.2794$.
 
 ### 2. Conjugate Beta-Binomial posterior and MAP vs MLE
 
-**Where it comes from.** Multiplying a Beta($\alpha_0, \beta_0$) <Term id="conjugate-prior">conjugate prior</Term> density proportional to $\theta^{\alpha_0 - 1}(1 - \theta)^{\beta_0 - 1}$ by Binomial likelihood $\theta^k(1 - \theta)^{n-k}$ yields another Beta posterior with updated parameters $\alpha_{\text{post}} = \alpha_0 + k$ and $\beta_{\text{post}} = \beta_0 + (n - k)$. Notice that feeding Monday's posterior as Tuesday's prior produces the exact same counts! When $\alpha_0 = \beta_0 = 1$, maximizing the posterior (<Term id="map-estimate">MAP</Term>) reduces strictly to MLE $k / n$. Compare competing models cleanly by forming a <Term id="bayes-factor">Bayes factor</Term> ratio of their marginal evidence scores.
+**Where it comes from.** A Beta($\alpha_0, \beta_0$) <Term id="conjugate-prior">conjugate prior</Term> has shape $\theta^{\alpha_0 - 1}(1 - \theta)^{\beta_0 - 1}$. Multiply it by a Binomial likelihood $\theta^k(1 - \theta)^{n-k}$, and the exponents simply add: $\alpha_{\text{post}} = \alpha_0 + k$ and $\beta_{\text{post}} = \beta_0 + (n - k)$.
+
+Feeding Monday's posterior in as Tuesday's prior adds the same counts and lands on the same curve. With a flat prior ($\alpha_0 = \beta_0 = 1$), maximising the posterior (<Term id="map-estimate">MAP</Term>) gives the exact MLE, $k / n$. To compare two competing models, take the ratio of their marginal evidence scores, called a <Term id="bayes-factor">Bayes factor</Term>.
 
 $$
 \begin{aligned}
@@ -118,11 +126,11 @@ $$
 
 <div class="in-words">
 
-**In words:** Add observed successes directly to $\alpha_0$ and failures directly to $\beta_0$; posterior mean blends prior pseudo-counts with observed counts, shrinking toward the likelihood peak as $n$ climbs.
+**In words:** Add observed successes to $\alpha_0$ and failures to $\beta_0$. The posterior mean blends your prior counts with the observed data, moving toward the data peak as $n$ grows.
 
 </div>
 
-**With numbers.** Updating `Beta(2, 2)` by $k = 14$ successes in $n = 20$ tries produces `Beta(16, 8)`: mean $= 16 / 24 = 0.6667$, MAP $= 15 / 22 = 0.6818$ (vs MLE $= 0.7000$), and exact `95%` credible interval `[0.4708, 0.8362]`. Switching to flat `Beta(1, 1)` gives `Beta(15, 7)` whose MAP equals $14 / 20 = 0.7000$ identically.
+**With numbers.** Updating `Beta(2, 2)` with $k = 14$ successes in $n = 20$ tries gives `Beta(16, 8)`. Its mean is $16 / 24 = 0.6667$, its MAP is $15 / 22 = 0.6818$ (vs MLE $= 0.7000$), and its exact `95%` credible interval is `[0.4708, 0.8362]`. A flat `Beta(1, 1)` prior gives `Beta(15, 7)`, whose MAP matches the MLE $14 / 20 = 0.7000$.
 
 ## Code from scratch (NumPy)
 
@@ -131,7 +139,7 @@ $$
 **Reading the output**
 
 - Discrete Bayes gives $P(+) = 0.0680$ and $P(\text{disease} \mid +) = 0.2794$.
-- Evaluating $\text{Beta}(16, 8)$ numerically on a dense `[0.001, 0.999]` grid reproduces mean `0.6667` and `95%` interval `[0.4708, 0.8362]` matching exact integrals.
+- Normalising $\text{Beta}(16, 8)$ on a dense `[0.001, 0.999]` grid reproduces mean `0.6667` and `95%` interval `[0.4708, 0.8362]`.
 
 ## Code with a library (SciPy)
 
@@ -139,10 +147,10 @@ $$
 
 **Reading the output**
 
-- `scipy.stats.beta(16, 8).interval(0.95)` confirms exact credible bounds `[0.4708, 0.8362]` and flat-prior MAP `0.7000`.
+- `scipy.stats.beta(16, 8).interval(0.95)` confirms the exact credible bounds `[0.4708, 0.8362]` and flat-prior MAP `0.7000`.
 
 ## Common mistakes and when it fails
 
-- **Claiming "posterior updates stay prior-free".** Even a seemingly gentle prior (`Beta(2, 2)`) shifts tiny samples (`n = 5`); always check sensitivity across priors.
-- **Confusing Bayesian credible intervals with frequentist confidence intervals.** Both numbers often look close when priors are flat, yet their probability interpretations belong to different frameworks.
-- **Trying to invert tests without checking low base rates.** In `0.02` rare-event screening, even a `95%` sensitive test leaves `72%` of positive flags healthy (`1 - 0.2794`).
+- **Assuming a gentle prior has no effect.** Even `Beta(2, 2)` pulls small samples (`n = 5`) toward `0.5`. Always check how much the answer moves under a different prior.
+- **Mixing up credible intervals and confidence intervals.** Both numbers can look similar under a flat prior, yet they answer different probability questions.
+- **Ignoring low base rates when reading positive tests.** At a `0.02` base rate, even a `95%` sensitive test leaves `72%` of positive flags healthy (`1 - 0.2794`).

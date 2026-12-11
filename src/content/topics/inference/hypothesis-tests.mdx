@@ -80,9 +80,17 @@ import libraryOutput from '../../../../python/hypothesis-tests/library.out.txt?r
 
 ## In one line
 
-Hypothesis tests compare your sample against a <Term id="null-hypothesis">null hypothesis</Term> $H_0$ via a <Term id="p-value">p-value</Term>, while <Term id="statistical-power">statistical power</Term> measures how often you catch a real effect and false discovery control protects you when running many tests at once.
+A hypothesis test checks whether your sample looks surprising under a <Term id="null-hypothesis">null hypothesis</Term> of "no change". <Term id="statistical-power">Statistical power</Term> measures how often the test catches a real change, and multiple-testing rules stop false alarms when you check many metrics at once.
 
-**An everyday example.** A battery plant expects average charge time $\mu_0 = 50$ minutes ($\sigma = 10$). A sample of $n = 25$ new batteries averages $\bar{x} = 54$ minutes ($z = 2.00$, $p = 0.0455$). Even when the $4$-minute difference is real, power at $n = 25$ is only $51.6\%$ — meaning nearly half of such trials would still fail to trigger $p \le 0.05$.
+**An everyday example.** A battery plant expects average charge time to be `50` minutes. A batch of `25` new batteries averages `54` minutes (`p = 0.0455`), which looks suspiciously slow. Yet with only `25` batteries, a real `4`-minute shift is caught only `51.6%` of the time. Nearly half of such small tests would miss it.
+
+## The idea
+
+**Start by assuming nothing changed.** The <Term id="null-hypothesis">null hypothesis</Term> plays devil's advocate: "the new average is still 50". The <Term id="p-value">p-value</Term> asks how often pure luck alone would produce a gap at least as big as yours. A tiny p-value means luck is a poor explanation.
+
+**Two ways a test can be wrong.** Calling a false alarm when nothing changed is a <Term id="type-i-error">Type I error</Term> (capped at your <Term id="significance-level">significance level</Term>, often `5%`). Missing a real change is a <Term id="type-ii-error">Type II error</Term>. <Term id="statistical-power">Power</Term> is the flip side: the chance of catching a real shift.
+
+**Testing many things creates false wins.** If you run `20` separate tests at `5%` on pure noise, you expect one false alarm by luck alone. <Term id="bonferroni">Bonferroni</Term> divides the cutoff by the number of tests, keeping false alarms rare. <Term id="fdr">Benjamini-Hochberg</Term> is less strict and caps the share of false alarms among your flagged winners.
 
 ## Try it yourself
 
@@ -92,7 +100,7 @@ Hypothesis tests compare your sample against a <Term id="null-hypothesis">null h
 
 ### 1. Test statistic and two-sided p-value
 
-**Where it comes from.** Under $H_0: \mu = \mu_0$, standardized sample means follow $\mathcal{N}(0, 1)$ when $\sigma$ is known (or Student-$t$ when $\sigma$ is estimated). Measuring distance in units of $\text{SE} = \sigma / \sqrt{n}$ gives $z$, and adding both tails beyond $\pm |z|$ gives the two-sided <Term id="p-value">p-value</Term> judged against your <Term id="significance-level">significance level</Term> $\alpha$.
+**Where it comes from.** Under $H_0: \mu = \mu_0$, standardised sample means follow $\mathcal{N}(0, 1)$ when $\sigma$ is known (or Student-$t$ when $\sigma$ is estimated). Divide the gap by $\text{SE} = \sigma / \sqrt{n}$ to get $z$. Adding both outer tails beyond $\pm |z|$ gives the two-sided <Term id="p-value">p-value</Term> compared against $\alpha$.
 
 $$
 \begin{aligned}
@@ -103,15 +111,15 @@ $$
 
 <div class="in-words">
 
-**In words:** Divide how far the sample mean sits from the null claim by one standard error; then measure the tail area at least that extreme under the null bell curve.
+**In words:** Divide how far the sample mean sits from the null claim by one standard error. Then measure the tail area at least that extreme under the null bell curve.
 
 </div>
 
-**With numbers.** At $\mu_0 = 50, \sigma = 10, n = 25$ ($\text{SE} = 2.0$) and observed $\bar{x} = 54$, $z = (54 - 50) / 2.0 = 2.0000$. Two-sided tail area beyond $|z| = 2.0000$ equals $p = 0.0455$, just under $\alpha = 0.05$.
+**With numbers.** At $\mu_0 = 50, \sigma = 10, n = 25$ ($\text{SE} = 2.0$) and $\bar{x} = 54$, we get $z = (54 - 50) / 2.0 = 2.0000$. The two-sided tail area beyond $|z| = 2.0000$ is $p = 0.0455$, just under $\alpha = 0.05$.
 
 ### 2. Type I error, Type II error and power
 
-**Where it comes from.** Setting a cutoff $\pm z_{1-\alpha/2}$ fixes <Term id="type-i-error">Type I error</Term> at $\alpha$ under $H_0$. If the true mean actually equals $\mu_1$, the true sampling bell shifts by $\delta = (\mu_1 - \mu_0)/\text{SE}$ standard errors, leaving area $\beta$ (<Term id="type-ii-error">Type II error</Term>) inside the non-rejection window and <Term id="statistical-power">power</Term> $1 - \beta$ outside it. Notice that raising $\delta$ requires either a larger true <Term id="effect-size">effect size</Term> or larger $n$.
+**Where it comes from.** Setting cutoffs at $\pm z_{1-\alpha/2}$ fixes <Term id="type-i-error">Type I error</Term> at $\alpha$ under $H_0$. If the true mean is $\mu_1$, the real sampling bell shifts by $\delta = (\mu_1 - \mu_0)/\text{SE}$ standard errors. The area left inside the acceptance window is $\beta$ (<Term id="type-ii-error">Type II error</Term>), and the area outside is <Term id="statistical-power">power</Term> $1 - \beta$. Raising $\delta$ takes either a bigger <Term id="effect-size">effect size</Term> or a larger $n$.
 
 $$
 \begin{aligned}
@@ -123,15 +131,15 @@ $$
 
 <div class="in-words">
 
-**In words:** Power is the fraction of the true shifted bell curve that falls outside the null acceptance bounds. Larger effect or larger $n$ boosts power; stricter $\alpha$ lowers it.
+**In words:** Power is the share of the shifted true bell curve that lands outside the null cutoffs. Larger effect or larger $n$ boosts power; stricter $\alpha$ lowers it.
 
 </div>
 
-**With numbers.** At $\alpha = 0.05$ ($z_{0.975} = 1.9600$) and shift $\delta = 2.0$, adding $(1 - \Phi(-0.0400)) + \Phi(-3.9600)$ gives $\text{Power} = 0.5160$ ($51.6\%$). Doubling sample size from $25$ to $100$ pushes power above $97\%$.
+**With numbers.** At $\alpha = 0.05$ ($z_{0.975} = 1.9600$) and $\delta = 2.0$, adding $(1 - \Phi(-0.0400)) + \Phi(-3.9600)$ gives $\text{Power} = 0.5160$ (`51.6%`). Growing the sample from `25` to `100` pushes power above `97%`.
 
 ### 3. Multiple testing: Bonferroni vs Benjamini-Hochberg
 
-**Where it comes from.** If you test $m$ independent metrics when none have a real effect, at least one crosses $\alpha = 0.05$ with probability $1 - (1 - 0.05)^m$. <Term id="bonferroni">Bonferroni</Term> guards the family-wise error rate with cutoff $\alpha / m$, while <Term id="fdr">Benjamini-Hochberg (BH)</Term> sorts the $m$ p-values $p_{(1)} \le \dots \le p_{(m)}$, forms adjusted $q$-values from right to left, and controls the expected fraction of false positives among rejections.
+**Where it comes from.** Test $m$ independent metrics when nothing changed. At least one crosses $\alpha = 0.05$ with chance $1 - (1 - 0.05)^m$. <Term id="bonferroni">Bonferroni</Term> guards against making even one false alarm using cutoff $\alpha / m$. <Term id="fdr">Benjamini-Hochberg (BH)</Term> sorts the p-values $p_{(1)} \le \dots \le p_{(m)}$, computes adjusted $q$-values from right to left, and caps the expected share of false alarms among discoveries.
 
 $$
 \begin{aligned}
@@ -142,11 +150,11 @@ $$
 
 <div class="in-words">
 
-**In words:** Bonferroni holds every single test to the tiny ceiling $\alpha / m$; Benjamini-Hochberg compares each sorted $p_{(k)}$ against the rising diagonal $(k / m)\alpha$, accepting clusters of strong signals while capping the false-discovery share.
+**In words:** Bonferroni holds every test to the tiny bar $\alpha / m$. Benjamini-Hochberg compares each sorted $p_{(k)}$ against the rising line $(k / m)\alpha$, keeping strong clusters while capping false discoveries.
 
 </div>
 
-**With numbers.** Testing $m = 8$ p-values `[0.001, 0.008, 0.015, 0.042, 0.049, 0.120, 0.450, 0.810]` at $\alpha = 0.05$: Bonferroni cutoff $0.05 / 8 = 0.00625$ rejects only the first (`0.001`). Benjamini-Hochberg gives $q$-values $0.0080$, $0.0320$, $0.0400$, $0.0784$, and $0.0784$, safely rejecting the top three (`0.001, 0.008, 0.015`) while blocking `0.042` and `0.049`.
+**With numbers.** Test $m = 8$ p-values `[0.001, 0.008, 0.015, 0.042, 0.049, 0.120, 0.450, 0.810]` at $\alpha = 0.05$. Bonferroni's cutoff `0.05 / 8 = 0.00625` flags only `0.001`. Benjamini-Hochberg gives $q$-values `0.0080`, `0.0320`, `0.0400`, `0.0784`, and `0.0784`. It safely flags the top three (`0.001, 0.008, 0.015`) and rejects `0.042` and `0.049`.
 
 ## Code from scratch (NumPy and math)
 
@@ -155,7 +163,7 @@ $$
 **Reading the output**
 
 - At $z = 2.0000$, two-sided $p = 0.0455$ and power $= 0.5160$.
-- On the 8 simultaneous tests, Bonferroni (`0.00625`) accepts only `[True, False, ...]` while BH accepts the first 3 (`[True, True, True, False, ...]`).
+- On the 8 simultaneous tests, Bonferroni (`0.00625`) flags only the first test, while BH flags the first 3.
 
 ## Code with a library (SciPy and statsmodels)
 

@@ -30,18 +30,35 @@ const built = new Set((await getCollection('topics')).map((entry) => entry.id));
       )
     }
 
+    <section id="home-progress" class="home-progress" hidden aria-label="Your study progress">
+      <div class="home-progress-summary">
+        <strong id="home-progress-heading">Your study progress</strong>
+        <span id="home-progress-stats" class="home-progress-stats"></span>
+      </div>
+      <div class="home-progress-actions">
+        <a id="home-continue-link" class="home-progress-btn" hidden>Continue lesson</a>
+        <a href="/review/" class="home-progress-btn">Quiz review &amp; backup</a>
+      </div>
+    </section>
+
     <div class="section-grid">
       {
         SECTIONS.map((section, index) => (
-          <section class="section-card">
+          <section class="section-card" data-section-id={section.id}>
             <h2>
-              {index}. {section.title}
+              <span>
+                {index}. {section.title}
+              </span>
+              <span class="section-progress-pill" data-section-progress={section.id} aria-hidden="true" hidden />
             </h2>
             <ol>
               {section.topics.map((topic) => (
-                <li>
+                <li data-topic-slug={topic.slug}>
                   {built.has(topic.slug) ? (
-                    <a href={`/topics/${topic.slug}/`}>{topic.title}</a>
+                    <>
+                      <a href={`/topics/${topic.slug}/`}>{topic.title}</a>
+                      <span class="topic-done-mark" aria-label="Quiz perfected" hidden>✓</span>
+                    </>
                   ) : (
                     <span class="soon">
                       {topic.title}
@@ -56,4 +73,83 @@ const built = new Set((await getCollection('topics')).map((entry) => entry.id));
       }
     </div>
   </div>
+  <script>
+    import { allChecklistTopics } from '../data/checklist';
+    import { QUIZ_STORAGE_KEY, readQuizStore } from '../data/quizStore';
+    import {
+      LAST_LESSON_KEY,
+      TICKS_KEY,
+      isLessonPerfected,
+      readChecklistTicks,
+      readLastLesson,
+    } from '../data/studyProgress';
+
+    const knownChecklist = new Set(allChecklistTopics().map((t) => t.id));
+
+    function renderHomeProgress() {
+      const { store } = readQuizStore();
+      const ticks = readChecklistTicks(knownChecklist);
+      const last = readLastLesson();
+
+      let perfectedTotal = 0;
+      let totalLessons = 0;
+
+      for (const card of document.querySelectorAll<HTMLElement>('.section-card[data-section-id]')) {
+        const items = card.querySelectorAll<HTMLElement>('li[data-topic-slug]');
+        let sectionDone = 0;
+        for (const li of items) {
+          const slug = li.dataset.topicSlug || '';
+          totalLessons += 1;
+          const done = isLessonPerfected(store[slug]);
+          const mark = li.querySelector<HTMLElement>('.topic-done-mark');
+          if (done) {
+            sectionDone += 1;
+            perfectedTotal += 1;
+            if (mark) mark.hidden = false;
+          } else if (mark) {
+            mark.hidden = true;
+          }
+        }
+        const pill = card.querySelector<HTMLElement>('.section-progress-pill');
+        if (pill) {
+          if (sectionDone > 0) {
+            pill.textContent = `${sectionDone}/${items.length}`;
+            pill.hidden = false;
+          } else {
+            pill.hidden = true;
+          }
+        }
+      }
+
+      const panel = document.getElementById('home-progress');
+      const stats = document.getElementById('home-progress-stats');
+      const continueLink = document.getElementById('home-continue-link') as HTMLAnchorElement | null;
+      const attemptedCount = Object.keys(store).length;
+      const hasAny = perfectedTotal > 0 || attemptedCount > 0 || ticks.length > 0 || last !== null;
+
+      if (panel) panel.hidden = !hasAny;
+      if (stats && hasAny) {
+        const parts: string[] = [];
+        parts.push(`${perfectedTotal}/${totalLessons} quizzes perfected`);
+        if (ticks.length > 0) parts.push(`${ticks.length}/${knownChecklist.size} checklist items`);
+        stats.textContent = parts.join(' · ');
+      }
+      if (continueLink) {
+        if (last) {
+          continueLink.href = `/topics/${last.slug}/`;
+          continueLink.textContent = `Continue: ${last.title}`;
+          continueLink.hidden = false;
+        } else {
+          continueLink.hidden = true;
+        }
+      }
+    }
+
+    renderHomeProgress();
+    window.addEventListener('storage', (event) => {
+      if (event.key === null || event.key === QUIZ_STORAGE_KEY || event.key === TICKS_KEY || event.key === LAST_LESSON_KEY) {
+        renderHomeProgress();
+      }
+    });
+  </script>
 </Base>

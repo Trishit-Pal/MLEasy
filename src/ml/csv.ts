@@ -7,6 +7,17 @@ import type { Point } from './linearRegression';
 export const MAX_ROWS = 2000;
 export const MAX_COLUMNS = 200;
 export const MAX_BYTES = 5 * 1024 * 1024;
+export const MAX_LABEL_CHARS = 80;
+
+const FORMULA_PREFIX = /^[=+\-@\t\r]+/;
+
+/** Neutralises spreadsheet formula prefixes on non-numeric text labels/headers and bounds length. */
+export function sanitizeCsvLabel(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  const cleaned = toNumber(trimmed) !== null ? trimmed : trimmed.replace(FORMULA_PREFIX, '').trim();
+  return cleaned.slice(0, MAX_LABEL_CHARS);
+}
 
 export type CsvColumn = { name: string; kind: 'number' | 'text' };
 export type CsvTable = {
@@ -121,7 +132,7 @@ function splitRecords(
 function columnNames(header: string[] | null, width: number): string[] {
   const used = new Set<string>();
   return Array.from({ length: width }, (_, i) => {
-    const base = header?.[i]?.trim() || `Column ${i + 1}`;
+    const base = sanitizeCsvLabel(header?.[i] ?? '') || `Column ${i + 1}`;
     let name = base; // two columns with one name must stay tell-apart-able: "a", "a (2)", "a (3)"
     for (let count = 2; used.has(name); count++) name = `${base} (${count})`;
     used.add(name);
@@ -216,7 +227,7 @@ export function extractClasses(
     const y = toNumber(row[indexes[1]]);
     const cell = (row[indexes[2]] ?? '').trim();
     const asNumber = toNumber(cell);
-    const name = asNumber === null ? cell : String(asNumber); // "1" and "1.0" are the same group
+    const name = asNumber === null ? sanitizeCsvLabel(cell) : String(asNumber); // "1" and "1.0" are the same group
     if (x === null || y === null || name === '') continue;
     if (!classNames.includes(name)) classNames.push(name);
     points.push({ x, y, label: classNames.indexOf(name) });

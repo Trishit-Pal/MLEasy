@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { allChecklistTopics } from '../data/checklist';
 import {
   QUIZ_STORAGE_KEY,
   clearQuizStore,
@@ -6,6 +7,12 @@ import {
   writeQuizStore,
   type QuizStore,
 } from '../data/quizStore';
+import {
+  MAX_BACKUP_CHARS,
+  buildStudyBackupJson,
+  parseStudyBackup,
+  restoreStudyBackup,
+} from '../data/studyProgress';
 import { PlaygroundErrorBoundary } from './PlaygroundErrorBoundary';
 import type { QuizQuestion } from './Quiz';
 import { displayOrder } from './quizOrder';
@@ -97,6 +104,8 @@ function QuizReviewInner({
 }) {
   const validSlugs = useMemo(() => new Set(lessons.map((l) => l.slug)), [lessons]);
   const expectedTotals = useMemo(() => new Map(lessons.map((l) => [l.slug, l.questions.length])), [lessons]);
+  const knownChecklistIds = useMemo(() => new Set(allChecklistTopics().map((t) => t.id)), []);
+  const importInputRef = useRef<HTMLInputElement>(null);
   const [store, setStore] = useState<QuizStore>({});
   const [storageBlocked, setStorageBlocked] = useState(false);
   const [sectionFilter, setSectionFilter] = useState('all');
@@ -105,6 +114,7 @@ function QuizReviewInner({
   const [confirmClear, setConfirmClear] = useState(false);
   const [practiceSlug, setPracticeSlug] = useState<string | null>(null);
   const [resolvedKeys, setResolvedKeys] = useState<string[]>([]);
+  const [backupMessage, setBackupMessage] = useState<{ tone: 'info' | 'warning'; text: string } | null>(null);
 
   const syncStore = useCallback(() => {
     const result = readQuizStore(validSlugs, expectedTotals);
@@ -218,6 +228,54 @@ function QuizReviewInner({
     setPracticeSlug(null);
   }
 
+  function handleExportBackup() {
+    const json = buildStudyBackupJson({
+      validQuizSlugs: validSlugs,
+      expectedTotals,
+      knownChecklistIds,
+    });
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'mleasy-progress.json';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    setBackupMessage({ tone: 'info', text: 'Downloaded mleasy-progress.json (quiz scores, checklist ticks, and last lesson).' });
+  }
+
+  async function handleImportBackup(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (file.size > MAX_BACKUP_CHARS) {
+      setBackupMessage({ tone: 'warning', text: 'Backup file exceeds the 64 KB size limit.' });
+      return;
+    }
+    const text = await file.text();
+    const parsed = parseStudyBackup(text, {
+      validQuizSlugs: validSlugs,
+      expectedTotals,
+      knownChecklistIds,
+    });
+    if (!parsed.ok) {
+      setBackupMessage({ tone: 'warning', text: parsed.error });
+      return;
+    }
+    const saved = restoreStudyBackup(parsed);
+    if (!saved) setStorageBlocked(true);
+    setStore(parsed.quiz);
+    setResolvedKeys([]);
+    setPracticeSlug(null);
+    const quizCount = Object.keys(parsed.quiz).length;
+    setBackupMessage({
+      tone: 'info',
+      text: `Restored ${quizCount} ${quizCount === 1 ? 'quiz' : 'quizzes'} and ${parsed.checklist.length} checklist ${parsed.checklist.length === 1 ? 'item' : 'items'}.`,
+    });
+  }
+
   return (
     <div className="review-hub">
       {storageBlocked && (
@@ -305,6 +363,29 @@ function QuizReviewInner({
             <button type="button" onClick={() => setConfirmClear(false)}>
               Cancel
             </button>
+          </span>
+        )}
+      </div>
+
+      <div className="review-backup-bar" role="region" aria-label="Offline progress backup">
+        <span className="review-backup-label">Offline backup:</span>
+        <button type="button" onClick={handleExportBackup}>
+          Export progress (.json)
+        </button>
+        <button type="button" onClick={() => importInputRef.current?.click()}>
+          Import progress (.json)
+        </button>
+        <input
+          ref={importInputRef}
+          type="file"
+          accept=".json,application/json"
+          onChange={handleImportBackup}
+          aria-label="Import progress JSON file"
+          hidden
+        />
+        {backupMessage && (
+          <span className="review-backup-status" role="status" data-tone={backupMessage.tone}>
+            {backupMessage.text}
           </span>
         )}
       </div>

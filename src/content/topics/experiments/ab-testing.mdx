@@ -76,9 +76,13 @@ import libraryOutput from '../../../../python/ab-testing/library.out.txt?raw';
 
 ## In one line
 
-An <Term id="ab-test">A/B test</Term> relies on <Term id="randomization">randomization</Term> so two arms match on average, plans sample size up front from baseline rate and <Term id="mde">MDE</Term>, and turns estimates plus confidence intervals into clear ship-or-hold decisions.
+An <Term id="ab-test">A/B test</Term> uses <Term id="randomization">randomisation</Term> so two groups match on average, sizes traffic upfront from your baseline rate and <Term id="mde">MDE</Term>, and uses confidence intervals to decide whether to ship.
 
-**An everyday example.** A checkout page converts `10%` of visitors. Before launching a simpler button, you pick an MDE of `+2.0` percentage points (`10% -> 12%`) at `80%` power and `alpha = 0.05`. Sizing shows you need `3,841` users per arm (`7,682` total). Running `4,000` per arm returns `488/4000` (`12.2%`) vs `400/4000` (`10.0%`), giving `+2.20 pp` lift (`p = 0.0017`, 95% CI `[+0.82, +3.58] pp`).
+## The idea
+
+Suppose your checkout page converts `10%` of visitors, and you want to test a simpler button. Before showing it to anyone, you decide the smallest gain worth shipping — your minimum detectable effect (MDE) — is `+2.0` percentage points (`10%` to `12%`).
+
+At `80%` power and `alpha = 0.05`, the sizing formula says you need `3,841` users per arm (`7,682` total). You run the test with `4,000` users per arm and observe `488/4000` (`12.2%`) against `400/4000` (`10.0%`). That gives a `+2.20 pp` lift (`p = 0.0017`, `95%` CI `[+0.82, +3.58] pp`) — a clear signal worth shipping if your guardrail metrics hold up.
 
 ## Try it yourself
 
@@ -88,7 +92,7 @@ An <Term id="ab-test">A/B test</Term> relies on <Term id="randomization">randomi
 
 ### 1. Sample size per arm and Minimum Detectable Effect
 
-**Where it comes from.** To detect a true shift $\Delta = p_1 - p_0$ (<Term id="mde">MDE</Term>) at two-sided false-alarm rate $\alpha$ and <Term id="statistical-power">power</Term> $1 - \beta$, null standard error uses pooled average $\bar{p} = (p_0 + p_1)/2$ while alternative standard error uses unpooled $p_0(1 - p_0) + p_1(1 - p_1)$. Because $\Delta$ sits squared in the denominator, chasing half the lift requires roughly four times as many users!
+**Where it comes from.** To detect a true lift $\Delta = p_1 - p_0$ (<Term id="mde">MDE</Term>) at false-alarm rate $\alpha$ and <Term id="statistical-power">power</Term> $1 - \beta$, you compare the pooled null spread $\bar{p} = (p_0 + p_1)/2$ with the unpooled spread $p_0(1 - p_0) + p_1(1 - p_1)$. Because $\Delta$ is squared in the denominator, chasing half the lift needs roughly four times as many users.
 
 $$
 \begin{aligned}
@@ -99,15 +103,15 @@ $$
 
 <div class="in-words">
 
-**In words:** Higher baseline uncertainty $p_0(1 - p_0)$, higher required power, or stricter $\alpha$ increase $n$, while shrinking target MDE blows up traffic needs by the square of that shrinkage factor.
+**In words:** Higher baseline noise $p_0(1 - p_0)$, higher power, or stricter $\alpha$ all raise the user count. Shrinking the target MDE grows the required traffic by the square of that shrinkage.
 
 </div>
 
-**With numbers.** At $p_0 = 0.10, \Delta = +0.02, \alpha = 0.05$ ($z = 1.9600$), power $0.80$ ($z_\beta = 0.8416$), sizing yields `3,841` users per arm. Halving MDE to $+0.01$ jumps to `14,751` users per arm (`3.84×` larger).
+**With numbers.** At $p_0 = 0.10$, $\Delta = +0.02$, $\alpha = 0.05$ ($z = 1.9600$), and power $0.80$ ($z_\beta = 0.8416$), you need `3,841` users per arm. Halving MDE to $+0.01$ jumps to `14,751` users per arm (`3.84×` larger).
 
 ### 2. Pooled z-test and treatment difference CI
 
-**Where it comes from.** Under $H_0: p_A = p_B$, combining counts forms pooled rate $\hat{p}_{\text{pool}} = (k_A + k_B) / (n_A + n_B)$ for testing whether lift differs from zero, whereas the <Term id="confidence-interval">95% confidence interval</Term> around $\hat{\Delta} = \hat{p}_B - \hat{p}_A$ uses separate unpooled arm variances.
+**Where it comes from.** Under the null $H_0: p_A = p_B$, both arms share one pooled rate $\hat{p}_{\text{pool}} = (k_A + k_B) / (n_A + n_B)$, which gives the test statistic $z$. For the <Term id="confidence-interval">95% confidence interval</Term> around $\hat{\Delta} = \hat{p}_B - \hat{p}_A$, you keep each arm's own variance separate.
 
 $$
 \begin{aligned}
@@ -118,7 +122,7 @@ $$
 
 <div class="in-words">
 
-**In words:** Score statistical surprise under equal pooled rates for $z$ and $p$, then wrap an unpooled uncertainty band around the observed percentage-point difference to weigh business value.
+**In words:** Use the pooled rate to test whether the gap could be noise, then wrap an unpooled interval around the observed lift to judge whether the gain is large enough to matter.
 
 </div>
 
@@ -130,7 +134,8 @@ $$
 
 **Reading the output**
 
-- Planning confirms `3,841` per arm (`14,751` for half MDE), and analysis matches `diff = +2.20pp`, `z = 3.1320`, `p = 0.0017`, and `CI = [0.0082, 0.0358]`.
+- Planning confirms `3,841` users per arm (`14,751` for half the MDE).
+- Analysis matches `diff = +2.20pp`, `z = 3.1320`, `p = 0.0017`, and `CI = [0.0082, 0.0358]`.
 
 ## Code with a library (statsmodels)
 
@@ -142,6 +147,6 @@ $$
 
 ## Common mistakes and when it fails
 
-- **Changing primary metrics after seeing results.** Shopping around dashboard columns until one turns green converts random noise into false launches.
-- **Confusing statistical significance ($p < 0.05$) with business usefulness.** Always check whether the confidence interval beats practical cost/benefit thresholds.
-- **Skipping sample-ratio checks.** If a 50/50 experiment lands `53% / 47%` in user counts, fix telemetry or bot filtering bugs before trusting treatment lift.
+- **Switching the primary metric after seeing results.** Scanning dashboard columns until one turns green turns random noise into false launches.
+- **Confusing statistical significance ($p < 0.05$) with business value.** Always check whether the confidence interval clears your minimum practical gain.
+- **Skipping sample-ratio checks.** If a `50/50` split lands `53% / 47%` in user counts, fix telemetry or bot-filtering bugs before trusting the lift.

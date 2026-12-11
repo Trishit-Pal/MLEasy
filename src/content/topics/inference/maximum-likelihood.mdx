@@ -77,9 +77,17 @@ import libraryOutput from '../../../../python/maximum-likelihood/library.out.txt
 
 ## In one line
 
-<Term id="mle">Maximum likelihood estimation</Term> picks the parameter values that give the highest total log-probability to the sample you actually observed.
+<Term id="mle">Maximum likelihood estimation</Term> picks the model settings that make the data you actually saw as likely as possible.
 
-**An everyday example.** A landing page produces $k = 14$ sign-ups in $n = 20$ independent visits. Guessing $p = 0.50$ gives a lower chance to seeing $(14, 6)$ than guessing $p = 0.70$, because $0.70^{14} \cdot 0.30^{6}$ beats $0.50^{20}$. Sliding your guess across $[0, 1]$ shows that $p = 14 / 20 = 0.70$ sits right at the top of the curve.
+**An everyday example.** A web page gets `14` sign-ups out of `20` visits. A true rate of `50%` makes `14` out of `20` fairly unlikely. A true rate of `70%` makes `14` out of `20` much more likely. Sliding your guess from `0%` to `100%` shows that `70%` (`14 / 20`) sits at the very top of the curve.
+
+## The idea
+
+**Score every guess against the data.** Pick a candidate parameter, such as a sign-up rate or a bell curve's centre. Ask how likely your observed sample would be if that candidate were true. Do this for every candidate and pick the winner at the peak.
+
+**Why we take logs.** Multiplying hundreds of small probabilities produces tiny numbers that computers round to zero. Taking the natural logarithm turns that product into a sum called the <Term id="log-likelihood">log-likelihood</Term>. Because $\ln$ always rises as its input rises, the peak sits at the exact same winning parameter.
+
+**Sharp peak means high certainty.** If the log-likelihood curve bends down sharply around its top, moving slightly away hurts the fit a lot. That sharp bend means small uncertainty. A flat hill means many guesses fit almost equally well.
 
 ## Try it yourself
 
@@ -89,7 +97,7 @@ import libraryOutput from '../../../../python/maximum-likelihood/library.out.txt
 
 ### 1. Likelihood and log-likelihood
 
-**Where it comes from.** For <Term id="independent">independent</Term> observations $x_1, \dots, x_n$ drawn from a distribution with parameter $\theta$, the joint <Term id="likelihood">likelihood</Term> $L(\theta)$ multiplies all individual chances or densities together. Multiplying hundreds of small numbers shrinks toward zero, so taking the logarithm turns the product into a stable sum called the <Term id="log-likelihood">log-likelihood</Term> $\ell(\theta)$ whose peak sits at the exact same $\hat{\theta}$.
+**Where it comes from.** Suppose $x_1, \dots, x_n$ are <Term id="independent">independent</Term> points from a model with setting $\theta$. The <Term id="likelihood">likelihood</Term> $L(\theta)$ multiplies each point's probability or density together. Taking the natural log turns that product into a sum $\ell(\theta)$ with the exact same peak $\hat{\theta}$.
 
 $$
 L(\theta) = \prod_{i=1}^{n} f(x_i \mid \theta), \qquad \ell(\theta) = \ln L(\theta) = \sum_{i=1}^{n} \ln f(x_i \mid \theta)
@@ -97,15 +105,15 @@ $$
 
 <div class="in-words">
 
-**In words:** Multiply each point's model probability to score a parameter $\theta$, or take the log first and add them up. The highest peak wins.
+**In words:** Score a guess $\theta$ by multiplying each point's chance, or take logs first and add them. The highest peak wins.
 
 </div>
 
-**With numbers.** For $n = 20$ flips with $k = 14$ heads, scoring $p = 0.50$ gives $\ell(0.50) = 14 \ln(0.50) + 6 \ln(0.50) = -13.8629$, whereas $\hat{p} = 0.70$ raises the log-likelihood by $1.6457$ (unrounded difference) to $\ell(0.70) = -12.2173$.
+**With numbers.** For $n = 20$ flips with $k = 14$ heads, guessing $p = 0.50$ gives $\ell(0.50) = -13.8629$. Guessing $\hat{p} = 0.70$ lifts the score by $1.6457$ to $\ell(0.70) = -12.2173$.
 
 ### 2. Bernoulli MLE and Fisher curvature
 
-**Where it comes from.** Setting the derivative $\frac{d\ell}{dp} = \frac{k}{p} - \frac{n - k}{1 - p} = 0$ solves directly for $\hat{p} = k / n$. The negative second derivative at the peak defines <Term id="fisher-information">Fisher information</Term> $I(\hat{p})$, which measures how tightly the curve bends down and estimates the <Term id="standard-error">standard error</Term>.
+**Where it comes from.** Set the slope $\frac{d\ell}{dp} = \frac{k}{p} - \frac{n - k}{1 - p} = 0$. Solving gives $\hat{p} = k / n$. How sharply the curve bends downward at the peak is the <Term id="fisher-information">Fisher information</Term> $I(\hat{p})$. Its inverse square root gives the <Term id="standard-error">standard error</Term>.
 
 $$
 \hat{p}_{\text{MLE}} = \frac{k}{n}, \qquad I(\hat{p}) = -\ell''(\hat{p}) = \frac{n}{\hat{p}(1 - \hat{p})}, \qquad \widehat{\text{SE}}(\hat{p}) = \frac{1}{\sqrt{I(\hat{p})}} = \sqrt{\frac{\hat{p}(1 - \hat{p})}{n}}
@@ -113,15 +121,15 @@ $$
 
 <div class="in-words">
 
-**In words:** The Bernoulli MLE is simply the observed success fraction $k / n$, and a sharper mountain top ($I(\hat{p})$) means smaller estimation uncertainty ($\text{SE}$).
+**In words:** The Bernoulli MLE is simply the success fraction $k / n$. A sharper peak ($I(\hat{p})$) means smaller uncertainty ($\text{SE}$).
 
 </div>
 
-**With numbers.** For $k = 14$ successes in $n = 20$ tries, $\hat{p} = 14 / 20 = 0.7000$, curvature $I(0.70) = 20 / (0.70 \times 0.30) = 95.2381$, and $\widehat{\text{SE}} = 1 / \sqrt{95.2381} = 0.1025$.
+**With numbers.** For $k = 14$ successes in $n = 20$ tries, $\hat{p} = 14 / 20 = 0.7000$. The curvature is $I(0.70) = 20 / (0.70 \times 0.30) = 95.2381$, so $\widehat{\text{SE}} = 1 / \sqrt{95.2381} = 0.1025$.
 
 ### 3. Normal MLE vs unbiased spread and method of moments
 
-**Where it comes from.** Plugging the bell curve density into $\ell(\mu, \sigma)$ and taking partial derivatives with respect to $\mu$ and $\sigma$ sets both slopes to zero at the sample mean and the $1/n$ root-mean-square spread. For simple families these also match the method of moments (matching sample mean and sample variance formulas to theoretical ones).
+**Where it comes from.** Put the bell-curve formula into $\ell(\mu, \sigma)$ and set both slopes to zero. The peak puts $\hat{\mu}$ at the sample mean and divides squared distances by $n$. For basic families, this matches the method of moments (matching sample averages to formula averages).
 
 $$
 \hat{\mu}_{\text{MLE}} = \bar{x} = \frac{1}{n}\sum_{i=1}^{n} x_i, \qquad \hat{\sigma}_{\text{MLE}} = \sqrt{\frac{1}{n}\sum_{i=1}^{n} (x_i - \bar{x})^2}
@@ -129,11 +137,11 @@ $$
 
 <div class="in-words">
 
-**In words:** Normal MLE places $\hat{\mu}$ at the sample average and divides squared errors by $n$, giving a slightly tighter spread than the unbiased sample standard deviation $s$ which divides by $n - 1$.
+**In words:** Normal MLE puts $\hat{\mu}$ at the sample average and divides squared errors by $n$. That spread is slightly smaller than $s$, which divides by $n - 1$.
 
 </div>
 
-**With numbers.** On the 9 commute times `[12, 14, 15, 16, 18, 18, 22, 25, 31]`, $\hat{\mu}_{\text{MLE}} = 19.0$, $\hat{\sigma}_{\text{MLE}} = \sqrt{290 / 9} = 5.6765$ (versus $s = \sqrt{290 / 8} = 6.0208$), and peak $\ell(19.0, 5.6765) = -28.3974$.
+**With numbers.** On the 9 commute times `[12, 14, 15, 16, 18, 18, 22, 25, 31]`, $\hat{\mu}_{\text{MLE}} = 19.0$. The MLE spread is $\hat{\sigma}_{\text{MLE}} = \sqrt{290 / 9} = 5.6765$, compared with $s = \sqrt{290 / 8} = 6.0208$. The peak log-likelihood is $\ell(19.0, 5.6765) = -28.3974$.
 
 ## Code from scratch (NumPy and math)
 
@@ -141,8 +149,8 @@ $$
 
 **Reading the output**
 
-- At $k = 14, n = 20$, $\hat{p} = 0.7000$ lifts $\ell(p)$ from $-13.8629$ at a fair coin to $-12.2173$ at the MLE peak, with curvature $I = 95.2381$ and $\text{SE} = 0.1025$.
-- On the commute sample, MLE gives $\hat{\mu} = 19.0$ and $\hat{\sigma}_{\text{MLE}} = 5.6765$, compared with $s = 6.0208$ using Bessel's $n - 1$ denominator.
+- At $k = 14, n = 20$, $\hat{p} = 0.7000$ lifts $\ell(p)$ from $-13.8629$ to $-12.2173$, with $I = 95.2381$ and $\text{SE} = 0.1025$.
+- On the commute sample, MLE gives $\hat{\mu} = 19.0$ and $\hat{\sigma}_{\text{MLE}} = 5.6765$, versus $s = 6.0208$ using $n - 1$.
 
 ## Code with a library (SciPy)
 
@@ -150,11 +158,11 @@ $$
 
 **Reading the output**
 
-- `scipy.optimize.minimize_scalar` minimizes $-\ell(p)$ numerically and lands at the exact same $\hat{p} = 0.7000$ and peak $-12.2173$.
+- `scipy.optimize.minimize_scalar` minimises $-\ell(p)$ and lands on $\hat{p} = 0.7000$ and peak $-12.2173$.
 - `scipy.stats.norm.fit` returns the $1/n$ MLE pair `(19.0, 5.6765)` by default.
 
 ## Common mistakes and when it fails
 
-- **Treating $\hat{\sigma}_{\text{MLE}}$ as unbiased on tiny samples.** Always check whether a library defaults to $ddof=0$ (MLE) or $ddof=1$ ($s$).
-- **Confusing likelihood $L(\theta)$ with posterior probability $P(\theta \mid \text{data})$.** Likelihood is a function of $\theta$ evaluated at fixed data; it is not a probability distribution over $\theta$ without a prior.
-- **Letting extreme samples hit boundary estimates.** Observing $k = 0$ out of $n = 10$ gives $\hat{p} = 0$, predicting future failures are impossible; small-sample adjustments or priors avoid collapsed estimates.
+- **Treating $\hat{\sigma}_{\text{MLE}}$ as unbiased on tiny samples.** Always check whether a library defaults to `ddof=0` (MLE) or `ddof=1` ($s$).
+- **Confusing likelihood with posterior probability.** Likelihood scores guesses for fixed data. It is not a probability distribution over $\theta$ until you add a prior.
+- **Letting small samples collapse to `0` or `1`.** Seeing `0` clicks in `10` visits gives $\hat{p} = 0$, acting as if clicks are impossible. Priors or smoothing prevent extreme estimates.

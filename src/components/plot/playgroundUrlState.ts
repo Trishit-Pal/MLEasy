@@ -14,15 +14,29 @@ export type ParsedPlaygroundHash = {
   params: URLSearchParams;
 };
 
-/** Parses "#pg-some-slug" or "#pg-some-slug?g0=1&r0=0.5", returning null for unrelated hashes. */
+export const MAX_HASH_LENGTH = 2048;
+export const MAX_HASH_PARAMS = 32;
+export const MAX_PARAM_VALUE_LENGTH = 64;
+
+/** Parses "#pg-some-slug" or "#pg-some-slug?g0=1&r0=0.5", returning null for unrelated or oversized hashes. */
 export function parsePlaygroundHash(hash: string): ParsedPlaygroundHash | null {
+  if (hash.length > MAX_HASH_LENGTH) return null;
   const raw = hash.startsWith('#') ? hash.slice(1) : hash;
   if (!raw.startsWith('pg-')) return null;
   const qIndex = raw.indexOf('?');
   const anchorId = qIndex === -1 ? raw : raw.slice(0, qIndex);
   if (!/^pg-[a-z0-9-]+$/.test(anchorId)) return null;
   const query = qIndex === -1 ? '' : raw.slice(qIndex + 1);
-  return { anchorId, params: new URLSearchParams(query) };
+  const rawParams = new URLSearchParams(query);
+  const params = new URLSearchParams();
+  let count = 0;
+  for (const [key, value] of rawParams.entries()) {
+    if (count >= MAX_HASH_PARAMS) break;
+    if (key.length > 64 || value.length > MAX_PARAM_VALUE_LENGTH) continue;
+    params.set(key, value);
+    count += 1;
+  }
+  return { anchorId, params };
 }
 
 export function formatPlaygroundHash(anchorId: string, params: URLSearchParams): string {
@@ -32,7 +46,11 @@ export function formatPlaygroundHash(anchorId: string, params: URLSearchParams):
 
 function controlGroupsOf(root: HTMLElement): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>('[role="group"]')].filter(
-    (el) => !el.classList.contains('playback') && !el.closest('.plot2d') && el.querySelector('button[aria-pressed]'),
+    (el) =>
+      !el.classList.contains('playback') &&
+      !el.classList.contains('playground-experiments') &&
+      !el.closest('.plot2d') &&
+      el.querySelector('button[aria-pressed]'),
   );
 }
 

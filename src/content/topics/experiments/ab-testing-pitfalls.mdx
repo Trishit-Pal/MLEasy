@@ -77,9 +77,15 @@ import libraryOutput from '../../../../python/ab-testing-pitfalls/library.out.tx
 
 ## In one line
 
-Clean experiment math fails fast when you fall into <Term id="peeking">peeking</Term> (stopping early on noise), tracking dozens of metrics unadjusted, ignoring <Term id="confounding">confounding</Term>, or conditioning on survivors (<Term id="selection-bias">selection bias</Term>).
+Good experiment maths breaks quickly under four traps: <Term id="peeking">peeking</Term> early at live p-values, testing many metrics without adjustment, hidden <Term id="confounding">confounding</Term>, and <Term id="selection-bias">selection bias</Term>.
 
-**An everyday example.** Launch two identical pages (an **A/A test** with zero real difference), peek every day for 10 days, and declare victory the moment $p \le 0.05$. Across 1,000 simulated zero-effect experiments, `20.4%` falsely claim a "winner" — four times the advertised `5%` false-alarm budget! Switching to a <Term id="sequential-testing">sequential testing</Term> threshold drops false wins safely back below `2.4%`.
+## The idea
+
+Picture an **A/A test**, where both arms show the exact same page so the true lift is zero. If you check the dashboard every day for 10 days and stop as soon as $p \le 0.05$, random fluctuations get 10 separate chances to look like a win.
+
+Across 1,000 simulated A/A runs, daily peeking declares a false winner `20.4%` of the time — four times your `5%` false-alarm budget. Using a <Term id="sequential-testing">sequential testing</Term> threshold brings false wins back down to `2.4%`.
+
+The same inflation hits when you track 10 unrelated metrics at once, or when you compare users who opted in rather than users split at random.
 
 ## Try it yourself
 
@@ -89,7 +95,7 @@ Clean experiment math fails fast when you fall into <Term id="peeking">peeking</
 
 ### 1. Multiple testing inflation across m metrics
 
-**Where it comes from.** If $m$ independent metrics each carry null chance $\alpha$ of firing a false alarm, each one stays quiet with chance $1 - \alpha$. All $m$ stay quiet simultaneously with probability $(1 - \alpha)^m$, so the chance at least one rings falsely grows fast as $m$ rises.
+**Where it comes from.** Suppose you check $m$ independent metrics when nothing changed, each at false-alarm rate $\alpha$. One metric stays quiet with chance $1 - \alpha$, so all $m$ stay quiet together with chance $(1 - \alpha)^m$. Subtracting from `1` gives the chance of at least one false alarm.
 
 $$
 \begin{aligned}
@@ -100,15 +106,15 @@ $$
 
 <div class="in-words">
 
-**In words:** Checking 10 metrics without correction gives random noise 10 separate lottery tickets per experiment, pushing false alarms near `40%` even when nothing happened.
+**In words:** Checking 10 metrics without correction gives random noise 10 lottery tickets per experiment, pushing false alarms near `40%` even when nothing changed.
 
 </div>
 
-**With numbers.** Tracking $m = 10$ metrics at $\alpha = 0.05$ gives expected false wins $10 \times 0.05 = 0.50$ per experiment and overall false-alarm probability $1 - 0.95^{10} = 0.4013$ (`40.13%`).
+**With numbers.** Tracking $m = 10$ metrics at $\alpha = 0.05$ gives `0.50` expected false wins per test ($10 \times 0.05$) and a `40.13%` chance of at least one false win ($1 - 0.95^{10} = 0.4013$).
 
 ### 2. Optional stopping (peeking) and sequential boundaries
 
-**Where it comes from.** Even tracking a single metric, peeking across $L$ cumulative looks repeatedly re-samples correlated random walks around $z = 0$; stopping on the first $p_t \le \alpha$ takes the running maximum over $L$ tests instead of a single fixed horizon. Requiring a stricter sequential bound (like $\alpha / L$ or O'Brien-Fleming / group-sequential limits) protects the lifetime false-positive rate.
+**Where it comes from.** Even with a single metric, checking across $L$ cumulative looks tracks a random walk around $z = 0$. Stopping the first time $p_t \le \alpha$ takes the extreme peak over all $L$ looks rather than one fixed endpoint. A stricter sequential cutoff (such as $\alpha / L$ or group-sequential bounds) keeps the overall false-alarm rate within $\alpha$.
 
 $$
 p_{\text{look } t} \le \alpha_{\text{seq}}(t), \qquad \sum_{t=1}^{L} P(\text{cross at look } t \mid H_0) \le \alpha
@@ -116,20 +122,20 @@ $$
 
 <div class="in-words">
 
-**In words:** You only get to spend your $\alpha = 5\%$ false-alarm budget once across the whole experiment: checking early means using tighter thresholds so total lifetime mistakes stay capped.
+**In words:** You can only spend your `5%` false-alarm budget once across the whole test. Checking early means using tighter cutoffs so lifetime false alarms stay capped.
 
 </div>
 
-**With numbers.** Across 1,000 A/A simulations checked at 10 steps (`users_per_look = 50, base = 0.10`), stopping on unadjusted $p \le 0.05$ triggers `20.4%` false winners, while a strict sequential bound (`0.05 / 10 = 0.005`) trims false winners to `2.4%`.
+**With numbers.** Across 1,000 A/A runs checked at 10 steps (`users_per_look = 50, base = 0.10`), stopping on unadjusted $p \le 0.05$ triggers `20.4%` false winners. A strict sequential bound (`0.05 / 10 = 0.005`) trims false winners to `2.4%`.
 
 ### 3. Confounding and selection bias checklist
 
 <div class="table-scroll">
 
-| Pitfall | How it sneaks in | Which direction it biases results | Reliable defense |
+| Pitfall | How it sneaks in | Which direction it biases results | Reliable defence |
 | --- | --- | --- | --- |
 | **Confounding** | Comparing power users who clicked opt-in vs rest | Attributes user engagement mix to feature | Assign strictly at random by user ID |
-| **Selection bias** | Filtering post-assignment to paying survivors only | Hides churn or annoyance caused during onboarding | Analyze all assigned users ("intent-to-treat") |
+| **Selection bias** | Filtering post-assignment to paying survivors only | Hides churn or annoyance caused during onboarding | Analyse all assigned users ("intent-to-treat") |
 | **Peeking** | Stopping as soon as live dashboard shows $p < 0.05$ | Multiplies false positives & exaggerates lift sizes | Wait for fixed $n$ or pre-set sequential rules |
 | **Multi-metrics** | Cherry-picking best-looking metric from 10+ KPIs | Raises overall experiment false win rate to `40%+` | Pick 1 primary metric + apply BH / Bonferroni |
 
@@ -141,8 +147,8 @@ $$
 
 **Reading the output**
 
-- Over 1,000 simulated zero-effect A/A runs, daily peeking claims `20.4%` false wins vs `2.4%` under sequential bounds.
-- With 10 unrelated metrics at `0.05`, the chance of seeing >= 1 false hit equals `40.13%`.
+- Over 1,000 zero-effect A/A runs, daily peeking claims `20.4%` false wins vs `2.4%` under sequential bounds.
+- With 10 unrelated metrics at `0.05`, the chance of seeing >= 1 false hit is `40.13%`.
 
 ## Code with a library (SciPy and statsmodels)
 
@@ -150,9 +156,9 @@ $$
 
 **Reading the output**
 
-- On 10 pure-null guardrail p-values where `2` look significant raw (`0.012`, `0.038`), `statsmodels`'s `multipletests(..., method="bonferroni")` and `scipy.stats.false_discovery_control(..., method="bh")` (`min q = 0.1200`) reject zero false alarms.
+- On 10 pure-null guardrail p-values where `2` look significant raw (`0.012`, `0.038`), `multipletests(..., method="bonferroni")` and `false_discovery_control(..., method="bh")` (`min q = 0.1200`) reject zero false alarms.
 
 ## Common mistakes and when it fails
 
-- **Treating an early $p = 0.04$ spike as accurate effect size.** Experiments stopped early precisely because $p$ crossed threshold systematically over-estimate true lift ("winner's curse").
-- **Filtering out low-activity sessions after treatment launched.** If your treatment nudges casual visitors either to stay or bounce, dropping dropouts after randomization breaks arm comparability.
+- **Trusting the lift size of an early $p = 0.04$ spike.** Stopping early because $p$ crossed the line systematically exaggerates the true effect ("winner's curse").
+- **Dropping low-activity users after launch.** If your change nudges casual visitors to stay or leave, filtering them out after randomisation breaks group balance.

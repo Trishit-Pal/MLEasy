@@ -76,9 +76,13 @@ import libraryOutput from '../../../../python/time-series-foundations/library.ou
 
 ## In one line
 
-<Term id="stationarity">Stationarity</Term> means a sequence keeps steady average behavior over time, <Term id="autocorrelation">autocorrelation</Term> measures how strongly today echoes yesterday at each lag $k$, and time-ordered forecasting prevents <Term id="leakage">data leakage</Term> while scoring simple baselines against real held-out future steps.
+<Term id="stationarity">Stationarity</Term> means a series keeps a steady mean and spread over time, while <Term id="autocorrelation">autocorrelation</Term> measures how strongly today echoes past steps. Splitting in time order blocks future <Term id="leakage">data leakage</Term> and tests baselines fairly.
 
-**An everyday example.** Imagine forecasting hourly cafe sales across two weeks. If you shuffle hours at random into training and test buckets, a model guesses Tuesday 2 PM easily because it saw Tuesday 1 PM and Tuesday 3 PM in training! Splitting strictly in time—training on the first `12` steps and testing on the final `4` steps—lets you measure whether a naive repeat (`1.90`, `MAE = 1.5000`) or a 3-step moving average (`1.40`, `MAE = 1.0000`) actually tracks the upcoming drop.
+## The idea
+
+Imagine forecasting hourly cafe sales across two weeks. If you shuffle hours at random into training and test sets, a model guesses Tuesday 2 PM easily because it saw Tuesday 1 PM and Tuesday 3 PM in training.
+
+In real deployment you only ever have the past. Splitting strictly in time — training on the first `12` steps and testing on the last `4` — gives an honest score. On our 16-step wave, repeating the last reading (`1.90`) scores `MAE = 1.5000`, while averaging the last 3 readings (`1.40`) drops error to `MAE = 1.0000`.
 
 ## Try it yourself
 
@@ -88,7 +92,7 @@ import libraryOutput from '../../../../python/time-series-foundations/library.ou
 
 ### 1. Stationarity and sample autocorrelation (ACF)
 
-**Where it comes from.** For a weakly stationary sequence, mean $\mu = \mathbb{E}[y_t]$ and variance $\sigma^2 = \text{Var}(y_t)$ stay constant across time, so correlation between $y_t$ and $y_{t-k}$ depends only on lag separation $k$. Scaling the shifted covariance by total centered variance produces the sample autocorrelation $r_k \in [-1, 1]$.
+**Where it comes from.** A weakly stationary series keeps a constant mean $\mu = \mathbb{E}[y_t]$ and constant variance $\sigma^2 = \text{Var}(y_t)$ over time. Correlation between $y_t$ and $y_{t-k}$ then depends only on the gap $k$, not the date. Dividing the shifted covariance by total centred variance gives the sample autocorrelation $r_k \in [-1, 1]$.
 
 $$
 r_k = \frac{\sum_{t=k}^{n-1} (y_t - \bar{y})(y_{t-k} - \bar{y})}{\sum_{t=0}^{n-1} (y_t - \bar{y})^2}, \qquad \text{noise band} \approx \pm \frac{1.96}{\sqrt{n}}
@@ -98,20 +102,20 @@ $$
 | :--- | :--- |
 | $y_t$ | Observed series value at step $t$ (out of $n$ points) |
 | $\bar{y}$ | Sample mean $\frac{1}{n}\sum_{t=0}^{n-1} y_t$ |
-| $k$ | Lag gap ($k = 1$ compares consecutive neighbors; $k = 12$ compares one season apart) |
+| $k$ | Lag gap ($k = 1$ compares adjacent neighbours; $k = 12$ compares one season apart) |
 | $\pm 1.96/\sqrt{n}$ | Approximate 95% white-noise threshold for spotting meaningful correlation bars |
 
 <div class="in-words">
 
-**In words:** Autocorrelation divides how much points $k$ steps apart move together by overall spread; bars poking outside the noise band show genuine time structure, while slow decay across many lags warns that the series drifts (non-stationary).
+**In words:** Autocorrelation divides how much points $k$ steps apart move together by the total spread. Bars outside the noise band show real time structure, while slow decay across many lags warns that the series is drifting.
 
 </div>
 
-**With numbers.** On the 16-step sequence `[1.2, 1.8, 1.5, ..., -0.5]`, lag-1 autocorrelation reaches $r_1 = 0.7111$ (strong neighbor link), crosses zero near lag 3 ($r_3 = -0.3252$), hits $-0.6811$ half a cycle later at lag 5, and matches `statsmodels.tsa.stattools.acf` cleanly.
+**With numbers.** On the 16-step series `[1.2, 1.8, 1.5, ..., -0.5]`, lag-1 autocorrelation is $r_1 = 0.7111$ (strong neighbour link). It crosses zero near lag 3 ($r_3 = -0.3252$) and hits $-0.6811$ half a cycle later at lag 5, matching `statsmodels.tsa.stattools.acf`.
 
 ### 2. Chronological splitting and simple forecasting baselines
 
-**Where it comes from.** Forecasting respects causality: split at cutoff $T$ into training $\{y_0, \dots, y_{T-1}\}$ and future test $\{y_T, \dots, y_{n-1}\}$, then generate multi-step predictions $\hat{y}_{T+h}$ using strictly past values. Mean Absolute Error (MAE) measures average prediction gap in original units.
+**Where it comes from.** Forecasting must obey time order. Cut the series at step $T$ into past training $\{y_0, \dots, y_{T-1}\}$ and future test $\{y_T, \dots, y_{n-1}\}$, then predict $\hat{y}_{T+h}$ using only past values. Mean Absolute Error (MAE) averages the miss size in the original units.
 
 $$
 \hat{y}_{\text{naive}} = y_{T-1}, \qquad \hat{y}_{\text{MA}(w)} = \frac{1}{w}\sum_{i=T-w}^{T-1} y_i, \qquad \text{MAE} = \frac{1}{H}\sum_{h=0}^{H-1} \lvert y_{T+h} - \hat{y}_{T+h} \rvert
@@ -119,11 +123,11 @@ $$
 
 <div class="in-words">
 
-**In words:** Always test models on a future block held out past cutoff $T$; naive forecasting simply repeats the most recent reading, whereas a trailing moving average averages the last $w$ readings to smooth noisy spikes before projecting ahead.
+**In words:** Always score forecasters on a future block past cutoff $T$. The naive baseline repeats the last value, while a moving average averages the last $w$ readings to smooth out spikes.
 
 </div>
 
-**With numbers.** Splitting at `T = 12` leaves training ending `[0.9, 1.4, 1.9]` and future test `[1.3, 0.7, 0.1, -0.5]`. Repeating $y_{11} = 1.90$ yields `Naive MAE = 1.5000`, whereas averaging the trailing 3 values (`1.40`) lowers error to `MA(3) MAE = 1.0000`.
+**With numbers.** Splitting at `T = 12` ends training on `[0.9, 1.4, 1.9]` and leaves future test `[1.3, 0.7, 0.1, -0.5]`. Repeating $y_{11} = 1.90$ scores `Naive MAE = 1.5000`, whereas averaging the last 3 values (`1.40`) lowers error to `MA(3) MAE = 1.0000`.
 
 ## Code from scratch (NumPy)
 
@@ -131,7 +135,7 @@ $$
 
 **Reading the output**
 
-- Centered lag covariance divided by total variance matches `[0.7111, 0.1964, -0.3252, -0.6708, -0.6811, -0.4313]`.
+- Centred lag covariance divided by total variance matches `[0.7111, 0.1964, -0.3252, -0.6708, -0.6811, -0.4313]`.
 - Chronological split MAE drops from `1.5000` (naive) to `1.0000` (3-step moving average) on the turning cycle.
 
 ## Code with a library (statsmodels)
@@ -140,10 +144,10 @@ $$
 
 **Reading the output**
 
-- `statsmodels.tsa.stattools.acf(..., nlags=6, fft=False)` computes identical lag autocorrelations across lags 1 to 6.
+- `statsmodels.tsa.stattools.acf(..., nlags=6, fft=False)` returns the same autocorrelations across lags 1 to 6.
 
 ## Common mistakes and when it fails
 
-- **Running k-fold cross-validation across shuffled rows.** Use rolling or expanding time-ordered folds (`TimeSeriesSplit`) so training rows always precede validation windows.
-- **Computing scaling means across the whole series.** Standardizing or smoothing before cutting at $T$ leaks future levels backward into training features.
-- **Interpreting raw correlation between two trending series.** Two unrelated upward trends can correlate above `0.95` simply because both rise with $t$; inspect differences or check stationarity first.
+- **Using shuffled k-fold cross-validation on time rows.** Use rolling or expanding time-ordered folds (`TimeSeriesSplit`) so training rows always come before validation windows.
+- **Scaling across the entire series before splitting.** Standardising or smoothing before cutting at $T$ leaks future levels back into training.
+- **Trusting raw correlation between two trending series.** Two unrelated upward trends can correlate above `0.95` simply because both rise over time; difference them or check stationarity first.

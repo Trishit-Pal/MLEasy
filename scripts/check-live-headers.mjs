@@ -105,6 +105,7 @@ async function main() {
     ['/search-index.json', 's-maxage=3600'],
     ['/downloads/customers.csv', 'max-age=86400'],
     ['/robots.txt', 'max-age=3600'],
+    ['/.well-known/security.txt', 'max-age=3600'],
   ];
   let robotsBody = '';
   for (const [path, expectedCc] of cachedAssets) {

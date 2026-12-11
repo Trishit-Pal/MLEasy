@@ -77,9 +77,13 @@ import libraryOutput from '../../../../python/information-theory/library.out.txt
 
 ## In one line
 
-<Term id="entropy">Shannon entropy</Term> counts average surprise in bits, <Term id="kl-divergence">KL divergence</Term> scores how inefficiently one distribution predicts another, <Term id="mutual-information">mutual information</Term> captures both linear and curved dependence between two variables, and <Term id="max-entropy">Maximum Entropy</Term> selects the most non-committal distribution consistent with known constraints.
+<Term id="entropy">Shannon entropy</Term> measures average surprise in bits, while <Term id="kl-divergence">KL divergence</Term> scores how poorly one distribution predicts another. <Term id="mutual-information">Mutual information</Term> catches curved links between variables, and <Term id="max-entropy">Maximum Entropy</Term> picks the flattest distribution that fits known facts.
 
-**An everyday example.** Suppose a weather sensor outputs four codes `[0.50, 0.25, 0.15, 0.10]`. Because code 0 appears half the time, the stream holds `1.7427` bits of average surprise per symbol—less than the `2.0000` bits of an equally likely `[0.25, 0.25, 0.25, 0.25]` stream. Meanwhile, if a height variable $X$ predicts $Y = 1.6 X^2 - 0.6$, left and right slopes cancel so linear <Term id="correlation">correlation</Term> drops to `r = -0.0162`, yet mutual information immediately detects `1.2702` bits of shared signal.
+## The idea
+
+Suppose a weather sensor emits four codes with chances `[0.50, 0.25, 0.15, 0.10]`. Because code 0 shows up half the time, the stream is somewhat predictable and averages `1.7427` bits of surprise per reading — less than the `2.0000` bits of four equally likely codes `[0.25, 0.25, 0.25, 0.25]`.
+
+Now picture a U-shaped link where $Y = 1.6 X^2 - 0.6$. The left and right slopes cancel each other out, so straight-line <Term id="correlation">correlation</Term> drops to `r = -0.0162`. Mutual information still spots `1.2702` bits of shared signal because knowing $X$ sharply narrows where $Y$ can land.
 
 ## Try it yourself
 
@@ -89,7 +93,7 @@ import libraryOutput from '../../../../python/information-theory/library.out.txt
 
 ### 1. Shannon entropy and Maximum Entropy (MaxEnt)
 
-**Where it comes from.** If an event happens with probability $p_i$, learning it happened delivers $\log_2(1 / p_i) = -\log_2 p_i$ bits of surprise (rare events carry more bits; sure events carry zero). Weighting each surprise by how often it occurs yields expected uncertainty $H(P)$.
+**Where it comes from.** If an outcome occurs with probability $p_i$, seeing it gives $\log_2(1 / p_i) = -\log_2 p_i$ bits of surprise. Rare events carry many bits; certain events carry zero. Weighting each surprise by how often it occurs gives the average uncertainty $H(P)$.
 
 $$
 H(P) = -\sum_{i=1}^k p_i \log_2 p_i, \qquad \max_{P:\,\mathbb{E}_P[f(x)]=c} H(P) \implies p_i \propto \exp(\lambda f(x_i))
@@ -104,15 +108,15 @@ $$
 
 <div class="in-words">
 
-**In words:** High entropy means the outcomes are spread out and hard to predict; adding no constraints gives a flat uniform distribution, while adding an average constraint smoothly tilts probabilities exponentially without putting unwarranted zeros anywhere.
+**In words:** High entropy means outcomes are spread out and hard to guess. With no constraints, the flattest curve is uniform. Adding a known average tilts probabilities smoothly without inventing hard zeros.
 
 </div>
 
-**With numbers.** Across $k = 4$ outcomes `{0, 1, 2, 3}`, uniform `[0.25, 0.25, 0.25, 0.25]` reaches ceiling entropy $H = 2.0000$ bits. Our skewed distribution `[0.50, 0.25, 0.15, 0.10]` drops to $H(P) = 1.7427$ bits. Constraining the distribution solely to have mean $\mathbb{E}[X] = 2.0$ yields the unique MaxEnt exponential weights `[0.1197, 0.1820, 0.2770, 0.4214]` with $H = 1.8523$ bits.
+**With numbers.** Across $k = 4$ outcomes `{0, 1, 2, 3}`, uniform `[0.25, 0.25, 0.25, 0.25]` hits the ceiling $H = 2.0000$ bits. Our skewed weights `[0.50, 0.25, 0.15, 0.10]` drop to $H(P) = 1.7427$ bits. Fixing only the mean at $\mathbb{E}[X] = 2.0$ yields the unique MaxEnt weights `[0.1197, 0.1820, 0.2770, 0.4214]` with $H = 1.8523$ bits.
 
 ### 2. KL divergence and its asymmetry
 
-**Where it comes from.** Suppose reality follows $P$, while your model expects $Q$. You pay $-\log_2 q_i$ bits of coding surprise per event $i$ instead of the optimal $-\log_2 p_i$ bits; the expected extra cost across $P$ is $D_{\text{KL}}(P \Vert Q) \ge 0$.
+**Where it comes from.** Suppose reality follows $P$, while your model expects $Q$. You pay $-\log_2 q_i$ bits of surprise per event instead of the optimal $-\log_2 p_i$ bits. The average extra cost across $P$ is $D_{\text{KL}}(P \Vert Q) \ge 0$.
 
 $$
 D_{\text{KL}}(P \Vert Q) = \sum_{i=1}^k p_i \log_2 \frac{p_i}{q_i} = \text{CrossEntropy}(P, Q) - H(P)
@@ -120,15 +124,15 @@ $$
 
 <div class="in-words">
 
-**In words:** KL divergence equals zero only when $P$ and $Q$ agree everywhere, is never symmetric ($D_{\text{KL}}(P \Vert Q) \neq D_{\text{KL}}(Q \Vert P)$), and becomes not defined if reality puts weight $p_i > 0$ on a bin where $q_i = 0$.
+**In words:** KL divergence is zero only when $P$ and $Q$ match everywhere. It is not symmetric ($D_{\text{KL}}(P \Vert Q) \neq D_{\text{KL}}(Q \Vert P)$), and it is not defined if reality puts weight $p_i > 0$ where $q_i = 0$.
 
 </div>
 
-**With numbers.** Comparing $P = [0.50, 0.25, 0.15, 0.10]$ against uniform $Q = [0.25, 0.25, 0.25, 0.25]$ gives $D_{\text{KL}}(P \Vert Q) = 0.2573$ bits ($2.0000 - 1.7427$), whereas flipping the roles gives $D_{\text{KL}}(Q \Vert P) = 0.2647$ bits.
+**With numbers.** Comparing $P = [0.50, 0.25, 0.15, 0.10]$ against uniform $Q = [0.25, 0.25, 0.25, 0.25]$ gives $D_{\text{KL}}(P \Vert Q) = 0.2573$ bits ($2.0000 - 1.7427$). Swapping $P$ and $Q$ gives a different number: $D_{\text{KL}}(Q \Vert P) = 0.2647$ bits.
 
 ### 3. Mutual information (beyond straight-line correlation)
 
-**Where it comes from.** Two variables $X$ and $Y$ are independent only when their joint table factors cleanly as $p(x, y) = p(x) p(y)$ everywhere. Applying KL divergence from the true joint table $P_{XY}$ to the independent product $P_X P_Y$ defines mutual information $I(X; Y)$.
+**Where it comes from.** Two variables $X$ and $Y$ are independent only when their joint table factors as $p(x, y) = p(x) p(y)$ everywhere. Taking KL divergence from the true joint table $P_{XY}$ to that independent product $P_X P_Y$ defines mutual information $I(X; Y)$.
 
 $$
 I(X; Y) = D_{\text{KL}}(P_{XY} \Vert P_X P_Y) = \sum_{x, y} p(x, y) \log_2 \frac{p(x, y)}{p(x) p(y)}
@@ -136,11 +140,11 @@ $$
 
 <div class="in-words">
 
-**In words:** Mutual information measures how much uncertainty about $Y$ disappears once you learn $X$: it stays non-negative, vanishes only when $X$ and $Y$ are completely independent, and catches curved or multi-modal patterns that linear Pearson correlation misses.
+**In words:** Mutual information measures how much uncertainty about $Y$ vanishes once you learn $X$. It is never negative, equals zero only under full independence, and spots curved links that straight-line correlation misses.
 
 </div>
 
-**With numbers.** On the 3-by-3 contingency table `[[28, 4, 2], [4, 24, 6], [2, 6, 24]]`, strong diagonal agreement yields $I(X; Y) = 0.5819$ bits. On 120 noisy points drawn along $Y = 1.6 X^2 - 0.6$, Pearson $r = -0.0162$ near zero, yet 6-by-6 binned mutual information captures $I(X; Y) = 1.2702$ bits.
+**With numbers.** On the 3-by-3 table `[[28, 4, 2], [4, 24, 6], [2, 6, 24]]`, strong diagonal agreement gives $I(X; Y) = 0.5819$ bits. On 120 noisy points along $Y = 1.6 X^2 - 0.6$, Pearson $r = -0.0162$ is near zero, yet 6-by-6 binned mutual information captures $I(X; Y) = 1.2702$ bits.
 
 ## Code from scratch (NumPy and math)
 
@@ -149,7 +153,7 @@ $$
 **Reading the output**
 
 - Skewed $P$ reports $H(P) = 1.7427$ bits and asymmetric KL values `0.2573` vs `0.2647` bits against uniform $Q$.
-- Bisection finds the unique constrained MaxEnt distribution with mean `2.0` (`[0.1197, 0.1820, 0.2770, 0.4214]`), leaving zero unwarranted zeros.
+- Bisection finds the unique constrained MaxEnt weights for mean `2.0` (`[0.1197, 0.1820, 0.2770, 0.4214]`), with no artificial zeros.
 - The binned U-curve yields Pearson `r = -0.0162` alongside `1.2702` bits of mutual information.
 
 ## Code with a library (SciPy and scikit-learn)
@@ -158,11 +162,11 @@ $$
 
 **Reading the output**
 
-- `scipy.stats.entropy(p, base=2)` and `scipy.stats.entropy(p, q, base=2)` reproduce `1.7427`, `0.2573`, and `0.2647` identically.
+- `scipy.stats.entropy(p, base=2)` and `scipy.stats.entropy(p, q, base=2)` match `1.7427`, `0.2573`, and `0.2647`.
 - `sklearn.metrics.mutual_info_score` reports nats; dividing by `math.log(2)` converts cleanly to `0.5819` and `1.2702` bits.
 
 ## Common mistakes and when it fails
 
-- **Treating $D_{\text{KL}}(P \Vert Q)$ like a symmetric distance.** Minimizing $D_{\text{KL}}(Q \Vert P)$ produces mode-seeking behavior (ignoring hard zeros in $P$), while $D_{\text{KL}}(P \Vert Q)$ covers all mass of $P$.
-- **Placing hard zero probabilities inside reference $Q$.** Any observed bin with $p_i > 0$ and $q_i = 0$ makes KL divergence not defined; apply Laplace or epsilon smoothing first when building probability tables.
-- **Confusing nats with bits.** `scipy.stats.entropy` and `mutual_info_score` default to natural logarithms (base $e$, nats); pass `base=2` or divide by $\ln 2$ when comparing numbers in bits.
+- **Treating $D_{\text{KL}}(P \Vert Q)$ like a symmetric distance.** Minimising $D_{\text{KL}}(Q \Vert P)$ hugs one peak (ignoring zeros in $P$), while $D_{\text{KL}}(P \Vert Q)$ stretches to cover all of $P$.
+- **Putting exact zeros inside reference $Q$.** Any bin with $p_i > 0$ and $q_i = 0$ makes KL divergence not defined; add small smoothing before building probability tables.
+- **Mixing up nats and bits.** `scipy.stats.entropy` and `mutual_info_score` default to natural logs (nats); pass `base=2` or divide by $\ln 2$ to compare numbers in bits.

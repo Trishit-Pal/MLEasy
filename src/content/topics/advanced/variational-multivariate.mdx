@@ -77,9 +77,13 @@ import libraryOutput from '../../../../python/variational-multivariate/library.o
 
 ## In one line
 
-<Term id="variational-inference">Variational inference</Term> approximates a tough <Term id="posterior">posterior</Term> by fitting a simpler curve $q(z)$ via optimization of the <Term id="elbo">Evidence Lower Bound (ELBO)</Term>, trading MCMC sampling for fast deterministic gradients—while multivariate methods tackle distinct high-dimensional goals such as variance projection, grouping, and soft densities.
+<Term id="variational-inference">Variational inference</Term> approximates a hard <Term id="posterior">posterior</Term> by fitting a simple curve $q(z)$ that maximises the <Term id="elbo">Evidence Lower Bound (ELBO)</Term>. It trades slow sampling for fast gradients, alongside multivariate tools for variance, grouping, and soft clusters.
 
-**An everyday example.** Imagine a two-peaked mountain range hiding the exact <Term id="posterior">posterior</Term> $p(z \mid x)$ whose normalization evidence is $\ln Z = 0.8755$. Rather than hiking across both mountains slowly with random walks, variational inference fits a single simple bell $q(z) = \mathcal{N}(\mu, \sigma^2)$ and climbs the ELBO (`-1.1845` -> `+0.3647`). Because reverse <Term id="kl-divergence">KL divergence</Term> penalizes putting $q$ into the empty valley between peaks, optimization hugs the taller mountain at $\mu = 2.00, \sigma = 0.55$ rather than stretching thin across both.
+## The idea
+
+Picture a two-peaked mountain range representing an exact <Term id="posterior">posterior</Term> $p(z \mid x)$ with log evidence $\ln Z = 0.8755$. Exploring both peaks with MCMC random walks can be slow on large datasets.
+
+Variational inference picks a simpler shape — here a single bell curve $q(z) = \mathcal{N}(\mu, \sigma^2)$ — and adjusts $\mu$ and $\sigma$ to climb the ELBO (from `-1.1845` up to `+0.3647`). Because reverse <Term id="kl-divergence">KL divergence</Term> penalises placing $q$ in the empty valley between peaks, the bell hugs the taller peak at $\mu = 2.00, \sigma = 0.55$ instead of stretching thin across both.
 
 ## Try it yourself
 
@@ -87,9 +91,9 @@ import libraryOutput from '../../../../python/variational-multivariate/library.o
 
 ## The math, one step at a time
 
-### 1. Evidence Lower Bound (ELBO) and KL optimization
+### 1. Evidence Lower Bound (ELBO) and KL optimisation
 
-**Where it comes from.** Writing $\ln p(x) = \ln Z$ as an expectation under any tractable approximating density $q(z)$ splits cleanly into two parts: a computable lower bound (the <Term id="elbo">ELBO</Term>) plus the non-negative gap $D_{\text{KL}}(q \Vert p)$ between your simple curve and the exact posterior.
+**Where it comes from.** Writing $\ln p(x) = \ln Z$ as an average under any simple curve $q(z)$ splits it into two pieces: a computable lower bound (the <Term id="elbo">ELBO</Term>) plus the non-negative gap $D_{\text{KL}}(q \Vert p)$ between your simple curve and the exact posterior.
 
 $$
 \ln Z = \text{ELBO}(q) + D_{\text{KL}}(q(z) \Vert p(z \mid x)), \qquad D_{\text{KL}}(q \Vert p) = \sum_{z} q(z)\ln\frac{q(z)}{p(z \mid x)} \ge 0
@@ -99,20 +103,20 @@ $$
 | :--- | :--- |
 | $p(z \mid x)$ | Exact target posterior (often two peaks or too complex to integrate directly) |
 | $q(z)$ | Simpler chosen curve family (here a single Gaussian $\mathcal{N}(\mu, \sigma^2)$) |
-| $\ln Z$ | Unknown log marginal evidence ceiling (`0.8755` in our normalized example) |
-| $D_{\text{KL}}(q \Vert p)$ | Reverse KL divergence minimized when ELBO rises |
+| $\ln Z$ | Unknown log marginal evidence ceiling (`0.8755` in our normalised example) |
+| $D_{\text{KL}}(q \Vert p)$ | Reverse KL divergence minimised when ELBO rises |
 
 <div class="in-words">
 
-**In words:** Because $\ln Z$ stays constant and reverse KL can never dip below zero, pushing the ELBO upward automatically forces $q(z)$ closer to the true posterior without ever computing the hard normalizing constant $Z$.
+**In words:** Because $\ln Z$ stays fixed and reverse KL can never drop below zero, pushing the ELBO up forces $q(z)$ closer to the true posterior without ever computing the hard normalising constant $Z$.
 
 </div>
 
-**With numbers.** With evidence ceiling $\ln Z = 0.8755$, a wide guess $(\mu = 0, \sigma = 1.5)$ lands at $D_{\text{KL}}(q \Vert p) = 2.0600$ and $\text{ELBO} = -1.1845$. Optimizing ELBO finds the right peak at $(\mu = 2.00, \sigma = 0.55)$, cutting reverse KL to `0.5107` and lifting ELBO to `+0.3647`.
+**With numbers.** With evidence ceiling $\ln Z = 0.8755$, a wide guess $(\mu = 0, \sigma = 1.5)$ lands at $D_{\text{KL}}(q \Vert p) = 2.0600$ and $\text{ELBO} = -1.1845$. Maximising ELBO locks onto the right peak at $(\mu = 2.00, \sigma = 0.55)$, cutting reverse KL to `0.5107` and lifting ELBO to `+0.3647`.
 
 ### 2. Reverse KL (mode-seeking) vs Forward KL (mass-covering)
 
-**Where it comes from.** Flipping the order inside KL divergence changes what counts as an unforgivable mistake: $q \ln(q / p)$ explodes where $q > 0$ and $p \approx 0$ (empty valley), whereas $p \ln(p / q)$ explodes where $p > 0$ and $q \approx 0$ (an unvisited peak).
+**Where it comes from.** Swapping the order inside KL divergence changes which error hurts most. Reverse KL, $q \ln(q / p)$, spikes where $q > 0$ and $p \approx 0$ (an empty valley). Forward KL, $p \ln(p / q)$, spikes where $p > 0$ and $q \approx 0$ (a missed peak).
 
 $$
 D_{\text{KL}}^{\text{rev}}(q \Vert p) = \sum_z q(z) \ln\frac{q(z)}{p(z)}, \qquad D_{\text{KL}}^{\text{fwd}}(p \Vert q) = \sum_z p(z) \ln\frac{p(z)}{q(z)}
@@ -120,15 +124,15 @@ $$
 
 <div class="in-words">
 
-**In words:** Variational inference uses reverse KL (zero-forcing), locking crisply onto one mode and understating full spread; minimizing forward KL (mass-covering) stretches $q$ wide across both peaks even though its midpoint sits inside a low-probability valley.
+**In words:** Variational inference uses reverse KL, which hugs one peak tightly and understates full spread. Forward KL stretches $q$ wide across both peaks even if its centre sits in an empty valley.
 
 </div>
 
-**With numbers.** Mode-seeking `(2.00, 0.55)` minimizes reverse KL (`0.5107`) while paying forward KL `10.7755` because it ignores the left peak; mass-covering `(0.39, 2.36)` drops forward KL to `0.6907` while paying reverse KL `1.7452` (`ELBO = -0.8697`).
+**With numbers.** Mode-seeking `(2.00, 0.55)` minimises reverse KL (`0.5107`) while paying forward KL `10.7755` for missing the left peak. Mass-covering `(0.39, 2.36)` drops forward KL to `0.6907` while paying reverse KL `1.7452` (`ELBO = -0.8697`).
 
 ## Choosing a multivariate analysis method
 
-When analyzing many variables together in ML and statistics, pick the tool that matches the question you want answered:
+When analysing many variables together in ML and statistics, pick the tool that matches your question:
 
 <div class="table-scroll">
 
@@ -148,7 +152,7 @@ When analyzing many variables together in ML and statistics, pick the tool that 
 
 **Reading the output**
 
-- Evaluating reverse KL, forward KL, and ELBO confirms $\text{ELBO} = \ln Z - D_{\text{KL}}(q \Vert p) \le 0.8755$ at every candidate $(\mu, \sigma)$.
+- Evaluating reverse KL, forward KL, and ELBO confirms $\text{ELBO} = \ln Z - D_{\text{KL}}(q \Vert p) \le 0.8755$ at every $(\mu, \sigma)$.
 
 ## Code with a library (SciPy)
 
@@ -156,10 +160,10 @@ When analyzing many variables together in ML and statistics, pick the tool that 
 
 **Reading the output**
 
-- `scipy.optimize.minimize` locates the mode-seeking optimum `(2.000, 0.550)` maximizing ELBO (`+0.3647`) and the mass-covering optimum `(0.393, 2.359)` minimizing forward KL (`0.6907`).
+- `scipy.optimize.minimize` finds the mode-seeking optimum `(2.000, 0.550)` maximising ELBO (`+0.3647`) and the mass-covering optimum `(0.393, 2.359)` minimising forward KL (`0.6907`).
 
 ## Common mistakes and when it fails
 
-- **Using reverse-KL uncertainty intervals literally on multi-modal posteriors.** Standard variational Gaussians typically hug one peak tightly and underreport uncertainty across missing modes.
-- **Expecting variational optimization to find every mode reliably.** Gradient ascent on ELBO converges to whichever nearby peak captures the initial guess first.
-- **Running PCA on unscaled columns with mixed units.** Standardize inputs before extracting multivariate components so meters and kilometers do not distort variance directions.
+- **Taking reverse-KL intervals literally on multi-peaked posteriors.** A single variational Gaussian hugs one peak tightly and hides the uncertainty from missed peaks.
+- **Expecting variational optimisation to find every peak.** Gradient ascent on ELBO settles into whichever peak sits closest to your starting guess.
+- **Running PCA on unscaled columns with mixed units.** Standardise inputs before extracting components so metres and kilometres do not distort variance directions.

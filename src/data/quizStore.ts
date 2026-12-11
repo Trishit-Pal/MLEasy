@@ -10,15 +10,16 @@ export type LessonQuizRecord = {
 
 export type QuizStore = Record<string, LessonQuizRecord>;
 
+export const MAX_STORAGE_CHARS = 65_536;
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
-/** Safely parses raw localStorage JSON into a clean QuizStore, dropping corrupt entries, prototype keys, or mismatched totals. */
+/** Safely parses raw localStorage JSON into a clean QuizStore, dropping corrupt, oversized, or mismatched entries. */
 export function parseQuizStore(
   raw: string | null,
   validSlugs?: ReadonlySet<string>,
   expectedTotals?: ReadonlyMap<string, number>,
 ): QuizStore {
-  if (!raw) return {};
+  if (!raw || raw.length > MAX_STORAGE_CHARS) return {};
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);

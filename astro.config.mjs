@@ -20,7 +20,19 @@ export default defineConfig({
     // Scripts: only the site's own files, plus the small scripts inside the pages, which Astro lists by their hash.
     // Styles: the math (KaTeX), the code colours and the 3D graphs set styles inside the page, so those must be allowed.
     csp: {
-      directives: ["default-src 'self'", "img-src 'self' data: blob:", "font-src 'self' data:", "object-src 'none'", "base-uri 'self'", "form-action 'none'"],
+      directives: [
+        "default-src 'self'",
+        "connect-src 'self'",
+        "worker-src 'self'",
+        "manifest-src 'self'",
+        "img-src 'self' data: blob:",
+        "font-src 'self' data:",
+        "media-src 'none'",
+        "object-src 'none'",
+        "frame-src 'none'",
+        "base-uri 'self'",
+        "form-action 'none'",
+      ],
       styleDirective: { resources: ["'self'", "'unsafe-inline'"] },
     },
   },

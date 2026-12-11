@@ -1,40 +1,38 @@
 # MLEasy Memory
 
 ## Snapshot
-- `project`: MLEasy — offline-first interactive ML learning site (plain English, step-by-step math, from-scratch + Python library code, 2D/3D playgrounds)
+- `project`: MLEasy — offline-first interactive ML learning site (plain English, step-by-step math, from-scratch + Python code, 2D/3D playgrounds)
 - `stack`: Astro 7.4.12, React 19.3.1, TypeScript 6.0.3, KaTeX 0.19.1, Plotly gl3d 4.3.0, Vitest 5.1.0, Playwright 1.65.1, Node >=20.12
 - `branch`: `main`
-- `commit`: `0564f64` (plus README update)
-- `inventory`: 61 published lessons across 13 sections, 74 interactive playgrounds, 0 planned (`PLANNED = []`), 0 uncovered `/checklist/` rows (139/139 mapped), `/formulas/` (21-symbol key + 233 formula cards from 59 math sections), `/review/` (305 quiz questions tracked locally)
-- `gates`: Vitest `145/145` (`2,069/2,069`), `astro check` `0` errors (`447` files), `build` (`78` pages, `sw.js` `258` URLs), `check:offline` OK, `snippets:check` `61/61` OK, Playwright E2E (`site.spec.ts` `384/384`, `offline.spec.ts` `15/15`, `interactive-depth.spec.ts` `3/3`)
+- `commit`: `7ebcd53` (+ local language, security, and engagement overhaul)
+- `inventory`: 61 lessons across 13 sections (61/61 with `## The idea`), 74 playgrounds (24 with 1-click "Try This" presets), 0 planned, 139/139 `/checklist/` mapped, `/formulas/` (233 cards), `/review/` (305 quiz questions + JSON backup), `/compare/` (`MethodFinder` + table)
+- `gates`: Vitest `149/149`, `astro check` `0` errors, `build` (`78` pages, `298` SHA-384 SRI tags, `sw.js` `265` URLs), `check:offline` OK, `npm audit --omit=dev` `0` vulns, Playwright `406/406` (`engagement-security` `4`, `interactive-depth` `3`, `site` `384`, `offline` `15`)
 
 ## Architecture Map
-- `src/data/sections.ts`: canonical course map (61 lessons, 13 sections; `compare: false` on stats/advanced)
-- `src/data/checklist.ts`, `src/data/glossary.ts`, `src/data/sources.ts`, `src/data/formulas.ts`, `src/data/quizStore.ts`: 139 checklist topics, `<Term>` glossary, citations, build-time KaTeX formula/inline-math extractor, browser-local `mleasy-quiz` store
-- `src/ml/`: pure TS ML/stats engines verified against Python (`numpy`, `scipy`, `statsmodels`, `scikit-learn`, `umap-learn`)
-- `src/playgrounds/`: 74 React interactive playgrounds (`*Playground.tsx` + pure `*State.ts`)
-- `src/content/topics/`: 61 MDX lessons with intuition, step-by-step math, and Python snippets
-- `src/components/`: site chrome, `PlaygroundFrame`, `Quiz.tsx`, `QuizReview.tsx`, `KeyboardShortcuts.astro`, KaTeX/plot layers (`src/components/plot/`), glossary, comparison UI
+- `src/data/`: `sections.ts` (61 lessons), `checklist.ts` (139), `glossary.ts`, `sources.ts`, `formulas.ts`, `quizStore.ts`, `studyProgress.ts` (last lesson + 64 KB JSON backup), `playgroundExperiments.ts` (24 preset sets), `methodFinderData.ts` (21 methods)
+- `src/ml/`: pure TS ML/stats engines verified vs Python; `csv.ts` sanitises formula-prefix labels
+- `src/playgrounds/`: 74 React playgrounds (`*Playground.tsx` + pure `*State.ts`)
+- `src/content/topics/`: 61 MDX lessons (`## In one line` `<= 2` inline math spans, `## The idea`, step-by-step math, Python)
+- `src/components/`: `PlaygroundFrame`, `Quiz.tsx`, `QuizReview.tsx`, `MethodFinder.tsx`, `KeyboardShortcuts.astro`, `plot/`
 - `src/pages/`: `/`, `/topics/*`, `/compare/`, `/checklist/`, `/glossary/`, `/formulas/`, `/review/`, `/search-index.json`
-- `src/offline/`, `scripts/check-no-external.mjs`, `scripts/check-live-headers.mjs`: service worker (`258` URLs), offline check, live header/CDN QA
-- `scripts/run_snippets.py`, `scripts/make_fixtures.py`: `.venv` Python snippet check (`61/61`) & JSON fixtures
-- `tests/`: Vitest suites (`mathSections.test.ts`, `formulas.test.ts`, `quizStore.test.ts`, `headers.test.ts`, etc.) + `tests/e2e/` Playwright specs
-- Docs: `PRODUCT.md`, `DESIGN.md`, `.impeccable/design.json`, `README.md`, `docs/vercel-security-runbook.md`, `Vault-MLEasy/`
+- `src/offline/`, `public/.well-known/security.txt`, `scripts/`: build-time SHA-384 SRI, SW (`265` URLs), offline & live-header QA
+- `tests/`: Vitest (`languageConsistency`, `mathSections`, `playgroundExperiments`, `studyProgress`, `methodFinder`, `playgroundBoundary`, etc.) + `tests/e2e/`
 
 ## Invariants & Gotchas
-- Export every playground via `withPlaygroundBoundary`; register wrapped islands (`Quiz`, `QuizReview`) in `tests/components/playgroundBoundary.test.ts`; keep `PlaygroundFrame` titles unique.
-- Strict offline-first: zero external fonts, CDNs, or runtime fetches (`npm run check:offline` must pass).
-- Math/code contracts: `mathSections.test.ts` enforces lesson math markers; Python snippets must pass `npm run -s snippets:check` (use direct `statsmodels.regression.linear_model.OLS` imports to avoid Windows App Control DLL blocks on `tsa.statespace`); wrap multi-column MDX tables in `<div class="table-scroll">`.
-- Design tokens: flat `1px` full borders, `--scrim`, `KaTeX_Main`; keep `footer.site-footer` pure attribution text (asserted by `tests/e2e/site.spec.ts`).
-- Windows Playwright: clear `HTTP_PROXY`/`HTTPS_PROXY`/`ALL_PROXY`, set `PLAYWRIGHT_PREVIEW_PORT`, and run in sequential batches.
-- Commands: `npm test`, `npm run check`, `npm run build`, `npm run check:offline`, `npm run -s snippets:check`, `npm run e2e`.
-- Git hygiene: stage explicitly (`git add <files>`); keep paths repo-relative (no home paths or emails); never merge to `main`, push, or deploy without explicit user confirmation.
+- Wrap every playground via `withPlaygroundBoundary`; register wrapped islands (`Quiz`, `QuizReview`, `MethodFinder`) in `tests/components/playgroundBoundary.test.ts`; keep `PlaygroundFrame` titles unique.
+- Strict offline-first: zero external fonts/CDNs/fetches (`npm run check:offline`); exclude `/.well-known/security.txt` from SW precache (`NOT_SAVED`).
+- Language/math contracts: `languageConsistency.test.ts` enforces `## The idea` and `<= 2` inline math spans in `## In one line` (61/61); `mathSections.test.ts` enforces math markers; wrap multi-column MDX tables in `<div class="table-scroll">`.
+- UI invariants: flat `1px` borders, `--scrim`, `KaTeX_Main`; keep `footer.site-footer` pure attribution text; keep `#home-progress` above `.section-grid`; render `MethodFinder` as cards (no `tr[data-slug]` or `.table-scroll`).
+- Windows Playwright: clear `HTTP_PROXY`/`HTTPS_PROXY`/`ALL_PROXY`, set `PLAYWRIGHT_PREVIEW_PORT`, run in sequential batches.
+- Git hygiene: stage explicitly (`git add <files>`); repo-relative paths only; never push or deploy without explicit user confirmation.
 
 ## Last Task Brief
-- Updated `README.md` for GitHub with the live Vercel production URL (`https://ml-easy.vercel.app/`), fixed GitHub-absolute links to `/formulas/`, `/review/`, `/compare/`, `/checklist/`, `/glossary/`, and `/sources/`, updated `61`-lesson / `74`-playground inventory, and added `scripts/check-live-headers.mjs` verification commands.
-- Prior verified state (`0564f64`): all 22 end-to-end review fixes applied; Vitest `145/145` (`2,069/2,069`), `astro check` `0` errors (`447` files), `build` (`78` pages, `258` SW URLs), `check:offline` OK, `regression-table` OK, Playwright (`site` `384/384`, `offline` `15/15`, `interactive-depth` `3/3`).
-- Next action: push `main` to `origin/main` when confirmed and run `node scripts/check-live-headers.mjs https://ml-easy.vercel.app`.
+- Completed all 3 pillars of `language_security_engagement_plan.md`:
+  1. **Language**: added `## The idea` to all 14 dense stats/inference/experiments/advanced lessons (61/61 uniform), simplified 4 probability intros (`<= 2` inline math spans in `## In one line`), unified British spelling, added `tests/content/languageConsistency.test.ts`.
+  2. **Security**: explicit CSP sub-directives (`connect-src`, `worker-src`, `manifest-src`, `media-src`, `frame-src`), build-time SHA-384 SRI on 298 `/_astro/` tags, RFC 9116 `public/.well-known/security.txt` + header parity, URL-hash / 64 KB `localStorage` / CSV formula-prefix bounds, `css-what ^8.1.0` override (`npm audit --omit=dev` = 0).
+  3. **UX**: 1-click "Try This" experiments on 24 playgrounds (`PlaygroundFrame.tsx`), Home/Sidebar progress + `mleasy-last-lesson` + offline JSON backup (`studyProgress.ts`, `QuizReview.tsx`), and `MethodFinder` on `/compare/`.
+- Verified: Vitest `149/149`, `astro check` 0 errors, `build` (78 pages, 298 SRI tags, 265 SW URLs), `check:offline` OK, Playwright `406/406`.
 
 ## Next Queue
 1. Push `main` to `origin/main` when confirmed by user.
-2. Run `node scripts/check-live-headers.mjs https://ml-easy.vercel.app` against live production.
+2. Run `node scripts/check-live-headers.mjs https://ml-easy.vercel.app` after Vercel deploys.

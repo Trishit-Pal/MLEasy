@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react';
+import { PLAYGROUND_EXPERIMENTS, type PlaygroundExperiment } from '../../data/playgroundExperiments';
 import { canExportPlayground, exportPlaygroundPng } from './exportPlotPng';
 import {
   applyPlaygroundControls,
@@ -23,8 +24,11 @@ type Props = {
  */
 export function PlaygroundFrame({ title, onReset, message, children }: Props) {
   const frameId = playgroundAnchorId(title);
+  const experiments = PLAYGROUND_EXPERIMENTS[frameId];
   const boxRef = useRef<HTMLElement>(null);
   const copyTimerRef = useRef<number | null>(null);
+  const expCleanupRef = useRef<(() => void) | null>(null);
+  const expTimerRef = useRef<number | null>(null);
   const [isHydrated, setIsHydrated] = useState(false);
   const [canFullscreen, setCanFullscreen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -33,6 +37,7 @@ export function PlaygroundFrame({ title, onReset, message, children }: Props) {
   const [copyLabel, setCopyLabel] = useState('Copy link');
   const [isSharedTarget, setIsSharedTarget] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [activeExperiment, setActiveExperiment] = useState<PlaygroundExperiment | null>(null);
 
   useEffect(() => {
     setIsHydrated(true);
@@ -42,6 +47,8 @@ export function PlaygroundFrame({ title, onReset, message, children }: Props) {
     return () => {
       document.removeEventListener('fullscreenchange', onChange);
       if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      if (expTimerRef.current !== null) window.clearTimeout(expTimerRef.current);
+      expCleanupRef.current?.();
     };
   }, []);
 
@@ -133,7 +140,25 @@ export function PlaygroundFrame({ title, onReset, message, children }: Props) {
     }
   }
 
+  function handleExperiment(exp: PlaygroundExperiment) {
+    const box = boxRef.current;
+    if (!box) return;
+    if (expTimerRef.current !== null) window.clearTimeout(expTimerRef.current);
+    expCleanupRef.current?.();
+    setActiveExperiment(exp);
+    onReset();
+    expTimerRef.current = window.setTimeout(() => {
+      const currentBox = boxRef.current;
+      if (!currentBox) return;
+      expCleanupRef.current = applyPlaygroundControls(currentBox, new URLSearchParams(exp.params));
+    }, 0);
+  }
+
   function handleReset() {
+    if (expTimerRef.current !== null) window.clearTimeout(expTimerRef.current);
+    expCleanupRef.current?.();
+    expCleanupRef.current = null;
+    setActiveExperiment(null);
     if (isSharedTarget) {
       setIsSharedTarget(false);
       try {
@@ -187,6 +212,28 @@ export function PlaygroundFrame({ title, onReset, message, children }: Props) {
       <p className="playground-message" role="status" aria-live={isDragging ? 'off' : 'polite'} aria-atomic="true" data-tone={message?.tone} hidden={!message}>
         {message?.text}
       </p>
+      {experiments && experiments.length > 0 && (
+        <div className="playground-experiments" role="group" aria-label="Guided experiments">
+          <span className="playground-experiments-label">Try this:</span>
+          {experiments.map((exp) => (
+            <button
+              key={exp.id}
+              type="button"
+              className="playground-exp-btn"
+              disabled={!isHydrated}
+              aria-pressed={activeExperiment?.id === exp.id}
+              onClick={() => handleExperiment(exp)}
+            >
+              {exp.label}
+            </button>
+          ))}
+        </div>
+      )}
+      {activeExperiment && (
+        <p className="playground-takeaway" role="status" aria-live="polite">
+          {activeExperiment.takeaway}
+        </p>
+      )}
       {children}
     </section>
   );

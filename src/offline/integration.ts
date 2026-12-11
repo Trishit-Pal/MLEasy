@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -60,6 +61,50 @@ export function pruneLegacyKatexFonts(root: string): number {
   return removedFiles.size;
 }
 
+/**
+ * Computes SHA-384 Subresource Integrity hashes for every built `/_astro/*.js` and `/_astro/*.css` file
+ * and stamps `integrity="sha384-..."` onto matching `<script>` and `<link>` tags in all built HTML files.
+ */
+export function injectSubresourceIntegrity(root: string): number {
+  const astroDir = join(root, '_astro');
+  if (!existsSync(astroDir)) return 0;
+
+  const hashes = new Map<string, string>();
+  for (const name of readdirSync(astroDir)) {
+    if (!name.endsWith('.js') && !name.endsWith('.css')) continue;
+    const digest = createHash('sha384').update(readFileSync(join(astroDir, name))).digest('base64');
+    hashes.set(`/_astro/${name}`, `sha384-${digest}`);
+  }
+  if (hashes.size === 0) return 0;
+
+  let stamped = 0;
+  const htmlFiles = readdirSync(root, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith('.html'))
+    .map((entry) => join(entry.parentPath, entry.name));
+
+  for (const htmlPath of htmlFiles) {
+    const original = readFileSync(htmlPath, 'utf8');
+    let changed = false;
+    const updated = original.replace(
+      /<(script|link)\b([^>]*?)\b(src|href)=["'](\/_astro\/[^"']+)["']([^>]*)>/gi,
+      (full, tag: string, before: string, attr: string, assetPath: string, after: string) => {
+        if (/\bintegrity\s*=/i.test(full)) return full;
+        const hash = hashes.get(assetPath);
+        if (!hash) return full;
+        if (tag.toLowerCase() === 'link' && !/\brel\s*=\s*["']?(?:stylesheet|modulepreload)\b/i.test(full)) {
+          return full;
+        }
+        changed = true;
+        stamped += 1;
+        return `<${tag}${before}${attr}="${assetPath}" integrity="${hash}"${after}>`;
+      },
+    );
+    if (changed) writeFileSync(htmlPath, updated);
+  }
+
+  return stamped;
+}
+
 /** Writes robots.txt and (when a canonical site URL is configured) sitemap.xml into the build folder. */
 export function writeCrawlerFiles(root: string, urls: string[], site?: string): void {
   const cleanSite = site?.replace(/\/+$/, '');
@@ -103,6 +148,9 @@ export function offline(): AstroIntegration {
         const root = fileURLToPath(dir);
         const pruned = pruneLegacyKatexFonts(root);
         if (pruned > 0) logger.info(`pruned ${pruned} legacy KaTeX fallback font files`);
+
+        const sriCount = injectSubresourceIntegrity(root);
+        if (sriCount > 0) logger.info(`stamped SHA-384 integrity on ${sriCount} asset tags`);
 
         // Vercel reads vercel.json and ignores _headers, so removing dist/_headers avoids exposing it at HTTP 200.
         if (process.env.VERCEL === '1') {

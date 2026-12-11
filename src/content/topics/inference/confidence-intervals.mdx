@@ -77,9 +77,17 @@ import libraryOutput from '../../../../python/confidence-intervals/library.out.t
 
 ## In one line
 
-A <Term id="confidence-interval">confidence interval</Term> reports a range around your sample estimate built by a rule that captures the true unknown parameter in 95% (or your chosen share) of repeated samples.
+A <Term id="confidence-interval">confidence interval</Term> puts a range around your sample estimate. If you repeated the study many times, the rule would capture the true answer in `95%` (or your chosen share) of runs.
 
-**An everyday example.** If you measure $n = 9$ student commutes and report only $\bar{x} = 19.0$ minutes, a reader cannot tell whether the true average could plausibly be $16$ or $22$. Adding the 95% <Term id="margin-of-error">margin of error</Term> gives $[14.37, 23.63]$, showing both the estimate and its sampling precision.
+**An everyday example.** Suppose `9` students have an average commute of `19.0` minutes. Reporting `19.0` alone hides how much that number could wobble. Adding a 95% <Term id="margin-of-error">margin of error</Term> gives `[14.37, 23.63]` minutes, showing both the centre and the uncertainty.
+
+## The idea
+
+**One number is never enough.** Every random sample gives a slightly different average. A confidence interval shows how wide that wobble is.
+
+**What "95% confident" really means.** Imagine drawing `100` fresh samples and building one interval from each. About `95` of those bars cover the true fixed mean, and about `5` miss it by luck. The `95%` describes the reliability of the *rule*, not a moving chance for the true mean.
+
+**What makes bars wider or narrower.** More data shrinks the bar by $1 / \sqrt{n}$. Asking for `99%` confidence instead of `90%` widens the bar. For small yes/no counts near `0%` or `100%`, the simple symmetric bar can spill below zero, so the Wilson rule bends the range to keep it inside `[0, 1]`.
 
 ## Try it yourself
 
@@ -89,7 +97,7 @@ A <Term id="confidence-interval">confidence interval</Term> reports a range arou
 
 ### 1. Student-t interval for a mean (unknown spread)
 
-**Where it comes from.** When the population spread $\sigma$ is unknown, plugging sample spread $s$ into the standardized error shifts the distribution from normal $N(0, 1)$ to <Term id="student-t">Student's $t$</Term> with $df = n - 1$ <Term id="degrees-of-freedom">degrees of freedom</Term>. Solving $|(\bar{x} - \mu) / (s / \sqrt{n})| \le t_{1 - \alpha/2,\, n-1}$ flips around $\bar{x}$ to yield the interval bounds.
+**Where it comes from.** When the true spread $\sigma$ is unknown, we estimate it with sample spread $s$. That extra uncertainty gives heavier tails than a normal bell, following <Term id="student-t">Student's $t$</Term> with $df = n - 1$ <Term id="degrees-of-freedom">degrees of freedom</Term>. Solving $|(\bar{x} - \mu) / (s / \sqrt{n})| \le t_{1 - \alpha/2,\, n-1}$ gives the interval around $\bar{x}$.
 
 $$
 \bar{x} \pm t_{1 - \alpha/2,\, n - 1} \cdot \frac{s}{\sqrt{n}}, \qquad \text{SE} = \frac{s}{\sqrt{n}}
@@ -97,15 +105,15 @@ $$
 
 <div class="in-words">
 
-**In words:** Take the sample average $\bar{x}$, add and subtract the Student-$t$ multiplier times the standard error $s / \sqrt{n}$. Smaller $n$ means larger $t^*$ and wider bounds.
+**In words:** Start at the sample average $\bar{x}$. Add and subtract the Student-$t$ multiplier times the standard error $s / \sqrt{n}$. Fewer rows mean a bigger $t^*$ and wider bounds.
 
 </div>
 
-**With numbers.** On `[12, 14, 15, 16, 18, 18, 22, 25, 31]` ($n = 9, df = 8$), $\bar{x} = 19.0$, $s = 6.0208$, $\text{SE} = 6.0208 / 3 = 2.0069$, and $t_{0.975, 8} = 2.3060$. Margin of error $= 2.3060 \times 2.0069 = 4.6280$, giving $95\%$ CI $= [14.3720, 23.6280]$.
+**With numbers.** On `[12, 14, 15, 16, 18, 18, 22, 25, 31]` ($n = 9, df = 8$), $\bar{x} = 19.0$ and $s = 6.0208$. That gives $\text{SE} = 6.0208 / 3 = 2.0069$ and $t_{0.975, 8} = 2.3060$. Multiplying gives margin $4.6280$, so the 95% CI is $[14.3720, 23.6280]$.
 
 ### 2. Proportion intervals: Wald vs Wilson score
 
-**Where it comes from.** Replacing $\text{SE}$ inside $|\hat{p} - p| / \sqrt{p(1 - p)/n} \le z$ with plug-in $\hat{p}$ gives the simple Wald formula, which can fall below $0$ when $k$ is small. Solving the quadratic in true $p$ without plugging $\hat{p}$ into the variance gives the Wilson score interval, which always stays inside $[0, 1]$.
+**Where it comes from.** The simple Wald rule plugs $\hat{p}$ straight into $\sqrt{\hat{p}(1 - \hat{p})/n}$. That symmetric bar can drop below $0$ when successes are rare. Keeping the true unknown $p$ inside the variance and solving the quadratic gives the Wilson score interval, which always stays inside $[0, 1]$.
 
 $$
 \text{Wald: } \hat{p} \pm z \sqrt{\frac{\hat{p}(1 - \hat{p})}{n}}, \qquad \text{Wilson: } \frac{\hat{p} + \frac{z^2}{2n} \pm z \sqrt{\frac{\hat{p}(1 - \hat{p})}{n} + \frac{z^2}{4n^2}}}{1 + \frac{z^2}{n}}
@@ -113,11 +121,11 @@ $$
 
 <div class="in-words">
 
-**In words:** Wald draws a symmetric bar around $\hat{p}$ and can spill below $0$ or above $1$; Wilson gently shrinks the center toward $0.5$ and bends the radius so bounds stay valid probabilities.
+**In words:** Wald draws a symmetric bar around $\hat{p}$ that can spill past $0$ or $1$. Wilson pulls the centre gently toward $0.5$ so both ends stay valid probabilities.
 
 </div>
 
-**With numbers.** At $k = 64$ of $n = 100$ ($95\%, z = 1.9600$), Wald $[0.5459, 0.7341]$ and Wilson $[0.5424, 0.7273]$ nearly match. At rare count $k = 2$ of $n = 25$ ($\hat{p} = 0.08$), raw Wald drops negative to $[-0.0263, 0.1863]$ (clamped to $0$ by `statsmodels`) while Wilson gives $[0.0222, 0.2497]$.
+**With numbers.** At $k = 64$ of $n = 100$ ($95\%, z = 1.9600$), Wald $[0.5459, 0.7341]$ and Wilson $[0.5424, 0.7273]$ are nearly identical. At rare count $k = 2$ of $n = 25$ ($\hat{p} = 0.08$), raw Wald falls negative to $[-0.0263, 0.1863]$ while Wilson stays valid at $[0.0222, 0.2497]$.
 
 ## Code from scratch (NumPy and math)
 
@@ -125,8 +133,8 @@ $$
 
 **Reading the output**
 
-- On the commute sample, Student-$t$ ($df = 8$) produces `[14.3720, 23.6280]`.
-- Comparing `typical (64/100)` with `rare (2/25)` immediately exposes Wald's negative bound (`-0.0263`) alongside Wilson's valid `[0.0222, 0.2497]`.
+- On the commute sample, Student-$t$ ($df = 8$) gives `[14.3720, 23.6280]`.
+- Comparing `typical (64/100)` with `rare (2/25)` shows Wald's negative bound (`-0.0263`) next to Wilson's valid `[0.0222, 0.2497]`.
 
 ## Code with a library (SciPy and statsmodels)
 
@@ -134,11 +142,11 @@ $$
 
 **Reading the output**
 
-- `scipy.stats.t.interval` and `statsmodels`'s `DescrStatsW(commute).tconfint_mean()` agree to every printed digit (`[14.3720, 23.6280]`).
-- `statsmodels.stats.proportion.proportion_confint(..., method="wilson")` reproduces the exact Wilson interval in one line.
+- `scipy.stats.t.interval` and `statsmodels`'s `DescrStatsW(commute).tconfint_mean()` match to every printed digit (`[14.3720, 23.6280]`).
+- `statsmodels.stats.proportion.proportion_confint(..., method="wilson")` reproduces the Wilson interval in one call.
 
 ## Common mistakes and when it fails
 
-- **Saying "there is a 95% probability $\mu$ lies in $[14.37, 23.63]$".** Once numbers are computed, $\mu$ is either inside them or not; 95% belongs to the sampling method before you look at the numbers.
-- **Treating an interval covering zero as proof of zero effect.** A wide interval on a small study often just means high uncertainty rather than absence of an effect.
-- **Using Wald intervals for small counts or near 0%/100%.** Always switch to Wilson (or exact Clopper-Pearson) for rare rates.
+- **Saying "there is a 95% chance $\mu$ is inside `[14.37, 23.63]`".** Once computed, $\mu$ is either inside or outside. The `95%` belongs to the sampling method before you see the data.
+- **Treating an interval that covers zero as proof of zero effect.** A wide interval on a small sample often just means noisy data.
+- **Using Wald intervals near `0%` or `100%`.** Always use Wilson (or exact Clopper-Pearson) for small counts or rare rates.

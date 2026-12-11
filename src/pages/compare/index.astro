@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import CompareTable from '../../components/CompareTable.astro';
+import { MethodFinder } from '../../components/MethodFinder';
 ---
 
 <Base title="Compare the algorithms" description="Every lesson side by side: when to use it, what it is good and weak at, and the settings that matter.">
@@ -8,9 +9,10 @@ import CompareTable from '../../components/CompareTable.astro';
     <h1>Compare the algorithms</h1>
     <p class="one-line">Every lesson side by side: when to use it, what it is good at, what it is weak at, and the settings that matter.</p>
     <p>
-      Each row is the summary card from the end of one lesson. Click a name to open the lesson. Not sure where to start?
-      Answer a few questions in <a href="/topics/wrap-up/which-algorithm-when/">Which algorithm when?</a>
+      Use the quick finder below to match your problem to a model or statistical test, or scan the full summary table.
+      You can also walk through <a href="/topics/wrap-up/which-algorithm-when/">Which algorithm when?</a>
     </p>
+    <MethodFinder client:visible />
     <CompareTable />
   </div>
 </Base>

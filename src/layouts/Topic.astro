@@ -43,7 +43,7 @@ const pageHeadings = allHeadings.filter((h) => h.depth === 2);
 <Base title={title} description={oneLine} currentSlug={entry.id} headings={allHeadings}>
   {previous && <link slot="head" rel="prev" href={`/topics/${previous.slug}/`} />}
   {next && <link slot="head" rel="next" href={`/topics/${next.slug}/`} />}
-  <article>
+  <article data-topic-slug={entry.id} data-topic-title={title}>
     <h1>{title}</h1>
     <p class="one-line">{oneLine}</p>
 
@@ -119,4 +119,12 @@ const pageHeadings = allHeadings.filter((h) => h.depth === 2);
       {next ? <a href={`/topics/${next.slug}/`}>{next.title} →</a> : <span />}
     </nav>
   </article>
+  <script>
+    import { saveLastLesson } from '../data/studyProgress';
+
+    const article = document.querySelector<HTMLElement>('article[data-topic-slug]');
+    const slug = article?.dataset.topicSlug;
+    const title = article?.dataset.topicTitle;
+    if (slug && title) saveLastLesson(slug, title);
+  </script>
 </Base>

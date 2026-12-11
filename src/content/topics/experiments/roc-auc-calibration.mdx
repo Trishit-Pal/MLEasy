@@ -76,9 +76,13 @@ import libraryOutput from '../../../../python/roc-auc-calibration/library.out.tx
 
 ## In one line
 
-Ranking scores (<Term id="roc-curve">ROC</Term> and <Term id="auc">AUC</Term>) only measure ordering, whereas <Term id="brier-score">Brier score</Term>, log loss and <Term id="calibration">calibration curves</Term> verify whether predicted probabilities mean real frequencies — and <Term id="class-imbalance">class imbalance</Term> explains why low base rates crush precision even at fixed ROC.
+<Term id="roc-curve">ROC</Term> and <Term id="auc">AUC</Term> only score how well a model ranks examples. <Term id="brier-score">Brier score</Term>, log loss, and <Term id="calibration">calibration curves</Term> check whether its probabilities are honest, while <Term id="class-imbalance">class imbalance</Term> explains why rare events slash precision.
 
-**An everyday example.** A spam filter ranks messages well ($\text{AUC} = 0.8333$), yet predicts extreme confidence (`0.90` on clean emails, `0.12` on real spam). Softening those scores via temperature calibration leaves `AUC = 0.8333` completely unchanged while dropping Brier score from `0.1992` to `0.1704` and log loss from `0.5855` to `0.5062`. (To explore how moving a hard threshold slides along the ROC curve itself, revisit [Classification metrics](/topics/core/metrics/).)
+## The idea
+
+Suppose a spam filter ranks emails well (`AUC = 0.8333`), yet outputs extreme probabilities: `0.90` on clean mail and `0.12` on real spam. The ranking order is fine, but the probabilities are over-confident.
+
+Softening the scores with temperature scaling keeps `AUC = 0.8333` unchanged because every item stays in the exact same order. Meanwhile, Brier score drops from `0.1992` to `0.1704` and log loss drops from `0.5855` to `0.5062`. (To see how moving a hard threshold slides along the ROC curve itself, revisit [Classification metrics](/topics/core/metrics/).)
 
 ## Try it yourself
 
@@ -88,7 +92,7 @@ Ranking scores (<Term id="roc-curve">ROC</Term> and <Term id="auc">AUC</Term>) o
 
 ### 1. Brier score and binary log loss
 
-**Where it comes from.** Unlike accuracy or ROC AUC (which ignore exact probability magnitudes once items stay ordered), proper scoring rules reward calibrated predictions and penalize over-confident errors. **Brier score** averages squared residuals $(p_i - y_i)^2$ (capped at `1.0`), whereas **log loss** averages binary cross-entropy so confident errors near `0` or `1` carry steep penalties.
+**Where it comes from.** Accuracy and ROC AUC ignore exact probability sizes once items stay in order. Proper scoring rules reward honest probabilities and penalise over-confident mistakes. **Brier score** averages squared errors $(p_i - y_i)^2$ (capped at `1.0`), whereas **log loss** averages binary cross-entropy so confident errors near `0` or `1` carry steep penalties.
 
 $$
 \begin{aligned}
@@ -99,15 +103,15 @@ $$
 
 <div class="in-words">
 
-**In words:** Brier score measures mean squared error between predicted probability and truth; log loss charges escalating logarithmic penalties whenever you assign tiny probability to an outcome that actually occurs.
+**In words:** Brier score is mean squared error on probabilities. Log loss charges rapidly growing penalties whenever you give a tiny probability to something that actually happens.
 
 </div>
 
-**With numbers.** Across our 12 predictions, raw scores ($T = 1.0$) give `Brier = 0.1992` and `log loss = 0.5855`. Dividing logits by $T = 2.0$ cuts errors cleanly to `Brier = 0.1704` and `log loss = 0.5062` while keeping `ROC AUC = 0.8333`.
+**With numbers.** Across our 12 predictions, raw scores ($T = 1.0$) give `Brier = 0.1992` and `log loss = 0.5855`. Dividing logits by $T = 2.0$ lowers both to `Brier = 0.1704` and `log loss = 0.5062` while keeping `ROC AUC = 0.8333`.
 
 ### 2. Precision under class imbalance
 
-**Where it comes from.** Sensitivity ($\text{TPR}$) and false-positive rate ($\text{FPR}$) depend strictly within each class and stay unchanged as positive prevalence $\pi$ drops. Precision ($\text{PPV}$), however, mixes true alarms ($\text{TPR}\cdot\pi$) against false alarms ($\text{FPR}\cdot(1-\pi)$) via Bayes' theorem.
+**Where it comes from.** Sensitivity ($\text{TPR}$) and false-positive rate ($\text{FPR}$) are measured inside each class, so they stay fixed when the positive share $\pi$ drops. Precision ($\text{PPV}$), however, compares true alarms ($\text{TPR}\cdot\pi$) against false alarms ($\text{FPR}\cdot(1-\pi)$) via Bayes' theorem.
 
 $$
 \text{Precision} = \frac{\text{TPR} \cdot \pi}{\text{TPR} \cdot \pi + \text{FPR} \cdot (1 - \pi)}
@@ -115,11 +119,11 @@ $$
 
 <div class="in-words">
 
-**In words:** When true cases drop from `50%` down to `1%`, false alarms scale up to match `99%` of traffic, drowning true detections even when sensitivity and FPR stay constant.
+**In words:** When true cases drop from `50%` down to `1%`, false alarms come from `99%` of traffic and drown out real catches even when sensitivity and FPR stay unchanged.
 
 </div>
 
-**With numbers.** A classifier with $\text{TPR} = 90\%$ and $\text{FPR} = 5\%$ delivers precision `94.74%` on a balanced `50%` test set, yet precision falls to `15.38%` (`0.009 / 0.0585`) when deployed on `1%` rare positives — while predicting "all negative" hits `99%` accuracy!
+**With numbers.** A model with $\text{TPR} = 90\%$ and $\text{FPR} = 5\%$ reaches `94.74%` precision on a balanced `50%` test set. On `1%` rare positives, precision falls to `15.38%` (`0.009 / 0.0585`), while guessing "all negative" scores `99%` accuracy.
 
 ## Code from scratch (NumPy and math)
 
@@ -127,7 +131,8 @@ $$
 
 **Reading the output**
 
-- Temperature scaling improves both `Brier` (`0.1992 -> 0.1704`) and `log loss` (`0.5855 -> 0.5062`), and prevalence math confirms `94.74%` vs `15.38%` precision.
+- Temperature scaling improves both `Brier` (`0.1992 -> 0.1704`) and `log loss` (`0.5855 -> 0.5062`).
+- Prevalence maths confirms the precision drop from `94.74%` to `15.38%`.
 
 ## Code with a library (scikit-learn)
 
@@ -135,9 +140,9 @@ $$
 
 **Reading the output**
 
-- `scikit-learn` reproduces `ROC AUC = 0.8333` untouched before and after scaling while confirming exact `brier_score_loss`, `log_loss`, and `calibration_curve` bin shares (`[0.218, 0.616, 0.783]` vs `[0.2, 1.0, 0.667]`).
+- `scikit-learn` keeps `ROC AUC = 0.8333` untouched before and after scaling while matching `brier_score_loss`, `log_loss`, and `calibration_curve` bin shares (`[0.218, 0.616, 0.783]` vs `[0.2, 1.0, 0.667]`).
 
 ## Common mistakes and when it fails
 
-- **Reporting high ROC AUC on rare-event models without checking Precision-Recall or calibration.** With `1%` fraud, `AUC = 0.93` can still send 5+ false alerts for every real catch unless thresholds and costs are tuned.
-- **Oversampling positives (`50/50`) without recalibrating scores afterward.** Training on artificially balanced rows pushes raw model probabilities well above true base rates; recalibrate predictions before feeding expected-value decisions.
+- **Reporting high ROC AUC on rare events without Precision-Recall or calibration.** With `1%` fraud, `AUC = 0.93` can still fire 5+ false alerts per real catch unless thresholds and costs are tuned.
+- **Oversampling positives (`50/50`) without recalibrating afterward.** Training on balanced rows pushes predicted probabilities far above real base rates; recalibrate them before feeding cost decisions.

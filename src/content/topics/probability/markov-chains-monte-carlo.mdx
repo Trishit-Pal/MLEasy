@@ -75,9 +75,17 @@ import libraryOutput from '../../../../python/markov-chains-monte-carlo/library.
 
 ## In one line
 
-A <Term id="markov-chain">Markov chain</Term> steps across states using only the current probabilities until it reaches its <Term id="stationary-distribution">stationary distribution</Term> $\pi$, while <Term id="monte-carlo">Monte Carlo</Term> averages random draws to approximate areas or expectations — together inspiring <Term id="mcmc">MCMC</Term>.
+A <Term id="markov-chain">Markov chain</Term> moves from one state to the next using only where it is right now. <Term id="monte-carlo">Monte Carlo</Term> averages many random draws to estimate a hard number, and <Term id="mcmc">MCMC</Term> combines both ideas.
 
-**An everyday example.** Tomorrow's weather follows a rule from today's weather: Sunny stays Sunny `70%` of the time, turns Cloudy `20%`, and turns Rainy `10%`. Even if day 0 is guaranteed Sunny (`[1, 0, 0]`), after 20 days the forecast converges to `[45.65%, 28.26%, 26.09%]` — the exact same long-run weather balance as starting on a rainy day.
+**An everyday example.** Think of daily weather. A sunny day stays sunny `70%` of the time, turns cloudy `20%`, and turns rainy `10%`. Even if day 0 is 100% sunny, after 20 days the forecast settles to `45.65%` sunny, `28.26%` cloudy, and `26.09%` rainy. Starting on a rainy day reaches the exact same long-run balance.
+
+## The idea
+
+**Memoryless steps.** A Markov chain forgets the distant past. To predict tomorrow, you only need today's state and a fixed table of step chances. Repeat that step enough times and the long-run shares settle into a <Term id="stationary-distribution">stationary distribution</Term> that stops changing.
+
+**Estimating by throwing darts.** Sometimes an exact formula is hard to compute. A Monte Carlo simulation throws thousands of random points at a shape and counts how many land inside. The fraction inside estimates the area, and throwing more darts shrinks the error slowly (by $1 / \sqrt{N}$).
+
+**Why the two ideas meet.** In Bayesian models with many parameters, we cannot draw independent samples directly. <Term id="mcmc">MCMC</Term> builds a Markov chain whose long-run visits match the target distribution. After discarding early warm-up steps, the chain's visits act like samples from the shape we wanted.
 
 ## Try it yourself
 
@@ -87,7 +95,7 @@ A <Term id="markov-chain">Markov chain</Term> steps across states using only the
 
 ### 1. Transition matrix and stationary distribution
 
-**Where it comes from.** Arrange state-to-state transition chances in a square <Term id="matrix">matrix</Term> $P$ where row $i$, column $j$ holds $P(X_{t+1} = j \mid X_t = i)$ (each row sums to $1$). Multiplying row vector $s_t$ by $P$ steps probabilities one unit forward; when all states communicate cleanly, $s_t$ converges to the fixed <Term id="stationary-distribution">stationary vector</Term> $\pi$ satisfying $\pi P = \pi$.
+**Where it comes from.** Put every state-to-state chance in a square <Term id="matrix">matrix</Term> $P$. Row $i$, column $j$ holds the chance of moving from state $i$ to state $j$, so each row adds up to $1$. Multiplying today's state shares $s_t$ by $P$ gives tomorrow's shares $s_{t+1}$. When every state can reach every other state, $s_t$ settles on a fixed vector $\pi$ where $\pi P = \pi$.
 
 $$
 \begin{aligned}
@@ -98,15 +106,15 @@ $$
 
 <div class="in-words">
 
-**In words:** Multiply today's state shares by the transition table $P$ to get tomorrow's shares; repeat until tomorrow's percentages stop changing.
+**In words:** Multiply today's state shares by the transition table $P$ to get tomorrow's shares. Repeat until the shares stop changing.
 
 </div>
 
-**With numbers.** With $P$ built from rows $[0.7, 0.2, 0.1]$, $[0.3, 0.4, 0.3]$, and $[0.2, 0.3, 0.5]$ starting from `[1, 0, 0]`, step 1 gives `[0.7, 0.2, 0.1]`, step 5 gives `0.4685`, `0.2794`, `0.2521`, and step 20 reaches the stationary shares `0.4565`, `0.2826`, and `0.2609`.
+**With numbers.** Build $P$ from rows $[0.7, 0.2, 0.1]$, $[0.3, 0.4, 0.3]$, and $[0.2, 0.3, 0.5]$. Starting from `[1, 0, 0]`, step 1 gives `[0.7, 0.2, 0.1]`. Step 5 gives `0.4685`, `0.2794`, `0.2521`. By step 20 the shares settle at `0.4565`, `0.2826`, and `0.2609`.
 
 ### 2. Monte Carlo estimation and MCMC idea
 
-**Where it comes from.** For a random point $(X, Y)$ dropped uniformly inside $[0, 1]^2$, the quarter disk $X^2 + Y^2 \le 1$ covers area $\pi / 4$. Averaging $N$ independent indicator outcomes yields $\hat{\pi} = 4 \hat{p}$ whose standard error shrinks proportional to $1/\sqrt{N}$. When direct sampling is impossible (such as normalizing multi-parameter Bayesian posteriors), <Term id="mcmc">MCMC</Term> instead runs a Markov chain tuned so its stationary distribution equals the desired posterior.
+**Where it comes from.** Drop a random point $(X, Y)$ uniformly inside the unit square $[0, 1]^2$. The quarter circle $X^2 + Y^2 \le 1$ covers area $\pi / 4$. Averaging $N$ random hits gives $\hat{\pi} = 4 \hat{p}$, and its standard error shrinks like $1/\sqrt{N}$. When direct sampling is too hard, <Term id="mcmc">MCMC</Term> runs a Markov chain whose stationary balance equals the target posterior.
 
 $$
 \begin{aligned}
@@ -117,11 +125,11 @@ $$
 
 <div class="in-words">
 
-**In words:** Monte Carlo trades exact algebra for random simulation whose uncertainty shrinks inversely with $\sqrt{N}$; MCMC draws from a Markov random walk calibrated so long-run visits match a target distribution.
+**In words:** Monte Carlo swaps exact algebra for random draws whose error shrinks with $\sqrt{N}$. MCMC runs a random walk tuned so long-run visits match the target curve.
 
 </div>
 
-**With numbers.** Dropping $N = 10,000$ seeded points inside $[0, 1]^2$ puts `7,872` inside the arc ($\hat{p} = 0.7872$), yielding $\hat{\pi} = 4 \times 0.7872 = 3.1488$ with standard error $0.0164$ (error `0.0072`, within `0.5` SE of $3.1416$).
+**With numbers.** Dropping $N = 10,000$ seeded points inside $[0, 1]^2$ puts `7,872` inside the arc ($\hat{p} = 0.7872$). That gives $\hat{\pi} = 4 \times 0.7872 = 3.1488$ with standard error $0.0164$. The error is `0.0072`, well within half a standard error of $3.1416$.
 
 ## Code from scratch (NumPy)
 
@@ -129,8 +137,8 @@ $$
 
 **Reading the output**
 
-- By step 20, row vector shares (`[0.4565, 0.2826, 0.2609]`) agree completely with the exact eigenvector equilibrium.
-- With $N = 10,000$ uniform random points, `4 * 7872 / 10000 = 3.1488` lands within `0.0072` of $\pi$.
+- By step 20, the state shares (`[0.4565, 0.2826, 0.2609]`) match the exact long-run balance.
+- With $N = 10,000$ random points, `4 * 7872 / 10000 = 3.1488` lands within `0.0072` of $\pi$.
 
 ## Code with a library (NumPy linear algebra)
 
@@ -138,10 +146,10 @@ $$
 
 **Reading the output**
 
-- Extracting the left eigenvector matching eigenvalue `1` recovers `[0.4565, 0.2826, 0.2609]` with equilibrium residual matching numerical precision.
+- Finding the left eigenvector for eigenvalue `1` gives `[0.4565, 0.2826, 0.2609]` directly, with near-zero error.
 
 ## Common mistakes and when it fails
 
-- **Assuming every Markov chain settles cleanly.** A chain trapped in a two-state cycle (`A -> B -> A` with probability `1`) never converges to a static distribution; chains need mixing (aperiodicity and irreducibility).
-- **Expecting 10× extra Monte Carlo draws to cut error by 10×.** Standard error shrinks as $1 / \sqrt{N}$, so cutting error by $10\times$ requires $100\times$ as many random draws.
-- **Counting MCMC burn-in draws in final averages.** When starting far from high-density regions, discard early warm-up steps before summarizing visit counts.
+- **Assuming every Markov chain settles.** A chain that flips back and forth (`A -> B -> A` with chance `1`) loops forever. A chain must mix freely across states to settle.
+- **Expecting 10× more draws to cut error by 10×.** Error shrinks as $1 / \sqrt{N}$. Cutting error by $10\times$ takes $100\times$ as many draws.
+- **Keeping early warm-up draws in MCMC averages.** A chain may start far from the main peak. Discard early burn-in steps before summarising visit counts.

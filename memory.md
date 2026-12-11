@@ -4,7 +4,7 @@
 - `project`: MLEasy — offline-first interactive ML learning site (plain English, step-by-step math, from-scratch + Python library code, 2D/3D playgrounds)
 - `stack`: Astro 7.4.12, React 19.3.1, TypeScript 6.0.3, KaTeX 0.19.1, Plotly gl3d 4.3.0, Vitest 5.1.0, Playwright 1.65.1, Node >=20.12
 - `branch`: `main`
-- `commit`: `faf9f02` (plus end-to-end review fixes commit)
+- `commit`: `0564f64` (plus README update)
 - `inventory`: 61 published lessons across 13 sections, 74 interactive playgrounds, 0 planned (`PLANNED = []`), 0 uncovered `/checklist/` rows (139/139 mapped), `/formulas/` (21-symbol key + 233 formula cards from 59 math sections), `/review/` (305 quiz questions tracked locally)
 - `gates`: Vitest `145/145` (`2,069/2,069`), `astro check` `0` errors (`447` files), `build` (`78` pages, `sw.js` `258` URLs), `check:offline` OK, `snippets:check` `61/61` OK, Playwright E2E (`site.spec.ts` `384/384`, `offline.spec.ts` `15/15`, `interactive-depth.spec.ts` `3/3`)
 
@@ -31,14 +31,10 @@
 - Git hygiene: stage explicitly (`git add <files>`); keep paths repo-relative (no home paths or emails); never merge to `main`, push, or deploy without explicit user confirmation.
 
 ## Last Task Brief
-- Completed end-to-end code review and fixed all 22 findings (`5` High, `9` Medium, `8` Low/Nit):
-  - Data/Python: inline KaTeX (`inWordsHtml`), `texToPlainText`, `throwOnError: true` in `formulas.ts`; prototype-key/`expectedTotals`/`answered` guards + `removeLessonQuizResult` in `quizStore.ts`; direct `OLS`/`add_constant` imports in `python/regression-table/library.py`.
-  - Quiz & `/review/`: resolved cards stay mounted with `"Correct."` + `"Hide resolved"` in `QuizReview.tsx`; fixed `"Retry missed"`, partial revisits, and multi-tab/bfcache sync.
-  - Chrome/a11y: single-`Esc` & combobox ARIA (`SearchDialog`), `Esc` focus restore + repeat/IME guards (`KeyboardShortcuts`), WCAG 1.4.13 hover bridge + `Esc` dismiss (`Term`/`Base`), `hidden` filter + `hashchange` reveal (`formulas.astro`), updated `sources`/`404`/`check-live-headers.mjs`.
-  - Plots/playgrounds: `Plotly.toImage` 3D PNG export, 3-stage `playgroundUrlState` replay + split toggle groups, dark-mode canvas palettes (`useTheme.ts`), `<PlotPoints>` clipPath, empty `PlotLegend` elision, `Playback` external pause, `CsvUpload` race guard, `Scaling` + 9 dual-mode memoizations.
-- Verified: Vitest `145/145` (`2,069/2,069`), `astro check` `0` errors (`447` files), `build` (`78` pages, `258` SW URLs), `check:offline` OK, `regression-table` OK, Playwright (`site` `384/384`, `offline` `15/15`, `interactive-depth` `3/3`).
-- Next action: push `main` to `origin/main` on confirmation, import on Vercel, run `node scripts/check-live-headers.mjs https://<host>`.
+- Updated `README.md` for GitHub with the live Vercel production URL (`https://ml-easy.vercel.app/`), fixed GitHub-absolute links to `/formulas/`, `/review/`, `/compare/`, `/checklist/`, `/glossary/`, and `/sources/`, updated `61`-lesson / `74`-playground inventory, and added `scripts/check-live-headers.mjs` verification commands.
+- Prior verified state (`0564f64`): all 22 end-to-end review fixes applied; Vitest `145/145` (`2,069/2,069`), `astro check` `0` errors (`447` files), `build` (`78` pages, `258` SW URLs), `check:offline` OK, `regression-table` OK, Playwright (`site` `384/384`, `offline` `15/15`, `interactive-depth` `3/3`).
+- Next action: push `main` to `origin/main` when confirmed and run `node scripts/check-live-headers.mjs https://ml-easy.vercel.app`.
 
 ## Next Queue
 1. Push `main` to `origin/main` when confirmed by user.
-2. Verify live Vercel production deployment headers, `/sw.js`, `/_headers` 404, `/robots.txt`, and `/sitemap.xml`.
+2. Run `node scripts/check-live-headers.mjs https://ml-easy.vercel.app` against live production.
